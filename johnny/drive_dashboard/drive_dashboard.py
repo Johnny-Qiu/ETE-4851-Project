@@ -22,6 +22,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
 PACKAGE = Path(__file__).resolve().parents[2] / 'Updated Files'
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'diagnostics'))
+import ups_status  # noqa: E402  Pi battery: Waveshare UPS HAT (E) on I2C 0x2D
+UPS_POLL_S = 2.
 DRIVE_ACTIONS = ('arm', 'stop', 'keys', 'heartbeat', 'configure', 'steer')
 
 # Same devices as johnny/cameras/start_cameras_fast.sh. Controls are changed live with v4l2-ctl
@@ -139,7 +142,8 @@ def main():
         parser.error('Shunt resistance must be positive and finite')
     lock = threading.Lock()
     stop = threading.Event()
-    shared = dict(fields={}, board_at=0., serial_error='Waiting for board', scan=None, cameras={}, camctl={})
+    shared = dict(fields={}, board_at=0., serial_error='Waiting for board', scan=None, cameras={}, camctl={},
+                  ups=None, ups_at=0., ups_error='Waiting for UPS HAT')
     token = secrets.token_urlsafe(32)
     drive = None
     drive_worker = None
@@ -213,6 +217,27 @@ def main():
                 shared['camctl'] = values
             stop.wait(2.)
     threading.Thread(target=poll_camera_controls, daemon=True).start()
+
+    def poll_ups():
+        bus = None
+        while not stop.is_set():
+            try:
+                if bus is None:
+                    bus = ups_status.open_bus(1)
+                reading = ups_status.read_ups(bus)
+                with lock:
+                    shared.update(ups=reading, ups_at=time.monotonic(), ups_error='')
+            except Exception as exc:  # missing smbus, no /dev/i2c-1, HAT not answering...
+                with lock:
+                    shared['ups_error'] = f'UPS HAT not readable: {type(exc).__name__}: {exc}'
+                if bus is not None:
+                    try:
+                        bus.close()
+                    except Exception:
+                        pass
+                    bus = None
+            stop.wait(UPS_POLL_S)
+    threading.Thread(target=poll_ups, daemon=True).start()
 
     class Handler(BaseHTTPRequestHandler):
         def drive_access(self):
@@ -307,6 +332,8 @@ def main():
                         imu_valid=fresh and fields.get('VALID') == '1',
                         current=board_values(fields, fresh, shunt), shunt_ohms=shunt,
                         camctl=shared['camctl'], camera_limits=CAMERA_LIMITS,
+                        pi_battery=shared['ups'] if now-shared['ups_at'] < 3*UPS_POLL_S else None,
+                        pi_battery_error=shared['ups_error'],
                         serial_error=drive_status['error'] if drive_status else shared['serial_error'])).encode()
                     code, mime = 200, 'application/json'
                 elif path == '/scan':  # polled on its own by the page (~10 Hz)

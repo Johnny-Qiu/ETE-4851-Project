@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'Updated Files' / 'wasd_demo'))
 sys.path.insert(0, str(HERE))
 from dashboard import Bridge  # noqa: E402
-from drive_dashboard import DRIVE_ACTIONS, apply_drive_command, set_camera  # noqa: E402
+from drive_dashboard import DRIVE_ACTIONS, apply_drive_command, set_camera, ups_status  # noqa: E402
 
 
 class CameraControlValidationTests(unittest.TestCase):
@@ -29,6 +29,29 @@ class CameraControlValidationTests(unittest.TestCase):
                     self.good(brightness=-1), self.good(exposure=12.5)):
             with self.assertRaises(ValueError):
                 set_camera(bad)
+
+
+class UpsDecodeTests(unittest.TestCase):
+    """Waveshare UPS HAT (E) register decoding; no I2C needed."""
+    @staticmethod
+    def le(*values):
+        return [b for v in values for b in ((v & 0xFFFF) & 0xFF, (v & 0xFFFF) >> 8)]
+
+    def test_discharging(self):
+        u = ups_status.decode(0x00, 0x03, self.le(0, 0, 0), self.le(15200, -850, 72, 3100, 140, 0),
+                              self.le(3800, 3801, 3799, 3800))
+        self.assertEqual((u['percent'], u['milliamps'], u['minutes_to_empty'], u['mode']), (72, -850, 140, 'discharging'))
+        self.assertAlmostEqual(u['volts'], 15.2)
+        self.assertIsNone(u['minutes_to_full'])
+        self.assertTrue(u['comms_ok'])
+
+    def test_fast_charging_from_usb(self):
+        u = ups_status.decode(0x80 | 0x40 | 0x20 | 0x02, 0x01, self.le(15000, 2000, 30000),
+                              self.le(14000, 1200, 30, 1300, 0, 95), self.le(3500, 3500, 3500, 3500))
+        self.assertEqual((u['mode'], u['charge_state'], u['minutes_to_full']), ('fast charging', 'constant current', 95))
+        self.assertTrue(u['usb_powered'])
+        self.assertAlmostEqual(u['usb_watts'], 30.)
+        self.assertFalse(u['comms_ok'])
 
 
 class CombinedDriveTests(unittest.TestCase):
