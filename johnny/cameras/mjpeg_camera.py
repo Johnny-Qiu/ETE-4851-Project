@@ -7,8 +7,10 @@ libjpeg's built-in downscaling (decode_scale 2 = half size, much cheaper than fu
 Publishes (per camera namespace, e.g. /camera_wide/front):
   image_raw             sensor_msgs/Image, bgr8, decoded (and optionally downscaled) frame
   image_raw/compressed  sensor_msgs/CompressedImage, the camera's own JPEG, untouched (free; for previews/logging)
+                        NOTE: not rotated - it is the camera's raw orientation even when rotate=180
 
-Parameters: video_device, width, height, fps, decode_scale (1|2|4|8), frame_id, publish_compressed, buffers.
+Parameters: video_device, width, height, fps, decode_scale (1|2|4|8), frame_id, publish_compressed, buffers,
+rotate (0|180; both N60s are mounted upside down, so the start script uses 180).
 Low latency comes from reading continuously in our own thread, not from a tiny buffer: with buffers=1 the
 driver has nowhere to put the next frame while we decode, so every other frame was dropped (15 of 30 fps).
 Exposure/gain/brightness are set by the start script with v4l2-ctl, same as start_cameras_fast.sh.
@@ -43,6 +45,9 @@ class MjpegCamera(Node):
         self.frame_id = p('frame_id', 'camera').value
         self.publish_compressed = bool(p('publish_compressed', True).value)
         self.buffers = int(p('buffers', 4).value)
+        self.rotate = int(p('rotate', 0).value)
+        if self.rotate not in (0, 180):
+            raise ValueError(f'rotate must be 0 or 180, got {self.rotate}')
         if self.scale not in DECODE_FLAGS:
             raise ValueError(f'decode_scale must be one of {sorted(DECODE_FLAGS)}, got {self.scale}')
 
@@ -70,7 +75,7 @@ class MjpegCamera(Node):
         fourcc = int(cap.get(cv2.CAP_PROP_FOURCC)).to_bytes(4, 'little').decode(errors='replace')
         w, h = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
         self.get_logger().info(f'{self.device}: {fourcc} {w}x{h} @{cap.get(cv2.CAP_PROP_FPS):.0f}, '
-                               f'decode 1/{self.scale} -> {w // self.scale}x{h // self.scale} bgr8')
+                               f'decode 1/{self.scale} -> {w // self.scale}x{h // self.scale} bgr8, rotate {self.rotate}')
         if fourcc != 'MJPG' or (w, h) != (self.width, self.height):
             self.get_logger().warn(f'camera did not accept MJPG {self.width}x{self.height}')
         return cap
@@ -96,6 +101,8 @@ class MjpegCamera(Node):
             if img is None:
                 self.stats['bad'] += 1
                 continue
+            if self.rotate == 180:
+                img = cv2.rotate(img, cv2.ROTATE_180)
             self.stats['frames'] += 1
             self.stats['kbytes'] += data.size / 1024
 

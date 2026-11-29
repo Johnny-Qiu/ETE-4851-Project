@@ -11,6 +11,7 @@
 # EXPOSURE is in 100 us units (100 = 10 ms; 50 = 5 ms, less motion blur) or "auto".
 HERE=$(cd "$(dirname "$0")" && pwd)
 WIDTH=${WIDTH:-1280}; HEIGHT=${HEIGHT:-720}; FPS=${FPS:-30}; SCALE=${SCALE:-2}
+ROTATE=${ROTATE:-180}   # both cameras are mounted upside down; ROTATE=0 for the raw orientation
 EXPOSURE=${EXPOSURE:-100}; GAIN=${GAIN:-30}; BRIGHTNESS=${BRIGHTNESS:-128}
 if [ "$EXPOSURE" != auto ] && [ "$EXPOSURE" -gt 330 ] 2>/dev/null; then
   echo "EXPOSURE=$EXPOSURE is longer than one 30 fps frame; capping at 330 (33 ms)"; EXPOSURE=330
@@ -38,10 +39,10 @@ start_cam() {  # name device
   fi
   python3 -u "$HERE/mjpeg_camera.py" --ros-args -r __ns:=/camera_wide/"$1" -r __node:=mjpeg_camera_"$1" \
     -p video_device:="$2" -p width:="$WIDTH" -p height:="$HEIGHT" -p fps:="$FPS_F" \
-    -p decode_scale:="$SCALE" -p frame_id:=camera_"$1" &
+    -p decode_scale:="$SCALE" -p frame_id:=camera_"$1" -p rotate:="$ROTATE" &
   PIDS+=($!)
 }
-echo "Wide cameras: MJPEG ${WIDTH}x${HEIGHT} @${FPS}, decode 1/${SCALE}, exposure=$EXPOSURE gain=$GAIN brightness=$BRIGHTNESS"
+echo "Wide cameras: MJPEG ${WIDTH}x${HEIGHT} @${FPS}, decode 1/${SCALE}, rotate ${ROTATE}, exposure=$EXPOSURE gain=$GAIN brightness=$BRIGHTNESS"
 start_cam front "$FRONT"
 start_cam rear "$REAR"
 [ ${#PIDS[@]} -eq 0 ] && { echo "No cameras found"; exit 1; }
