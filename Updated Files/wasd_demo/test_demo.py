@@ -33,6 +33,15 @@ class DemoTests(unittest.TestCase):
         b.receive(telemetry(1),time.monotonic());self.assertEqual(c.state,'armed')
         with self.assertRaises(RuntimeError):
             b.receive(telemetry().replace(' DRIVE=1',' SERVO=1'),time.monotonic())
+    def test_damaged_line_skipped_but_repeated_ones_stop(self):
+        b=self.armed();c=b.control
+        damaged='H=+042.1 R=-000.0 INA=1 SH1=-00001 BV1=00868 ST1=1 E1=52309 E2=57356 ARM=1 D1=+000.0 D2=+000.0 CMDERR=000'
+        b.receive(damaged,time.monotonic())  # one lost chunk: ignored, still armed
+        self.assertEqual(c.state,'armed');self.assertTrue(c.capable);self.assertEqual(c.damaged_total,1)
+        b.receive(telemetry(1),time.monotonic());self.assertEqual((c.state,c.damaged_lines),('armed',0))
+        with self.assertRaises(RuntimeError):  # 5 in a row = not Vehicle_Drive firmware
+            for _ in range(5):b.receive(damaged,time.monotonic())
+        self.assertFalse(c.capable)
     def test_independent_continuous_steering_and_throttle(self):
         b=self.armed();c=b.control;b.steer_updated=10
         def keys(held,now):

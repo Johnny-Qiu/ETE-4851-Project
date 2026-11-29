@@ -4,6 +4,11 @@ import math
 import struct
 from motor_base import Control as BaseControl, MOTOR
 
+# A telemetry line with no DRIVE=1, FW= or SERVO=1 at all is treated as damaged (bytes lost on the serial link:
+# 2026-11-29 a FW=7 board sent one line missing everything from P= to T2=). It is skipped, not parsed. Only this
+# many in a row means the board really runs other firmware. Arming still needs a good DRIVE=1 line.
+DAMAGED_LINE_LIMIT = 5
+
 
 def frame(session, sequence, op, duties=(0, 0), pulses=(0, 0)):
     if not 0 < session <= 0xffffffff or not 0 <= sequence <= 0xffffffff or op not in (0, 1, 2):
@@ -24,6 +29,8 @@ class Control(BaseControl):
         super().__init__(session)
         self.capable = False
         self.firmware_revision = 0
+        self.damaged_lines = 0  # consecutive
+        self.damaged_total = 0
         self.steering = 0
         self.settings = dict(motor1=1, motor2=-1, front=1, rear=-1, travel=25,
                              front_center=1500, rear_center=1500)
@@ -96,6 +103,14 @@ class Control(BaseControl):
         if not line.startswith('H='):
             return None
         if MOTOR.search(line):
+            identified = any(tag in line for tag in (' DRIVE=1 ', ' SERVO=1 ', ' FW='))
+            if not identified:
+                self.damaged_lines += 1
+                self.damaged_total += 1
+                if self.damaged_lines < DAMAGED_LINE_LIMIT:
+                    return None
+            else:
+                self.damaged_lines = 0
             fields = dict(part.split('=',1) for part in line.split() if '=' in part)
             self.firmware_revision = int(fields.get('FW','0'))
             self.capable = ' DRIVE=1 ' in line
