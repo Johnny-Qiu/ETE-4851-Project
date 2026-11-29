@@ -2,7 +2,11 @@ function [tx, count, heading, roll, pitch, valid, calibration, errorCode] = bno0
 % BNO055 UART transaction engine. Call exactly once every 0.001 seconds.
 % Nonblocking; all requests wait for a complete response or a bounded timeout.
 % Register map/protocol: Bosch BST-BNO055-DS000-18, sections 4.3 and 4.7.
-% Stages: ID, CONFIG, page 0, normal power, degrees, NDOF, Euler, calibration.
+% Stages: 1 ID, 2 CONFIG, 3 page 0, 4 normal power, 5 degrees, 6 AXIS_MAP_CONFIG, 7 AXIS_MAP_SIGN,
+% 8 NDOF, 9 Euler, 10 calibration.
+% Axis remap (datasheet 3.4): the board is mounted UPSIDE DOWN on the car (2026-11-29). Placement P4 =
+% AXIS_MAP_CONFIG 0x24, AXIS_MAP_SIGN 0x03 (Y and Z negated: flipped about the sensor X axis). If the
+% heading then reads 180 deg off a compass, use P7 (0x24 / 0x05, flipped about Y). P1 (0x24 / 0x00) = default.
 % Error codes: Bosch EE status, 250=timeout, 251=unexpected reply,
 % 252=wrong chip ID, 253=bad payload length, 254=UART receive error.
 %#codegen
@@ -30,10 +34,10 @@ if s.waiting && rxLength == 1
             end
         elseif s.parse == 1
             expected = 1;
-            if s.stage == 7
+            if s.stage == 9
                 expected = 6;
             end
-            if (s.stage == 1 || s.stage == 7 || s.stage == 8) && double(value) == expected
+            if (s.stage == 1 || s.stage == 9 || s.stage == 10) && double(value) == expected
                 s.need = expected;
                 s.index = 0;
                 s.parse = 2;
@@ -50,27 +54,27 @@ if s.waiting && rxLength == 1
                     else
                         s = failed(s, uint8(252));
                     end
-                elseif s.stage == 7
+                elseif s.stage == 9
                     s.h = signedAngle(s.payload(1), s.payload(2));
                     s.r = signedAngle(s.payload(3), s.payload(4));
                     s.p = signedAngle(s.payload(5), s.payload(6));
                     s.age = 0;
                     s.err = uint8(0);
-                    s = succeeded(s, 8, 2);
-                elseif s.stage == 8
+                    s = succeeded(s, 10, 2);
+                elseif s.stage == 10
                     s.cal = s.payload(1);
-                    s = succeeded(s, 7, 40);
+                    s = succeeded(s, 9, 40);
                 end
             end
         else % EE status byte
-            if value == uint8(1) && s.stage >= 2 && s.stage <= 6
+            if value == uint8(1) && s.stage >= 2 && s.stage <= 8
                 previous = s.stage;
                 s = succeeded(s, previous + 1, 2);
                 if previous == 2
                     s.delay = 30; % mode -> CONFIG: allow >19 ms
                 elseif previous == 4
                     s.delay = 10;
-                elseif previous == 6
+                elseif previous == 8
                     s.configured = true;
                     s.delay = 500; % fusion startup, >7 ms mode-switch delay
                 end
@@ -107,9 +111,15 @@ else
         tx = uint8([170 0 59 1 0]); % UNIT_SEL: Euler degrees
         count = uint8(5);
     elseif s.stage == 6
-        tx = uint8([170 0 61 1 12]); % NDOF fusion
+        tx = uint8([170 0 65 1 36]); % AXIS_MAP_CONFIG 0x41 = 0x24 (placement P4, upside down)
         count = uint8(5);
     elseif s.stage == 7
+        tx = uint8([170 0 66 1 3]); % AXIS_MAP_SIGN 0x42 = 0x03 (Y, Z negated)
+        count = uint8(5);
+    elseif s.stage == 8
+        tx = uint8([170 0 61 1 12]); % NDOF fusion
+        count = uint8(5);
+    elseif s.stage == 9
         tx(1:4) = uint8([170 1 26 6]); % heading, roll, pitch
         count = uint8(4);
     else
