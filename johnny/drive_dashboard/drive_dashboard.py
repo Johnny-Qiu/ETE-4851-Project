@@ -48,6 +48,9 @@ CAMERA_PREVIEW_INTERVAL_S = .1   # was .2: 10 fps JPEG preview per camera
 # same as the old usb_cam topics, so the page's Rotate buttons keep working. The old /camera topics are only
 # shown when no wide frame arrived for WIDE_CAMERA_HOLD_S.
 WIDE_CAMERA_HOLD_S = 1.
+# Previews are only decoded/encoded while a page is polling that camera (2026-11-29), so the boost costs no
+# Pi CPU when nobody watches (e.g. autonomous runs). The first poll after idle gets 503 for ~0.1 s.
+CAMERA_VIEWER_HOLD_S = 2.
 LIDAR_DRAW_MAX_M = None          # was 4.5; None = everything up to the sensor's range_max
 
 
@@ -150,7 +153,7 @@ def main():
         parser.error('Shunt resistance must be positive and finite')
     lock = threading.Lock()
     stop = threading.Event()
-    shared = dict(fields={}, board_at=0., serial_error='Waiting for board', scan=None, cameras={}, camctl={}, wide_at={},
+    shared = dict(fields={}, board_at=0., serial_error='Waiting for board', scan=None, cameras={}, camctl={}, wide_at={}, viewed={},
                   ups=None, ups_at=0., ups_error='Waiting for UPS HAT')
     token = secrets.token_urlsafe(32)
     drive = None
@@ -165,7 +168,8 @@ def main():
         with lock:
             previous = shared['cameras'].get(name)
             wide_recent = now-shared['wide_at'].get(name, -1e9) < WIDE_CAMERA_HOLD_S
-        if wide_recent or (previous and now-previous[0] < CAMERA_PREVIEW_INTERVAL_S):
+            watched = now-shared['viewed'].get(name, -1e9) < CAMERA_VIEWER_HOLD_S
+        if not watched or wide_recent or (previous and now-previous[0] < CAMERA_PREVIEW_INTERVAL_S):
             return
         stamp = msg.header.stamp.sec+msg.header.stamp.nanosec/1e9
         if not -.1 <= node.get_clock().now().nanoseconds/1e9-stamp <= 1.:
@@ -182,6 +186,11 @@ def main():
         now = time.monotonic()
         with lock:
             previous = shared['cameras'].get(name)
+            watched = now-shared['viewed'].get(name, -1e9) < CAMERA_VIEWER_HOLD_S
+        if not watched:
+            with lock:  # keep marking the wide camera as present so the old topic stays suppressed
+                shared['wide_at'][name] = now
+            return
         if previous and now-previous[0] < CAMERA_PREVIEW_INTERVAL_S:
             return
         stamp = msg.header.stamp.sec+msg.header.stamp.nanosec/1e9
@@ -388,6 +397,8 @@ def main():
                     code, mime = 200, 'application/json'
                 else:
                     frame = shared['cameras'].get(path[1:-4]) if path in ('/front.jpg', '/rear.jpg') else None
+                    if path in ('/front.jpg', '/rear.jpg'):
+                        shared['viewed'][path[1:-4]] = now
                     code, mime, payload = ((200, 'image/jpeg', frame[1]) if frame and now-frame[0] < 1.2
                                            else (503, 'text/plain', b'No fresh image'))
             self.send(code, mime, payload)
