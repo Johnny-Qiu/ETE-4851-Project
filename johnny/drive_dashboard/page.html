@@ -163,13 +163,16 @@ $('lidarMirror').onclick=()=>{lidarMirror=!lidarMirror;try{localStorage.setItem(
 $('lidarRotate').onclick=()=>{lidarRot=(lidarRot+90)%360;try{localStorage.setItem('lidar-rot',lidarRot);}catch(e){}$('lidarRotate').blur();};
 paintLidarButtons();
 function draw(scan){const c=$('scan'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.strokeStyle='#2a3e50';const k=225/lidarView,step=lidarView>6?2:1;for(let m=step;m<=lidarView*1.34;m+=step){x.beginPath();x.arc(300,225,m*k,0,Math.PI*2);x.stroke();}
- const r=lidarRot*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r);
- const place=(f,l)=>{if(lidarMirror)l=-l;const f2=f*cs-l*sn,l2=f*sn+l*cs;return [300-l2*k,225-f2*k];};  // f=forward, l=left (metres)
+ // Car frame (server applied johnny/config/lidar_mount.json): already mirrored and offset, so Mirror/Rotate are off.
+ const car=!!scan.car_frame,mir=car?false:lidarMirror,r=(car?0:lidarRot)*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r);
+ $('lidarMirror').hidden=$('lidarRotate').hidden=car;
+ const place=(f,l)=>{if(mir)l=-l;const f2=f*cs-l*sn,l2=f*sn+l*cs;return [300-l2*k,225-f2*k];};  // f=forward, l=left (metres)
  x.fillStyle='#4fa3ff';x.fillRect(296,221,8,8);
+ if(car&&scan.lidar_at){const [lx,ly]=place(scan.lidar_at[0],scan.lidar_at[1]);x.strokeStyle='#4fa3ff';x.beginPath();x.arc(lx,ly,4,0,Math.PI*2);x.stroke();}
  const [tx,ty]=place(30/k,0);  // fixed 30 px ahead of the car at every Range
  x.fillStyle='#9db0c1';x.font='13px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('▲ front',tx,ty);
  if(scan.fresh){x.fillStyle='#5fd9b0';for(const [a,b] of scan.points){const [px,py]=place(a,b);x.fillRect(px,py,2,2);}}
- $('lidarStatus').textContent=scan.fresh?'Live · '+scan.points.length+' returns':'No fresh scan';$('frame').textContent=scan.frame_label+(lidarMirror?' · mirrored':'')+(lidarRot?` · rotated ${lidarRot}°`:'')+` · rings every ${step===1?'metre':step+' m'}`;}
+ $('lidarStatus').textContent=scan.fresh?'Live · '+scan.points.length+' returns':'No fresh scan';$('frame').textContent=scan.frame_label+(car?' · ring = LiDAR':(lidarMirror?' · mirrored':'')+(lidarRot?` · rotated ${lidarRot}°`:''))+` · rings every ${step===1?'metre':step+' m'}`;}
 for(const b of document.querySelectorAll('[data-rot]')){const n=b.dataset.rot;let a=n==='front'?180:0;try{const s=localStorage.getItem('sensor-view-angle-'+n);if(s!==null&&[0,90,180,270].includes(+s))a=+s;}catch(e){}const ap=()=>{$(n).style.transform='rotate('+a+'deg)';};b.onclick=()=>{a=(a+90)%360;ap();b.blur();try{localStorage.setItem('sensor-view-angle-'+n,a);}catch(e){}};ap();}
 // Camera controls: applied live with v4l2-ctl on the Pi. Exposure is capped at 330 (33 ms) so
 // manual exposure never drops below 30 fps. Auto exposure is not capped and can.

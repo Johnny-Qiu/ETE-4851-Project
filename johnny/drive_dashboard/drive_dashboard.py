@@ -24,6 +24,8 @@ from urllib.parse import urlsplit
 PACKAGE = Path(__file__).resolve().parents[2] / 'Updated Files'
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'diagnostics'))
 import ups_status  # noqa: E402  Pi battery: Waveshare UPS HAT (E) on I2C 0x2D
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import lidar_mount  # noqa: E402  LiDAR pose vs car centre (johnny/config/lidar_mount.json)
 UPS_POLL_S = 2.
 DRIVE_ACTIONS = ('arm', 'stop', 'keys', 'heartbeat', 'configure', 'steer')
 
@@ -195,20 +197,31 @@ def main():
         except Exception as exc:
             node.get_logger().warning('Wide camera conversion: '+str(exc))
 
+    try:
+        mount = lidar_mount.load()
+    except (OSError, ValueError, KeyError) as exc:
+        mount = None
+        print('LiDAR mount config not loaded, showing the raw laser frame:', exc, flush=True)
+
     def scan_cb(msg):
         stamp = msg.header.stamp.sec+msg.header.stamp.nanosec/1e9
         if not -.1 <= node.get_clock().now().nanoseconds/1e9-stamp <= .6:
             return
-        mounted = cfg.get('laser_frame') == msg.header.frame_id and 'laser_yaw_rad' in cfg
+        car = mount is not None and mount['frame'] == msg.header.frame_id
+        mounted = not car and cfg.get('laser_frame') == msg.header.frame_id and 'laser_yaw_rad' in cfg
         yaw = float(cfg['laser_yaw_rad']) if mounted else 0.
         points = []
         for i in range(0, len(msg.ranges), max(1, math.ceil(len(msg.ranges)/720))):
             radius = msg.ranges[i]
             if math.isfinite(radius) and msg.range_min < radius < min(msg.range_max, LIDAR_DRAW_MAX_M or msg.range_max):
-                angle = msg.angle_min+i*msg.angle_increment+yaw
-                points.append([radius*math.cos(angle), radius*math.sin(angle)])
+                angle = msg.angle_min+i*msg.angle_increment
+                points.append([round(v, 3) for v in lidar_mount.to_base(mount, radius, angle)] if car else
+                              [radius*math.cos(angle+yaw), radius*math.sin(angle+yaw)])
+        label = ('Car frame · dot = car centre' if car else
+                 'Saved mounting yaw · forward up' if mounted else 'Raw laser frame · +X up')
+        lidar_at = [mount['x'], mount['y']] if car else None
         with lock:
-            shared['scan'] = (time.monotonic(), points, 'Saved mounting yaw · forward up' if mounted else 'Raw laser frame · +X up')
+            shared['scan'] = (time.monotonic(), points, label, lidar_at)
 
     subs = [node.create_subscription(Image, '/camera/image_raw', lambda m: image_cb(m, 'front'), qos_profile_sensor_data),
             node.create_subscription(Image, '/camera/rear/image_raw', lambda m: image_cb(m, 'rear'), qos_profile_sensor_data),
@@ -370,7 +383,8 @@ def main():
                     scan = shared['scan']
                     scan_fresh = bool(scan and now-scan[0] < .8)
                     payload = json.dumps(dict(fresh=scan_fresh, points=scan[1] if scan_fresh else [],
-                                              frame_label=scan[2] if scan else 'Waiting for scan')).encode()
+                                              frame_label=scan[2] if scan else 'Waiting for scan',
+                                              car_frame=bool(scan and scan[3]), lidar_at=scan[3] if scan else None)).encode()
                     code, mime = 200, 'application/json'
                 else:
                     frame = shared['cameras'].get(path[1:-4]) if path in ('/front.jpg', '/rear.jpg') else None

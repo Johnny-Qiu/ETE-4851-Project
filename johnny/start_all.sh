@@ -34,6 +34,7 @@ launch() {  # name pattern script [args...]
 CAMERA_SCRIPT=start_cameras_wide.sh; [ -n "$OLD_CAMERAS" ] && CAMERA_SCRIPT=start_cameras_fast.sh
 [ -z "$NO_CAMERAS" ] && launch cameras 'mjpeg_camera\.py|usb_cam_node_exe' "$R/johnny/cameras/$CAMERA_SCRIPT"
 [ -z "$NO_LIDAR" ]   && launch lidar   sllidar_node     "$R/Updated Files/start_lidar.sh"
+[ -z "$NO_LIDAR" ]   && launch lidar_tf 'static_transform_publisher.*child-frame-id laser' "$R/johnny/start_lidar_tf.sh"
 DASH_STARTED=0
 if running dashboard drive_dashboard.py; then
   echo "dashboard: already running (stop_all.sh first to restart)"
