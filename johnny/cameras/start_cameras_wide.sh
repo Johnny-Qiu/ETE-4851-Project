@@ -2,15 +2,15 @@
 # Both NexiGo N60 cameras, wide FOV via MJPEG @30 + downscaled decode (mjpeg_camera.py, johnny/dev).
 # Does NOT replace start_cameras_fast.sh: publishes on NEW topics, so old code keeps working:
 #   /camera_wide/front/image_raw  (+ /compressed)    /camera_wide/rear/image_raw  (+ /compressed)
-# Defaults: MJPEG 1024x576 @30, decoded at 1/2 -> 512x288 bgr8. Override with env vars, e.g.
-#   WIDTH=1280 HEIGHT=720 bash start_cameras_wide.sh
+# Defaults: MJPEG 1280x720 @30, decoded at 1/2 -> 640x360 bgr8 (measured 2026-11-29: ~29.5 fps, ~25% core per camera). Override with env vars, e.g.
+#   WIDTH=1024 HEIGHT=576 bash start_cameras_wide.sh
 #   WIDTH=1920 HEIGHT=1080 SCALE=2 bash start_cameras_wide.sh   # -> 960x540
 #   SCALE=1 bash start_cameras_wide.sh                          # full-size decode (more CPU)
 # MJPEG sizes offered by the N60 (all @30/25/15): 320x240 480x272 640x480 800x600 1024x576 1280x720
 #   1440x1080 1920x1080. Run only one camera script at a time (they open the same devices).
 # EXPOSURE is in 100 us units (100 = 10 ms; 50 = 5 ms, less motion blur) or "auto".
 HERE=$(cd "$(dirname "$0")" && pwd)
-WIDTH=${WIDTH:-1024}; HEIGHT=${HEIGHT:-576}; FPS=${FPS:-30}; SCALE=${SCALE:-2}
+WIDTH=${WIDTH:-1280}; HEIGHT=${HEIGHT:-720}; FPS=${FPS:-30}; SCALE=${SCALE:-2}
 EXPOSURE=${EXPOSURE:-100}; GAIN=${GAIN:-30}; BRIGHTNESS=${BRIGHTNESS:-128}
 if [ "$EXPOSURE" != auto ] && [ "$EXPOSURE" -gt 330 ] 2>/dev/null; then
   echo "EXPOSURE=$EXPOSURE is longer than one 30 fps frame; capping at 330 (33 ms)"; EXPOSURE=330
