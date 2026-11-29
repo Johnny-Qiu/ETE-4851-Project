@@ -188,7 +188,7 @@ for(const name of ['front','rear']){
  const paint=()=>{const a=q('auto').checked,e=+q('exposure').value;q('exposure').disabled=a;
   q('exposureLbl').textContent=a?'auto':`${e} (${(e/10).toFixed(1)} ms)`;q('gainLbl').textContent=q('gain').value;q('brightnessLbl').textContent=q('brightness').value;
   q('autoHint').textContent=a?'may drop below 30 fps in dim light':'fixed · keeps 30 fps';
-  q('cmd').textContent=`EXPOSURE=${a?'auto':e} GAIN=${q('gain').value} BRIGHTNESS=${q('brightness').value} bash start_cameras_fast.sh`;};
+  q('cmd').textContent=`EXPOSURE=${a?'auto':e} GAIN=${q('gain').value} BRIGHTNESS=${q('brightness').value} bash start_cameras_wide.sh`;};
  ui.paint=paint;
  const push=()=>{ui.editUntil=Date.now()+1500;paint();clearTimeout(ui.timer);ui.timer=setTimeout(async()=>{
   const body={camera:name,auto:q('auto').checked,exposure:+q('exposure').value,gain:+q('gain').value,brightness:+q('brightness').value};

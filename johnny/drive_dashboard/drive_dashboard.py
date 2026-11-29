@@ -27,8 +27,8 @@ import ups_status  # noqa: E402  Pi battery: Waveshare UPS HAT (E) on I2C 0x2D
 UPS_POLL_S = 2.
 DRIVE_ACTIONS = ('arm', 'stop', 'keys', 'heartbeat', 'configure', 'steer')
 
-# Same devices as johnny/cameras/start_cameras_fast.sh. Controls are changed live with v4l2-ctl
-# while usb_cam streams; they reset when the camera is unplugged or the camera script restarts.
+# Same devices as johnny/cameras/start_cameras_wide.sh / start_cameras_fast.sh. Controls are changed live with
+# v4l2-ctl while the camera streams; they reset when the camera is unplugged or the camera script restarts.
 CAMERAS = {
     'front': '/dev/v4l/by-id/usb-webcamvendor_NexiGo_N60_FHD_Webcam_Audio_Sep_8_2023-18:48:27-N60-video-index0',
     'rear': '/dev/v4l/by-id/usb-webcamvendor_NexiGo_N60_FHD_Webcam_Audio_Apr_21_2023-20:00:20-N60-video-index0',
@@ -41,6 +41,11 @@ CAMERA_LIMITS = dict(exposure=(1, 330), gain=(0, 100), brightness=(0, 255))
 # /scan 10 Hz, full range). To revert: CAMERA_PREVIEW_INTERVAL_S = .2 (5 fps) and
 # LIDAR_DRAW_MAX_M = 4.5, plus the PREVIEW BOOST constants in page.html.
 CAMERA_PREVIEW_INTERVAL_S = .1   # was .2: 10 fps JPEG preview per camera
+# Wide cameras (start_cameras_wide.sh, 1280x720) are preferred: the page gets the camera's own JPEG decoded at
+# half size (640x360) and re-encoded at quality 70, so Wi-Fi traffic stays small. Their raw orientation is the
+# same as the old usb_cam topics, so the page's Rotate buttons keep working. The old /camera topics are only
+# shown when no wide frame arrived for WIDE_CAMERA_HOLD_S.
+WIDE_CAMERA_HOLD_S = 1.
 LIDAR_DRAW_MAX_M = None          # was 4.5; None = everything up to the sensor's range_max
 
 
@@ -118,8 +123,9 @@ def apply_drive_command(drive, data, sequences):
 def main():
     import rclpy
     import cv2
+    import numpy as np
     from cv_bridge import CvBridge
-    from sensor_msgs.msg import Image, LaserScan
+    from sensor_msgs.msg import CompressedImage, Image, LaserScan
     from rclpy.qos import qos_profile_sensor_data
 
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -142,7 +148,7 @@ def main():
         parser.error('Shunt resistance must be positive and finite')
     lock = threading.Lock()
     stop = threading.Event()
-    shared = dict(fields={}, board_at=0., serial_error='Waiting for board', scan=None, cameras={}, camctl={},
+    shared = dict(fields={}, board_at=0., serial_error='Waiting for board', scan=None, cameras={}, camctl={}, wide_at={},
                   ups=None, ups_at=0., ups_error='Waiting for UPS HAT')
     token = secrets.token_urlsafe(32)
     drive = None
@@ -156,7 +162,8 @@ def main():
         now = time.monotonic()
         with lock:
             previous = shared['cameras'].get(name)
-        if previous and now-previous[0] < CAMERA_PREVIEW_INTERVAL_S:
+            wide_recent = now-shared['wide_at'].get(name, -1e9) < WIDE_CAMERA_HOLD_S
+        if wide_recent or (previous and now-previous[0] < CAMERA_PREVIEW_INTERVAL_S):
             return
         stamp = msg.header.stamp.sec+msg.header.stamp.nanosec/1e9
         if not -.1 <= node.get_clock().now().nanoseconds/1e9-stamp <= 1.:
@@ -168,6 +175,25 @@ def main():
                     shared['cameras'][name] = (now, jpeg.tobytes())
         except Exception as exc:
             node.get_logger().warning('Camera conversion: '+str(exc))
+
+    def wide_cb(msg, name):
+        now = time.monotonic()
+        with lock:
+            previous = shared['cameras'].get(name)
+        if previous and now-previous[0] < CAMERA_PREVIEW_INTERVAL_S:
+            return
+        stamp = msg.header.stamp.sec+msg.header.stamp.nanosec/1e9
+        if not -.1 <= node.get_clock().now().nanoseconds/1e9-stamp <= 1.:
+            return
+        try:
+            img = cv2.imdecode(np.frombuffer(msg.data, np.uint8), cv2.IMREAD_REDUCED_COLOR_2)
+            ok, jpeg = cv2.imencode('.jpg', img, [cv2.IMWRITE_JPEG_QUALITY, 70]) if img is not None else (False, None)
+            if ok:
+                with lock:
+                    shared['cameras'][name] = (now, jpeg.tobytes())
+                    shared['wide_at'][name] = now
+        except Exception as exc:
+            node.get_logger().warning('Wide camera conversion: '+str(exc))
 
     def scan_cb(msg):
         stamp = msg.header.stamp.sec+msg.header.stamp.nanosec/1e9
@@ -186,6 +212,10 @@ def main():
 
     subs = [node.create_subscription(Image, '/camera/image_raw', lambda m: image_cb(m, 'front'), qos_profile_sensor_data),
             node.create_subscription(Image, '/camera/rear/image_raw', lambda m: image_cb(m, 'rear'), qos_profile_sensor_data),
+            node.create_subscription(CompressedImage, '/camera_wide/front/image_raw/compressed',
+                                     lambda m: wide_cb(m, 'front'), qos_profile_sensor_data),
+            node.create_subscription(CompressedImage, '/camera_wide/rear/image_raw/compressed',
+                                     lambda m: wide_cb(m, 'rear'), qos_profile_sensor_data),
             node.create_subscription(LaserScan, '/scan', scan_cb, qos_profile_sensor_data)]
 
     def receive_board():

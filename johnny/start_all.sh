@@ -4,6 +4,7 @@
 #   bash ~/ETE-4851-Project/johnny/start_all.sh --demo      simulated board
 #   bash ~/ETE-4851-Project/johnny/start_all.sh --sensors   receive-only, no drive card
 # Extra options go to the dashboard, e.g. --http-port 8010.
+# Cameras: wide 1280x720 MJPEG (start_cameras_wide.sh); OLD_CAMERAS=1 for the old 640x480 usb_cam script.
 # Skip parts with NO_CAMERAS=1 or NO_LIDAR=1. Logs and PIDs: ~/logs. Stop with stop_all.sh.
 # Connect from Windows first: ssh -L 8006:127.0.0.1:8006 swerve@PI_ADDRESS
 R="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -30,7 +31,8 @@ launch() {  # name pattern script [args...]
   echo "$name: started (pid $!, log $LOGS/$name.log)"
 }
 
-[ -z "$NO_CAMERAS" ] && launch cameras usb_cam_node_exe "$R/johnny/cameras/start_cameras_fast.sh"
+CAMERA_SCRIPT=start_cameras_wide.sh; [ -n "$OLD_CAMERAS" ] && CAMERA_SCRIPT=start_cameras_fast.sh
+[ -z "$NO_CAMERAS" ] && launch cameras 'mjpeg_camera\.py|usb_cam_node_exe' "$R/johnny/cameras/$CAMERA_SCRIPT"
 [ -z "$NO_LIDAR" ]   && launch lidar   sllidar_node     "$R/Updated Files/start_lidar.sh"
 DASH_STARTED=0
 if running dashboard drive_dashboard.py; then

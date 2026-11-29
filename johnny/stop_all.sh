@@ -26,4 +26,4 @@ stop_one() {  # name pattern
 
 stop_one dashboard drive_dashboard.py
 stop_one lidar     sllidar_node
-stop_one cameras   usb_cam_node_exe
+stop_one cameras   'mjpeg_camera\.py|usb_cam_node_exe'
