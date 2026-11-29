@@ -33,6 +33,9 @@ apply_controls() {  # device
 PIDS=()
 start_cam() {  # name device
   if [ ! -e "$2" ]; then echo "WARNING: $1 camera not connected ($2) - skipped"; return; fi
+  if users=$(fuser "$(readlink -f "$2")" 2>/dev/null) && [ -n "$users" ]; then
+    echo "ERROR: $1 camera is busy (PIDs:$users). Stop the other camera script first (Ctrl+C in its terminal)."; return
+  fi
   python3 -u "$HERE/mjpeg_camera.py" --ros-args -r __ns:=/camera_wide/"$1" -r __node:=mjpeg_camera_"$1" \
     -p video_device:="$2" -p width:="$WIDTH" -p height:="$HEIGHT" -p fps:="$FPS_F" \
     -p decode_scale:="$SCALE" -p frame_id:=camera_"$1" &

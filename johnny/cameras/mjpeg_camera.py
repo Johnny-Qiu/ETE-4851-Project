@@ -8,7 +8,9 @@ Publishes (per camera namespace, e.g. /camera_wide/front):
   image_raw             sensor_msgs/Image, bgr8, decoded (and optionally downscaled) frame
   image_raw/compressed  sensor_msgs/CompressedImage, the camera's own JPEG, untouched (free; for previews/logging)
 
-Parameters: video_device, width, height, fps, decode_scale (1|2|4|8), frame_id, publish_compressed.
+Parameters: video_device, width, height, fps, decode_scale (1|2|4|8), frame_id, publish_compressed, buffers.
+Low latency comes from reading continuously in our own thread, not from a tiny buffer: with buffers=1 the
+driver has nowhere to put the next frame while we decode, so every other frame was dropped (15 of 30 fps).
 Exposure/gain/brightness are set by the start script with v4l2-ctl, same as start_cameras_fast.sh.
 
 Every frame is checked for a complete JPEG (ends in FF D9) and a successful decode; bad frames are dropped
@@ -40,6 +42,7 @@ class MjpegCamera(Node):
         self.scale = int(p('decode_scale', 2).value)
         self.frame_id = p('frame_id', 'camera').value
         self.publish_compressed = bool(p('publish_compressed', True).value)
+        self.buffers = int(p('buffers', 4).value)
         if self.scale not in DECODE_FLAGS:
             raise ValueError(f'decode_scale must be one of {sorted(DECODE_FLAGS)}, got {self.scale}')
 
@@ -56,12 +59,13 @@ class MjpegCamera(Node):
     def _open(self):
         cap = cv2.VideoCapture(self.device, cv2.CAP_V4L2)
         if not cap.isOpened():
-            raise RuntimeError(f'cannot open {self.device}')
+            raise RuntimeError(f'cannot open {self.device} - is another camera script still running? '
+                               f'(check: fuser -v $(readlink -f {self.device}))')
         cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'MJPG'))
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.height)
         cap.set(cv2.CAP_PROP_FPS, self.fps)
-        cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)        # always hand out the newest frame (low steering latency)
+        cap.set(cv2.CAP_PROP_BUFFERSIZE, self.buffers)   # >=2, or the driver drops every other frame
         cap.set(cv2.CAP_PROP_CONVERT_RGB, 0)       # give us the raw JPEG bytes; we decode (downscaled) ourselves
         fourcc = int(cap.get(cv2.CAP_PROP_FOURCC)).to_bytes(4, 'little').decode(errors='replace')
         w, h = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
