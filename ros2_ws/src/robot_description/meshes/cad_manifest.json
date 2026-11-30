@@ -1,0 +1,193 @@
+{
+  "fixed_visuals": [
+    {
+      "name": "ChassisVisual",
+      "file": "ChassisVisual.stl",
+      "origin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "FrontTieRod",
+      "file": "FrontTieRod.stl",
+      "origin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "FrontDragLink",
+      "file": "FrontDragLink.stl",
+      "origin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "RearTieRod",
+      "file": "RearTieRod.stl",
+      "origin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "RearDragLink",
+      "file": "RearDragLink.stl",
+      "origin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "FrontServoArm",
+      "file": "FrontServoArm.stl",
+      "origin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "RearServoArm",
+      "file": "RearServoArm.stl",
+      "origin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "FrontLeftKnuckleVisual",
+      "file": "FrontLeftKnuckleVisual.stl",
+      "origin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "FrontRightKnuckleVisual",
+      "file": "FrontRightKnuckleVisual.stl",
+      "origin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "RearLeftKnuckleVisual",
+      "file": "RearLeftKnuckleVisual.stl",
+      "origin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "RearRightKnuckleVisual",
+      "file": "RearRightKnuckleVisual.stl",
+      "origin": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "wheel_visuals": {
+    "front_left": "frontleft.stl",
+    "front_right": "frontright.stl",
+    "rear_left": "rearleft.stl",
+    "rear_right": "rearright.stl"
+  },
+  "wheel_width_m": 0.04300000249710442,
+  "fixed_bounds_abs": [
+    0.15049999955296517,
+    0.10600001386840262,
+    0.13408455601334573
+  ],
+  "kinematics": {
+    "front_left": {
+      "pivot": [
+        0.1125,
+        0.061,
+        0.054
+      ],
+      "wheel_offset": [
+        0.0,
+        0.036500000000000005,
+        0.0
+      ]
+    },
+    "front_right": {
+      "pivot": [
+        0.1125,
+        -0.061,
+        0.054
+      ],
+      "wheel_offset": [
+        0.0,
+        -0.036500000000000005,
+        0.0
+      ]
+    },
+    "rear_left": {
+      "pivot": [
+        -0.1125,
+        0.061,
+        0.054
+      ],
+      "wheel_offset": [
+        0.0,
+        0.036500000000000005,
+        0.0
+      ]
+    },
+    "rear_right": {
+      "pivot": [
+        -0.1125,
+        -0.061,
+        0.054
+      ],
+      "wheel_offset": [
+        0.0,
+        -0.036500000000000005,
+        0.0
+      ]
+    }
+  },
+  "camera_mounts": {
+    "camera_front": {
+      "xyz": [
+        0.11,
+        0,
+        0.2032
+      ],
+      "rpy": [
+        -1.7453292519943293,
+        0.0,
+        -1.5707963267948966
+      ]
+    },
+    "camera_rear": {
+      "xyz": [
+        -0.11,
+        0,
+        0.2032
+      ],
+      "rpy": [
+        -1.7453292519943293,
+        0.0,
+        1.5707963267948966
+      ]
+    }
+  },
+  "source": "Exported CAD visual meshes in metres; wheelbase/track overridden by shared geometry",
+  "chassis_physics_origin_height_m": 0.08399999999999999
+}

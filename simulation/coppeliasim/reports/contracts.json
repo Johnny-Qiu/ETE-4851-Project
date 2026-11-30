@@ -1,0 +1,21 @@
+{
+  "tests": {
+    "radius_refuses_unmeasured_lock": true,
+    "nav2_refuses_unmeasured_lock": true,
+    "opposite_phase_effective_half_wheelbase": true,
+    "lyrical_plugin_api": true,
+    "filtered_odom_interface": true,
+    "urdf_inspection_lock_explicit": true,
+    "urdf_authoritative_wheelbase": true,
+    "urdf_authoritative_track": true,
+    "laser_tf_ground_referenced": true,
+    "upright_bgr8_conversion": true,
+    "rear_unknown_not_cleared": true,
+    "nonfinite_command_rejected": true,
+    "urdf_single_parent_tree": true,
+    "python_syntax": true
+  },
+  "passed": true,
+  "scope": "Offline contracts only; no Lyrical runtime or MPPI tuning",
+  "synthetic_angle_fixture_not_a_robot_measurement": true
+}
