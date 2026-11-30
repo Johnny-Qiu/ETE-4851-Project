@@ -48,3 +48,7 @@ Known sim-to-real gaps to model
 - Whether sensor X points forward (P4, sign 0x03) or backward (P7, sign 0x05) cannot be read reliably from Euler
   signs near pitch 180. Decide after flashing: nose pointed magnetic north (phone compass) -> heading ~0 = P4 OK;
   ~180 = reflash with sign 0x05. Then check imu_yaw_sign in ~/robot_nav_calibration.json (was -1; likely +1).
+- Update: car level, nose turned counterclockwise (from above) -> heading DECREASES = correct compass direction.
+  BNO055 heading is the compass direction of sensor X, so the upside-down mount does not flip it. ROS yaw =
+  imu_yaw_sign * H + imu_yaw_offset_rad (bridge.py): sign stays -1 (compass CW+ -> ROS CCW+). If X points backward,
+  only a 180 deg offset is needed, no reflash. The axis-remap flash only fixes roll/pitch display; optional for 2D nav.
