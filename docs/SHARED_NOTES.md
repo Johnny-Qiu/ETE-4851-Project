@@ -31,3 +31,11 @@ Known sim-to-real gaps to model
 - Nav2 MPPI Ackermann model = front-steer only; real car can turn tighter (opposite phase) and crab.
 - LiDAR scan plane is just below the block tops: small pitch makes blocks disappear.
 - Steering servos lag/overshoot under rapid changes (ground fix being tested).
+
+## 2026-11-30 — Measured geometry + LiDAR check (Claude Code)
+
+- Wheelbase 0.225 m, track width 0.195 m (tire centre to tire centre). In `robot_geometry.json`.
+- Full steering lock = servo travel 400 us each side of centre (dashboard setting). Steering ANGLE at full lock and
+  the minimum turning radius are still unmeasured — keep them as parameters.
+- LiDAR box test (user, dashboard car-frame view): objects in front and 90 deg right appear in the right places
+  relative to the car centre. Current mount transform (`lidar_mount.json`) accepted as correct.
