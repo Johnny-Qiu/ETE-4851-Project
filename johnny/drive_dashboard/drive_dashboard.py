@@ -96,21 +96,6 @@ def set_camera(data):
 PAGE = (Path(__file__).with_name('page.html')).read_text(encoding='utf-8')
 
 
-def board_values(fields, fresh, shunt):
-    result = dict(amps=None, volts=None, watts=None, status='No fresh board data')
-    if not fresh:
-        return result
-    result['status'] = 'Sensor unavailable or range exceeded'
-    try:
-        if fields.get('INA') == '1' and fields.get('ST1') == '1':
-            amps = int(fields['SH1']) * 0.00001 / shunt
-            volts = int(fields['BV1']) * 0.001
-            result.update(amps=amps, volts=volts, watts=amps*volts, status='Live · shared supply sensor')
-    except (ValueError, KeyError):
-        pass
-    return result
-
-
 def apply_drive_command(drive, data, sequences):
     sequence, client = data.get('sequence'), data.get('client')
     if type(sequence) is not int or not 0 < sequence < 2**53 or not isinstance(client, str) or not 8 <= len(client) <= 100:
@@ -136,7 +121,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--port', default='/dev/serial/by-id/usb-STMicroelectronics_STM32_STLink_0671FF575251717867104619-if02')
     parser.add_argument('--http-port', type=int, default=8006)
-    parser.add_argument('--shunt-ohms', type=float, default=None)
     parser.add_argument('--enable-drive', action='store_true', help='Enable the WASD controller; starts disarmed')
     parser.add_argument('--demo', action='store_true', help='Simulated board (implies --enable-drive); never opens the Nucleo port')
     parser.add_argument('--drive-dir', default=str(PACKAGE / 'wasd_demo'))
@@ -148,9 +132,6 @@ def main():
         cfg = json.loads((Path.home()/'robot_nav_calibration.json').read_text())
     except (OSError, ValueError):
         pass
-    shunt = args.shunt_ohms if args.shunt_ohms is not None else float(cfg.get('ina_shunt_ohms', .1))
-    if not math.isfinite(shunt) or shunt <= 0:
-        parser.error('Shunt resistance must be positive and finite')
     lock = threading.Lock()
     stop = threading.Event()
     shared = dict(fields={}, board_at=0., serial_error='Waiting for board', scan=None, cameras={}, camctl={}, wide_at={}, viewed={},
@@ -382,7 +363,6 @@ def main():
                     payload = json.dumps(dict(
                         drive=drive_status, fields=fields, board_fresh=fresh,
                         imu_valid=fresh and fields.get('VALID') == '1',
-                        current=board_values(fields, fresh, shunt), shunt_ohms=shunt,
                         camctl=shared['camctl'], camera_limits=CAMERA_LIMITS,
                         pi_battery=shared['ups'] if now-shared['ups_at'] < 3*UPS_POLL_S else None,
                         pi_battery_error=shared['ups_error'],

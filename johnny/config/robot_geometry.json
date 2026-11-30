@@ -1,0 +1,18 @@
+{
+  "_notes": "Measured robot facts shared by the real-car code and the CoppeliaSim/Nav2 model. SI units. null = not measured yet. Change a value only after measuring it, and note the change in NOTES.md.",
+  "wheel_diameter_m": 0.108,
+  "wheel_radius_m": 0.054,
+  "mass_kg": 3.9,
+  "wheelbase_m": null,
+  "track_width_m": null,
+  "max_steer_angle_deg_front": null,
+  "max_steer_angle_deg_rear": null,
+  "steering": "dual Ackermann: front and rear axles steer (opposite phase = tight turn, same phase = crab)",
+  "drive": "one brushed motor per axle (front, rear), BTS7960 drivers",
+  "top_speed_mps_measured": 1.64,
+  "encoder_counts_per_meter_rough": 1820,
+  "command_rate_hz": 50,
+  "telemetry_rate_hz": 10,
+  "lidar_mount": "see lidar_mount.json",
+  "imu": "BNO055, mounted upside down; firmware remap (not flashed yet) assumes sensor X axis points to the car's front"
+}

@@ -26,7 +26,7 @@ details{margin-top:4px}summary{cursor:pointer;color:var(--dim);font-weight:600}.
 .camctl{margin-top:8px}.camctl label.slider{margin-top:8px}.camctl .row{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:8px}.camctl code{font-size:12px;color:var(--dim);overflow-wrap:anywhere}
 .stopbar{position:fixed;left:0;right:0;bottom:0;padding:10px 22px;background:#0b131cf2;border-top:1px solid var(--line);z-index:3}.stopbar button{width:100%;padding:14px;background:#b3243c;border-color:#ff8a9c;font-weight:700;letter-spacing:.08em}
 </style>
-<header><h1>Swerve dashboard</h1><span id="conn" class="pill">Connecting…</span><span id="mode" class="pill" hidden></span><span id="piBatt" class="pill">Pi battery —</span><span id="batt" class="pill">Drive battery —</span><span id="imuPill" class="pill">IMU —</span></header>
+<header><h1>Swerve dashboard</h1><span id="conn" class="pill">Connecting…</span><span id="mode" class="pill" hidden></span><span id="piBatt" class="pill">Pi battery —</span><span id="imuPill" class="pill">IMU —</span></header>
 <main>
 <section class="card span6" id="driveCard" hidden><div class="drive">
  <div><h2>Drive</h2><div id="state" class="state disarmed">—</div><div id="msg" class="msg"></div><div id="notice" class="notice" hidden></div>
@@ -60,8 +60,8 @@ details{margin-top:4px}summary{cursor:pointer;color:var(--dim);font-weight:600}.
 <section class="card span2"><div class="cardhead"><h2>Rear camera</h2><button class="small" data-rot="rear">Rotate</button></div><div class="screen"><img id="rear" alt="Rear camera" hidden></div><p class="hint" id="rearStatus">Waiting</p></section>
 <section class="card span2"><div class="cardhead"><h2>LiDAR</h2><span><button class="small" id="lidarMirror" title="LiDAR mounted upside down: mirror left/right">Mirror: on</button> <button class="small" id="lidarRotate">Rotate</button> <button class="small" id="lidarZoom" title="View radius">Range</button></span></div><div class="screen"><canvas id="scan" width="600" height="450"></canvas></div><p class="hint"><span id="lidarStatus">Waiting</span> · <span id="frame">Rings every metre · missing returns are unknown space</span></p></section>
 <section class="card span2"><h2>Pi battery (UPS HAT)</h2><p class="hint" id="piStatus">Waiting</p><div class="kv" id="piBattery"></div><p class="hint">4× 21700 in series: full ≈ 16.8 V (4.2 V/cell), empty ≈ 12 V (3.0 V/cell). Switch the HAT off when the Pi is shut down — it keeps draining.</p></section>
-<section class="card span2"><h2>IMU</h2><p class="hint" id="imuStatus">Waiting</p><div class="kv" id="imu"></div><p class="hint">Calibration System / Gyro / Accel / Mag, 0–3. Lost when the Nucleo loses power.</p></section>
-<section class="card span2"><h2>Shared battery supply</h2><p class="hint" id="currentStatus">Waiting</p><div class="kv" id="current"></div><p class="hint" id="shunt"></p><p class="hint" id="serialStatus" style="color:var(--warn)"></p></section>
+<section class="card span2"><h2>IMU</h2><p class="hint" id="imuStatus">Waiting</p><div class="kv" id="imu"></div><p class="hint">Calibration System / Gyro / Accel / Mag, 0–3. Lost when the Nucleo loses power.</p><p class="hint" id="serialStatus" style="color:var(--warn)"></p></section>
+
 </main>
 <div class="stopbar"><button id="stop">STOP / DISARM — Space or Esc</button></div>
 <script>
@@ -217,15 +217,13 @@ function renderPiBattery(u,err){const p=$('piBatt');
  $('piStatus').textContent='Live · '+u.mode+(u.comms_ok?'':' · HAT comms error, values may be stale');
  rows('piBattery',[['Charge',`${u.percent} % · ${u.mah_left} mAh`],['Pack voltage (V)',fmt(u.volts,2)],['Current (mA)',(u.milliamps>0?'+':'')+u.milliamps+(u.milliamps<0?' (draining)':u.milliamps>0?' (charging)':'')],
   ['Time left',left],['Cells (V)',u.cells.map(c=>c.toFixed(2)).join(' / ')],['USB-C input',u.usb_powered?`${fmt(u.usb_volts,1)} V · ${fmt(u.usb_watts,1)} W`:'not connected'],['Charger state',u.charge_state]]);}
-function offline(m){stopNow();$('conn').textContent=m;$('conn').className='pill bad';if(drive){drive={...drive,fresh:false,ready:false};renderDrive(drive);}rows('imu',[]);rows('current',[]);renderPiBattery(null,m);draw({fresh:false,frame_label:'No scan'});}
+function offline(m){stopNow();$('conn').textContent=m;$('conn').className='pill bad';if(drive){drive={...drive,fresh:false,ready:false};renderDrive(drive);}rows('imu',[]);renderPiBattery(null,m);draw({fresh:false,frame_label:'No scan'});}
 async function state(){try{const s=await(await get('/state')).json();$('conn').textContent='Connected';$('conn').className='pill ok';if(s.drive)renderDrive(s.drive);renderCamctl(s.camctl);
- const f=s.fields,c=s.current;$('imuStatus').textContent=s.board_fresh?(f.VALID==='1'?'Live · valid':'Live · IMU invalid'):'No fresh board data';
+ const f=s.fields;$('imuStatus').textContent=s.board_fresh?(f.VALID==='1'?'Live · valid':'Live · IMU invalid'):'No fresh board data';
  rows('imu',[['Heading (°)',s.imu_valid?f.H:'—'],['Roll (°)',s.imu_valid?f.R:'—'],['Pitch (°)',s.imu_valid?f.P:'—'],['Calibration S/G/A/M',s.board_fresh?f.CAL:'—'],['Communication error',s.board_fresh?f.ERR:'—']]);
  $('imuPill').textContent='IMU CAL '+(s.board_fresh?f.CAL:'—');$('imuPill').className='pill '+(s.board_fresh&&f.CAL==='3/3/3/3'?'ok':'warn');
- $('currentStatus').textContent=c.status;rows('current',[['Total current (A)',fmt(c.amps,3)],['Bus voltage (V)',fmt(c.volts,2)],['Supply power (W)',fmt(c.watts,1)]]);
  renderPiBattery(s.pi_battery,s.pi_battery_error);
- $('batt').textContent='Drive battery '+(Number.isFinite(c.volts)?c.volts.toFixed(1)+' V':'—');$('batt').className='pill '+(c.volts>5?'ok':'bad');
- $('shunt').textContent='Assumes '+s.shunt_ohms+' Ω shunt — verify the actual value.';$('serialStatus').textContent=s.serial_error||'';}
+ $('serialStatus').textContent=s.serial_error||'';}
  catch(e){offline(e.message);}}
 // Each camera polls on its own fixed cadence (the wait is shortened by the fetch time), so a slow rear fetch no
 // longer holds the front back and the rate is ~1000/CAMERA_POLL_MS instead of 1/(fetch + 100 ms). The status
