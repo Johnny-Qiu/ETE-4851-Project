@@ -118,7 +118,7 @@ def main():
         file=alias+'.stl';stl(meshdir/file,verts,indices);fixed.append(dict(name=alias,file=file,origin=[0,0,0]))
     cad=dict(fixed_visuals=fixed,wheel_visuals=wheels,wheel_width_m=wheel_width,fixed_bounds_abs=fixed_bounds.tolist(),kinematics=kinematics,camera_mounts=cameras,source='Exported CAD visual meshes in metres; wheelbase/track overridden by shared geometry',chassis_physics_origin_height_m=base_height)
     (meshdir/'cad_manifest.json').write_text(json.dumps(cad,indent=2))
-    cfg=dict(geometry=g,lidar=mount,steeringMeasured=all(g.get('max_steer_angle_deg_'+a) is not None for a in ('front','rear')),baseHeight=base_height,source_geometry_sha256=sha256(args.geometry),source_lidar_sha256=sha256(args.lidar_mount),cameraHz=30,cameraFovDegrees=70,simulationOnly=dict(wheelJointForceNm=2,steerJointForceNm=1,friction=[.55,.45],imuMountXYZ=[0,0,0]),postBounds=post_bounds)
+    cfg=dict(geometry=g,lidar=mount,steeringMeasured=g.get('steering_lock_angle_deg') is not None,baseHeight=base_height,source_geometry_sha256=sha256(args.geometry),source_lidar_sha256=sha256(args.lidar_mount),cameraHz=30,cameraFovDegrees=70,simulationOnly=dict(wheelJointForceNm=2,steerJointForceNm=1,friction=[.55,.45],imuMountXYZ=[0,0,0]),postBounds=post_bounds)
     s.writeCustomDataBlock(body,'LYRICAL_CONFIG',s.packTable(cfg));s.writeCustomDataBlock(body,'AGV_CONFIG',None);s.writeCustomDataBlock(body,'AGV_COMMAND',None)
     for name,file in [('LyricalBase','base.lua'),('LyricalSensors','sensors.lua')]:
         h=s.createScript(s.scripttype_simulation,(here/'lua'/file).read_text(),0,'lua');s.setObjectAlias(h,name);s.setObjectParent(h,body,True)

@@ -6,11 +6,9 @@
     "mass_kg": 3.9,
     "wheelbase_m": 0.225,
     "track_width_m": 0.195,
-    "max_steer_angle_deg_front": null,
-    "max_steer_angle_deg_rear": null,
+    "steering_lock_angle_deg": null,
     "steering_travel_us_full_lock": 400,
-    "min_turning_radius_m": null,
-    "_steering_notes": "Full lock = dashboard travel 400 us each side of servo centre (set by user). Steering angle at full lock and the opposite-phase turning radius are not measured yet.",
+    "_steering_notes": "Full lock = dashboard travel 400 us each side of servo centre (set by user). steering_lock_angle_deg is the only wheel-angle limit for symmetric opposite-phase steering; null = unmeasured. Radius is derived as wheelbase_m/(2*tan(lock_angle_rad)); do not enter a separate radius.",
     "steering": "dual Ackermann: front and rear axles steer (opposite phase = tight turn, same phase = crab)",
     "drive": "one brushed motor per axle (front, rear), BTS7960 drivers",
     "top_speed_mps_measured": 1.64,
@@ -31,11 +29,12 @@
     "resolved_yaw_rad": 0.0,
     "yaw_source": "documented lidar_mount.json fallback, not a new measurement"
   },
-  "geometry_sha256": "6df765f96518128fd06570e59f4c2dc6f6b9e65faec70a9ff0dae83659b56473",
-  "lidar_sha256": "22984720e38741c4d6a4392f8551c6938ed5671d24b538ef12e39d6a2f716bb6",
-  "scene_sha256": "f22b7e0a723bcdb6042a2f836782f6c4ec49252025e3645968d8fc7ca297ce19",
+  "geometry_sha256": "2a797459b842013cb0baa0b04b1c4b19a91933c87b7b95421f111b12e3f7c67c",
+  "lidar_sha256": "d2da71573427c7ae6fcb3dc185fcecbb7b25184cc2c73c07c9bb1cff5074be5e",
+  "scene_sha256": "77b6b4a30b7c9e0bfaa34c4cebc4756178dd39b584b074bb454a05becfe33f15",
   "mass_kg": 3.9,
   "post_components": 4,
-  "steering": "UNMEASURED; turning commands gated, no MPPI tuning",
-  "ros_runtime_tested": false
+  "steering": "UNMEASURED steering_lock_angle_deg; MPPI gate closed; no tuning",
+  "ros_runtime_tested": false,
+  "schema_sync_note": "Updated embedded configuration/hash and base script only; geometry/dynamics unchanged, no new motion test."
 }

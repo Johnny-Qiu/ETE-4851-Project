@@ -19,7 +19,7 @@ step() {
     return 1
   fi
 }
-finish() { printf '%s Pi smoke test; logs: %s\n' "$([[ "$failed" == 0 ]] && echo PASS || echo FAIL)" "$log_dir"; }
+finish() { local exit_status=$?; if ((exit_status != 0)); then failed=1; fi; printf '%s Pi smoke test; logs: %s\n' "$([[ "$failed" == 0 ]] && echo PASS || echo FAIL)" "$log_dir"; }
 trap finish EXIT
 if [[ ! -r /opt/ros/lyrical/setup.bash ]]; then
   echo "FAIL environment: /opt/ros/lyrical/setup.bash missing; logs: $log_dir"

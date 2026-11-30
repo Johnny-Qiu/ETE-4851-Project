@@ -18,7 +18,7 @@ function sysCall_actuation()
         elseif math.abs(vx)<.0001 then vx=0;wz=0;reason='stop: spin-in-place unsupported'
         elseif math.abs(wz)>.0001 and not cfg.steeringMeasured then vx=0;wz=0;reason='UNMEASURED_LOCK_ANGLE: turn rejected'
         elseif math.abs(wz)>.0001 then
-            local lock=math.rad(math.min(g.max_steer_angle_deg_front,g.max_steer_angle_deg_rear));local minR=g.wheelbase_m/(2*math.tan(lock));wz=clamp(wz,-math.abs(vx)/minR,math.abs(vx)/minR)
+            local lock=math.rad(g.steering_lock_angle_deg);local minR=g.wheelbase_m/(2*math.tan(lock));wz=clamp(wz,-math.abs(vx)/minR,math.abs(vx)/minR)
         end
     end
     local k=math.abs(vx)>.0001 and wz/vx or 0

@@ -12,17 +12,17 @@ from robot_navigation.bridge_math import image_bgr,ranges_front_only,finite_comm
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--geometry',required=True);p.add_argument('--lidar-mount',required=True);a=p.parse_args()
-    g=load_geometry(a.geometry);mount=load_mount(a.lidar_mount);cad=json.loads((ROOT/'ros2_ws/src/robot_description/meshes/cad_manifest.json').read_text());template=(ROOT/'ros2_ws/src/robot_navigation/config/nav2_initial.yaml').read_text();tests={}
-    for name,call in [('radius_refuses_unmeasured_lock',lambda:turning_radius(g)),('nav2_refuses_unmeasured_lock',lambda:render(template,g,cad))]:
+    g=load_geometry(a.geometry);unknown=dict(g,steering_lock_angle_deg=None);mount=load_mount(a.lidar_mount);cad=json.loads((ROOT/'ros2_ws/src/robot_description/meshes/cad_manifest.json').read_text());template=(ROOT/'ros2_ws/src/robot_navigation/config/nav2_initial.yaml').read_text();tests={}
+    for name,call in [('radius_refuses_unmeasured_lock',lambda:turning_radius(unknown)),('nav2_refuses_unmeasured_lock',lambda:render(template,unknown,cad))]:
         try:call();tests[name]=False
         except UnmeasuredGeometry:tests[name]=True
     # Synthetic non-persisted fixture tests formula, never supplies a robot lock.
-    fixture=dict(g,max_steer_angle_deg_front=30.,max_steer_angle_deg_rear=30.)
+    fixture=dict(g,steering_lock_angle_deg=30.)
     tests['opposite_phase_effective_half_wheelbase']=math.isclose(turning_radius(fixture),g['wheelbase_m']/(2*math.tan(math.pi/6)))
     params=render(template,fixture,cad);mppi=params['controller_server']['ros__parameters']['FollowPath']
     tests['lyrical_plugin_api']=mppi['motion_model']=='ackermann' and mppi['ackermann']['plugin']=='mppi::AckermannMotionModel' and 'AckermannConstraints' not in mppi
     tests['filtered_odom_interface']=params['controller_server']['ros__parameters']['odom_topic']=='/odometry/filtered'
-    text=generate(g,mount,cad);urdf=ET.fromstring(text);joints={e.attrib['name']:e for e in urdf.findall('joint')}
+    text=generate(unknown,mount,cad);urdf=ET.fromstring(text);joints={e.attrib['name']:e for e in urdf.findall('joint')}
     tests['urdf_inspection_lock_explicit']='UNMEASURED steering lock' in text and all(joints[n+'_steer'].find('limit').attrib['upper']=='0.0' for n in cad['kinematics'])
     positions={}
     for name in cad['kinematics']:

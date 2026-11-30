@@ -20,6 +20,8 @@ def load_geometry(path):
             raise ValueError(f'{key} must be a finite positive value in {path}')
     if not math.isclose(2 * geometry['wheel_radius_m'], geometry['wheel_diameter_m']):
         raise ValueError('Wheel radius and diameter disagree')
+    if geometry.get('steering_lock_angle_deg') is not None:
+        lock_angle(geometry)
     return geometry
 
 
@@ -41,13 +43,12 @@ def load_mount(path, calibration_path=None):
 
 
 def lock_angle(geometry):
-    values = [geometry.get('max_steer_angle_deg_' + axle) for axle in ('front', 'rear')]
-    if any(v is None for v in values):
-        raise UnmeasuredGeometry('UNMEASURED_LOCK_ANGLE: front/rear max_steer_angle_deg are null; MPPI remains disabled. Measure lock, then update the shared geometry in coordination with Claude.')
-    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not 0 < v < 90 for v in values):
-        raise ValueError('Measured front/rear lock angles must be between 0 and 90 degrees')
-    return math.radians(min(values))
-
+    value = geometry.get('steering_lock_angle_deg')
+    if value is None:
+        raise UnmeasuredGeometry('UNMEASURED_LOCK_ANGLE: steering_lock_angle_deg is null; MPPI remains disabled. Enter the measured symmetric opposite-phase wheel lock in the shared config/robot_geometry.json.')
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not 0 < value < 90:
+        raise ValueError('steering_lock_angle_deg must be finite and strictly between 0 and 90 degrees')
+    return math.radians(value)
 
 def turning_radius(geometry):
     # Symmetric opposite-phase four-wheel steering: effective wheelbase L/2.
@@ -55,4 +56,10 @@ def turning_radius(geometry):
 
 
 def sha256(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    path = Path(path)
+    payload = path.read_bytes()
+    if path.suffix.lower() == '.json':
+        # Git LF/CRLF and JSON formatting must not invalidate a Linux scene.
+        payload = json.dumps(json.loads(payload.decode('utf-8-sig')), sort_keys=True,
+                             separators=(',', ':'), allow_nan=False).encode('utf-8')
+    return hashlib.sha256(payload).hexdigest()
