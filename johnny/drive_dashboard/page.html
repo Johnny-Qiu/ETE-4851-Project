@@ -227,8 +227,15 @@ async function state(){try{const s=await(await get('/state')).json();$('conn').t
  $('batt').textContent='Drive battery '+(Number.isFinite(c.volts)?c.volts.toFixed(1)+' V':'—');$('batt').className='pill '+(c.volts>5?'ok':'bad');
  $('shunt').textContent='Assumes '+s.shunt_ohms+' Ω shunt — verify the actual value.';$('serialStatus').textContent=s.serial_error||'';}
  catch(e){offline(e.message);}}
-const urls={};async function camera(n){try{const b=await(await get('/'+n+'.jpg')).blob(),u=URL.createObjectURL(b);$(n).src=u;$(n).hidden=false;if(urls[n])URL.revokeObjectURL(urls[n]);urls[n]=u;$(n+'Status').textContent='Live';}catch(e){$(n).hidden=true;$(n+'Status').textContent='No fresh image';}}
+// Each camera polls on its own fixed cadence (the wait is shortened by the fetch time), so a slow rear fetch no
+// longer holds the front back and the rate is ~1000/CAMERA_POLL_MS instead of 1/(fetch + 100 ms). The status
+// line shows the measured preview rate in this browser (images received per second, last 2 s).
+const urls={},camTimes={front:[],rear:[]};
+async function camera(n){try{const b=await(await get('/'+n+'.jpg')).blob(),u=URL.createObjectURL(b);$(n).src=u;$(n).hidden=false;if(urls[n])URL.revokeObjectURL(urls[n]);urls[n]=u;
+ const t=performance.now(),a=camTimes[n];a.push(t);while(a.length&&t-a[0]>2000)a.shift();
+ $(n+'Status').textContent='Live · '+(a.length>1?((a.length-1)*1000/(t-a[0])).toFixed(1):'–')+' fps preview (camera itself 30 fps)';}
+ catch(e){camTimes[n]=[];$(n).hidden=true;$(n+'Status').textContent='No fresh image';}}
 async function scanLoop(){if(!document.hidden){try{draw(await(await get('/scan')).json());}catch(e){draw({fresh:false,frame_label:'No scan'});}}setTimeout(scanLoop,LIDAR_POLL_MS);}
-async function camLoop(){if(!document.hidden)await Promise.all([camera('front'),camera('rear')]);setTimeout(camLoop,CAMERA_POLL_MS);}
-async function loop(){if(!document.hidden)await state();setTimeout(loop,300);}loop();scanLoop();camLoop();
+async function camLoop(n){const t=performance.now();if(!document.hidden)await camera(n);setTimeout(()=>camLoop(n),Math.max(0,CAMERA_POLL_MS-(performance.now()-t)));}
+async function loop(){if(!document.hidden)await state();setTimeout(loop,300);}loop();scanLoop();camLoop('front');camLoop('rear');
 </script></html>
