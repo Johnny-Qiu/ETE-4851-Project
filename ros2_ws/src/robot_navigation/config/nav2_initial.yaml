@@ -1,4 +1,4 @@
-# TARGET: ROS 2 Lyrical / Nav2 1.5.3 API (actual Pi package version not read yet).
+# TARGET: ROS 2 Lyrical / Nav2 1.5.2 API (Pi: Ubuntu 26.04 resolute arm64).
 # UNTUNED. No old Jazzy radius or empirical steering gains are carried forward.
 # This template must be rendered through parameters.py, which refuses null lock.
 controller_server:
