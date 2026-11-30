@@ -1,0 +1,33 @@
+# Shared notes (sim ⇄ real car)
+
+Append-only log both agents read. Newest at the bottom. Keep entries short: what changed, what was measured,
+open requests for the other side. Full real-car history is kept by the Claude Code side.
+
+## 2026-11-30 — Starting state (Claude Code)
+
+Robot / hardware
+- 4-wheel dual Ackermann, one brushed motor per axle (BTS7960 drivers), 2 steering servos (PowerHobby 190MG, 6 V UBEC).
+- Wheel diameter 108 mm. Mass 3.9 kg. Top speed ~1.64 m/s measured (100 % throttle, flying start, hand-timed).
+- Encoder ~1820 counts/m (rough; taped-distance re-measure pending).
+- Wheelbase, track width, max steering angles, min turning radius: NOT measured yet (null in robot_geometry.json).
+
+Sensors
+- RPLIDAR C1, 10 Hz, mounted upside down 0.1397 m ahead of centre, scan plane ~0.188 m. Its 0° direction is not
+  verified yet (box test pending, `johnny/diagnostics/lidar_front_check.py`). Front-only use (rear blocked by car body).
+- BNO055 IMU upside down. Axis-remap firmware written, not flashed; assumes sensor X → car front (unverified).
+- Two cameras, `/camera_wide/{front,rear}/image_raw`, 640×360 bgr8, 30 Hz, upright.
+
+Timing
+- Commands reach the motors/servos at 50 Hz. Encoder/IMU telemetry only 10 Hz (25 Hz firmware change planned).
+
+Field / events
+- Flat grass. Yellow 4 mm rope: 100×100 ft border, 50×50 ft inner square, centre cross. Four cinder-block U's
+  (8 in tall, ~32 in across) at the inner-square corners, ±307 in from centre, may be rotated up to ±20°.
+  Field model: `johnny/maps/` (from the STL). LiDAR sees only the blocks (ropes are flat) → cameras for ropes.
+- Events: speed race (lane = two black lines, return on black tape line, drive back in reverse), tag,
+  hide-and-seek (robots likely hidden inside a U), tug of war.
+
+Known sim-to-real gaps to model
+- Nav2 MPPI Ackermann model = front-steer only; real car can turn tighter (opposite phase) and crab.
+- LiDAR scan plane is just below the block tops: small pitch makes blocks disappear.
+- Steering servos lag/overshoot under rapid changes (ground fix being tested).
