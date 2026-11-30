@@ -1,0 +1,32 @@
+{
+  "tests": {
+    "wheelbase_matches_source": true,
+    "track_matches_source": true,
+    "wheel_radius_height": true,
+    "mass_matches_source": true,
+    "four_combined_tire_wheel_objects": true,
+    "straight_drive_moves": true,
+    "watchdog_stops": true,
+    "unmeasured_lock_turn_rejected": true,
+    "stable_upright": true,
+    "actual_lidar_returns": true,
+    "raw_scan_preserves_sensor_frame": true,
+    "visible_lidar_plot": true,
+    "front_resolution": true,
+    "rear_resolution": true,
+    "feedback_10hz": true,
+    "scan_10hz": true,
+    "qa_camera_5hz": true
+  },
+  "passed": true,
+  "straight_displacement_m": 0.2577724328863377,
+  "maximum_body_tilt_rad": 1.180171778101895e-05,
+  "rates": {
+    "wheel_feedback_hz": 10.000000000000137,
+    "imu_scan_hz": 10.000000000000137,
+    "qa_camera_hz": 5.000000000000068
+  },
+  "ros_lyrical_runtime_tested": false,
+  "mppi_tested": false,
+  "lock_angle_measured": false
+}

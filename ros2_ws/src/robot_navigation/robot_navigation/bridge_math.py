@@ -1,0 +1,32 @@
+import math
+
+
+def image_bgr(raw,width,height):
+    """CoppeliaSim bottom-up RGB -> interface upright packed bgr8."""
+    if len(raw)!=width*height*3:raise ValueError('Unexpected image byte count')
+    result=bytearray(len(raw))
+    for y in range(height):
+        source=raw[(height-1-y)*width*3:(height-y)*width*3]
+        row=bytearray(source);row[0::3]=source[2::3];row[2::3]=source[0::3]
+        result[y*width*3:(y+1)*width*3]=row
+    return bytes(result)
+
+
+def finite_command(vx,vy,wz):
+    return all(math.isfinite(v) for v in (vx,vy,wz))
+
+
+def ranges_front_only(values,angle_min,increment,yaw,upside_down):
+    """Unknown rear sector = NaN, not inf (which would falsely ray-clear it)."""
+    out=[]
+    for i,d in enumerate(values):
+        bearing=yaw+(-1 if upside_down else 1)*(angle_min+i*increment)
+        out.append(float('nan') if math.cos(bearing)<-1e-8 else float('inf') if d>=12 else float(d))
+    return out
+
+
+def command_is_fresh(received_wall, stamp, sim_time, wall_time, timeout=.5):
+    """Both original ROS stamp and arrival lease must remain fresh."""
+    if not all(math.isfinite(v) for v in (received_wall,stamp,sim_time,wall_time)):
+        return False
+    return 0 <= wall_time-received_wall <= timeout and 0 <= sim_time-stamp <= timeout
