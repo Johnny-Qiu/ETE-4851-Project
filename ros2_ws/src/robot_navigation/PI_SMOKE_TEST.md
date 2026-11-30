@@ -10,7 +10,7 @@ Expected target: Ubuntu 26.04 resolute arm64; ROS 2 Lyrical at /opt/ros/lyrical;
 nav2_bringup and nav2_mppi_controller 1.5.2 (confirmed by the user).
 The script prints dpkg and active ROS package versions, builds only robot_description
 and robot_navigation, audits every parameter leaf in robot_navigation/config/*.yaml,
-then starts map/controller/planner headlessly for approximately 20 seconds.
+then starts map/controller/planner/behavior/BT servers headlessly for approximately 20 seconds.
 
 PASS/FAIL and individual log paths are printed. Default output is an ignored,
 timestamped ros2_ws/log/pi_smoke_* directory. Set AGV_SMOKE_LOG_DIR to override.
@@ -19,7 +19,7 @@ and cleanup stops only the child process group created by the checker. No sudo,
 dependency installation, serial/CAN/USB access, hardware bringup, goals, velocity
 messages, parameter writes to existing nodes, or physical robot commands are used.
 
-The headless check deliberately leaves all three Nav2 nodes UNCONFIGURED. It uses
+The headless check deliberately leaves all five Nav2 nodes UNCONFIGURED. It uses
 a private loopback ROS domain, a unique namespace, private remapped topics, and a
 temporary free map, with simulated time disabled because no simulator is running.
 There is no lifecycle manager and no activation transition. Thus it does not
@@ -46,3 +46,4 @@ bash -n scripts/pi_smoke_test.sh
 The script has not been run on the Pi by Codex. Its offline checker regressions
 and shell syntax were tested locally. A full PASS still means startup and
 configuration checks, not autonomous-driving, physical timing, or DDS acceptance.
+The installed default NavigateToPose replanning/recovery XML is also checked for a 1 Hz planning branch. Production uses that tree; the inactive smoke run does not execute navigation or recoveries.
