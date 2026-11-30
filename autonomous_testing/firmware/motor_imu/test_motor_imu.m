@@ -22,12 +22,13 @@ assert(lastValid && cal == 255 && err == 0);
 assert(h == 123.5 && r == -12.5 && p == 45.25,'Euler order, sign, or scale is wrong.');
 assert(isequal(commands{1},uint8([170 1 0 1])));
 expected = {uint8([170 0 61 1 0]),uint8([170 0 7 1 0]), ...
-    uint8([170 0 62 1 0]),uint8([170 0 59 1 0]),uint8([170 0 61 1 12])};
-for k = 1:5
+    uint8([170 0 62 1 0]),uint8([170 0 59 1 0]),uint8([170 0 65 1 36]), ...
+    uint8([170 0 66 1 3]),uint8([170 0 61 1 12])};
+for k = 1:7
     assert(isequal(commands{k+1},expected{k}),'Initialization sequence is wrong.');
 end
 assert(commandTicks(3)-commandTicks(2) >= 30,'CONFIG mode delay too short.');
-assert(commandTicks(7)-commandTicks(6) >= 500,'Fusion startup delay too short.');
+assert(commandTicks(9)-commandTicks(8) >= 500,'Fusion startup delay too short.');
 assert(commandTicks(1) >= 1000,'Power-on wait too short.');
 
 % A disconnected sensor must expire VALID, never freeze it true.
@@ -71,7 +72,7 @@ assert(numel(line) == 56 && isa(line,'uint8'));
 assert(strcmp(char(line),sprintf('H=+123.5 R=-012.5 P=+045.3 CAL=3/3/3/3 VALID=1 ERR=000\r\n')));
 line = bno055_text(0,0,0,uint8(27),false,uint8(250));
 assert(strcmp(char(line),sprintf('H=+000.0 R=+000.0 P=+000.0 CAL=0/1/2/3 VALID=0 ERR=250\r\n')));
-fprintf('PASS: initialization, mode delays, signed Euler decoding, calibration, timeouts, reconnection, malformed frames, chip ID rejection, ASCII telemetry.\n');
+fprintf('PASS: initialization (incl. upside-down axis remap), mode delays, signed Euler decoding, calibration, timeouts, reconnection, malformed frames, chip ID rejection, ASCII telemetry.\n');
 clear bno055_controller
 end
 

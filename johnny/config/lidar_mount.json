@@ -1,0 +1,9 @@
+{
+  "frame": "laser",
+  "x_m": 0.1397,
+  "y_m": 0.0,
+  "z_m": 0.188,
+  "upside_down": true,
+  "yaw_rad": null,
+  "_notes": "LiDAR pose relative to the car's geometric centre (base_link): x forward, y left, metres. x = 5.5 in ahead of centre, z = scan plane ~7.4 in. upside_down = roll 180 deg (mirrors left/right). yaw_rad null = use laser_yaw_rad from ~/robot_nav_calibration.json if present, else 0."
+}
