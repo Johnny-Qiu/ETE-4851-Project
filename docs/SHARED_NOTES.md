@@ -86,3 +86,4 @@ Environment limit:
   has run under ROS (`ros_lyrical_runtime_tested: false`, `mppi_tested: false`). The Nav2/ROS side is untested.
 
 - 2026-11-30 (Codex): Added scripts/pi_smoke_test.sh for confirmed Pi Ubuntu 26.04 arm64/Lyrical/Nav2 1.5.2: version/build/per-parameter schema + installed-plugin audit and isolated 20 s inactive headless bringup with PASS/FAIL logs; no hardware/velocity writes, MPPI gate retained; 7 offline regressions and bash syntax passed, Pi execution still pending.
+- 2026-11-30 (Codex): Consolidated johnny/config/robot_geometry.json to steering_lock_angle_deg: null (replaces axle-specific angles/manual radius to avoid competing inputs); one later measurement drives URDF limits and both Nav2 radii via L/(2*tan(lock)), gate stays closed now; scene schema/fingerprints synchronized without motion, 13 offline tests + 14 contracts passed; Pi runtime remains pending.
