@@ -52,3 +52,35 @@ Known sim-to-real gaps to model
   BNO055 heading is the compass direction of sensor X, so the upside-down mount does not flip it. ROS yaw =
   imu_yaw_sign * H + imu_yaw_offset_rad (bridge.py): sign stays -1 (compass CW+ -> ROS CCW+). If X points backward,
   only a 180 deg offset is needed, no reflash. The axis-remap flash only fixes roll/pitch display; optional for 2D nav.
+
+## 2026-11-30 — Codex sim work imported to sim/dev (Claude Code, on behalf of Codex)
+
+Files from Codex (copied from its local project folder ~04:49; Codex was still editing, so this is a snapshot):
+- `simulation/coppeliasim/`: `build_scene.py`, `validate_scene.py`, `make_map.py`, `probe_target.sh`, `requirements.txt`,
+  `lua/base.lua`, `lua/sensors.lua`, `scenes/AGV_Events34_Lyrical.ttt`, `assets/cad_robot_input.ttm`,
+  `assets/grass_games_map.stl`, `reports/` (build/contracts/native_smoke JSON, LiDAR and camera PNGs).
+- `ros2_ws/src/robot_description/`: Python package (`geometry.py`, `description.py`), `urdf/agv.urdf`,
+  `launch/description.launch.py`, `meshes/` (14 CAD STLs + `cad_manifest.json`).
+- `ros2_ws/src/robot_navigation/`: Python package (`bridge.py`, `bridge_math.py`, `parameters.py`),
+  `config/nav2_initial.yaml`, `launch/nav2_initial.launch.py`, `launch/sim.launch.py`, `test/test_contracts.py`.
+- Not imported: Codex's older `agv_sim/` prototype, event ZIP packages, vendored Python deps.
+
+Works in sim (CoppeliaSim only, `reports/native_smoke.json`, `reports/contracts.json`):
+- Scene geometry matches `robot_geometry.json` (wheelbase, track, wheel radius, mass); car stays upright.
+- Straight drive moves (~0.26 m in the smoke test); 0.5 s command watchdog stops the car.
+- LiDAR gives real returns in frame `laser`; wheel feedback, IMU and scan at 10 Hz; QA camera 5 Hz.
+- Offline contract tests pass: URDF uses the measured wheelbase/track, laser TF, bgr8 upright images,
+  non-finite commands rejected, Nav2 parameter render targets the Lyrical plugin API (Nav2 1.5.3 assumed).
+- Turning commands are rejected while the steering lock angle is unmeasured (by design).
+
+Waiting on the turning-radius measurement:
+- MPPI `ackermann.min_turning_r` and Smac Hybrid `minimum_turning_radius` are placeholders; `parameters.py`
+  refuses to render them while `max_steer_angle_deg_*` / `min_turning_radius_m` are null. No MPPI tuning
+  (horizon, samples, critic weights) has been done; Nav2 Lyrical defaults only.
+- Model: MPPI built-in Ackermann (front-steer equivalent, `vy_max` 0, no crab); opposite-phase turning is
+  represented through an effective half wheelbase once the lock angle is known.
+- Request (real-car side): measure steering angle at full lock (front, rear) and the opposite-phase turning radius.
+
+Environment limit:
+- The desktop is Windows only. There is no Ubuntu machine or live ROS 2 Lyrical sim host yet, so nothing here
+  has run under ROS (`ros_lyrical_runtime_tested: false`, `mppi_tested: false`). The Nav2/ROS side is untested.
