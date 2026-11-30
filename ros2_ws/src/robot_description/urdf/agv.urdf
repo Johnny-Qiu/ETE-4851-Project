@@ -174,12 +174,24 @@
   <joint name="camera_front_mount" type="fixed">
     <parent link="base_link" />
     <child link="camera_front" />
-    <origin xyz="0.11 0 0.2032" rpy="-1.7453292519943293 0.0 -1.5707963267948966" />
+    <origin xyz="0.11 0 0.2032" rpy="0.0 0.17453292519943267 6.123233995736766e-17" />
   </joint>
   <link name="camera_rear" />
   <joint name="camera_rear_mount" type="fixed">
     <parent link="base_link" />
     <child link="camera_rear" />
-    <origin xyz="-0.11 0 0.2032" rpy="-1.7453292519943293 0.0 1.5707963267948966" />
+    <origin xyz="-0.11 0 0.2032" rpy="0.0 0.17453292519943267 3.141592653589793" />
+  </joint>
+  <link name="camera_front_optical" />
+  <joint name="camera_front_optical_mount" type="fixed">
+    <parent link="camera_front" />
+    <child link="camera_front_optical" />
+    <origin xyz="0 0 0" rpy="-1.5707963267948966 0 -1.5707963267948966" />
+  </joint>
+  <link name="camera_rear_optical" />
+  <joint name="camera_rear_optical_mount" type="fixed">
+    <parent link="camera_rear" />
+    <child link="camera_rear_optical" />
+    <origin xyz="0 0 0" rpy="-1.5707963267948966 0 -1.5707963267948966" />
   </joint>
 </robot>

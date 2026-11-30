@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 import xml.etree.ElementTree as ET
 from .geometry import load_geometry, load_mount, lock_angle, UnmeasuredGeometry
+from .frames import camera_link_rpy
 
 
 def child(parent, tag, **attrs):
@@ -46,13 +47,18 @@ def generate(geometry, mount, cad):
     mounts = [('laser', [mount[k] for k in ('x_m', 'y_m', 'z_m')], [math.pi if mount['upside_down'] else 0, 0, mount['resolved_yaw_rad']])]
     mounts += [('imu_link', [0, 0, 0], [math.pi, 0, 0])]
     for name, pose in cad['camera_mounts'].items():
-        mounts.append((name, pose['xyz'], pose['rpy']))
+        mounts.append((name, pose['xyz'], camera_link_rpy(pose['rpy'])))
     robot.append(ET.Comment('IMU position/raw axes and camera fore-aft/intrinsics remain provisional simulation mounts; do not duplicate hardware TF publishers.'))
     for name, xyz, rpy in mounts:
         child(robot, 'link', name=name)
         joint = child(robot, 'joint', name=name + '_mount', type='fixed')
         child(joint, 'parent', link='base_link'); child(joint, 'child', link=name)
         child(joint, 'origin', xyz=' '.join(map(str, xyz)), rpy=' '.join(map(str, rpy)))
+    for name in cad['camera_mounts']:
+        child(robot, 'link', name=name+'_optical')
+        joint=child(robot, 'joint', name=name+'_optical_mount', type='fixed')
+        child(joint, 'parent', link=name);child(joint, 'child', link=name+'_optical')
+        child(joint, 'origin', xyz='0 0 0', rpy=f'{-math.pi/2} 0 {-math.pi/2}')
     ET.indent(robot)
     return '<?xml version="1.0"?>\n' + ET.tostring(robot, encoding='unicode') + '\n'
 

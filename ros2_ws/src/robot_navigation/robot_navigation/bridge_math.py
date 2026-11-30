@@ -23,3 +23,10 @@ def ranges_front_only(values,angle_min,increment,yaw,upside_down):
         bearing=yaw+(-1 if upside_down else 1)*(angle_min+i*increment)
         out.append(float('nan') if math.cos(bearing)<-1e-8 else float('inf') if d>=12 else float(d))
     return out
+
+
+def command_is_fresh(received_wall, stamp, sim_time, wall_time, timeout=.5):
+    """Both original ROS stamp and arrival lease must remain fresh."""
+    if not all(math.isfinite(v) for v in (received_wall,stamp,sim_time,wall_time)):
+        return False
+    return 0 <= wall_time-received_wall <= timeout and 0 <= sim_time-stamp <= timeout

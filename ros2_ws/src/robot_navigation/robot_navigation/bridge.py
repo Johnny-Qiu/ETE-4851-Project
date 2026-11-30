@@ -19,7 +19,7 @@ from std_msgs.msg import String
 from rosgraph_msgs.msg import Clock
 from tf2_ros import TransformBroadcaster
 from coppeliasim_zmqremoteapi_client import RemoteAPIClient
-from .bridge_math import image_bgr,finite_command,ranges_front_only
+from .bridge_math import image_bgr,finite_command,ranges_front_only,command_is_fresh
 from robot_description.geometry import sha256,load_mount
 
 
@@ -65,12 +65,12 @@ class Bridge(Node):
         if not finite_command(v.linear.x,v.linear.y,v.angular.z):return
         # Header time must use this simulation's /clock. Arrival lease is also bounded.
         if stamp>self.t+.05 or self.t-stamp>.5:return
-        self.last_command=(time.monotonic(),float(v.linear.x),float(v.linear.y),float(v.angular.z))
+        self.last_command=(time.monotonic(),stamp,float(v.linear.x),float(v.linear.y),float(v.angular.z))
     def tick(self):
         s=self.sim
         if s.getSimulationState()==s.simulation_stopped:return
         cmd=self.last_command
-        if cmd and time.monotonic()-cmd[0]<=.5:_,vx,vy,wz=cmd
+        if cmd and command_is_fresh(cmd[0],cmd[1],self.t,time.monotonic()):_,_,vx,vy,wz=cmd
         else:vx,vy,wz=0.,0.,0.
         self.write('TWIST_COMMAND',dict(time=self.t,vx=vx,vy=vy,wz=wz))
         for _ in range(2):s.step()
@@ -99,7 +99,7 @@ class Bridge(Node):
         images=self.read('IMAGES')
         if images and images['time']!=self.last_image:
             for name,(h,pub,info_pub) in self.cameras.items():
-                raw,res=s.getVisionSensorImg(h);width,height=res;msg=Image();self.stamp(msg,images['time'],'camera_'+name);msg.width=width;msg.height=height;msg.encoding='bgr8';msg.step=width*3;msg.data=image_bgr(raw,width,height);pub.publish(msg)
+                raw,res=s.getVisionSensorImg(h);width,height=res;msg=Image();self.stamp(msg,images['time'],'camera_'+name+'_optical');msg.width=width;msg.height=height;msg.encoding='bgr8';msg.step=width*3;msg.data=image_bgr(raw,width,height);pub.publish(msg)
                 info=CameraInfo();info.header=msg.header;info.width=width;info.height=height;f=width/(2*math.tan(math.radians(self.cfg['cameraFovDegrees'])/2));cx=(width-1)/2;cy=(height-1)/2;info.distortion_model='plumb_bob';info.d=[0.]*5;info.k=[f,0.,cx,0.,f,cy,0.,0.,1.];info.r=[1.,0.,0.,0.,1.,0.,0.,0.,1.];info.p=[f,0.,cx,0.,0.,f,cy,0.,0.,0.,1.,0.];info_pub.publish(info)
             self.last_image=images['time']
     def stop(self):
