@@ -39,3 +39,12 @@ Known sim-to-real gaps to model
   the minimum turning radius are still unmeasured — keep them as parameters.
 - LiDAR box test (user, dashboard car-frame view): objects in front and 90 deg right appear in the right places
   relative to the car centre. Current mount transform (`lidar_mount.json`) accepted as correct.
+
+## 2026-11-30 — IMU axis check (Claude Code)
+
+- Unflashed firmware, car level: roll 0, pitch +179 (upside down). Nose up ~20 deg -> roll 0 -> -20.
+  Left side up -> pitch +179 -> +150. => sensor X lies along the car's length, Y across, Z vertical (flipped).
+  The planned remap (AXIS_MAP_CONFIG 0x24, no axis swap) is the right family.
+- Whether sensor X points forward (P4, sign 0x03) or backward (P7, sign 0x05) cannot be read reliably from Euler
+  signs near pitch 180. Decide after flashing: nose pointed magnetic north (phone compass) -> heading ~0 = P4 OK;
+  ~180 = reflash with sign 0x05. Then check imu_yaw_sign in ~/robot_nav_calibration.json (was -1; likely +1).
