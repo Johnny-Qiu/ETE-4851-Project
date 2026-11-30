@@ -1,0 +1,66 @@
+"""Reviewed configured subset of Nav2 1.5.2 declarations, not a universal schema.
+
+Unknown additions FAIL instead of being silently accepted as ROS overrides.
+Each group points to its versioned declaration source. Runtime introspection
+cannot prove acceptance of an override that a plugin has not consumed.
+"""
+BASE = 'https://github.com/ros-navigation/navigation2/blob/1.5.2/'
+SOURCES = {
+ 'controller': BASE+'nav2_controller/src/parameter_handler.cpp',
+ 'twist': BASE+'nav2_util/include/nav2_util/twist_publisher.hpp',
+ 'mppi': BASE+'nav2_mppi_controller/src/optimizer.cpp',
+ 'mppi_controller': BASE+'nav2_mppi_controller/src/controller.cpp',
+ 'motion': BASE+'nav2_mppi_controller/include/nav2_mppi_controller/motion_models.hpp',
+ 'cost': BASE+'nav2_mppi_controller/src/critics/cost_critic.cpp',
+ 'angle': BASE+'nav2_mppi_controller/src/critics/path_angle_critic.cpp',
+ 'path': BASE+'nav2_controller/plugins/feasible_path_handler.cpp',
+ 'costmap': BASE+'nav2_costmap_2d/src/costmap_2d_ros.cpp',
+ 'static': BASE+'nav2_costmap_2d/plugins/static_layer.cpp',
+ 'obstacle': BASE+'nav2_costmap_2d/plugins/obstacle_layer.cpp',
+ 'planner': BASE+'nav2_planner/src/planner_server.cpp',
+ 'hybrid': BASE+'nav2_smac_planner/',
+ 'map': BASE+'nav2_map_server/src/map_server.cpp',
+ 'ros': 'https://docs.ros.org/en/lyrical/Concepts/Intermediate/About-Parameters.html',
+ 'plugin': BASE+'nav2_mppi_controller/motion_models.xml',
+}
+# Exact key names used by this project. Plugin IDs are also checked against the
+# INSTALLED 1.5.2 plugin XMLs, including critic and path-handler classes.
+SCHEMA = {
+ 'controller_server': {
+  'use_sim_time':('bool','ros'), 'odom_topic':('str','controller'),
+  'enable_stamped_cmd_vel':('bool','twist'), 'controller_frequency':('float','controller'),
+  'controller_plugins':('strings','controller'), 'progress_checker_plugins':('strings','controller'),
+  'goal_checker_plugins':('strings','controller'), 'path_handler_plugins':('strings','controller'),
+  'progress_checker.plugin':('str','controller'), 'goal_checker.plugin':('str','controller'),
+  'PathHandler.plugin':('str','controller'), 'PathHandler.enforce_path_inversion':('bool','path'),
+  'FollowPath.plugin':('str','controller'), 'FollowPath.motion_model':('str','mppi'),
+  'FollowPath.ackermann.plugin':('str','plugin'), 'FollowPath.ackermann.min_turning_r':('float','motion'),
+  'FollowPath.vy_max':('float','mppi'), 'FollowPath.vy_std':('float','mppi'),
+  'FollowPath.vx_max':('float','mppi'), 'FollowPath.visualize':('bool','mppi_controller'),
+  'FollowPath.critics':('strings','mppi'), 'FollowPath.CostCritic.consider_footprint':('bool','cost'),
+  'FollowPath.PathAngleCritic.mode':('int','angle'),
+ },
+ 'planner_server': {
+  'use_sim_time':('bool','ros'), 'planner_plugins':('strings','planner'),
+  'GridBased.plugin':('str','planner'), 'GridBased.motion_model_for_search':('str','hybrid'),
+  'GridBased.minimum_turning_radius':('float','hybrid'),
+ },
+ 'map_server': {'use_sim_time':('bool','ros'), 'frame_id':('str','map')},
+}
+COSTMAP = {
+ 'use_sim_time':('bool','ros'), 'global_frame':('str','costmap'),
+ 'robot_base_frame':('str','costmap'), 'rolling_window':('bool','costmap'),
+ 'width':('int','costmap'), 'height':('int','costmap'), 'resolution':('float','costmap'),
+ 'footprint':('str','costmap'), 'track_unknown_space':('bool','costmap'),
+ 'plugins':('strings','costmap'), 'static_layer.plugin':('str','costmap'),
+ 'static_layer.map_subscribe_transient_local':('bool','static'),
+ 'obstacle_layer.plugin':('str','costmap'), 'obstacle_layer.observation_sources':('str','obstacle'),
+ 'obstacle_layer.scan.topic':('str','obstacle'), 'obstacle_layer.scan.data_type':('str','obstacle'),
+ 'obstacle_layer.scan.marking':('bool','obstacle'), 'obstacle_layer.scan.clearing':('bool','obstacle'),
+ 'obstacle_layer.scan.inf_is_valid':('bool','obstacle'),
+ 'obstacle_layer.scan.obstacle_max_range':('float','obstacle'),
+ 'obstacle_layer.scan.raytrace_max_range':('float','obstacle'),
+ 'inflation_layer.plugin':('str','costmap'),
+}
+SCHEMA['local_costmap/local_costmap'] = COSTMAP
+SCHEMA['global_costmap/global_costmap'] = COSTMAP

@@ -1,0 +1,185 @@
+<?xml version="1.0"?>
+<robot name="agv">
+  <!--UNMEASURED steering lock: zero-range inspection joints; NOT a measured zero-degree lock. Navigation is gated separately.-->
+  <link name="base_link">
+    <visual name="ChassisVisual">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/ChassisVisual.stl" />
+      </geometry>
+    </visual>
+    <visual name="FrontTieRod">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/FrontTieRod.stl" />
+      </geometry>
+    </visual>
+    <visual name="FrontDragLink">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/FrontDragLink.stl" />
+      </geometry>
+    </visual>
+    <visual name="RearTieRod">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/RearTieRod.stl" />
+      </geometry>
+    </visual>
+    <visual name="RearDragLink">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/RearDragLink.stl" />
+      </geometry>
+    </visual>
+    <visual name="FrontServoArm">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/FrontServoArm.stl" />
+      </geometry>
+    </visual>
+    <visual name="RearServoArm">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/RearServoArm.stl" />
+      </geometry>
+    </visual>
+    <visual name="FrontLeftKnuckleVisual">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/FrontLeftKnuckleVisual.stl" />
+      </geometry>
+    </visual>
+    <visual name="FrontRightKnuckleVisual">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/FrontRightKnuckleVisual.stl" />
+      </geometry>
+    </visual>
+    <visual name="RearLeftKnuckleVisual">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/RearLeftKnuckleVisual.stl" />
+      </geometry>
+    </visual>
+    <visual name="RearRightKnuckleVisual">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/RearRightKnuckleVisual.stl" />
+      </geometry>
+    </visual>
+  </link>
+  <link name="front_left_knuckle" />
+  <joint name="front_left_steer" type="revolute">
+    <parent link="base_link" />
+    <child link="front_left_knuckle" />
+    <origin xyz="0.1125 0.061 0.054" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+    <limit lower="-0.0" upper="0.0" effort="0" velocity="0" />
+  </joint>
+  <link name="front_left_wheel">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/frontleft.stl" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="front_left_wheel_joint" type="continuous">
+    <parent link="front_left_knuckle" />
+    <child link="front_left_wheel" />
+    <origin xyz="0.0 0.036500000000000005 0.0" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+  </joint>
+  <link name="front_right_knuckle" />
+  <joint name="front_right_steer" type="revolute">
+    <parent link="base_link" />
+    <child link="front_right_knuckle" />
+    <origin xyz="0.1125 -0.061 0.054" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+    <limit lower="-0.0" upper="0.0" effort="0" velocity="0" />
+  </joint>
+  <link name="front_right_wheel">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/frontright.stl" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="front_right_wheel_joint" type="continuous">
+    <parent link="front_right_knuckle" />
+    <child link="front_right_wheel" />
+    <origin xyz="0.0 -0.036500000000000005 0.0" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+  </joint>
+  <link name="rear_left_knuckle" />
+  <joint name="rear_left_steer" type="revolute">
+    <parent link="base_link" />
+    <child link="rear_left_knuckle" />
+    <origin xyz="-0.1125 0.061 0.054" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+    <limit lower="-0.0" upper="0.0" effort="0" velocity="0" />
+  </joint>
+  <link name="rear_left_wheel">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/rearleft.stl" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="rear_left_wheel_joint" type="continuous">
+    <parent link="rear_left_knuckle" />
+    <child link="rear_left_wheel" />
+    <origin xyz="0.0 0.036500000000000005 0.0" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+  </joint>
+  <link name="rear_right_knuckle" />
+  <joint name="rear_right_steer" type="revolute">
+    <parent link="base_link" />
+    <child link="rear_right_knuckle" />
+    <origin xyz="-0.1125 -0.061 0.054" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+    <limit lower="-0.0" upper="0.0" effort="0" velocity="0" />
+  </joint>
+  <link name="rear_right_wheel">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/rearright.stl" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="rear_right_wheel_joint" type="continuous">
+    <parent link="rear_right_knuckle" />
+    <child link="rear_right_wheel" />
+    <origin xyz="0.0 -0.036500000000000005 0.0" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+  </joint>
+  <!--IMU position/raw axes and camera fore-aft/intrinsics remain provisional simulation mounts; do not duplicate hardware TF publishers.-->
+  <link name="laser" />
+  <joint name="laser_mount" type="fixed">
+    <parent link="base_link" />
+    <child link="laser" />
+    <origin xyz="0.1397 0.0 0.188" rpy="3.141592653589793 0 0.0" />
+  </joint>
+  <link name="imu_link" />
+  <joint name="imu_link_mount" type="fixed">
+    <parent link="base_link" />
+    <child link="imu_link" />
+    <origin xyz="0 0 0" rpy="3.141592653589793 0 0" />
+  </joint>
+  <link name="camera_front" />
+  <joint name="camera_front_mount" type="fixed">
+    <parent link="base_link" />
+    <child link="camera_front" />
+    <origin xyz="0.11 0 0.2032" rpy="-1.7453292519943293 0.0 -1.5707963267948966" />
+  </joint>
+  <link name="camera_rear" />
+  <joint name="camera_rear_mount" type="fixed">
+    <parent link="base_link" />
+    <child link="camera_rear" />
+    <origin xyz="-0.11 0 0.2032" rpy="-1.7453292519943293 0.0 1.5707963267948966" />
+  </joint>
+</robot>
