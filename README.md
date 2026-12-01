@@ -92,7 +92,7 @@ The Raspberry Pi sends high-level motion commands while the STM32 handles real-t
 |---|---|---|---|
 | Main Computer | Raspberry Pi 5 | 1 | High-level processing |
 | Microcontroller | STM32 NUCLEO-F767ZI | 1 | Real-time control |
-| Drive Motors | Pololu 37D 24V 50:1 with Encoders | 2 | Front/rear axle propulsion |
+| Drive Motors | Pololu 37D 24V 10:1 with Encoders (50:1 no-encoder swap for Tug of War only) | 2 | Front/rear axle propulsion |
 | Motor Drivers | BTS7960 H-Bridge Modules | 2 | Independent DC motor control |
 | Steering Servos | Powerhobby 190MG 35KG HV | 2 | Front/rear steering |
 | Drive Axles | RC Crawler Differential Axles | 2 | Four-wheel drivetrain |
@@ -116,13 +116,16 @@ Unlike a differential-drive robot, vehicle steering is achieved through mechanic
 
 ## 3. Drive Motor Specifications
 
-### Pololu 37D 24V 50:1 Metal Gearmotor with Encoder
+### Pololu 37D 24V 10:1 Metal Gearmotor with Encoder (competition car)
 
 **Quantity:** 2
 
 **Application:**
 - Motor 1: Front drivetrain
 - Motor 2: Rear drivetrain
+
+**Event 1 (Tug of War) only:** both motors are swapped for Pololu 37D 24V **50:1 without encoders** (#4683) for
+more pulling torque. All other events, and all autonomy software, assume the 10:1 encoder motors below.
 
 ### Manufacturer Specifications
 
@@ -131,22 +134,16 @@ Unlike a differential-drive robot, vehicle steering is achieved through mechanic
 | Manufacturer | Pololu |
 | Motor Type | Brushed DC |
 | Rated Voltage | 24 V |
-| Gear Ratio | 50:1 |
-| No-Load Output Speed | 200 RPM |
-| No-Load Current | 0.10 A |
-| Speed at Maximum Efficiency | 170 RPM |
-| Current at Maximum Efficiency | 0.41 A |
-| Output Torque at Maximum Efficiency | 27 kg·mm |
-| Stall Current (Extrapolated) | 3.0 A |
-| Stall Torque (Extrapolated) | 230 kg·mm |
+| Gear Ratio | 10:1 |
+| No-Load Output Speed | ~1,000 RPM (same motor as the 50:1 at 200 RPM, 5x less reduction) |
+| No-Load Output Speed at the wheel | ~5.7 m/s (108 mm wheel, no load; measured top speed is 1.64 m/s) |
+| Stall torque / current | Confirm from the Pololu 37D datasheet, 24V 10:1 page (about 1/5 of the 50:1 torque) |
 | Encoder Type | Hall-effect quadrature |
 | Encoder Resolution | 64 counts/motor revolution (x4 decoding) |
-| Nominal Gearbox Output Resolution | 3,200 counts/revolution (x4 decoding) |
+| Nominal Gearbox Output Resolution | 640 counts/revolution (x4 decoding) |
 | Encoder Supply | 3.5–20 V |
 
-**Pololu part number:** #4693 (encoder-equipped 24V 50:1 version).
-
-Manufacturer reference: Pololu 37D Metal Gearmotors, Rev. 1.2, pages 1, 3–4, and 31–32.
+Manufacturer reference: Pololu 37D Metal Gearmotors datasheet (24V 10:1 performance page; encoder pages 3–4).
 
 ### Encoder Configuration
 
@@ -165,13 +162,16 @@ Encoder wiring:
 
 The encoder produces 64 counts per motor-shaft revolution when counting both edges of both channels.
 
-Nominal gearbox output resolution:
+Nominal gearbox output resolution and distance:
 
 ```text
-Counts / Output Revolution = 64 × 50
-
-Counts / Output Revolution = 3200
+Counts / Output Revolution = 64 × 10 = 640
+Wheel circumference        = π × 0.108 m = 0.339 m
+Counts / metre (nominal)   = 640 / 0.339 ≈ 1,886
 ```
+
+Speed test #1 (2026-11-29) read ~1,820 counts/m off the dashboard, within 3.5 % of nominal. Calibrate from a
+taped distance (test J2) before trusting either number for odometry.
 
 Encoder feedback will be used for:
 
@@ -571,7 +571,8 @@ SSH and Tailscale connectivity are development tools and must not serve as the s
 
 - [x] Raspberry Pi 5 selected as high-level computer
 - [x] STM32 NUCLEO-F767ZI selected for real-time control
-- [x] Two Pololu 37D 24V 50:1 gearmotors with integrated encoders received
+- [x] Two Pololu 37D 24V 10:1 gearmotors with integrated encoders (competition car)
+- [x] Two Pololu 37D 24V 50:1 gearmotors without encoders (#4683, Tug of War only)
 - [x] Two Powerhobby 190MG 35KG steering servos received
 - [x] Two BTS7960 motor drivers selected
 - [x] Front and rear differential-axle drivetrain architecture
@@ -604,7 +605,8 @@ Relevant sections:
 - Page 1: Performance summary
 - Page 2: Mechanical dimensions
 - Pages 3–4: Encoder operation and wiring
-- Pages 31–32: 24V 50:1 gearmotor performance
+- 24V 10:1 gearmotor performance page (competition car)
+- 24V 50:1 gearmotor performance page (Tug of War swap)
 
 ### Steering Servos
 

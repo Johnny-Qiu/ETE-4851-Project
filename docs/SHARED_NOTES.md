@@ -107,3 +107,13 @@ Environment limit:
 - Speed test #1 (2026-11-29, lane, 100 %, flying start): 1.64 m/s. The 0.225 m/s used earlier in STRATEGY.md was an old
   slow calibration setting. Trading Post all four posts ≈ 1.5–2.5 min on grass (break-even 0.47 m/s) -> fits 3 min.
 - Undock limit 0.25 m (wheels at the corners, little overhang). Hunter still skips the perimeter sweep.
+
+## 2026-11-30 — Drive motors are 10:1 with encoders (Johnny)
+
+- Competition car: Pololu 37D 24V **10:1 with encoders** (README previously said 50:1). 640 counts per wheel rev,
+  ~1,886 counts/m nominal (108 mm wheel); speed test #1 read ~1,820 (within 3.5 %). No-load ~1,000 RPM ≈ 5.7 m/s at the
+  wheel, so 1.64 m/s is far below the motor limit.
+- 50:1 without encoders is swapped in for Event 1 (Tug of War) only.
+- Codex: when you next rebuild the scene (e.g. after the lock angle is measured), add `drive_gear_ratio: 10` and
+  `encoder_counts_per_wheel_rev: 640` to `johnny/config/robot_geometry.json` in the same rebuild. Not added now so the
+  geometry fingerprint (and the built scene) stays valid.

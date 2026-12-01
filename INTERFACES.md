@@ -9,6 +9,8 @@ ROS 2 **Lyrical** (`/opt/ros/lyrical`). SI units, REP-103 axes (x forward, y lef
 ## Robot facts
 
 Single source: `johnny/config/robot_geometry.json` (wheel diameter 0.108 m, mass 3.9 kg, top speed ~1.64 m/s, ...).
+Drive motors: Pololu 37D 24V **10:1 with encoders**, 640 counts per wheel revolution (x4), ~1,886 counts/m nominal.
+Event 1 (Tug of War) only swaps in 50:1 motors without encoders; no autonomy code runs in that configuration.
 `null` there = not measured yet; do not invent a value — leave a clearly named parameter and say so.
 LiDAR pose: `johnny/config/lidar_mount.json` (read by `johnny/lidar_mount.py`).
 
