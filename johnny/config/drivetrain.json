@@ -13,7 +13,7 @@
       "_encoder_notes": "64 counts per motor-shaft rev (all edges) fits J4 free spin: 9,778 counts/s = 917 RPM at the gearbox output at ~6S, close to the Pololu 10:1 no-load spec.",
       "measured_counts_per_meter": 5783,
       "expected_counts_per_meter_from_parts": 7074,
-      "J15_hand_count_2026_12_01": "10 forward turns of one front tire by hand = 18,677 E1 counts -> ~1,868 counts per wheel turn (assumes the crawler axle is locked; if the other wheel did not turn with it, double). Tape-based 5,783 counts/m x pi x 0.108 = 1,962 per turn: within 5 %, so the tire size is right and odometry is confirmed; the gap to the parts estimate (2,400) is on the motor side (~50 counts per motor turn instead of 64, or ~29:1 overall).",
+      "J15_hand_count_2026_12_01": "10 forward turns of one front tire by hand = 18,677 E1 counts -> ~1,868 counts per wheel turn (axle confirmed LOCKED: the other front wheel turned the same way, Johnny). Tape-based 5,783 counts/m x pi x 0.108 = 1,962 per turn: within 5 %, so the tire size is right and odometry is confirmed; the gap to the parts estimate (2,400) is on the motor side (~50 counts per motor turn instead of 64, or ~29:1 overall).",
       "_open_question": "Parts predict 64 x 37.5 / (pi x 0.108) = 7,074 counts/m; J2 measured 5,783 (0.82x). Unexplained. Check: wheels in the air, turn one tire exactly 10 turns by hand, read the encoder: ~24,000 = gearing right (then the effective rolling diameter is ~0.132 m); ~19,600 = the axle ratio is not 3.75."
     },
     "tug_of_war": {
