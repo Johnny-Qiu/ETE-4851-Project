@@ -14,10 +14,13 @@ Rules
 | Owner | Task | Notes |
 |---|---|---|
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | Not ported yet. Uses `/cmd_vel` + topics in INTERFACES.md. |
+| Codex | Merge johnny/dev into sim/dev; sync measured robot facts + 25 Hz timing; rebuild scene/URDF/Nav2 params (`sim/dev`) | Requested by Claude, 2026-12-01. Lock 15.84 deg (radius 0.396 m), 5,783 counts/m, commands 25 Hz, telemetry 25 Hz, LiDAR 10 Hz. Bridge steps physics per command tick: keep sim time real-time at 25 Hz. Includes the command_rate_hz row below. |
 | Codex | Set `command_rate_hz` 25 (was 50) in `robot_geometry.json` at the next rebuild | Requested by Claude. FW9 drops Pi command bytes at 50 Hz (CMDERR 003/008), clean at 25 Hz; the ROS bridge timer uses this value. Dashboard already changed to 25 Hz. |
+| Codex | Sim calibration profiles: pavement + grass speed/accel/coast-stop, launch slip, steering drift (`sim/dev`) | Requested by Claude. Numbers in SHARED_NOTES 2026-11-30/12-01 (J5/J7). J6 steering speed still unmeasured: keep it a parameter. |
+| Codex | IMU firmware: BNO055 gyro-only fusion (IMUPLUS) or add raw gyro yaw rate (+ accel) to telemetry; FW10 via MATLAB | Requested by Claude. FW9 heading H is NDOF (magnetometer-fused); J3 showed +-20-36 deg compass distortion, so H can be wrong while turning. Blocks EKF inputs. Keep 25 Hz, the 25 Hz command intake and the telemetry field order (append new fields at the end). |
 | Codex | MPPI tuning (horizon, samples, critics) | Blocked until lock angle is measured (see Waiting on Johnny). |
 | Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | Requested by Claude. Includes post opening directions from the STL, 24-order route planner, short undock (0.25 m). Beep can be a sim log/topic until hardware exists. |
-| Claude | EKF on the new stack (`robot_localization`, wheel odom + IMU yaw, 10 Hz) | Port from `slam_explorer`; offline tests first. Needs J1-J4 to tune. |
+| Claude | EKF on the new stack (`robot_localization`, wheel odom + IMU yaw, 25 Hz) | J1-J5 measured. Build + test against real logs now, in parallel with the sim. IMU input (fused H vs gyro rate) depends on the IMU firmware row. Prefer the rear encoder when front/rear disagree (launch slip). |
 | Claude | LiDAR clustering + tracking over scans (+ predicted-obstacle costmap layer) | Needed by every STRATEGY.md behaviour. Single-scan clusters first, then tracking on `odometry/filtered`. Robots below ~7 in are invisible to LiDAR. |
 | Claude | Camera rope / black-line detection | After EKF. Needs field footage. |
 | Claude | Throttle-to-speed map in the bridge (`/cmd_vel` m/s -> duty) | Needs J5. |
