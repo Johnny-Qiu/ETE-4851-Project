@@ -17,6 +17,7 @@ def main():
     p.add_argument('--surfaces',nargs='+',choices=['grass','pavement'],default=['grass','pavement'])
     p.add_argument('--cases',nargs='+',choices=['straight','reverse','offset','obstacle','dock','circle','coast'],default=['straight','reverse','offset','obstacle','dock'])
     p.add_argument('--repeat',type=int,default=1);p.add_argument('--resume',action='store_true')
+    p.add_argument('--stop-on-failure',action='store_true')
     a=p.parse_args()
     if a.repeat<1:p.error('--repeat must be positive')
     output=Path(a.output);output.parent.mkdir(parents=True,exist_ok=True)
@@ -44,6 +45,7 @@ def main():
                     result['trials'].append(row)
                     output.write_text(json.dumps(result,indent=2))
                     print(json.dumps({k:row.get(k) for k in ('key','success','error_distance_m','peak_speed_mps','real_time_factor','error')}),flush=True)
+                    if a.stop_on_failure and not row['success']:raise SystemExit(1)
     if not all(row['success'] for row in result['trials']):raise SystemExit(1)
 
 

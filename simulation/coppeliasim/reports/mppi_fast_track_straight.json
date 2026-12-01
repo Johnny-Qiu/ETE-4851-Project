@@ -1,0 +1,50 @@
+{
+  "surface": "grass",
+  "case": "straight",
+  "simulation_step_s": 0.02,
+  "truth_localization": true,
+  "steering_center_to_lock_s": 0.21,
+  "imu_heading_mode": "gyro_only",
+  "success": true,
+  "actual_simulation_step_s": 0.02,
+  "newton_dynamics_step_s": 0.005,
+  "controller_parameters": {
+    "FollowPath.vx_max": 1.51,
+    "FollowPath.vx_min": -1.51,
+    "FollowPath.model_dt": 0.04,
+    "FollowPath.time_steps": 60,
+    "FollowPath.batch_size": 1500,
+    "FollowPath.vx_std": 0.5,
+    "FollowPath.gamma": 0.005,
+    "FollowPath.ackermann.min_turning_r": 0.39650978421644145,
+    "PathHandler.prune_distance": 4.5,
+    "goal_checker.xy_goal_tolerance": 0.08,
+    "goal_checker.yaw_goal_tolerance": 0.1
+  },
+  "status": 4,
+  "pose": [
+    7.043282199420204,
+    0.008700285031007062,
+    0.03856435120917082
+  ],
+  "error_distance_m": 0.04414797556254541,
+  "yaw_error_rad": 0.03856435120917082,
+  "completion_sim_s": 6.84,
+  "path_error_p95_m": 0.11320346852473648,
+  "real_time_factor": 1.005427998993432,
+  "peak_speed_mps": 1.5080707029257938,
+  "collision_samples": 0,
+  "sensor_hz": {
+    "front": 29.993275050437123,
+    "rear": 29.993275050437123,
+    "wheel": 25.0,
+    "imu": 25.0,
+    "scan": 10.0
+  },
+  "samples": 595,
+  "command_count": 155,
+  "command_gap_p95_wall_s": 0.12278555900000043,
+  "controller_deadline_warnings": 63,
+  "overall_real_time_factor": 1.002843345055947,
+  "timing_passed": true
+}

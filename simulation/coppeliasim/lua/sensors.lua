@@ -3,14 +3,24 @@ function sysCall_init()
     body=sim.getObject('..');base=sim.getObject('../base_link');cfg=sim.unpackTable(sim.readCustomDataBlock(body,'LYRICAL_CONFIG'));ray=sim.getObject('../base_link/LidarRay');display=sim.getObject('../base_link/LidarScanDisplay')
     front=sim.getObject('../base_link/camera_front');rear=sim.getObject('../base_link/camera_rear');lastScan=-1;nextImage=0
     bridgeFrames={};bridgeDropped=0;bridgeLastState=-1;bridgeLastScan=-1;bridgeLastImu=-1;bridgeNextTruth=0
+    collisionSteps=0;lastCollisionTime=-1;robotContacts=sim.createCollection(1);worldContacts=sim.createCollection(1)
     targets=sim.createCollection(0);local own={};for _,h in ipairs(sim.getObjectsInTree(body,sim.sceneobject_shape,0)) do own[h]=true end
-    for _,h in ipairs(sim.getObjectsInTree(sim.handle_scene,sim.sceneobject_shape,0)) do if not own[h] and sim.getObjectInt32Param(h,sim.shapeintparam_respondable)~=0 then sim.addItemToCollection(targets,sim.handle_single,h,0) end end
+    for _,h in ipairs(sim.getObjectsInTree(sim.handle_scene,sim.sceneobject_shape,0)) do
+        if sim.getObjectInt32Param(h,sim.shapeintparam_respondable)~=0 then
+            if own[h] then sim.addItemToCollection(robotContacts,sim.handle_single,h,0)
+            else
+                sim.addItemToCollection(targets,sim.handle_single,h,0)
+                if sim.getObjectAlias(h)~='FlatGrass' then sim.addItemToCollection(worldContacts,sim.handle_single,h,0) end
+            end
+        end
+    end
     points=sim.addDrawingObject(sim.drawing_spherepoints,.025,0,-1,1000,{0,1,.8});rays=sim.addDrawingObject(sim.drawing_lines,1,0,-1,1000,{0,.65,.65})
 end
 function sysCall_sensing()
     local t=sim.getSimulationTime();local m=cfg.lidar
     local raw=sim.readCustomDataBlock(body,'SENSOR_OPTIONS');local opt=raw and sim.unpackTable(raw) or {}
     local visualize=opt.visualize~=false
+    if sim.checkCollision(robotContacts,worldContacts)>0 then collisionSteps=collisionSteps+1;lastCollisionTime=t end
     if t-lastScan>=.1-.001 then
         lastScan=t;local ranges={};local count=0;local nearest=12;local bm=sim.getObjectMatrix(base,-1);local origin=sim.multiplyVector(bm,{m.x_m,m.y_m,m.z_m})
         if visualize then sim.addDrawingObjectItem(points,nil);sim.addDrawingObjectItem(rays,nil) end
@@ -81,7 +91,7 @@ end
 -- stay binary over ZMQ; no per-sample remote pack/unpack/image/pose round trips.
 function bridgeExchange(command)
     if command then sim.writeCustomDataBlock(body,'TWIST_COMMAND',sim.packTable(command)) end
-    local result={time=sim.getSimulationTime(),frames=bridgeFrames,dropped=bridgeDropped}
+    local result={time=sim.getSimulationTime(),frames=bridgeFrames,dropped=bridgeDropped,collision_steps=collisionSteps,last_collision_time=lastCollisionTime}
     bridgeFrames={}
     return result
 end

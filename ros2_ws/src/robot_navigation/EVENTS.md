@@ -102,3 +102,14 @@ Next runtime work: J0/version/plugin audit; bridge wall pacing with cameras at
 and collision/clearance/path error scoring; horizon/sample/critic sweep; dynamic
 opponents and all three complete event scenarios. Repeat with J6 measured and
 with the real EKF rather than truth localization.
+
+Runtime progress: Lyrical WSL2 and full Nav2 activation now pass timing acceptance
+(reports/live_probe.json). Sim callback interval is 20 ms; Newton substeps remain
+5 ms. All feedback and camera samples are queued. `/simulation/contacts` is a
+simulation-only JSON String {time, collision_steps, last_collision_time}: a
+latched count from every simulation callback, respondable robot geometry versus
+other respondable shapes except FlatGrass, overriding geometric query flags.
+It is diagnostic collision evidence, not a hardware sensor. Native clear-space
+and deliberately overlapping-box tests verify zero and positive counts.
+The goal benchmark requires fresh contact telemetry and no collision steps.
+Full autonomous event and real perception validation remain pending.

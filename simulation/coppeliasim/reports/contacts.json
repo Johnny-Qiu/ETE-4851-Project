@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "overlap": false,
+      "first": 0,
+      "last": 0,
+      "passed": true
+    },
+    {
+      "overlap": true,
+      "first": 1,
+      "last": 6,
+      "passed": true
+    }
+  ]
+}

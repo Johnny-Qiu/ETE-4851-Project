@@ -54,7 +54,7 @@ class Bridge(Node):
         self.sensor_script=s.getObject('/AGV/LyricalSensors')
         self.truth=self.get_parameter('truth_localization').value
         self.pubs={key:self.create_publisher(typ,topic,qos_profile_sensor_data if key in ['scan','imu'] else 10) for key,topic,typ in [
-            ('encoders','/simulation/encoders',String),('clock','/clock',Clock),('wheel','/wheel/odometry',Odometry),('imu','/imu/data',Imu),('scan','/scan',LaserScan),('status','/drive/status',String),('joints','/joint_states',JointState)]}
+            ('encoders','/simulation/encoders',String),('contacts','/simulation/contacts',String),('clock','/clock',Clock),('wheel','/wheel/odometry',Odometry),('imu','/imu/data',Imu),('scan','/scan',LaserScan),('status','/drive/status',String),('joints','/joint_states',JointState)]}
         self.cameras={}
         for name in ('front','rear'):
             topic='/camera_wide/'+name
@@ -107,6 +107,7 @@ class Bridge(Node):
             try:batch=self.batches.get_nowait()
             except queue.Empty:return
             t=batch['time'];clock=Clock();clock.clock.sec=int(t);clock.clock.nanosec=int((t-int(t))*1e9);self.pubs['clock'].publish(clock)
+            self.pubs['contacts'].publish(String(data=json.dumps({key:batch[key] for key in ('time','collision_steps','last_collision_time')})))
             for frame in batch['frames']:self.publish_frame(frame)
     def tick(self):
         s=self.sim

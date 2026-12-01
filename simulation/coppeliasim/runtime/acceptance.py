@@ -21,6 +21,7 @@ from rclpy.qos import qos_profile_sensor_data
 from nav_msgs.msg import Odometry,Path as RosPath
 from geometry_msgs.msg import TwistStamped
 from sensor_msgs.msg import Imu,LaserScan,Image
+from std_msgs.msg import String
 from rosgraph_msgs.msg import Clock
 from lifecycle_msgs.srv import GetState
 from rcl_interfaces.srv import GetParameters
@@ -54,6 +55,12 @@ class Monitor(Node):
         self.states={name:self.create_client(GetState,'/'+name+'/get_state') for name in ('map_server','controller_server','planner_server','behavior_server','bt_navigator')}
         self.parameters=self.create_client(GetParameters,'/controller_server/get_parameters')
         self.collision_sampler=None;self.collisions=0;self.minimum_clearance=math.inf
+        self.contact_messages=0;self.contact_wall=-math.inf
+        self.create_subscription(String,'/simulation/contacts',self.contacts,10)
+
+    def contacts(self,msg):
+        self.collisions=max(self.collisions,json.loads(msg.data)['collision_steps'])
+        self.contact_messages+=1;self.contact_wall=time.monotonic()
 
     def count(self,key,msg):
         self.counts[key]=self.counts.get(key,0)+1
@@ -110,7 +117,7 @@ class Monitor(Node):
             msg.twist.linear.x=float(v);msg.twist.angular.z=float(w);self.publisher.publish(msg);self.spin(.04)
 
     def parameter_readback(self):
-        names=['FollowPath.'+k for k in ('vx_max','vx_min','model_dt','time_steps','batch_size','vx_std','gamma','ackermann.min_turning_r')]
+        names=['FollowPath.'+k for k in ('vx_max','vx_min','model_dt','time_steps','batch_size','vx_std','wz_std','az_max','gamma','ackermann.min_turning_r','PathAlignCritic.cost_weight','PathFollowCritic.offset_from_furthest')]
         names+=['PathHandler.prune_distance','goal_checker.xy_goal_tolerance','goal_checker.yaw_goal_tolerance']
         if not self.wait(self.parameters.service_is_ready,5):raise RuntimeError('Controller parameter service unavailable')
         request=GetParameters.Request();request.names=names;future=self.parameters.call_async(request)
@@ -162,15 +169,13 @@ def main():
         process=subprocess.Popen(arguments,stdout=file,stderr=subprocess.STDOUT,start_new_session=True);children.append(process);return process
     rclpy.init();monitor=Monitor();result=dict(surface=args.surface,case=args.case,simulation_step_s=args.simulation_step,truth_localization=True,steering_center_to_lock_s=geometry['steering_center_to_lock_s'],imu_heading_mode='gyro_only',success=False)
     if obstacle is not None:
-        robot=s.createCollection(0);s.addItemToCollection(robot,s.handle_tree,s.getObject('/AGV'),0)
         cad=json.loads((ROOT/'ros2_ws/src/robot_description/meshes/cad_manifest.json').read_text())
         params=render((ROOT/'ros2_ws/src/robot_navigation/config/nav2_initial.yaml').read_text(),geometry,cad,args.surface)
         footprint=json.loads(params['local_costmap']['local_costmap']['ros__parameters']['footprint'])
         length=2*max(abs(p[0]) for p in footprint);width=2*max(abs(p[1]) for p in footprint)
         def collision(pose):
-            hit=s.checkCollision(robot,obstacle)[0]>0
             clearance=exterior_gap(corners(pose,length,width),corners((4.5,0,0),.6,.6))
-            return hit,clearance
+            return False,clearance
         monitor.collision_sampler=collision
     try:
         launch(['ros2','launch','robot_navigation','sim.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json',f'sim_port:={args.port}',f'sim_host:={args.sim_host}','truth_localization:=true',f'camera_hz:={args.camera_hz}',f'surface:={args.surface}',f'drift_deg_per_5m:={args.drift}','imu_heading_mode:=gyro_only'],'bridge')
@@ -208,6 +213,9 @@ def main():
         monitor.velocity_for(0,0,.8)
         result['peak_speed_mps']=max((abs(r['v']) for r in monitor.samples),default=0)
         result['collision_samples']=monitor.collisions
+        result['collision_scope']='respondable robot vs other respondable shapes excluding FlatGrass; every simulation callback'
+        result['contact_messages']=monitor.contact_messages
+        result['success']=result['success'] and monitor.collisions==0 and monitor.contact_messages>0 and time.monotonic()-monitor.contact_wall<.3
         if obstacle is not None:
             result['minimum_clearance_m']=monitor.minimum_clearance
             result['full_speed_reached']=result['peak_speed_mps']>=.9*maximum
