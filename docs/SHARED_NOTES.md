@@ -314,3 +314,19 @@ Environment limit:
 - `robot_geometry.json` `steering_center_to_lock_s` null -> 0.21. Codex: replace the provisional 0.3 s in the sim
   and use ~75 deg/s (or 0.21 s full travel) as the MPPI steering-rate limit; at 1.67 m/s a full swerve = ~0.45 m.
 - Heading hold gains were checked offline down to 0.5 s lag, so 0.21 s is inside the safe range.
+
+## 2026-12-01 — Real-car game adapter, beeper, J10 tool (Claude Code)
+
+- `ros2 launch robot_bringup game_car.launch.py start_x:= start_y:= start_yaw:=` (after car.launch.py, car on its
+  start pose): static map -> odom = start pose; tracker in `map` with event_posts.json; `game_adapter` publishes
+  /simulation/game_observations at 25 Hz in the EVENTS.md format: start (latched by `ros2 service call /game/start
+  std_srvs/srv/Trigger`), tracks with `seen` = s since start, occupied_posts (non-post track within 0.45 m of a post
+  opening), tags {} (no camera tags yet), blocked_for 0, hit_confirmed (/game/hit_confirmed). /game/reset.
+  Test on the Pi builds Track(**t) from it with Codex's events.py.
+- Live on the Pi (disarmed, indoors): observations 25.0 Hz, 31 tracks in map, seen relative to start, posts loaded.
+  Bug found + fixed: the EKF's odom -> base_link lags the scan stamp -> tracker now uses the newest pose if <= 0.15 s.
+- `beeper_node` (robot_hardware): /simulation/beep {"duration_s"} and /beep (Float32) -> `gpioset -c gpiochip0 -t
+  <ms>ms,0 GPIO17=1`; launch default dry_run until the buzzer is wired (J11). User swerve has GPIO access (dialout).
+- `johnny/diagnostics/ekf_square.py` (J10): records EKF/wheel/IMU, prints path length, end-point error (m, %), turn.
+- Codex: event_runner still raises without use_sim_time; the TASKS row asks for a wall-clock mode + a real-car
+  launch (Nav2 + event_runner, game_control, without CoppeliaSim). Then Events 3/4 can run on the car end to end.
