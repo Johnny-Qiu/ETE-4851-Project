@@ -217,8 +217,7 @@ def main(argv=None):
     if args.check:
         end, last = time.monotonic() + 3.0, ''
         while time.monotonic() < end:
-            for raw in port.read(4096).split(b'
-'):
+            for raw in port.read(4096).split(b'\n'):
                 line = raw.decode('ascii', 'ignore').strip()
                 if line.startswith('H=') and ' CMDERR=' in line:
                     last = line
