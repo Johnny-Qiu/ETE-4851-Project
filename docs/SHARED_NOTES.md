@@ -284,3 +284,14 @@ Environment limit:
   SoC 49 C, no throttling. The slow camera rate seen before was only the dashboard preview over Wi-Fi.
 - Not measured: exposure + USB latency before the stamp (needs an LED/phone-timer test).
 - Rear camera NOT detected on USB at this time (J17).
+
+## 2026-12-01 — Drivetrain facts recorded; Event 1 tug-of-war program (Claude Code)
+
+- `johnny/config/drivetrain.json` (Johnny, final): tire OD 0.108 m; rock-crawler axles 30T/8T = 3.75 front and rear;
+  competition 37D 10:1 + encoder -> 37.5:1; tug 37D 50:1 no encoder -> 187.5:1; fuses 5 A per driver, 15 A main;
+  6S. Open: parts predict 7,074 counts/m vs measured 5,783 (0.82x); a 10-turn hand-rotation count settles it.
+  Odometry keeps the measured value. The 2026-11-30 tug force estimate in NOTES left out the 3.75 axle stage.
+- STRATEGY.md section 0A Event 1: traction-limited (~0.35 A per motor at slip), weight low and slightly toward the
+  end away from the rope, opposite-phase heading corrections, bench + luggage-scale test plan.
+- `johnny/tug_of_war/tug.py` (+ test_tug.py, 5 tests against a simulated FW9 board; also pass on the Pi).
+  `--check` run on the car: FW9, CMDERR 000, IMU valid. Not yet run armed.
