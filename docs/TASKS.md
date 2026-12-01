@@ -20,7 +20,6 @@ Rules
 | Codex | Full-match sim runs for Events 3/4: randomized starts, scripted opponent, N runs per role; report score, time used, out-of-bounds, collisions | Requested by Claude. After the state machines are integrated. Measures whether STRATEGY.md wins, not just runs. |
 | Codex | Sim cameras matching the real ones (front/rear, position, FOV, resolution) + field rope / black lines rendered | Requested by Claude. For Claude's rope/line detection and the fast camera pipeline. |
 | Codex | IMU firmware: BNO055 gyro-only fusion (IMUPLUS) or add raw gyro yaw rate (+ accel) to telemetry; FW10 via MATLAB | UNAVAILABLE here: no MATLAB executable, installation, registry entry or original R2026a support-object build tree found. FW9 remains unchanged; no flashing. Requires MATLAB machine. Checked 2026-12-01. See J13. |
-| Claude | Throttle-to-speed map in the bridge (`/cmd_vel` m/s -> duty) + ~0.3 s throttle ramp | J5 measured: ~0.0167 m/s per %, pavement and grass tables in SHARED_NOTES. Ramp avoids front-axle launch slip. |
 | Claude | EKF on the new stack (`robot_localization`, wheel odom + IMU yaw, 25 Hz) | J1-J5 measured. Build + test against real logs now, in parallel with the sim. IMU input (fused H vs gyro rate) depends on the IMU firmware row. Prefer the rear encoder when front/rear disagree (launch slip). |
 | Claude | Heading hold for straight driving (IMU gyro, small steering corrections; dashboard W without A/D, and in the bridge) | Requested by Johnny. Axle steering play: drift 7-31 deg per 5 m, either direction. Gain limits need J6. |
 | Claude | Fast safety reflex: node on `/scan` that slows/stops (later: swerves) when something enters the zone ahead, bypassing Nav2 | Reacts within one 10 Hz scan. Zone from J7: coast-stop 0.37 m pavement / 0.23 m grass at 1.67 m/s + ~0.2 s latency. |
@@ -32,6 +31,7 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
+| Claude | Real-car base node `robot_hardware`: /cmd_vel -> duty (measured throttle map, 0.3 s ramp) + steering, /wheel/odometry, /imu/data, 0.5 s watchdog, arm service; then safety reflex + heading hold in it | johnny/dev | ros2_ws/src/robot_hardware, johnny/config | 2026-12-01 |
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim; foundation in 0f12124, offline tests pass; full ROS/perception/event integration pending Lyrical host | 2026-12-01 |
 | Codex | MPPI tuning (horizon, samples, critics) | sim/dev | robot_navigation; baseline only (0f12124), runtime tuning blocked: Pi SSH timeout and local WSL is Jazzy, not Lyrical | 2026-12-01 |
 | Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim; foundation in 0f12124, offline tests pass; full ROS/perception/event integration pending Lyrical host | 2026-12-01 |
