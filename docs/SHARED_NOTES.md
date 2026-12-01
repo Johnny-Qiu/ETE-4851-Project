@@ -374,3 +374,7 @@ Environment limit:
 - In progress: Events 3/4 integration and MPPI tuning. Separate WSL runtime finished in a7137ea; duplicate Codex Open/In progress WSL rows consolidated into Done. Measured steering scene/calibration pushed.
 - Next step: run the live probe against Windows host 172.25.0.1:23010; eliminate per-tick RPC overhead and dropped sensor samples, require real-time pacing/25 Hz feedback/30 Hz cameras, then straight/turn/coast/obstacle/dock benchmarks. Existing event rows depend on this; Open real-car event launch follows them.
 - Uncommitted files: only this board/handoff update, included in this commit. No deferred code edits. No Pi access or hardware commands.
+
+## 2026-12-01 — Codex: shared steering interface correction
+
+- INTERFACES.md separately updated to remove the stale unmeasured-J6 statement: measured 0.21 s / 75.43 deg/s comes from robot_geometry.json, with command/servo-frame latency separate. This documents J6 without changing the measured JSON or wire contract. Nav2 1.5.2 stock Ackermann has radius only; physical plant rate enforcement is explicit.
