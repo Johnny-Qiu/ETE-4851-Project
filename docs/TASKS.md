@@ -24,9 +24,10 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
-| Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim; foundation in 0f12124, offline tests pass; full ROS/perception/event integration pending Lyrical host | 2026-12-01 |
-| Codex | MPPI tuning (horizon, samples, critics) | sim/dev | robot_navigation; baseline only (0f12124), runtime tuning blocked: Pi SSH timeout and local WSL is Jazzy, not Lyrical | 2026-12-01 |
-| Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim; foundation in 0f12124, offline tests pass; full ROS/perception/event integration pending Lyrical host | 2026-12-01 |
+| Codex | Separate Ubuntu 26.04 WSL + ROS 2 Lyrical/Nav2 runtime; preserve Jazzy fallback and record versions | sim/dev | simulation/coppeliasim/runtime, robot_navigation; new AGV-Lyrical distro only, no Pi contact | 2026-12-01 |
+| Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim; foundation in 0f12124, offline tests pass; claimed end-to-end integration after MPPI in AGV-Lyrical; provisional J6 .3 s, configurable IMU | 2026-12-01 |
+| Codex | MPPI tuning (horizon, samples, critics) | sim/dev | robot_navigation; baseline only (0f12124), claimed live runtime tuning in separate AGV-Lyrical distro; no Pi contact | 2026-12-01 |
+| Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim; foundation in 0f12124, offline tests pass; claimed end-to-end integration after MPPI in AGV-Lyrical; provisional J6 .3 s, configurable IMU | 2026-12-01 |
 | Claude | Test-day logging script for J1-J10 (`johnny/diagnostics/test_log.py`) + outdoor session | johnny/dev | johnny/diagnostics, johnny/drive_dashboard | 2026-11-30 |
 
 ## Waiting on Johnny (in-person / Pi)
