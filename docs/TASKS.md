@@ -36,7 +36,6 @@ Rules
 |---|---|---|
 | J17 | Rear camera not detected on USB (only the front NexiGo enumerates, 2026-12-01 05:50): reseat its cable | Rear camera for Event 2 reverse leg + Hunter rear view |
 | J12 | Ground the FRONT servo (Nucleo GND -> servo black wire, power off), then one 100 % straight: does the front still shift right? | Steering reliability at full speed |
-| J6 | Steering speed: wheels in the air, phone slow-mo (240 fps) of the front wheels, tap D/A at full lock, 3x; count frames | MPPI steering-rate limit (sim uses provisional 0.3 s), heading-hold gains |
 | J13 | Teammate with MATLAB: build FW10 = IMU gyro-only (IMUPLUS) or raw gyro rate in telemetry; also hold servos at centre while disarmed (stops the arm/disarm snap) | EKF IMU input; servo snap |
 | J18 | **Before Friday:** tug-of-war bench + luggage-scale pull test with the 50:1 motors (STRATEGY.md 0A, NEXT_TESTS.md step 0) | Event 1 duty and ballast choice |
 | J11 | Fit a software-controlled beeper/buzzer (one continuous tone on command) on a Pi GPIO pin. Johnny: coming soon | Required by rules for every shot (Event 3) and trade (Event 4) |
@@ -49,6 +48,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Johnny | J6 steering speed: centre -> lock 0.21 s both ways, back 0.21 s (slow-mo); robot_geometry.json steering_center_to_lock_s | (this commit) |
 | Johnny/Claude | J16 first ROS drive, wheels up: forward + left steering correct, throttle map 19 % for 0.3 m/s, watchdog; J15 10-turn count 18,677 | 297412c |
 | Claude | Event 1 tug-of-war program `johnny/tug_of_war/tug.py` + STRATEGY 0A + drivetrain.json | 344e354, 91c25aa, d51961d |
 | Claude | Camera pipeline speed: 28.6 fps at 640x360, 9 ms frame age, line step 1.5 ms -> not a bottleneck (`johnny/cameras/camera_latency.py`) | 6e792fa |
@@ -58,4 +58,3 @@ Rules
 | Claude | Real-car base node `robot_hardware` (throttle map + ramp, 4WS steering, odometry, IMU, watchdog, safety reflex, heading hold); disarmed run on Pi OK, J16 pending | d22dead, 4fa6717 |
 | Johnny/Claude | J0 Pi smoke test PASS (Lyrical, Nav2 1.5.2, build, 20 s headless bringup) | 4fa6717 |
 | Johnny | J1-J5 + J7 measured outdoors (lock 15.84 deg, 5,783 counts/m, compass unusable, IMU still, speed + coast-stop); results in SHARED_NOTES | 74d65a4, 2949ec4, 96d0d7b, a71935d, d8c18e0 |
-| Claude | Test-day logger `johnny/diagnostics/test_log.py` + dashboards at 25 Hz for FW9 | c02c0cd, 96d0d7b |

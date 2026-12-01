@@ -15,7 +15,7 @@
   "command_rate_hz": 25,
   "telemetry_rate_hz": 25,
   "lidar_rate_hz": 10,
-  "steering_center_to_lock_s": null,
+  "steering_center_to_lock_s": 0.21,
   "_wheel_notes": "108 mm CAD wheel diameter retained pending tire OD confirmation. Odometry MUST use measured encoder_counts_per_meter=5783, independent of tire size/gearing.",
   "drive_calibration": {
     "source": "SHARED_NOTES.md J2/J5/J7, 2026-11-30 and 2026-12-01; reverse model symmetric per Johnny",

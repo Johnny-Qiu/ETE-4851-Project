@@ -305,3 +305,12 @@ Environment limit:
 - J15: 10 hand turns of a front tire = 18,677 E1 counts (E1 = front axle) -> ~1,868 per wheel turn vs 1,962 implied by
   the tape calibration and the 108 mm tire (5 %). Tire size right, odometry confirmed; the parts gap is motor-side.
 - Real-car base node is ready for on-the-ground ROS driving (J8 on the ground, then J9/J10).
+
+## 2026-12-01 — J6 steering speed measured (Johnny, Claude Code)
+
+- Phone slow-mo, wheels in the air, dashboard snap to full lock (travel 400 us): from first wheel motion to stop,
+  centre -> lock 0.21 s (D) and 0.20 s (A); lock -> centre 0.21 s. Symmetric. ~75 deg/s of equivalent axle angle
+  (15.84 deg / 0.21 s). Plus up to ~0.06 s from a Pi command to servo motion (40 ms command period + 20 ms servo frame).
+- `robot_geometry.json` `steering_center_to_lock_s` null -> 0.21. Codex: replace the provisional 0.3 s in the sim
+  and use ~75 deg/s (or 0.21 s full travel) as the MPPI steering-rate limit; at 1.67 m/s a full swerve = ~0.45 m.
+- Heading hold gains were checked offline down to 0.5 s lag, so 0.21 s is inside the safe range.
