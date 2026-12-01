@@ -56,6 +56,7 @@ def main():
         for surface in ('pavement','grass'):
             for throttle in ((.25,.5,.75,1.,-1.) if surface=='pavement' else (.5,1.,-1.)):
                 start(surface);p=cfg['plant'];target=interpolate(p['throttle_speed_mps'],throttle)
+                origin=s.getObjectPosition(base,-1);initial_yaw=s.getObjectOrientation(base,-1)[2]
                 speeds=[];reach90=None
                 for i in range(round(2.52/dt)):
                     state=step(target)
@@ -64,16 +65,21 @@ def main():
                     if speed>=.9*abs(target) and reach90 is None:reach90=s.getSimulationTime()
                     if i*dt>=2:speeds.append(speed)
                 actual=sum(speeds)/len(speeds)
+                yaw=s.getObjectOrientation(base,-1)[2]
+                signed_speed=velocity[0]*math.cos(yaw)+velocity[1]*math.sin(yaw)
                 begin=s.getObjectPosition(base,-1);released=s.getSimulationTime()
+                signed_distance=(begin[0]-origin[0])*math.cos(initial_yaw)+(begin[1]-origin[1])*math.sin(initial_yaw)
                 stopped=None
                 for i in range(round(1/dt)):
                     step()
                     if stopped is None and math.hypot(*s.getObjectVelocity(body)[0][:2])<.005:stopped=s.getSimulationTime()-released
                 distance=math.dist(begin[:2],s.getObjectPosition(base,-1)[:2])
-                row=dict(surface=surface,throttle=throttle,target_mps=target,actual_mps=actual,time90_s=reach90,coast_distance_m=distance,coast_time_to_005mps_s=stopped,front_extra_m=state['modelFrontExtra'])
+                row=dict(surface=surface,throttle=throttle,target_mps=target,actual_mps=actual,signed_actual_mps=signed_speed,signed_displacement_m=signed_distance,wheel_feedback_mps=state['wheelVx'],time90_s=reach90,coast_distance_m=distance,coast_time_to_005mps_s=stopped,front_extra_m=state['modelFrontExtra'])
                 results.append(row)
                 key=f'{surface}_{throttle}'
                 checks[key+'_speed']=abs(actual-abs(target))<.04
+                checks[key+'_physical_direction']=target*signed_speed>0 and target*signed_distance>.01
+                checks[key+'_wheel_direction']=target*state['wheelVx']>0
                 checks[key+'_time90']=reach90 is not None and abs(reach90-.5)<.10
                 checks[key+'_slip']=abs(abs(row['front_extra_m'])-(.07 if abs(throttle)>=.75 else 0))<.006
                 if abs(throttle)==1:

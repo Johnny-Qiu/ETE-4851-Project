@@ -70,3 +70,12 @@ At this interval the 39-check native calibration and 18-check smoke test pass.
 Full ROS/Nav2 probe: 0.994x real time, wheel/IMU 25 Hz, LiDAR 10 Hz and both
 640x360 bgr8 camera topics 29.99 Hz (reports/live_probe.json). This passes timing;
 it does not yet establish successful MPPI goals, EKF or autonomous games.
+
+Direction regression fixed: the Lua sim.setJointTargetForce API defaults to a
+SIGNED force, whose positive sign overrode negative wheel velocity targets.
+The wheel call now uses signedValue=false: force is a magnitude cap. Earlier
+magnitude-only reverse calibration results did not prove reverse direction and
+are superseded by the current 55-check report. Every speed run now verifies
+signed physical displacement/body speed and signed wheel feedback. Reverse
+full speed measures -1.6634 m/s pavement and -1.5001 m/s grass; both coast fits,
+turning radii, timing, drift and exact 7 cm slip checks still pass.

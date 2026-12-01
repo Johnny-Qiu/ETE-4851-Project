@@ -64,7 +64,9 @@ function sysCall_actuation()
         local delta=math.atan(j.x*k/(1-pivotY*k))
         j.angle=delta
         sim.setJointTargetPosition(j.steer,j.angle);sim.setJointTargetForce(j.steer,cfg.simulationOnly.steerJointForceNm)
-        sim.setJointTargetVelocity(j.wheel,actualV*(math.sqrt((1-pivotY*k)^2+(j.x*k)^2)-k*(j.y-pivotY))/g.wheel_radius_m);sim.setJointTargetForce(j.wheel,cfg.simulationOnly.wheelJointForceNm)
+        -- The force is a magnitude cap. signedValue=true (the API default)
+        -- would overwrite a negative velocity target with positive motion.
+        sim.setJointTargetVelocity(j.wheel,actualV*(math.sqrt((1-pivotY*k)^2+(j.x*k)^2)-k*(j.y-pivotY))/g.wheel_radius_m);sim.setJointTargetForce(j.wheel,cfg.simulationOnly.wheelJointForceNm,false)
     end
     modelSlipV=slipV
 end

@@ -1,0 +1,18 @@
+[
+  {
+    "direction": 1,
+    "dx": 0.4965915904410944,
+    "model": 0.39951909422615306,
+    "command": 0.4,
+    "wheel": 0.3995139493131059,
+    "status": "opposite-phase"
+  },
+  {
+    "direction": -1,
+    "dx": 0.49659179868822284,
+    "model": -0.39951909422615306,
+    "command": -0.4,
+    "wheel": 0.39951394930201484,
+    "status": "opposite-phase"
+  }
+]
