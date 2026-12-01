@@ -45,6 +45,31 @@ plan below states its distance so the budget can be rechecked once grass speed (
 
 ---
 
+## 0B. Event 2 — Hill Speed Race (agreed 2026-11-30)
+
+Rules: own lane (4 ft / 1.22 m wide, black lines = concrete panel edges), drive uphill, break the plane of the
+turnaround line (black tape), return to the start line. Leaving the lane = DNF; veering out and colliding = DQ.
+Not run through Nav2: a dedicated camera lane-follower steers at camera rate (30 Hz).
+
+```
+LAUNCH  at the start signal: 100 % throttle from standstill (Johnny: little to no wheel slip in teleop launches)
+        front axle steers only, rear locked; steering capped small for the first 0.5 s (tune) so a bad
+        first frame cannot swerve the car
+UPHILL  100 % throttle; front-only steering toward the lane centre ~0.6 s ahead (~1 m at 1.64 m/s)
+        steering limit shrinks as speed rises; lane lost for > 0.2 s (tune) -> throttle 0, hold straight
+TURN    turnaround tape seen by the front camera -> distance to it from its image row
+        brake at the last moment that still breaks the plane: brake point = stopping distance (J7) minus
+        ~0.1 m overshoot (tune) -> cross the line, stop
+RETURN  no U-turn: 100 % reverse; REAR axle steers (it now leads), front locked; rear camera follows the lane
+        (mirror image of UPHILL, same code and tuning)
+FINISH  start line crossed (rear camera) -> throttle 0, then brake
+```
+
+Before any full-throttle autonomous run: fix the 100 %-duty steering lock-ups (signal ground) — a launch is the
+largest current surge, so it is the most likely moment for a servo brown-out; J6, J7, J8; step up 25/50/75/100 %.
+
+---
+
 ## 1. Event 3 — Search and Destroy
 
 Rules that drive the strategy:
