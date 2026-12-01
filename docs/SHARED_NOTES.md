@@ -161,3 +161,16 @@ Environment limit:
   reverse drifts the other way. Steering play -> needs closed-loop heading hold (Claude task).
 - Axles have a 30T/8T reduction (Johnny) -> 10:1 motor x 3.75 = 37.5:1. Measured 5,783 counts/m then implies a
   ~132 mm tire (config says 108 mm) -> Johnny to measure tire OD. Codex: MPPI v_max ~1.6 pavement / 1.5 grass.
+
+## 2026-12-01 — J3 compass check: offset ~ -86 deg and uneven -> do not use absolute heading (Johnny, Claude Code)
+
+- Outdoors, after figure-8 calibration (CAL reached 3/3/3/3 but mag kept dropping to 0-2 while still). Phone set to
+  magnetic north. Nose N/E/S/W, still >= 19 s each (`~/test_logs/j3_north.csv`): H = 254.0 / 9.8 / 109.7 / 184.3.
+- H increases clockwise (matches the existing CW-positive, yaw sign -1). Mean offset: nose north reads ~274 deg
+  (offset ~ -86 deg, NOT 0 or pi). Steps 116 / 100 / 75 / 70 deg instead of 90 -> +-20-36 deg distortion from on-car
+  magnetic sources. A ~90 deg offset suggests the remap may put the forward axis sideways. Codex: please check
+  AXIS_MAP_CONFIG 0x24 / SIGN 0x05 against the mounting before any compass use.
+- Decision: EKF uses gyro yaw (relative); initial heading from the known start pose. `imu_yaw_offset_rad` NOT set.
+- Still periods before the test: heading spread +-0.7-0.9 deg over 73-139 s, no drift (informal J4 part 1).
+- J4 log lost: Pi UPS pack ran flat (cells 3.12-3.22 V) and the Pi rebooted. test_log.py now fsyncs every ~1 s.
+  Redo J4 (still 2 min + wheels on a stand) on the charger.

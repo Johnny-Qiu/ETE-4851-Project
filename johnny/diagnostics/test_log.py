@@ -9,6 +9,7 @@ Columns cover the J1-J10 tests: encoder counts/rates (distance, speed, stopping)
 import argparse
 import csv
 import json
+import os
 import signal
 import time
 import urllib.request
@@ -58,8 +59,9 @@ with open(out, 'w', newline='') as f:
                         *duty, d.get('steering'), *pulses, d.get('settings', {}).get('travel'),
                         fl.get('E1'), fl.get('E2'), *rates] + [fl.get(k) for k in COLS[13:]])
             lines += 1
-            if lines % 250 == 0:
+            if lines % 25 == 0:  # ~1 s; fsync so a power cut (Pi battery) loses at most ~1 s
                 f.flush()
+                os.fsync(f.fileno())
         prev_age = age
         time.sleep(.008)
 print(f'{out}: {lines} lines in {time.monotonic() - t0:.1f} s, {fails} failed polls')
