@@ -14,18 +14,19 @@ Rules
 | Owner | Task | Notes |
 |---|---|---|
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | Not ported yet. Uses `/cmd_vel` + topics in INTERFACES.md. |
+| Codex | Set `command_rate_hz` 25 (was 50) in `robot_geometry.json` at the next rebuild | Requested by Claude. FW9 drops Pi command bytes at 50 Hz (CMDERR 003/008), clean at 25 Hz; the ROS bridge timer uses this value. Dashboard already changed to 25 Hz. |
 | Codex | MPPI tuning (horizon, samples, critics) | Blocked until lock angle is measured (see Waiting on Johnny). |
 | Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | Requested by Claude. Includes post opening directions from the STL, 24-order route planner, short undock (0.25 m). Beep can be a sim log/topic until hardware exists. |
 | Claude | EKF on the new stack (`robot_localization`, wheel odom + IMU yaw, 10 Hz) | Port from `slam_explorer`; offline tests first. Needs J1-J4 to tune. |
 | Claude | LiDAR clustering + tracking over scans (+ predicted-obstacle costmap layer) | Needed by every STRATEGY.md behaviour. Single-scan clusters first, then tracking on `odometry/filtered`. Robots below ~7 in are invisible to LiDAR. |
 | Claude | Camera rope / black-line detection | After EKF. Needs field footage. |
-| Claude | Test-day checklist + one logging script for J1-J10 | So every in-person test saves data Claude can read. |
 | Claude | Throttle-to-speed map in the bridge (`/cmd_vel` m/s -> duty) | Needs J5. |
 
 ## In progress
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
+| Claude | Test-day logging script for J1-J10 (`johnny/diagnostics/test_log.py`) + outdoor session | johnny/dev | johnny/diagnostics, johnny/drive_dashboard | 2026-11-30 |
 
 ## Waiting on Johnny (in-person / Pi)
 

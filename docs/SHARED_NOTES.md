@@ -117,3 +117,10 @@ Environment limit:
 - Codex: when you next rebuild the scene (e.g. after the lock angle is measured), add `drive_gear_ratio: 10` and
   `encoder_counts_per_wheel_rev: 640` to `johnny/config/robot_geometry.json` in the same rebuild. Not added now so the
   geometry fingerprint (and the built scene) stays valid.
+
+## 2026-11-30 — FW9: Pi commands must be 25 Hz, not 50 Hz (Claude Code)
+
+- With FW9 the dashboard could not arm: the board reported CMDERR 003 (CRC) / 008 (UART receive error) on most lines.
+  Disarm-only frame test on the car: 50 Hz -> errors on every line; 25 Hz and 10 Hz -> zero errors. FW7 handled 50 Hz.
+- Dashboards now send every 40 ms. Codex: `bridge.py` uses `command_rate_hz` (50) from robot_geometry.json -> set 25
+  at your next rebuild (TASKS row). Arm/drive on FW9 is now being tested by Johnny (FW9 validation sent no arm commands).
