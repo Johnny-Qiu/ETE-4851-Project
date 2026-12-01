@@ -174,3 +174,13 @@ Environment limit:
 - Still periods before the test: heading spread +-0.7-0.9 deg over 73-139 s, no drift (informal J4 part 1).
 - J4 log lost: Pi UPS pack ran flat (cells 3.12-3.22 V) and the Pi rebooted. test_log.py now fsyncs every ~1 s.
   Redo J4 (still 2 min + wheels on a stand) on the charger.
+
+## 2026-12-01 — J4 IMU still + motors running (Johnny, Claude Code)
+
+- Pi on charger through the UPS HAT. Log `~/test_logs/j4_imu_b.csv`. CAL 0/3/3/2 throughout (gyro 3, mag 2).
+- Still: 379 s, heading std 0.04 deg, drift 0.00 deg/min (one 2.7 deg step at the very end, likely handling).
+- Wheels off the ground: 50 % for 19 s and 100 % for 36 s -> heading change <= 0.1 deg, none at start or release.
+  Motor current/magnets do not visibly disturb the heading. Occasional ERR=007 (BNO055 UART overrun) at 100 %, recovered.
+- No-load 100 % = 9,778 counts/s (= 1.69 m/s) vs 1.67 m/s on pavement: speed is motor-voltage limited, not load limited.
+- For the EKF: IMU yaw noise ~0.05 deg, no measurable bias drift over 6 min. The J3 compass error is therefore static
+  (fixed magnetic parts near the IMU), not motor-current related.
