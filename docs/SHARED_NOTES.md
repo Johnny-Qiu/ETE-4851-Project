@@ -260,3 +260,17 @@ Environment limit:
   J1 3.5 left circles: EKF 1300 deg vs IMU 1298 (wheels alone 1266). J5 pavement sequence: EKF 346 vs IMU 353 deg.
   Codex: same topics in sim -> use robot_bringup/config/ekf.yaml as is; switch imu0 to angular velocity after FW10.
 - Still pending: J10 (EKF square drive on the real car) and the first powered ROS drive J16.
+
+## 2026-12-01 — LiDAR tracker `robot_perception` (Claude Code)
+
+- `ros2 launch robot_perception tracker.launch.py frame:=odom posts_file:=<event_posts.json in the same frame>`.
+  /scan -> clusters (gap max(0.12 m, 3 r dtheta), >= 3 points, <= 1.2 m) -> constant-velocity Kalman per blob
+  (greedy NN, gate 0.6 m + speed x dt, dropped after 1 s unseen, confirmed after 3 hits) in `frame` via TF at the
+  scan stamp. Points inside the car outline (base_link x -0.30..0.22, y -0.20..0.20) are dropped (self-hits seen).
+- Outputs: /perception/tracks std_msgs/String JSON {stamp, frame, tracks:[...]} with EXACTLY the Track fields of
+  robot_navigation/events.py (test builds Track(**track)); `seen` is ROS time (s) -> the real-car event adapter must
+  convert to seconds since referee start; grey_block always False (camera not wired). /perception/predicted_obstacles
+  PointCloud2 (frame `frame`): each moving track (>= 0.5 s) now and at +0.5/1.0/1.5 s -> Codex: add as an
+  observation source (marking, short persistence) for STRATEGY building block 3.
+- Tests: 6 synthetic (split, wall dropped, 0.8 m/s crossing velocity +-0.15, static not moving, post flag, 0.5 s
+  occlusion keeps id). Live on the Pi, stationary car, 35 s at 10 Hz: 0 false moving tracks, static speed p95 0.05 m/s.
