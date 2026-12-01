@@ -51,7 +51,9 @@ function sysCall_actuation()
     local k=math.abs(vx)>.0001 and wz/vx or 0
     -- Steering play scenario: signed yaw-per-distance bias, reverses with velocity.
     k=k+math.rad(p.drift_deg_per_5m)/5*cfg.simulationOnly.driftCurvatureGain
-    local lock=math.rad(g.steering_lock_angle_deg);local rate=lock/p.steering_center_to_lock_s
+    local lock=math.rad(g.steering_lock_angle_deg)
+    local maxK=2*math.tan(lock)/g.wheelbase_m;k=clamp(k,-maxK,maxK)
+    local rate=lock/p.steering_center_to_lock_s
     for _,j in ipairs(joints) do
         local pivotY=sign(j.y)*cfg.simulationOnly.steerPivotY
         local delta=math.atan(j.x*k/(1-pivotY*k))

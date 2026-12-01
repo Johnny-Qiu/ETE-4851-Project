@@ -89,7 +89,7 @@
   },
   "geometry_sha256": "77687af3909afe583953b4d15435eb5583589fe57d07c8b4f214c66ca4972519",
   "lidar_sha256": "d2da71573427c7ae6fcb3dc185fcecbb7b25184cc2c73c07c9bb1cff5074be5e",
-  "scene_sha256": "786271771d47c61c99d98390a0b68d319e96a245ab969a35d69d0d26d289879d",
+  "scene_sha256": "8c607cda384357ad494fc3f96557d74719d8795341fdd03cbfd284e857604d2f",
   "mass_kg": 3.9,
   "post_components": 4,
   "steering": "Measured equivalent axle lock; ideal inner/outer rolling conversion, no crab",
