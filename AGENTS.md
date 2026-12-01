@@ -12,6 +12,9 @@ the real car. Before any task:
 2. Read the newest sections of `docs/SHARED_NOTES.md` (bottom of the file) — decisions and measured results.
 3. Use robot numbers only from `johnny/config/robot_geometry.json` and `johnny/config/lidar_mount.json`.
    If a value is `null`, keep it as a clearly named parameter and say it is unmeasured. Never guess one silently.
+4. Read `docs/TASKS.md` (task board) and follow its rules: claim your task (move it to In progress, push) before
+   working, edit only your own rows, add requests for Claude Code as Open rows, move finished tasks to Done.
+   "Do the top open Codex task" means the first Codex row under Open.
 
 Rules:
 - Work on branch `sim/dev`. Edit only your folders: `simulation/coppeliasim/`, `ros2_ws/src/robot_navigation/`,

@@ -1,0 +1,56 @@
+# Task board (Codex, Claude Code, Johnny)
+
+Who is doing what right now. History and results go in `docs/SHARED_NOTES.md`; this file is only the board.
+
+Rules
+- `git pull` before reading this file. Johnny sets priorities (order within each owner = priority).
+- Claim before working: move your row to **In progress** (owner, branch, folders touched), commit, push, then start.
+- Edit only your own rows. To ask the other agent for something, add a row for them under **Open** with `requested by`.
+- When done: move the row to **Done** with the commit hash, keep only the last 10 there, write details in SHARED_NOTES.
+- Blocked on a real-car measurement? Add it under **Waiting on Johnny** with the task it unblocks.
+
+## Open
+
+| Owner | Task | Notes |
+|---|---|---|
+| Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | Not ported yet. Uses `/cmd_vel` + topics in INTERFACES.md. |
+| Codex | MPPI tuning (horizon, samples, critics) | Blocked until lock angle is measured (see Waiting on Johnny). |
+| Claude | EKF on the new stack (`robot_localization`, wheel odom + IMU yaw, 10 Hz) | Port from `slam_explorer`; offline tests first. Needs J1-J4 to tune. |
+| Claude | LiDAR clustering + tracking over scans | Single-scan clusters first, then tracking on `odometry/filtered`. Robots below ~7 in are invisible to LiDAR. |
+| Claude | Camera rope / black-line detection | After EKF. Needs field footage. |
+| Claude | Test-day checklist + one logging script for J1-J10 | So every in-person test saves data Claude can read. |
+| Claude | Throttle-to-speed map in the bridge (`/cmd_vel` m/s -> duty) | Needs J5. |
+
+## In progress
+
+| Owner | Task | Branch | Folders | Started |
+|---|---|---|---|---|
+
+## Waiting on Johnny (in-person / Pi)
+
+| # | Test | Unblocks |
+|---|---|---|
+| J0 | Run `scripts/pi_smoke_test.sh` on the Pi | Everything Nav2 (nothing has run under ROS yet) |
+| J1 | Turning circle at full lock, both modes -> `scripts/measure_lock_angle.py --write` | MPPI + Smac turning radius, sim turning |
+| J2 | Taped 5 m distance, 3 slow runs, note encoder counts | EKF wheel odometry scale |
+| J3 | North check (nose to magnetic north, read heading) | EKF `imu_yaw_offset_rad` 0 or pi |
+| J4 | Car still 2 min powered; then wheels spinning on a stand, watch heading | EKF IMU noise; motor effect on compass |
+| J5 | Speed vs throttle 25/50/75/100 %, forward and reverse, on the J2 distance | Throttle-to-speed map, MPPI speed limits |
+| J6 | Steering lag: full-lock step, time to reach (steering logger) | MPPI steering-rate limits |
+| J7 | Stopping distance from full speed | Acceleration limits, obstacle padding |
+| J8 | Watchdog: stop sending commands mid-drive, car stops within 0.5 s | Required before any autonomous drive |
+| J9 | First Nav2 goals: 3 m straight, then with a box in the way | MPPI + global replanning on the real car |
+| J10 | EKF square drive back to start mark, pavement + grass (after EKF) | EKF validation |
+
+## Done (last 10)
+
+| Owner | Task | Commit |
+|---|---|---|
+| Claude | AGENTS.md: git pull first, branch check | d82491b |
+| Codex | Global costmap obstacle layer + periodic replanning | 565d4c7 |
+| Codex | Offline test: measured lock -> Nav2 + URDF rendering | 4d59ec1 |
+| Codex | Interface review fixes (watchdog stamp, camera optical frames) | dc20d42 |
+| Codex | `scripts/measure_lock_angle.py` | 6b41e84 |
+| Codex | Single steering lock source in robot_geometry.json | 74873ae |
+| Codex | `scripts/pi_smoke_test.sh` | 071f885 |
+| Claude | INTERFACES.md, AGENTS.md, SHARED_NOTES.md | 13f91f0 |
