@@ -307,3 +307,10 @@ Environment limit:
   end away from the rope, opposite-phase heading corrections, bench + luggage-scale test plan.
 - `johnny/tug_of_war/tug.py` (+ test_tug.py, 5 tests against a simulated FW9 board; also pass on the Pi).
   `--check` run on the car: FW9, CMDERR 000, IMU valid. Not yet run armed.
+
+## 2026-12-01 — Codex handoff: recovered prior-session work
+
+- In progress: on sim/dev, recovered the previous session's uncommitted packaging/remote-client/acceptance/version-comparison fixes and tracker time/frame adapter. 52 unit tests and 14 offline contracts pass in AGV-Lyrical; acceptance and versions modules compile. Live harness behavior is still pending validation.
+- AGV-Lyrical is now WSL2 with installed ROS Lyrical/Nav2; dpkg audit is clean. The saved installed-version report is included; prior runtime README/blocker text is stale and will be reconciled after live build/audit. AGV-Nav2 remains stopped and unchanged.
+- Next step: merge origin/johnny/dev (includes updated AGENTS rules, J6 0.21 s, J16 PASS, drivetrain/tug notes), then resume the existing In progress rows before Open rows. No Pi/hardware commands.
+- Uncommitted files: the recovered files are included in this commit; none intentionally deferred. New work starts after merge.

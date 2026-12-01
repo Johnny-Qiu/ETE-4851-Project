@@ -9,6 +9,7 @@ import json
 import math
 import os
 import signal
+import socket
 import subprocess
 import time
 
@@ -80,10 +81,11 @@ class Monitor(Node):
             self.spin(.02)
         return bool(predicate())
 
-    def ready(self,seconds=45):
+    def ready(self,seconds=45,process=None):
         requests={}
         deadline=time.monotonic()+seconds
         while time.monotonic()<deadline:
+            if process is not None and process.poll() is not None:raise RuntimeError('Nav2 launch exited before activation')
             for name,client in self.states.items():
                 future=requests.get(name)
                 if future is None and client.service_is_ready():requests[name]=client.call_async(GetState.Request())
@@ -113,14 +115,16 @@ class Monitor(Node):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--surface',choices=['grass','pavement'],default='grass');p.add_argument('--case',choices=['probe','straight','circle','coast','obstacle','dock'],default='probe')
-    p.add_argument('--drift',type=float,default=19.);p.add_argument('--camera-hz',type=float,default=30.);p.add_argument('--output',required=True);p.add_argument('--port',type=int,default=23010);p.add_argument('--tuning-file',default='')
+    p.add_argument('--drift',type=float,default=19.);p.add_argument('--camera-hz',type=float,default=30.);p.add_argument('--output',required=True);p.add_argument('--port',type=int,default=23010);p.add_argument('--sim-host',default='127.0.0.1');p.add_argument('--tuning-file',default='')
     args=p.parse_args()
     if os.environ.get('WSL_DISTRO_NAME')!='AGV-Lyrical' or os.environ.get('ROS_DISTRO')!='lyrical':raise RuntimeError('New AGV-Lyrical environment required')
     output=Path(args.output);output.mkdir(parents=True,exist_ok=True)
     geometry=load_geometry(ROOT/'johnny/config/robot_geometry.json')
     maximum=geometry['drive_calibration'][args.surface]['throttle_speed_mps'][-1][1]
     minimum_radius=turning_radius(geometry)
-    s=RemoteAPIClient(host='127.0.0.1',port=args.port).require('sim')
+    with socket.create_connection((args.sim_host,args.port),timeout=5):pass
+    client=RemoteAPIClient(host=args.sim_host,port=args.port);client.timeout=10
+    s=client.require('sim')
     if s.getSimulationState()!=s.simulation_stopped:raise RuntimeError('Dedicated simulator must be stopped')
     s.loadScene(windows_path(ROOT/'simulation/coppeliasim/scenes/AGV_Events34_Lyrical.ttt'))
     obstacle=None
@@ -143,10 +147,12 @@ def main():
             return hit,clearance
         monitor.collision_sampler=collision
     try:
-        launch(['ros2','launch','robot_navigation','sim.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json',f'sim_port:={args.port}','truth_localization:=true',f'camera_hz:={args.camera_hz}',f'surface:={args.surface}',f'drift_deg_per_5m:={args.drift}','imu_heading_mode:=gyro_only'],'bridge')
+        launch(['ros2','launch','robot_navigation','sim.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json',f'sim_port:={args.port}',f'sim_host:={args.sim_host}','truth_localization:=true',f'camera_hz:={args.camera_hz}',f'surface:={args.surface}',f'drift_deg_per_5m:={args.drift}','imu_heading_mode:=gyro_only'],'bridge')
         if not monitor.wait(lambda:monitor.pose is not None,25):raise RuntimeError('No truth odometry; inspect bridge.log')
-        launch(['ros2','launch','robot_navigation','nav2_initial.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'map_file:={ROOT}/simulation/coppeliasim/maps/events34.yaml',f'surface:={args.surface}',f'tuning_file:={args.tuning_file}'],'nav2')
-        if not monitor.ready():raise RuntimeError('Nav2 did not activate; inspect nav2.log')
+        nav_arguments=['ros2','launch','robot_navigation','nav2_initial.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'map_file:={ROOT}/simulation/coppeliasim/maps/events34.yaml',f'surface:={args.surface}']
+        if args.tuning_file:nav_arguments.append(f'tuning_file:={args.tuning_file}')
+        nav=launch(nav_arguments,'nav2')
+        if not monitor.ready(process=nav):raise RuntimeError('Nav2 did not activate; inspect nav2.log')
         wall=time.monotonic();sim=monitor.sim_time
         if args.case=='probe':monitor.spin(10);result['success']=True
         elif args.case in ('straight','obstacle'):result.update(monitor.goal((10. if args.case=='obstacle' else 7.,0.,0.)))
@@ -187,6 +193,10 @@ def main():
         if s.getSimulationState()!=s.simulation_stopped:
             s.stopSimulation();s.setStepping(False)
         monitor.destroy_node();rclpy.shutdown()
+        if monitor.samples:
+            first,last=monitor.samples[0],monitor.samples[-1]
+            if last['wall']>first['wall']:result['overall_real_time_factor']=(last['t']-first['t'])/(last['wall']-first['wall'])
+        result.setdefault('sensor_hz',{key:(len(stamps)-1)/(max(stamps)-min(stamps)) if len(stamps)>1 and max(stamps)>min(stamps) else 0 for key,stamps in monitor.stamps.items()})
         (output/'result.json').write_text(json.dumps(result,indent=2));print(json.dumps(result,indent=2))
     if not result['success']:raise SystemExit(1)
 

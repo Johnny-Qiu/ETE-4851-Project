@@ -30,7 +30,8 @@ class Bridge(Node):
         for name,value in [('sim_host','127.0.0.1'),('sim_port',23000),('truth_localization',False),('camera_hz',30.),('surface','grass'),('steering_center_to_lock_s',.3),('drift_deg_per_5m',19.),('imu_heading_mode','gyro_only'),('geometry_file',''),('lidar_mount_file',''),('calibration_file','')]:self.declare_parameter(name,value)
         host=self.get_parameter('sim_host').value;port=self.get_parameter('sim_port').value
         with socket.create_connection((host,port),timeout=5):pass
-        self.sim=RemoteAPIClient(host=host,port=port).require('sim');s=self.sim
+        self.client=RemoteAPIClient(host=host,port=port);self.client.timeout=10
+        self.sim=self.client.require('sim');s=self.sim
         if s.getSimulationState()!=s.simulation_stopped:raise RuntimeError('Load and stop AGV_Events34_Lyrical.ttt before launching')
         self.body=s.getObject('/AGV');self.cfg=self.read('LYRICAL_CONFIG')
         if not self.cfg:raise RuntimeError('Legacy scene: rebuild the geometry-driven Lyrical scene')
