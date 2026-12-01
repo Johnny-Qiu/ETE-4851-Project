@@ -378,3 +378,10 @@ Environment limit:
 ## 2026-12-01 — Codex: shared steering interface correction
 
 - INTERFACES.md separately updated to remove the stale unmeasured-J6 statement: measured 0.21 s / 75.43 deg/s comes from robot_geometry.json, with command/servo-frame latency separate. This documents J6 without changing the measured JSON or wire contract. Nav2 1.5.2 stock Ackermann has radius only; physical plant rate enforcement is explicit.
+
+## 2026-12-01 — Codex handoff: queued bridge validated; timing still below acceptance
+
+- In progress: MPPI/event runtime preparation. Queued sensor snapshots preserve all generated samples, with bounded overflow failures; dedicated I/O overlaps CoppeliaSim stepping and ROS publishing. Fast ROS uint8-array fill avoids pixel-by-pixel setter validation. JPEG transport (lossy, requested quality 90) feeds upright 640x360 bgr8 topics; PNG encoding was too expensive. Native LiDAR QA drawings are skipped in ROS mode only. SIGINT now finishes the in-flight request and stops cleanly.
+- Tested: 55 unit tests (incl. runtime batch ordering/worker-error propagation), 14 contracts, 18 native smoke checks pass. Live Nav2 activation and 25 Hz wheel/IMU, 10 Hz LiDAR, 30 Hz front/rear camera delivery verified. Best 10 ms full-stack probe: 0.912x real time, so strict timing acceptance FAILS. Native real-time scheduling was slower and reverted. Failed timing trials are retained in reports/live_timing_history.json; early success flags predate strict timing gates. No tuned-MPPI/event completion claim.
+- Next step: test 20 ms simulation callback interval with the same Newton dynamics substeps, rerun profile/radius/rate checks, then straight/circle/coast/obstacle/docking and candidate tuning. Resume the existing In progress rows before Open rows. Use Windows LAN host 192.168.86.53:23010; WSL gateway 172.25.0.1 timed out. No firewall changes, Pi access or hardware commands.
+- Uncommitted files: this checkpoint includes bridge/sensors, tests, scene/build report, timing scripts/reports, native QA reports and these notes; none intentionally deferred.

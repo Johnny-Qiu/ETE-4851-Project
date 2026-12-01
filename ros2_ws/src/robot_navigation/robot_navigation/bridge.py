@@ -8,6 +8,11 @@ import math
 import os
 import socket
 import time
+import signal
+import io
+import queue
+import threading
+from PIL import Image as PilImage
 import rclpy
 from rclpy.node import Node
 from rclpy.clock import Clock as RosClock, ClockType
@@ -46,6 +51,7 @@ class Bridge(Node):
         self.imu_mode=self.get_parameter('imu_heading_mode').value
         if self.imu_mode not in ('gyro_only','relative','disabled'):raise ValueError('imu_heading_mode must be gyro_only, relative or disabled')
         self.initial_imu_yaw=None;self.base=s.getObject('/AGV/base_link')
+        self.sensor_script=s.getObject('/AGV/LyricalSensors')
         self.truth=self.get_parameter('truth_localization').value
         self.pubs={key:self.create_publisher(typ,topic,qos_profile_sensor_data if key in ['scan','imu'] else 10) for key,topic,typ in [
             ('encoders','/simulation/encoders',String),('clock','/clock',Clock),('wheel','/wheel/odometry',Odometry),('imu','/imu/data',Imu),('scan','/scan',LaserScan),('status','/drive/status',String),('joints','/joint_states',JointState)]}
@@ -58,12 +64,21 @@ class Bridge(Node):
             self.get_logger().warning('TRUTH MODE: ideal /odometry/filtered and map/odom/base TF; do not launch hardware EKF/localization simultaneously')
         self.create_subscription(TwistStamped,'/cmd_vel',self.command,10)
         self.last_command=None;self.last_scan=-1.;self.last_state=-1.;self.last_image=-1.;self.next_truth=0.;self.last_feedback_time=None;self.encoder_pose=[0.,0.,0.];self.t=0.
-        self.write('SENSOR_OPTIONS',dict(cameraHz=self.get_parameter('camera_hz').value,images=True))
+        self.write('SENSOR_OPTIONS',dict(cameraHz=self.get_parameter('camera_hz').value,images=True,bridgeStreaming=True,visualize=False))
         s.setStepping(True);s.startSimulation()
+        # Dedicated server: avoid its default 2 ms polling tail per active client
+        # on every physics step. This changes RPC scheduling, not physics time.
+        s.setThreadSwitchTiming(.00001)
         # Physics/wall pacing is independent of command and sensor frequencies.
         self.physics_dt=float(s.getFloatParam(s.floatparam_simulation_time_step))
         self.wall_start=time.monotonic();self.last_imu=-1.;self.last_write=-1.;self.sent_vx=0.
-        self.timer=self.create_timer(self.physics_dt,self.tick,clock=RosClock(clock_type=ClockType.STEADY_TIME))
+        self.profile_times=[0.,0.,0.,0];self.profile_wall=self.wall_start
+        self.batches=queue.Queue(maxsize=32);self.worker_error=None;self.worker_stop=threading.Event()
+        # Once started, the worker exclusively owns the ZMQ client (including
+        # cleanup). Thread.start is the memory barrier for socket migration.
+        self.worker=threading.Thread(target=self.run_simulation,name='coppelia_io',daemon=True)
+        self.worker.start()
+        self.timer=self.create_timer(.005,self.publish_pending,clock=RosClock(clock_type=ClockType.STEADY_TIME))
     def read(self,key):
         raw=self.sim.readCustomDataBlock(self.body,key);return self.sim.unpackTable(raw) if raw else None
     def write(self,key,value):self.sim.writeCustomDataBlock(self.body,key,self.sim.packTable(value))
@@ -77,19 +92,49 @@ class Bridge(Node):
         # Header time must use this simulation's /clock. Arrival lease is also bounded.
         if stamp>self.t+.05 or self.t-stamp>.5:return
         self.last_command=(time.monotonic(),stamp,float(v.linear.x),float(v.linear.y),float(v.angular.z))
+    def run_simulation(self):
+        try:
+            while not self.worker_stop.is_set():
+                self.tick();self.worker_stop.wait(.0005)
+        except Exception as exc:self.worker_error=exc
+        finally:
+            try:self.stop()
+            except Exception as exc:self.worker_error=exc
+
+    def publish_pending(self):
+        if self.worker_error:raise RuntimeError('Simulation I/O failed') from self.worker_error
+        for _ in range(8):
+            try:batch=self.batches.get_nowait()
+            except queue.Empty:return
+            t=batch['time'];clock=Clock();clock.clock.sec=int(t);clock.clock.nanosec=int((t-int(t))*1e9);self.pubs['clock'].publish(clock)
+            for frame in batch['frames']:self.publish_frame(frame)
     def tick(self):
         s=self.sim
-        if s.getSimulationState()==s.simulation_stopped:return
         cmd=self.last_command
         if cmd and command_is_fresh(cmd[0],cmd[1],self.t,time.monotonic()):_,_,vx,vy,wz=cmd
         else:vx,vy,wz=0.,0.,0.
+        command=None
         if self.t-self.last_write>=1/self.cfg['geometry']['command_rate_hz']-1e-6 or (vx==0 and self.sent_vx!=0):
-            self.write('TWIST_COMMAND',dict(time=self.t,vx=vx,vy=vy,wz=wz));self.last_write=self.t;self.sent_vx=vx
+            command=dict(time=self.t,vx=vx,vy=vy,wz=wz);self.last_write=self.t;self.sent_vx=vx
         due=steps_due(time.monotonic()-self.wall_start,self.t,self.physics_dt)
         if not due:return
+        if command is not None:self.write('TWIST_COMMAND',command)
+        begin=time.monotonic()
         for _ in range(due):s.step()
-        self.t=float(s.getSimulationTime());clock=Clock();clock.clock.sec=int(self.t);clock.clock.nanosec=int((self.t-int(self.t))*1e9);self.pubs['clock'].publish(clock)
-        state=self.read('SIM_STATE')
+        stepped=time.monotonic()
+        batch=s.callScriptFunction('bridgeExchange',self.sensor_script)
+        exchanged=time.monotonic()
+        if batch['dropped']:raise RuntimeError('Simulator sensor queue overflow; bridge cannot keep up')
+        self.t=float(batch['time'])
+        try:self.batches.put_nowait(batch)
+        except queue.Full:raise RuntimeError('ROS publishing cannot keep up with simulator sensor stream')
+        self.profile_times[0]+=stepped-begin;self.profile_times[1]+=exchanged-stepped;self.profile_times[2]+=time.monotonic()-exchanged;self.profile_times[3]+=len(batch['frames'])
+        if time.monotonic()-self.profile_wall>=5:
+            self.get_logger().info('Bridge timing steps/exchange/enqueue/count: '+str(self.profile_times))
+            self.profile_times=[0.,0.,0.,0];self.profile_wall=time.monotonic()
+
+    def publish_frame(self,frame):
+        state=frame.get('state')
         if state and state['time']!=self.last_state:
             dt=0. if self.last_feedback_time is None else state['time']-self.last_feedback_time;self.last_feedback_time=state['time']
             x,y,a=self.encoder_pose;mid=a+state['wheelWz']*dt/2;x+=state['wheelVx']*math.cos(mid)*dt;y+=state['wheelVx']*math.sin(mid)*dt;a+=state['wheelWz']*dt;self.encoder_pose=[x,y,a]
@@ -98,17 +143,18 @@ class Bridge(Node):
             self.pubs['encoders'].publish(String(data=json.dumps({key:state[key] for key in ('time','frontEncoderCounts','rearEncoderCounts','frontEncoderVx','rearEncoderVx','encoderCountsPerMeter')})))
             joints=JointState();self.stamp(joints,state['time'],'base_link');joints.name=state['jointNames'];joints.position=state['jointPositions'];joints.velocity=state['jointVelocities'];self.pubs['joints'].publish(joints)
             status=String();status.data=state['status'];self.pubs['status'].publish(status);self.last_state=state['time']
-        if self.truth and state and self.t>=self.next_truth-.001:
-            self.next_truth+=.05;pose=s.getObjectPose(self.base,-1);v,w=s.getObjectVelocity(self.body);q=pose[3:];yaw=math.atan2(2*(q[3]*q[2]+q[0]*q[1]),1-2*(q[1]**2+q[2]**2))
-            msg=Odometry();self.stamp(msg,self.t,'odom');msg.child_frame_id='base_link';msg.pose.pose.position.x,msg.pose.pose.position.y,msg.pose.pose.position.z=pose[:3];msg.pose.pose.orientation.x,msg.pose.pose.orientation.y,msg.pose.pose.orientation.z,msg.pose.pose.orientation.w=q
+        truth=frame.get('truth')
+        if self.truth and truth:
+            pose=truth['pose'];v=truth['worldVelocity'];w=truth['worldAngularVelocity'];q=pose[3:];yaw=math.atan2(2*(q[3]*q[2]+q[0]*q[1]),1-2*(q[1]**2+q[2]**2))
+            msg=Odometry();self.stamp(msg,truth['time'],'odom');msg.child_frame_id='base_link';msg.pose.pose.position.x,msg.pose.pose.position.y,msg.pose.pose.position.z=pose[:3];msg.pose.pose.orientation.x,msg.pose.pose.orientation.y,msg.pose.pose.orientation.z,msg.pose.pose.orientation.w=q
             msg.twist.twist.linear.x=v[0]*math.cos(yaw)+v[1]*math.sin(yaw);msg.twist.twist.linear.y=-v[0]*math.sin(yaw)+v[1]*math.cos(yaw);msg.twist.twist.angular.z=w[2];self.pubs['filtered'].publish(msg)
             tf=TransformStamped();tf.header=msg.header;tf.child_frame_id='base_link';tf.transform.translation.x,tf.transform.translation.y,tf.transform.translation.z=pose[:3];tf.transform.rotation=msg.pose.pose.orientation
-            identity=TransformStamped();self.stamp(identity,self.t,'map');identity.child_frame_id='odom';identity.transform.rotation.w=1.;self.tf.sendTransform([identity,tf])
-        scan=self.read('SCAN')
+            identity=TransformStamped();self.stamp(identity,truth['time'],'map');identity.child_frame_id='odom';identity.transform.rotation.w=1.;self.tf.sendTransform([identity,tf])
+        scan=frame.get('scan')
         if scan and scan['time']!=self.last_scan:
             msg=LaserScan();self.stamp(msg,scan['time'],'laser');msg.angle_min=float(scan['angleMin']);msg.angle_increment=float(scan['angleIncrement']);msg.angle_max=msg.angle_min+359*msg.angle_increment;msg.range_min=.04;msg.range_max=12.;msg.scan_time=.1
             m=self.cfg['lidar'];msg.ranges=ranges_front_only(scan['ranges'],msg.angle_min,msg.angle_increment,m['resolved_yaw_rad'],m['upside_down']);self.pubs['scan'].publish(msg);self.last_scan=scan['time']
-        imu=self.read('IMU')
+        imu=frame.get('imu')
         if imu and imu['time']!=self.last_imu:
             msg=Imu();self.stamp(msg,imu['time'],'imu_link')
             q=imu['quaternion']
@@ -120,23 +166,32 @@ class Bridge(Node):
             if self.imu_mode=='disabled':msg.angular_velocity_covariance[0]=-1.
             msg.linear_acceleration_covariance[0]=-1.;self.pubs['imu'].publish(msg)
             self.last_imu=imu['time']
-        images=self.read('IMAGES')
-        if images and images['time']!=self.last_image:
+        images=frame.get('images')
+        if images:
             for name,(h,pub,info_pub) in self.cameras.items():
-                raw,res=s.getVisionSensorImg(h);width,height=res;msg=Image();self.stamp(msg,images['time'],'camera_'+name+'_optical');msg.width=width;msg.height=height;msg.encoding='bgr8';msg.step=width*3;msg.data=image_bgr(raw,width,height);pub.publish(msg)
+                raw=PilImage.open(io.BytesIO(images[name]['jpeg'])).convert('RGB').tobytes();width,height=images[name]['res'];msg=Image();self.stamp(msg,frame['time'],'camera_'+name+'_optical');msg.width=width;msg.height=height;msg.encoding='bgr8';msg.step=width*3
+                # ROS's bytes setter validates every pixel in Python. Fill its
+                # native uint8 array directly to avoid 41M type checks/second.
+                msg.data.frombytes(image_bgr(raw,width,height));pub.publish(msg)
                 info=CameraInfo();info.header=msg.header;info.width=width;info.height=height;f=width/(2*math.tan(math.radians(self.cfg['cameraFovDegrees'])/2));cx=(width-1)/2;cy=(height-1)/2;info.distortion_model='plumb_bob';info.d=[0.]*5;info.k=[f,0.,cx,0.,f,cy,0.,0.,1.];info.r=[1.,0.,0.,0.,1.,0.,0.,0.,1.];info.p=[f,0.,cx,0.,0.,f,cy,0.,0.,0.,1.,0.];info_pub.publish(info)
-            self.last_image=images['time']
+            self.last_image=frame['time']
     def stop(self):
         self.write('TWIST_COMMAND',dict(time=self.t,vx=0.,vy=0.,wz=0.));self.sim.stopSimulation();self.sim.setStepping(False)
 
 
 def main():
     if os.environ.get('ROS_DISTRO')!='lyrical':raise RuntimeError('Source /opt/ros/lyrical/setup.bash; no Jazzy fallback is supported')
-    rclpy.init();node=Bridge()
-    try:rclpy.spin(node)
-    except KeyboardInterrupt:pass
+    from rclpy.signals import SignalHandlerOptions
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO);node=Bridge();node.shutdown_requested=False
+    # Finish an in-flight ZMQ request before cleanup (SIGINT during recv leaves
+    # the REQ socket unable to send the final stop command).
+    for sig in (signal.SIGINT,signal.SIGTERM):signal.signal(sig,lambda *_:setattr(node,'shutdown_requested',True))
+    try:
+        while rclpy.ok() and not node.shutdown_requested:rclpy.spin_once(node,timeout_sec=.05)
     finally:
-        node.stop();node.destroy_node()
+        node.worker_stop.set();node.worker.join(timeout=10)
+        if node.worker.is_alive():node.get_logger().error('Simulator I/O did not stop within 10 s')
+        node.destroy_node()
         if rclpy.ok():rclpy.shutdown()
 
 

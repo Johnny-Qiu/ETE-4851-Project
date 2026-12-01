@@ -1,0 +1,155 @@
+{
+  "j6_probe": {
+    "surface": "grass",
+    "case": "probe",
+    "truth_localization": true,
+    "steering_center_to_lock_s": 0.21,
+    "imu_heading_mode": "gyro_only",
+    "success": true,
+    "real_time_factor": 0.6639675686041129,
+    "peak_speed_mps": 5.550671034188467e-09,
+    "collision_samples": 0,
+    "sensor_hz": {
+      "wheel": 12.5,
+      "scan": 10.0,
+      "imu": 12.5,
+      "front": 12.505768343331795,
+      "rear": 12.505768343331795
+    },
+    "samples": 272,
+    "command_count": 20,
+    "overall_real_time_factor": 0.6581641527797546
+  },
+  "batched_probe": {
+    "surface": "grass",
+    "case": "probe",
+    "truth_localization": true,
+    "steering_center_to_lock_s": 0.21,
+    "imu_heading_mode": "gyro_only",
+    "success": false,
+    "real_time_factor": 0.4719848309739155,
+    "peak_speed_mps": 5.695799387859974e-09,
+    "collision_samples": 0,
+    "sensor_hz": {
+      "front": 30.0,
+      "wheel": 25.0,
+      "imu": 25.0,
+      "scan": 10.0,
+      "rear": 30.0
+    },
+    "samples": 311,
+    "command_count": 20,
+    "overall_real_time_factor": 0.45933169126685003,
+    "timing_passed": false
+  },
+  "png_probe": {
+    "surface": "grass",
+    "case": "probe",
+    "truth_localization": true,
+    "steering_center_to_lock_s": 0.21,
+    "imu_heading_mode": "gyro_only",
+    "success": false,
+    "real_time_factor": 0.463988679789787,
+    "peak_speed_mps": 5.560774063225875e-09,
+    "collision_samples": 0,
+    "sensor_hz": {
+      "front": 30.0,
+      "rear": 30.0,
+      "wheel": 25.0,
+      "imu": 25.0,
+      "scan": 10.0
+    },
+    "samples": 307,
+    "command_count": 20,
+    "overall_real_time_factor": 0.46383114068299114,
+    "timing_passed": false
+  },
+  "raw_fast_probe": {
+    "surface": "grass",
+    "case": "probe",
+    "truth_localization": true,
+    "steering_center_to_lock_s": 0.21,
+    "imu_heading_mode": "gyro_only",
+    "success": false,
+    "real_time_factor": 0.4639881638011363,
+    "peak_speed_mps": 5.565103933335163e-09,
+    "collision_samples": 0,
+    "sensor_hz": {
+      "front": 30.0,
+      "wheel": 25.0,
+      "imu": 25.0,
+      "scan": 10.0,
+      "rear": 30.0
+    },
+    "samples": 313,
+    "command_count": 20,
+    "overall_real_time_factor": 0.4586671367203526,
+    "timing_passed": false
+  },
+  "jpeg_probe": {
+    "surface": "grass",
+    "case": "probe",
+    "truth_localization": true,
+    "steering_center_to_lock_s": 0.21,
+    "imu_heading_mode": "gyro_only",
+    "success": false,
+    "real_time_factor": 0.7199729133510513,
+    "peak_speed_mps": 5.560774063225875e-09,
+    "collision_samples": 0,
+    "sensor_hz": {
+      "front": 29.991539763113366,
+      "wheel": 25.0,
+      "imu": 25.0,
+      "scan": 10.0,
+      "rear": 29.999999999999996
+    },
+    "samples": 473,
+    "command_count": 20,
+    "overall_real_time_factor": 0.7189345271305984,
+    "timing_passed": false
+  },
+  "overlap_probe": {
+    "surface": "grass",
+    "case": "probe",
+    "truth_localization": true,
+    "steering_center_to_lock_s": 0.21,
+    "imu_heading_mode": "gyro_only",
+    "success": false,
+    "real_time_factor": 0.9119601498037455,
+    "peak_speed_mps": 5.560774063225875e-09,
+    "collision_samples": 0,
+    "sensor_hz": {
+      "front": 29.996583532627263,
+      "wheel": 25.0,
+      "imu": 25.0,
+      "scan": 10.0,
+      "rear": 29.996583532627263
+    },
+    "samples": 586,
+    "command_count": 20,
+    "overall_real_time_factor": 0.8800236466981137,
+    "timing_passed": false
+  },
+  "native_clock_probe": {
+    "surface": "grass",
+    "case": "probe",
+    "truth_localization": true,
+    "steering_center_to_lock_s": 0.21,
+    "imu_heading_mode": "gyro_only",
+    "success": false,
+    "real_time_factor": 0.7179732595449363,
+    "peak_speed_mps": 5.61830581978327e-09,
+    "collision_samples": 0,
+    "sensor_hz": {
+      "front": 29.995757318625373,
+      "wheel": 25.0,
+      "imu": 25.0,
+      "scan": 10.0,
+      "rear": 29.995757318625373
+    },
+    "samples": 472,
+    "command_count": 20,
+    "overall_real_time_factor": 0.7214026288399836,
+    "timing_passed": false
+  }
+}

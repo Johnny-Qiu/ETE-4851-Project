@@ -18,14 +18,14 @@ and untouched. Source `/opt/agv-lyrical/environment.bash` and
 `reports/lyrical_versions.json` records installed versions. Bringup and MPPI
 upstream versions and build dates match the posted Pi J0 summary; exact arm64
 Debian timestamp suffixes were not supplied. No Pi connection was attempted.
-Windows CoppeliaSim uses port 23010; under WSL2 pass its default-gateway address
-as `--sim-host` (currently 172.25.0.1). No firewall changes were made.
+Windows CoppeliaSim uses port 23010; under WSL2 pass the desktop LAN address
+as `--sim-host` (currently 192.168.86.53). The WSL gateway timed out. No firewall changes were made.
 
 The prior session's live probe achieved only 0.65 real-time factor and 12.5 Hz
 feedback/cameras: lifecycle activation alone does not pass timing acceptance.
 The current next step is to correct bridge throughput, then benchmark MPPI.
 
-## Prepared live tests (not run yet)
+## Live tests and current limit
 
 `acceptance.py` launches the simulation bridge, robot state publisher and full
 Nav2 lifecycle stack, then measures probe/straight/circle/coast/obstacle/dock
@@ -48,3 +48,19 @@ on both surfaces with collision and accuracy criteria; select and rerun the
 best configuration; then complete Event 3/4 integration with explicit simulation
 perception fixtures and label any unvalidated real sensor behavior. No live MPPI,
 EKF, autonomous game or hardware result is implied by the offline tests.
+
+The queued bridge retains all sensor samples during catch-up. A dedicated I/O
+thread overlaps stepping with ROS publishing; bounded queue overflow fails the
+node. Cameras cross ZMQ as JPEG (lossy, requested quality 90, similar to the real
+MJPEG input), then decode to upright 640x360 bgr8. Pixel-identical transport is
+not claimed. The sensor rates are now 25/25/10/30/30 Hz, but the best full-stack
+probe at 10 ms stepping only reached 0.912x real time, below the required 0.95x.
+`reports/live_timing_history.json` records failed trials; early success flags
+predate timing gates and do not mean timing passed. The harness now requires
+rates and real-time pacing before success. MPPI tuning remains In progress.
+
+Native LiDAR debug drawings are disabled only during ROS runs. Shorter RPC
+polling changes server scheduling, not sensor/physics time. Clean SIGINT waits
+for the ZMQ request before stopping the simulation. Next: benchmark a 20 ms
+simulation callback interval while preserving the dynamics substeps and all
+sensor rates, then execute navigation cases. No hardware or Pi access.

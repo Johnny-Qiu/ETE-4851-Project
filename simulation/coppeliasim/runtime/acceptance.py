@@ -197,6 +197,10 @@ def main():
             first,last=monitor.samples[0],monitor.samples[-1]
             if last['wall']>first['wall']:result['overall_real_time_factor']=(last['t']-first['t'])/(last['wall']-first['wall'])
         result.setdefault('sensor_hz',{key:(len(stamps)-1)/(max(stamps)-min(stamps)) if len(stamps)>1 and max(stamps)>min(stamps) else 0 for key,stamps in monitor.stamps.items()})
+        targets=dict(wheel=geometry['telemetry_rate_hz'],imu=geometry['telemetry_rate_hz'],scan=geometry['lidar_rate_hz'],front=args.camera_hz,rear=args.camera_hz)
+        result['timing_passed']=all(abs(result['sensor_hz'].get(k,0)-v)<=max(.5,.05*v) for k,v in targets.items()) and .95<=result.get('real_time_factor',0)<=1.05
+        result['success']=result['success'] and result['timing_passed']
+        (output/'trace.json').write_text(json.dumps(dict(samples=monitor.samples,commands=monitor.commands)))
         (output/'result.json').write_text(json.dumps(result,indent=2));print(json.dumps(result,indent=2))
     if not result['success']:raise SystemExit(1)
 

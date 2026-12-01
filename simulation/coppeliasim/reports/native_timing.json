@@ -1,0 +1,20 @@
+[
+  {
+    "camera_hz": 5,
+    "streaming": false,
+    "wall_s": 0.8129999999982829,
+    "real_time_factor": 2.4600246002512
+  },
+  {
+    "camera_hz": 30,
+    "streaming": false,
+    "wall_s": 1.2030000000013388,
+    "real_time_factor": 1.6625103906880927
+  },
+  {
+    "camera_hz": 30,
+    "streaming": true,
+    "wall_s": 1.8910000000032596,
+    "real_time_factor": 1.0576414595433918
+  }
+]
