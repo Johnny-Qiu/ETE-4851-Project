@@ -1,0 +1,101 @@
+"""LiDAR object tracker node: /scan -> /perception/tracks (std_msgs/String JSON) + /perception/predicted_obstacles
+(sensor_msgs/PointCloud2, for a Nav2 obstacle layer: where moving tracks will be in 0-1.5 s).
+
+Tracks live in `frame` (default odom; use map once localization publishes map -> odom). Each scan is transformed
+with TF at its own stamp, including the upside-down LiDAR roll. JSON: {"stamp": s, "frame": f, "tracks": [...]},
+track fields = robot_navigation/events.py Track. `seen` is ROS time in seconds; the event adapter converts it to
+seconds since the referee start.
+"""
+import json
+import math
+from pathlib import Path
+
+import rclpy
+from rclpy.duration import Duration
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from rclpy.time import Time
+from sensor_msgs.msg import LaserScan, PointCloud2
+from sensor_msgs_py import point_cloud2
+from std_msgs.msg import String
+from tf2_ros import Buffer, TransformException, TransformListener
+
+from .tracking import Tracker, cluster
+
+
+def rotate(q, v):
+    """Rotate vector v by quaternion q = (x, y, z, w)."""
+    x, y, z, w = q
+    vx, vy, vz = v
+    tx, ty, tz = 2 * (y * vz - z * vy), 2 * (z * vx - x * vz), 2 * (x * vy - y * vx)
+    return (vx + w * tx + y * tz - z * ty, vy + w * ty + z * tx - x * tz, vz + w * tz + x * ty - y * tx)
+
+
+class TrackerNode(Node):
+    def __init__(self):
+        super().__init__('lidar_tracker')
+        self.declare_parameter('frame', 'odom')
+        self.declare_parameter('posts_file', '')
+        self.declare_parameter('max_range', 8.0)
+        # Points inside the car's own outline (base_link, m: x_min, x_max, y_min, y_max) are the robot itself:
+        # the 2026-12-01 Pi run showed self-hits at (0.07, 0.0) and (-0.07, -0.27).
+        self.declare_parameter('self_box', [-0.30, 0.22, -0.20, 0.20])
+        self.frame = self.get_parameter('frame').value
+        posts = []
+        pf = self.get_parameter('posts_file').value
+        if pf:
+            posts = json.loads(Path(pf).expanduser().read_text())
+        self.tracker = Tracker(posts=posts)
+        self.tf = Buffer()
+        self.listener = TransformListener(self.tf, self)
+        self.pub = self.create_publisher(String, 'perception/tracks', 10)
+        self.pred = self.create_publisher(PointCloud2, 'perception/predicted_obstacles', 10)
+        self.create_subscription(LaserScan, 'scan', self.scan_cb, qos_profile_sensor_data)
+        self.get_logger().info(f'tracking in {self.frame}, {len(posts)} known posts')
+
+    def scan_cb(self, msg):
+        try:
+            stamp = Time.from_msg(msg.header.stamp)
+            mount = self.tf.lookup_transform('base_link', msg.header.frame_id, stamp, Duration(seconds=0.1))
+            pose = self.tf.lookup_transform(self.frame, 'base_link', stamp, Duration(seconds=0.1))
+        except TransformException as exc:
+            self.get_logger().warning(f'no TF {self.frame} <- base_link <- {msg.header.frame_id}: {exc}',
+                                      throttle_duration_sec=5.0)
+            return
+        mt, mq = mount.transform.translation, mount.transform.rotation
+        pt, pq = pose.transform.translation, pose.transform.rotation
+        mq, pq = (mq.x, mq.y, mq.z, mq.w), (pq.x, pq.y, pq.z, pq.w)
+        x0, x1, y0, y1 = self.get_parameter('self_box').value
+        max_r = min(self.get_parameter('max_range').value, msg.range_max)
+        pts, rs = [], []
+        for i, r in enumerate(msg.ranges):
+            if not math.isfinite(r) or r < msg.range_min or r > max_r:
+                continue
+            a = msg.angle_min + i * msg.angle_increment
+            b = rotate(mq, (r * math.cos(a), r * math.sin(a), 0.0))
+            bx, by = b[0] + mt.x, b[1] + mt.y
+            if x0 <= bx <= x1 and y0 <= by <= y1:
+                continue  # the car itself
+            p = rotate(pq, (bx, by, 0.0))
+            pts.append((p[0] + pt.x, p[1] + pt.y))
+            rs.append(r)
+        t = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        tracks = self.tracker.update(t, cluster(pts, rs, msg.angle_increment))
+        self.pub.publish(String(data=json.dumps(dict(stamp=t, frame=self.frame, tracks=tracks))))
+        header = msg.header
+        header.frame_id = self.frame
+        self.pred.publish(point_cloud2.create_cloud_xyz32(
+            header, [(x, y, 0.1) for x, y in self.tracker.predicted_points()]))
+
+
+def main():
+    rclpy.init()
+    node = TrackerNode()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()

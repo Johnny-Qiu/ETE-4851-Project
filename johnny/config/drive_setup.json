@@ -1,0 +1,19 @@
+{
+  "_notes": "Real-car drive setup used by ros2_ws/src/robot_hardware (base node). Same meaning as the dashboard Setup panel. Values = the setup used for the 2026-11-30/12-01 outdoor tests (dashboard log). VERIFY items marked unverified with the wheels in the air before the first ROS drive.",
+  "serial_port": "/dev/serial/by-id/usb-STMicroelectronics_STM32_STLink_0671FF575251717867104619-if02",
+  "motor1": -1,
+  "motor2": 1,
+  "front": 1,
+  "rear": -1,
+  "travel_us": 400,
+  "front_center_us": 1500,
+  "rear_center_us": 1500,
+  "encoder_forward_sign": -1,
+  "_encoder_notes": "Forward drive gave NEGATIVE E1/E2 counts with this setup (J2, 2026-11-30).",
+  "steer_left_sign": -1,
+  "_steer_notes": "UNVERIFIED. Dashboard D = steering +1 and is assumed to turn RIGHT, so a LEFT turn (ROS +angular.z) = negative steering. Check with wheels in the air: ros2 topic pub a +angular.z command and confirm the front wheels point left.",
+  "min_moving_throttle": 0.15,
+  "_min_throttle_notes": "Encoder stall monitor uses 15 % as its minimum duty; 20-30 % stalled at full lock on grass (J1 needed 35 %).",
+  "throttle_ramp_s": 0.3,
+  "_ramp_notes": "0 -> 100 % takes this long (rising only). Avoids the 0.15 s front-axle launch slip at 75-100 % (J5). Releasing is immediate."
+}

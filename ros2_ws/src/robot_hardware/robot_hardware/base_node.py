@@ -1,0 +1,265 @@
+"""Real-car base node: the only owner of the Nucleo serial port while ROS drives the car.
+
+/cmd_vel (TwistStamped)  -> measured throttle map + 0.3 s ramp, steering from yaw rate (opposite-phase 4WS),
+                            LiDAR safety limit, optional heading hold -> FW9 protocol v5 frames at 25 Hz
+telemetry (25 Hz)        -> /wheel/odometry, /imu/data (FW9 NDOF heading, see INTERFACES.md), /drive/status
+/drive/enable (SetBool)  -> arm (true) / disarm (false). Never arms by itself.
+
+Safety: no fresh /cmd_vel for 0.5 s -> zero throttle (stays armed, MCU coast-down); MCU disarms on its own
+250 ms command timeout if this node stops sending; telemetry stale 0.5 s or board fault -> disarm.
+Do not run the drive dashboard at the same time (both need the serial port).
+"""
+import json
+import math
+import time
+from pathlib import Path
+
+import rclpy
+from geometry_msgs.msg import TwistStamped
+from nav_msgs.msg import Odometry
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from sensor_msgs.msg import Imu, LaserScan
+from std_msgs.msg import String
+from std_srvs.srv import SetBool
+
+from .drive_model import DriveModel
+from .heading_hold import HeadingHold
+from .odometry import WheelOdometry, compass_to_yaw, steering_from_pulses
+from .protocol import Control
+from .safety import SafetyReflex
+
+CMD_TIMEOUT = 0.5
+TELEMETRY_TIMEOUT = 0.5
+
+
+def load_mount(config_dir):
+    """Same rules as johnny/lidar_mount.py (yaw null -> ~/robot_nav_calibration.json laser_yaw_rad, else 0)."""
+    m = json.loads((config_dir / 'lidar_mount.json').read_text())
+    yaw = m.get('yaw_rad')
+    if yaw is None:
+        try:
+            cal = json.loads((Path.home() / 'robot_nav_calibration.json').read_text())
+            yaw = float(cal['laser_yaw_rad']) if cal.get('laser_frame', m['frame']) == m['frame'] else 0.
+        except (OSError, ValueError, KeyError):
+            yaw = 0.
+    return dict(frame=m['frame'], x=float(m['x_m']), y=float(m['y_m']),
+                roll=math.pi if m.get('upside_down') else 0., yaw=float(yaw))
+
+
+class BaseNode(Node):
+    def __init__(self):
+        super().__init__('base_node')
+        p = self.declare_parameter
+        p('config_dir', str(Path.home() / 'ETE-4851-Project/johnny/config'))
+        p('surface', 'pavement')
+        p('safety', True)
+        p('heading_hold', False)
+        p('imu_yaw_variance', 0.001)     # rad^2; EKF fuses it differentially (turn rate). Replay of J1/J2: 0.001 makes
+        #                                  the EKF follow the IMU turning (J1 circles +-5-10 %), not the wheel kinematics.
+        p('imu_yaw_offset_rad', 0.0)
+        p('max_speed', 0.0)              # 0 = measured top speed for the surface
+        cfg = Path(self.get_parameter('config_dir').value).expanduser()
+        self.geometry = json.loads((cfg / 'robot_geometry.json').read_text())
+        self.setup = json.loads((cfg / 'drive_setup.json').read_text())
+        surface = self.get_parameter('surface').value
+        self.model = DriveModel(self.geometry, self.setup, surface)
+        self.max_speed = self.get_parameter('max_speed').value or self.model.top_speed
+        self.mount = load_mount(cfg)
+        self.safety = SafetyReflex(self.mount, surface) if self.get_parameter('safety').value else None
+        self.hold = HeadingHold() if self.get_parameter('heading_hold').value else None
+        self.odom = WheelOdometry(self.geometry['encoder_counts_per_meter'], self.setup['encoder_forward_sign'])
+
+        import serial
+        self.port = serial.Serial(self.setup['serial_port'], 115200, timeout=0, write_timeout=0.1, exclusive=True)
+        self.port.reset_input_buffer()
+        self.control = Control()
+        self.control.settings.update(motor1=self.setup['motor1'], motor2=self.setup['motor2'],
+                                     front=self.setup['front'], rear=self.setup['rear'],
+                                     travel=int(self.setup['travel_us']),
+                                     front_center=int(self.setup['front_center_us']),
+                                     rear_center=int(self.setup['rear_center_us']))
+        self.buffer = bytearray()
+        self.cmd = (0.0, 0.0)
+        self.cmd_time = -math.inf
+        self.throttle = 0.0
+        self.delta = 0.0
+        self.yaw = None
+        self.fields = {}
+        self.reason = 'Disarmed'
+        self.last_tick = time.monotonic()
+
+        self.odom_pub = self.create_publisher(Odometry, 'wheel/odometry', 10)
+        self.imu_pub = self.create_publisher(Imu, 'imu/data', 10)
+        self.status_pub = self.create_publisher(String, 'drive/status', 10)
+        self.create_subscription(TwistStamped, 'cmd_vel', self.cmd_cb, 10)
+        if self.safety:
+            self.create_subscription(LaserScan, 'scan', self.scan_cb, qos_profile_sensor_data)
+        self.create_service(SetBool, 'drive/enable', self.enable_cb)
+        self.create_timer(1.0 / float(self.geometry['command_rate_hz']), self.tick)
+        self.create_timer(0.5, self.publish_status)
+        self.get_logger().info(f'base_node: {surface}, top {self.max_speed:.2f} m/s, min radius '
+                               f'{self.model.min_radius:.3f} m, safety {bool(self.safety)}, hold {bool(self.hold)}')
+
+    # --- inputs ---------------------------------------------------------------------------------
+    def cmd_cb(self, msg):
+        stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        age = self.get_clock().now().nanoseconds * 1e-9 - stamp
+        v, wz = msg.twist.linear.x, msg.twist.angular.z
+        if not -0.1 <= age <= 0.3 or not (math.isfinite(v) and math.isfinite(wz)):
+            return
+        self.cmd = (max(-self.max_speed, min(self.max_speed, v)), wz)
+        self.cmd_time = time.monotonic()
+
+    def scan_cb(self, msg):
+        if msg.header.frame_id != self.mount['frame']:
+            return
+        self.safety.update_scan(time.monotonic(), msg.ranges, msg.angle_min, msg.angle_increment, msg.range_min)
+
+    def enable_cb(self, req, res):
+        if req.data:
+            try:
+                self.control.request_arm(time.monotonic())
+                res.success, res.message = True, 'Arming at zero throttle'
+            except ValueError as exc:
+                res.success, res.message = False, str(exc)
+        else:
+            self.disarm('Disarmed by request')
+            res.success, res.message = True, 'Disarmed'
+        return res
+
+    def disarm(self, reason):
+        self.control.stop()
+        self.throttle = 0.0
+        self.reason = reason
+        if self.hold:
+            self.hold.reset()
+
+    # --- 25 Hz loop -----------------------------------------------------------------------------
+    def tick(self):
+        now = time.monotonic()
+        dt = min(0.2, now - self.last_tick)
+        self.last_tick = now
+        try:
+            self.read_serial(now)
+        except RuntimeError as exc:   # wrong firmware
+            self.disarm(str(exc))
+        event = self.control.check_link(now)
+        if event:
+            self.disarm(event)
+        if self.control.state == 'armed':
+            self.drive(now, dt)
+        try:
+            self.port.write(self.control.next_frame())
+        except Exception as exc:  # serial write timeout / unplugged
+            self.disarm(f'Serial write failed: {exc}')
+
+    def drive(self, now, dt):
+        v, wz = self.cmd if now - self.cmd_time <= CMD_TIMEOUT else (0.0, 0.0)
+        if self.safety and v != 0:
+            limit = self.safety.speed_limit(now, v)
+            if abs(v) > limit:
+                v = math.copysign(limit, v)
+                self.reason = f'Safety limit {limit:.2f} m/s'
+        delta = self.model.delta_for(v, wz, self.delta)
+        if self.hold:
+            delta += self.hold.correction(v, wz, self.yaw, dt, self.model)
+        self.delta = max(-self.model.lock, min(self.model.lock, delta))
+        self.throttle = self.model.ramp(self.throttle, self.model.throttle_for(v), dt)
+        self.control.drive(round(self.throttle * 100, 1))
+        self.control.steer(self.model.steering_for(self.delta))
+
+    def read_serial(self, now):
+        self.buffer += self.port.read(4096)
+        if len(self.buffer) > 8192:
+            self.buffer = self.buffer[-2048:]
+        *lines, rest = self.buffer.split(b'\n')
+        self.buffer = bytearray(rest)
+        for raw in lines:
+            line = raw.decode('ascii', 'ignore').strip()
+            event = self.control.receive(line, now)
+            if event:
+                self.reason = event
+            if line.startswith('H=') and ' E1=' in line and ' CMDERR=' in line:
+                try:
+                    self.telemetry(dict(part.split('=', 1) for part in line.split() if '=' in part), now)
+                except (ValueError, KeyError):
+                    pass
+
+    def telemetry(self, f, now):
+        self.fields = f
+        stamp = self.get_clock().now().to_msg()
+        steering = steering_from_pulses(int(f['S1']), int(f['S2']), self.setup)
+        delta = self.model.delta_from_steering(steering) if steering is not None else 0.0
+        if self.odom.update(now, int(f['E1']), int(f['E2']), delta, self.model):
+            self.publish_odom(stamp)
+        if f.get('VALID') == '1' and f.get('ERR') == '000':
+            self.yaw = compass_to_yaw(float(f['H']), self.get_parameter('imu_yaw_offset_rad').value)
+            self.publish_imu(stamp)
+
+    # --- outputs --------------------------------------------------------------------------------
+    def publish_odom(self, stamp):
+        o = self.odom
+        msg = Odometry()
+        msg.header.stamp, msg.header.frame_id, msg.child_frame_id = stamp, 'odom', 'base_link'
+        msg.pose.pose.position.x, msg.pose.pose.position.y = o.x, o.y
+        msg.pose.pose.orientation.z, msg.pose.pose.orientation.w = math.sin(o.yaw / 2), math.cos(o.yaw / 2)
+        msg.twist.twist.linear.x, msg.twist.twist.angular.z = o.v, o.wz
+        var_v, var_w = o.covariances()
+        big = 1e3
+        msg.pose.covariance = [big if i % 7 == 0 else 0.0 for i in range(36)]  # pose: use twist, not pose
+        tw = [0.0] * 36
+        tw[0], tw[7], tw[14], tw[21], tw[28], tw[35] = var_v, 1e-4, 1e-4, 1e-4, 1e-4, var_w  # vy ~0 (no crab)
+        msg.twist.covariance = tw
+        self.odom_pub.publish(msg)
+
+    def publish_imu(self, stamp):
+        msg = Imu()
+        msg.header.stamp, msg.header.frame_id = stamp, 'imu_link'
+        msg.orientation.z, msg.orientation.w = math.sin(self.yaw / 2), math.cos(self.yaw / 2)
+        oc = [0.0] * 9
+        oc[0], oc[4], oc[8] = 1e3, 1e3, self.get_parameter('imu_yaw_variance').value  # roll/pitch not provided
+        msg.orientation_covariance = oc
+        msg.angular_velocity_covariance[0] = -1.0     # FW9 sends no gyro rates (FW10 pending)
+        msg.linear_acceleration_covariance[0] = -1.0
+        self.imu_pub.publish(msg)
+
+    def publish_status(self):
+        f = self.fields
+        status = dict(state=self.control.state, reason=self.reason, throttle=round(self.throttle, 3),
+                      steering=round(self.control.steering, 3), v=round(self.odom.v, 3),
+                      slipping=self.odom.slipping, cmd_age=round(time.monotonic() - self.cmd_time, 2)
+                      if math.isfinite(self.cmd_time) else None,
+                      clear_ahead=round(self.safety.clear_distance, 2) if self.safety and
+                      math.isfinite(self.safety.clear_distance) else None,
+                      cal=f.get('CAL'), cmderr=f.get('CMDERR'), fw=f.get('FW'))
+        self.status_pub.publish(String(data=json.dumps(status)))
+
+    def shutdown(self):
+        self.control.stop()
+        for _ in range(3):
+            try:
+                self.port.write(self.control.next_frame())
+            except Exception:
+                break
+            time.sleep(0.04)
+        self.port.close()
+
+
+def main():
+    rclpy.init()
+    node = BaseNode()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        node.shutdown()
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+
+
+if __name__ == '__main__':
+    main()

@@ -27,7 +27,7 @@ import ups_status  # noqa: E402  Pi battery: Waveshare UPS HAT (E) on I2C 0x2D
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import lidar_mount  # noqa: E402  LiDAR pose vs car centre (johnny/config/lidar_mount.json)
 UPS_POLL_S = 2.
-DRIVE_ACTIONS = ('arm', 'stop', 'keys', 'heartbeat', 'configure', 'steer')
+DRIVE_ACTIONS = ('arm', 'stop', 'keys', 'heartbeat', 'configure', 'steer', 'hold')
 
 # Same devices as johnny/cameras/start_cameras_wide.sh / start_cameras_fast.sh. Controls are changed live with
 # v4l2-ctl while the camera streams; they reset when the camera is unplugged or the camera script restarts.
@@ -387,8 +387,9 @@ def main():
     if args.enable_drive:
         sys.path.insert(0, str(Path(args.drive_dir).resolve()))
         from dashboard import Bridge
+        from heading_hold_bridge import make_hold_bridge  # adds the page's heading-hold toggle (off by default)
         try:
-            drive = Bridge(port=None if args.demo else args.port, demo=args.demo,
+            drive = make_hold_bridge(Bridge)(port=None if args.demo else args.port, demo=args.demo,
                            command_interval=.04, steering_response_s=.06)  # FW9 drops bytes at 50 Hz; 25 Hz clean (2026-11-30)
         except Exception:
             server.server_close()

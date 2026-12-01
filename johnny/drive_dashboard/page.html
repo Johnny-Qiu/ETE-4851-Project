@@ -36,6 +36,7 @@ details{margin-top:4px}summary{cursor:pointer;color:var(--dim);font-weight:600}.
   <div style="text-align:center"><button id="center">Center steering</button></div><p class="hint" id="focusHint" style="text-align:center"></p></div>
  <div><h2>Output</h2>
   <label class="slider" for="power"><span>Motor power</span><b id="powerLbl">10%</b></label><input id="power" type="range" min="0" max="100" step="5" value="10">
+  <label class="slider" for="holdToggle"><span>Heading hold (W/S straight, A/D off)</span><input id="holdToggle" type="checkbox"> <b id="holdLbl">off</b></label>
   <label class="slider" for="steerMode"><span>Steering mode</span><select id="steerMode" style="background:#0c1823;color:var(--text);border:1px solid #3a556c;border-radius:7px;padding:3px 6px"><option value="snap" selected>Snap — hold A/D, release centers</option><option value="progressive">Progressive — hold to keep turning</option></select></label>
   <div id="lockBox"><label class="slider" for="steerLock"><span>Steering lock (A/D snap to)</span><b id="lockLbl">—</b></label><input id="steerLock" type="range" min="5" max="25" step="5" value="15"><div class="hint" id="lockMax"></div></div>
   <div id="speedBox" hidden><label class="slider" for="steerSpeed"><span>Steering speed</span><b id="steerLbl">100%</b></label><input id="steerSpeed" type="range" min="10" max="100" step="10" value="100"></div>
@@ -116,6 +117,7 @@ $('arm').onclick=()=>{if(held.size)return say('Release all keys before arming');
 $('center').onclick=()=>{held.delete('a');held.delete('d');paintKeys();$('center').blur();send('steer',{value:0}).catch(e=>say(e.message));};
 for(const [id,lbl] of [['power','powerLbl'],['steerSpeed','steerLbl']])$(id).oninput=()=>{$(lbl).textContent=$(id).value+'%';paintKeys();tick();};
 $('steerLock').oninput=()=>{try{localStorage.setItem('steer-lock-us',$('steerLock').value);}catch(e){}paintLock();tick();};
+$('holdToggle').onchange=async()=>{const on=$('holdToggle').checked;$('holdToggle').blur();try{await send('hold',{value:on});}catch(e){say(e.message||String(e));}};
 $('steerMode').onchange=()=>{$('lockBox').hidden=!snap();$('speedBox').hidden=snap();sentSteer=NaN;$('steerMode').blur();tick();};
 for(const k of SETUP)$('s-'+k).addEventListener('input',()=>{dirty=true;paintSetup();});
 $('apply').onclick=async()=>{const v={};for(const k of SETUP){const n=Number($('s-'+k).value);if(!Number.isInteger(n))return say(k+' must be a whole number');v[k]=n;}
@@ -133,6 +135,7 @@ function renderDrive(d){if(!d)return;drive=d;$('driveCard').hidden=false;
  $('mode').hidden=false;$('mode').textContent=d.demo?'DEMO · simulated motors':'LIVE motors';$('mode').className='pill '+(d.demo?'warn':'bad');
  const st=d.fresh?d.state:'offline';$('state').textContent=st.toUpperCase();$('state').className='state '+st;
  $('msg').textContent=d.blocked_reason||d.error||d.message||'';
+ {const h=d.heading_hold;if(h){$('holdToggle').checked=h.enabled;$('holdLbl').textContent=!h.enabled?'off':h.active?`holding ${h.target_deg}°`:'ready';}}
  $('arm').disabled=!d.ready||d.state!=='disarmed';$('center').disabled=!mine();
  if(!mine()){held.clear();paintKeys();sentSteer=0;}
  for(const k of 'wasd')$('k'+k).disabled=!mine();
