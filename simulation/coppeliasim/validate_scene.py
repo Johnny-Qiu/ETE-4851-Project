@@ -51,7 +51,7 @@ def main():
         tests['imu_25hz']=abs(rates['imu_hz']-25)<.1
         tests['scan_10hz']=abs(rates['scan_hz']-10)<.1
         tests['qa_camera_5hz']=abs(rates['qa_camera_hz']-5)<.1
-        result=dict(tests=tests,passed=all(tests.values()),straight_displacement_m=distance,maximum_body_tilt_rad=max(tilt),rates=rates,ros_lyrical_runtime_tested=False,mppi_tested=False,lock_angle_measured=True,steering_speed_measured=False)
+        result=dict(tests=tests,passed=all(tests.values()),straight_displacement_m=distance,maximum_body_tilt_rad=max(tilt),rates=rates,ros_lyrical_runtime_tested=False,mppi_tested=False,lock_angle_measured=True,steering_speed_measured=cfg['plant']['steering_speed_measured'],steering_center_to_lock_s=cfg['plant']['steering_center_to_lock_s'])
         (here/'reports/native_smoke.json').write_text(json.dumps(result,indent=2));print(json.dumps(result,indent=2));assert result['passed']
     finally:
         s.stopSimulation();s.setStepping(False)

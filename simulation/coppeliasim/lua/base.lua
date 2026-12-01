@@ -3,7 +3,7 @@ local function clamp(v,a,b)return math.max(a,math.min(b,v))end
 local function sign(v)return v<0 and -1 or 1 end
 function sysCall_init()
     body=sim.getObject('..');base=sim.getObject('../base_link');cfg=sim.unpackTable(sim.readCustomDataBlock(body,'LYRICAL_CONFIG'));g=cfg.geometry;p=cfg.plant
-    joints={};lastApply=-1;lastFeedback=-1;vx=0;wz=0;actualV=0;reason='waiting for TwistStamped';travel=0;encoderTravel=0;extraFront=0;launchStart=-100;coastStart=nil;coastV=0
+    joints={};lastApply=-1;lastFeedback=-1;vx=0;wz=0;actualV=0;axleAngle=0;reason='waiting for TwistStamped';travel=0;encoderTravel=0;extraFront=0;launchStart=-100;coastStart=nil;coastV=0
     for _,axle in ipairs({'Front','Rear'}) do for _,side in ipairs({'Left','Right'}) do
         local tag=axle..side;local steer=sim.getObject('../'..tag..'Steer');local wheel=sim.getObject('../'..tag..'Steer/'..tag..'KnuckleBody/'..tag..'Wheel')
         joints[#joints+1]={steer=steer,wheel=wheel,name=string.lower(axle)..'_'..string.lower(side),x=(axle=='Front' and 1 or -1)*g.wheelbase_m/2,y=(side=='Left' and 1 or -1)*g.track_width_m/2,angle=0}
@@ -54,10 +54,14 @@ function sysCall_actuation()
     local lock=math.rad(g.steering_lock_angle_deg)
     local maxK=2*math.tan(lock)/g.wheelbase_m;k=clamp(k,-maxK,maxK)
     local rate=lock/p.steering_center_to_lock_s
+    -- J6 measures the equivalent axle angle, not each inner/outer knuckle.
+    local desired=math.atan(g.wheelbase_m*k/2)
+    axleAngle=axleAngle+clamp(desired-axleAngle,-rate*dt,rate*dt)
+    k=2*math.tan(axleAngle)/g.wheelbase_m
     for _,j in ipairs(joints) do
         local pivotY=sign(j.y)*cfg.simulationOnly.steerPivotY
         local delta=math.atan(j.x*k/(1-pivotY*k))
-        j.angle=j.angle+clamp(delta-j.angle,-rate*dt,rate*dt)
+        j.angle=delta
         sim.setJointTargetPosition(j.steer,j.angle);sim.setJointTargetForce(j.steer,cfg.simulationOnly.steerJointForceNm)
         sim.setJointTargetVelocity(j.wheel,actualV*(math.sqrt((1-pivotY*k)^2+(j.x*k)^2)-k*(j.y-pivotY))/g.wheel_radius_m);sim.setJointTargetForce(j.wheel,cfg.simulationOnly.wheelJointForceNm)
     end

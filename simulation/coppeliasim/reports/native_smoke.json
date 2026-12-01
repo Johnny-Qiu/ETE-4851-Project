@@ -20,8 +20,8 @@
     "qa_camera_5hz": true
   },
   "passed": true,
-  "straight_displacement_m": 0.2339680737193968,
-  "maximum_body_tilt_rad": 0.00018786959455921324,
+  "straight_displacement_m": 0.23396804399263757,
+  "maximum_body_tilt_rad": 0.00022432385809966325,
   "rates": {
     "wheel_feedback_hz": 25.000000000000345,
     "imu_hz": 25.000000000000345,
@@ -31,5 +31,6 @@
   "ros_lyrical_runtime_tested": false,
   "mppi_tested": false,
   "lock_angle_measured": true,
-  "steering_speed_measured": false
+  "steering_speed_measured": true,
+  "steering_center_to_lock_s": 0.21
 }

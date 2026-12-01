@@ -360,3 +360,11 @@ Environment limit:
 - Focal length is NOT measurable from parallel lines; 540 px (HFOV ~61 deg) is the best fit, range ~360-900 px -> J19
   tape test. Codex: use 640x360, HFOV ~61 deg (provisional), height 0.203 m, tilt rear ~11.5 / front ~7 deg down in sim.
 >>>>>>> origin/johnny/dev
+
+## 2026-12-01 — Codex: measured J6 rebuilt; Lyrical environment verified
+
+- Rebuilt the saved scene from shared steering_center_to_lock_s=0.21, removed hidden 0.3 s bridge/launch defaults, and made the build fallback optional. The plant now limits equivalent axle angle at 75.43 deg/s, then derives knuckle angles and wheel speeds. A regression verifies that measured J6 overrides any provisional fallback. Shared geometry was read, not edited.
+- Nav2 1.5.2 built-in Ackermann remains front-steer-equivalent at opposite-phase radius 0.3965098 m, no crab. Its installed motion_models.hpp only exposes min_turning_r, not a steering-rate parameter. J6 is enforced by the physical plant; MPPI az_max is NOT an exact steering-rate constraint. Loaded steering behavior and MPPI model mismatch remain to be evaluated.
+- 53 unit tests, 14 offline contracts, 18 native smoke checks and all 39 native calibration checks pass. Physical full-lock radii 0.4013 / 0.4029 m; native pacing 0.99x; wheel/IMU 25 Hz, LiDAR 10 Hz. Native QA cameras at 5 Hz do not establish ROS 30 Hz throughput.
+- AGV-Lyrical WSL2 installation is complete: clean dpkg audit, colcon build, installed-plugin/parameter audit, inactive 20 s bringup pass. Installed Nav2 1.5.2 upstream/build dates match posted Pi J0 (exact arm64 timestamp suffixes unavailable); versions are in reports/lyrical_versions.json. Jazzy untouched, no Pi contact or hardware commands.
+- Read J16 PASS, J15, drivetrain and tug-of-war notes. Retain measured 5783 counts/m independent of parts gearing, 108 mm tire. Tug motors have no encoders; no autonomy in that configuration. Ground watchdog/J9/J10 and physical beeper/tag inputs remain separate real-car work.

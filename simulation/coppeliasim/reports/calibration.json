@@ -126,7 +126,7 @@
   "drift": [
     {
       "requested_deg_per_5m": -31.0,
-      "actual_deg_per_5m": -31.174290174863987
+      "actual_deg_per_5m": -31.149513053783217
     },
     {
       "requested_deg_per_5m": -7.0,
@@ -138,24 +138,24 @@
     },
     {
       "requested_deg_per_5m": 31.0,
-      "actual_deg_per_5m": 30.966710346262435
+      "actual_deg_per_5m": 30.977036696899606
     }
   ],
   "turning": [
     {
       "direction": -1,
-      "radius_m": 0.40166018735287556,
+      "radius_m": 0.4013391408609094,
       "expected_radius_m": 0.39650978421644145
     },
     {
       "direction": 1,
-      "radius_m": 0.4026025129421049,
+      "radius_m": 0.40286119860108527,
       "expected_radius_m": 0.39650978421644145
     }
   ],
   "wall_time_ratio": 0.9900000000000008,
-  "steering_speed_measured": false,
-  "provisional_steering_center_to_lock_s": 0.3,
+  "steering_speed_measured": true,
+  "steering_center_to_lock_s": 0.21,
   "ros_bridge_pacing_tested": false,
   "mppi_tested": false,
   "launch_slip_model": "front encoder over-read injection, not measured contact friction"

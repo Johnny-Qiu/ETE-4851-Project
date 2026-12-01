@@ -33,7 +33,7 @@ def main():
     parser.add_argument('--calibration')
     parser.add_argument('--port', type=int, default=23010)
     parser.add_argument('--surface', choices=['grass','pavement'], default='grass')
-    parser.add_argument('--steering-center-to-lock-s',type=float,required=True,help='Explicit provisional J6 simulation assumption, not a measurement')
+    parser.add_argument('--steering-center-to-lock-s',type=float,help='Explicit fallback only when shared J6 measurement is null')
     parser.add_argument('--drift-deg-per-5m',type=float,default=19.,help='Signed scenario setting in measured +/-7..31 envelope; zero disables')
     args = parser.parse_args()
     from coppeliasim_zmqremoteapi_client import RemoteAPIClient

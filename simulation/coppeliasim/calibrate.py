@@ -1,7 +1,7 @@
 """Native CoppeliaSim profile acceptance; no ROS, hardware or truth localization.
 
 Requires the dedicated stopped scene server used by build_scene.py. Reports actual
-rigid-body speeds/pose separately from model outputs. J6 remains provisional.
+rigid-body speeds/pose separately from model outputs. J6 comes from shared geometry.
 """
 from pathlib import Path
 import argparse
@@ -36,7 +36,7 @@ def main():
             if time.monotonic()>deadline:raise RuntimeError('simulation did not stop')
             time.sleep(.01)
     def start(surface, drift=0):
-        cfg['plant']=profile(cfg['geometry'],surface,.3,drift)
+        cfg['plant']=profile(cfg['geometry'],surface,drift_deg_per_5m=drift)
         s.writeCustomDataBlock(body,'LYRICAL_CONFIG',s.packTable(cfg))
         s.setObjectPose(body,-1,pose)
         s.writeCustomDataBlock(body,'TWIST_COMMAND',b'')
@@ -111,7 +111,7 @@ def main():
         checks['native_wall_pacing']=abs(ratio-1)<.05
         stop()
         result=dict(passed=all(checks.values()),checks=checks,runs=results,drift=drift_results,turning=turns,wall_time_ratio=ratio,
-                    steering_speed_measured=False,provisional_steering_center_to_lock_s=.3,
+                    steering_speed_measured=cfg['plant']['steering_speed_measured'],steering_center_to_lock_s=cfg['plant']['steering_center_to_lock_s'],
                     ros_bridge_pacing_tested=False,mppi_tested=False,
                     launch_slip_model='front encoder over-read injection, not measured contact friction')
         (here/'reports/calibration.json').write_text(json.dumps(result,indent=2))

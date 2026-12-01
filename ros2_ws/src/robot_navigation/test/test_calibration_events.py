@@ -15,8 +15,15 @@ POSTS=json.loads((ROOT/'ros2_ws/src/robot_navigation/config/event_posts.json').r
 
 class Calibration(unittest.TestCase):
     def test_requires_explicit_unmeasured_steering_assumption(self):
-        with self.assertRaises(ValueError):profile(GEOMETRY)
-        self.assertFalse(profile(GEOMETRY,'grass',.3)['steering_speed_measured'])
+        unknown=dict(GEOMETRY,steering_center_to_lock_s=None)
+        with self.assertRaises(ValueError):profile(unknown)
+        self.assertFalse(profile(unknown,'grass',.3)['steering_speed_measured'])
+
+    def test_measured_j6_overrides_provisional_fallback(self):
+        for fallback in (None,.3,.5):
+            p=profile(GEOMETRY,'grass',fallback)
+            self.assertTrue(p['steering_speed_measured'])
+            self.assertEqual(p['steering_center_to_lock_s'],GEOMETRY['steering_center_to_lock_s'])
 
     def test_both_surfaces_acceleration_and_full_speed_coast(self):
         for surface in ('pavement','grass'):

@@ -134,7 +134,7 @@ def main():
     def launch(arguments,name):
         file=(output/(name+'.log')).open('w');logs.append(file)
         process=subprocess.Popen(arguments,stdout=file,stderr=subprocess.STDOUT,start_new_session=True);children.append(process);return process
-    rclpy.init();monitor=Monitor();result=dict(surface=args.surface,case=args.case,truth_localization=True,steering_center_to_lock_s=.3,imu_heading_mode='gyro_only',success=False)
+    rclpy.init();monitor=Monitor();result=dict(surface=args.surface,case=args.case,truth_localization=True,steering_center_to_lock_s=geometry['steering_center_to_lock_s'],imu_heading_mode='gyro_only',success=False)
     if obstacle is not None:
         robot=s.createCollection(0);s.addItemToCollection(robot,s.handle_tree,s.getObject('/AGV'),0)
         cad=json.loads((ROOT/'ros2_ws/src/robot_description/meshes/cad_manifest.json').read_text())

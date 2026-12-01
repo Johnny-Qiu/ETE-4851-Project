@@ -4,12 +4,13 @@ Source of physical values: `johnny/config/robot_geometry.json`, with measurement
 and provenance in `docs/SHARED_NOTES.md`. No encoder/gearing or tire-size inference
 is used. The CAD wheel diameter remains 108 mm pending confirmation.
 
-`build_scene.py` accepts `--surface grass|pavement`, an explicit provisional
-`--steering-center-to-lock-s` while J6 is null, and signed
+`build_scene.py` accepts `--surface grass|pavement`, an optional explicit fallback
+`--steering-center-to-lock-s` only while J6 is null, and signed
 `--drift-deg-per-5m`. The saved grass scene uses 19 degrees/5 m (a scenario value
-inside the measured +/-7..31 envelope) and **0.3 s provisional steering travel**.
-Neither is a new measurement. Change the steering argument and rebuild when J6
-is available. Nav2 parameters render separately with the same surface choice.
+inside the measured +/-7..31 envelope) and **0.21 s measured steering travel**
+from the shared geometry (J6). The equivalent axle angle slews at 75.43 deg/s;
+inner/outer knuckle targets and wheel speeds follow that angle. The drift is a
+scenario value. Nav2 parameters render separately with the same surface choice.
 
 Profiles interpolate the measured throttle/speed pairs linearly and symmetrically
 in reverse. Acceleration is first-order, with 90% response at 0.5 s in the model.
@@ -56,6 +57,6 @@ rotations and tag/color assignments remain external inputs.
 
 Recorded results and limits are in `reports/calibration.json` and
 `reports/native_smoke.json`. ROS Lyrical, MPPI, EKF, heading hold, full 30 Hz ROS
-camera delivery and full autonomous games have not been run here. J6 remains
-unmeasured. FW9's stationary NDOF H noise does not establish gyro-only noise;
+camera delivery and full autonomous games require separate runtime reports. J6
+is measured with wheels in the air; loaded steering may differ. FW9's stationary NDOF H noise does not establish gyro-only noise;
 FW10 requires the unavailable MATLAB toolchain and Johnny's physical tests.

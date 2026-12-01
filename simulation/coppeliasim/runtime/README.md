@@ -6,47 +6,24 @@ protected Jazzy fallback: do not launch setup scripts against it, convert it,
 change its packages/configuration or use global WSL shutdown/default changes.
 Every setup/build script checks the new distro name. No script contacts the Pi.
 
-## Current blocker
+## Verified environment — 2026-12-01
 
-Firmware virtualization is disabled on this Ryzen 5 1600. Converting the new
-distro to WSL 2 fails with `HCS_E_HYPERV_NOT_INSTALLED`. Checking the Windows
-Virtual Machine Platform feature requires elevation (DISM error 740). A user
-must enable AMD SVM in firmware, ensure Virtual Machine Platform is enabled,
-and reboot. No reboot, firmware change or elevated Windows change was attempted.
+AGV-Lyrical runs under WSL2 with Ubuntu 26.04.1, ROS Lyrical, Python 3.14.4,
+and Nav2 1.5.2. `dpkg --audit` is clean. `build.sh` passes colcon for both Codex
+packages, the installed-plugin/parameter audit, and a 20 s inactive bringup
+(all five nodes UNCONFIGURED, no velocity publishers). AGV-Nav2 remains stopped
+and untouched. Source `/opt/agv-lyrical/environment.bash` and
+`/opt/agv-lyrical/install/setup.bash` before runtime commands.
 
-The initial WSL 1 install reached Ubuntu package installation, but systemd 259.9
-fails to configure with `Cannot open '/etc/machine-id': Bad file descriptor`.
-It remains an incomplete package transaction. System package scripts/binaries
-were not patched or bypassed. The installer now requires WSL 2 up front so it
-cannot repeat an unsupported WSL 1 installation. Do not call this a working ROS
-runtime or describe downloaded/candidate Nav2 versions as installed versions.
+`reports/lyrical_versions.json` records installed versions. Bringup and MPPI
+upstream versions and build dates match the posted Pi J0 summary; exact arm64
+Debian timestamp suffixes were not supplied. No Pi connection was attempted.
+Windows CoppeliaSim uses port 23010; under WSL2 pass its default-gateway address
+as `--sim-host` (currently 172.25.0.1). No firewall changes were made.
 
-## Resume once WSL 2 is available
-
-1. Convert **only AGV-Lyrical** to WSL 2. Leave AGV-Nav2 alone.
-2. Finish the interrupted package configuration in AGV-Lyrical, then rerun
-   `install_lyrical.sh`. Cached downloads are retained. `dpkg --audit` must be
-   clean before declaring the environment ready.
-3. `configure_network.py --dns ADDRESS` repairs only the new distro if needed.
-   It preserves the original Ubuntu sources and never writes through a resolver
-   symlink. The Princeton Ubuntu mirror was reachable when the main archive
-   stalled; Ubuntu signature checks remain enabled. Reenable systemd for this
-   distro via its own wsl.conf, then restart only this distro if necessary.
-4. `build.sh` builds the two Codex packages under `/opt/agv-lyrical/`, verifies
-   installed Nav2 1.5.2 plugins/schema and performs the inactive smoke check.
-   It does not invoke the Pi script's arm64 environment check on amd64.
-5. Source `/opt/agv-lyrical/environment.bash` and the built overlay. Run
-   `versions.py --output FILE` to record installed package/core versions.
-   `--pi-file POSTED_J0_LOG` compares a supplied J0 artifact; it never connects
-   to the Pi. Debian rebuild suffixes can differ between amd64 and arm64, so
-   upstream version equality is reported separately from exact Debian equality.
-
-`install_lyrical.sh` installs the official ros2-apt-source package, the requested
-Nav2 bringup/MPPI packages, ROS base and Python/TF build dependencies. It uses a
-separate venv with ROS system packages available. It writes no Jazzy files.
-Windows CoppeliaSim currently listens on port 23010. Check WSL 2 host connectivity
-before using the harness: WSL 2 NAT may require a Windows host address instead
-of the WSL 1 shared localhost. No host firewall changes have been made.
+The prior session's live probe achieved only 0.65 real-time factor and 12.5 Hz
+feedback/cameras: lifecycle activation alone does not pass timing acceptance.
+The current next step is to correct bridge throughput, then benchmark MPPI.
 
 ## Prepared live tests (not run yet)
 
@@ -63,7 +40,7 @@ The two candidate JSON files are unbenchmarked alternatives; they are not a
 tuned production configuration. Geometry/radius/crab/speed overrides are rejected
 by the tuning loader, and model_dt must match the 25 Hz controller period.
 Critic/acceleration/costmap/tolerance names target the reviewed 1.5.2 declarations.
-Provisional steering time stays 0.3 s. Bridge IMU mode is `gyro_only` by default,
+Steering time comes from robot_geometry.json: J6 is measured at 0.21 s. Bridge IMU mode is `gyro_only` by default,
 with optional `relative` or `disabled`; none asserts that FW9 H is gyro-only.
 
 Next: establish 30 Hz camera/25 Hz feedback/real-time pacing; compare candidates
