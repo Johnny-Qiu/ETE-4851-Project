@@ -46,114 +46,116 @@
       "surface": "pavement",
       "throttle": 0.25,
       "target_mps": 0.39,
-      "actual_mps": 0.38744532146096416,
-      "time90_s": 0.5600000000000003,
-      "coast_distance_m": 0.023965096715502985,
-      "coast_time_to_005mps_s": 0.1599999999999966,
+      "actual_mps": 0.3874461238246756,
+      "time90_s": 0.5600000000000002,
+      "coast_distance_m": 0.026066099887481244,
+      "coast_time_to_005mps_s": 0.18000000000000016,
       "front_extra_m": 0.0
     },
     {
       "surface": "pavement",
       "throttle": 0.5,
       "target_mps": 0.83,
-      "actual_mps": 0.8245695097016136,
-      "time90_s": 0.5600000000000003,
-      "coast_distance_m": 0.09908823372544784,
-      "coast_time_to_005mps_s": 0.3199999999999932,
+      "actual_mps": 0.8245759286398584,
+      "time90_s": 0.5600000000000002,
+      "coast_distance_m": 0.10337600256954811,
+      "coast_time_to_005mps_s": 0.3400000000000003,
       "front_extra_m": 0.0
     },
     {
       "surface": "pavement",
       "throttle": 0.75,
       "target_mps": 1.26,
-      "actual_mps": 1.2517672328732392,
-      "time90_s": 0.5600000000000003,
-      "coast_distance_m": 0.2217993659713336,
-      "coast_time_to_005mps_s": 0.47999999999998977,
+      "actual_mps": 1.2517814456195029,
+      "time90_s": 0.5600000000000002,
+      "coast_distance_m": 0.228226882049415,
+      "coast_time_to_005mps_s": 0.5000000000000004,
       "front_extra_m": 0.07
     },
     {
       "surface": "pavement",
       "throttle": 1.0,
       "target_mps": 1.67,
-      "actual_mps": 1.659089328533653,
-      "time90_s": 0.5600000000000003,
-      "coast_distance_m": 0.3841561308748409,
-      "coast_time_to_005mps_s": 0.6299999999999866,
+      "actual_mps": 1.6638258525352136,
+      "time90_s": 0.5600000000000002,
+      "coast_distance_m": 0.3934988441015644,
+      "coast_time_to_005mps_s": 0.6400000000000006,
       "front_extra_m": 0.07
     },
     {
       "surface": "pavement",
       "throttle": -1.0,
       "target_mps": -1.67,
-      "actual_mps": 1.659089328533653,
-      "time90_s": 0.5600000000000003,
-      "coast_distance_m": 0.3841561308748409,
-      "coast_time_to_005mps_s": 0.6299999999999866,
+      "actual_mps": 1.6638258525352136,
+      "time90_s": 0.5600000000000002,
+      "coast_distance_m": 0.3934988441015644,
+      "coast_time_to_005mps_s": 0.6400000000000006,
       "front_extra_m": -0.07
     },
     {
       "surface": "grass",
       "throttle": 0.5,
       "target_mps": 0.72,
-      "actual_mps": 0.7152908124298487,
-      "time90_s": 0.5600000000000003,
-      "coast_distance_m": 0.05918410588427949,
-      "coast_time_to_005mps_s": 0.2199999999999953,
+      "actual_mps": 0.7152958558951306,
+      "time90_s": 0.5600000000000002,
+      "coast_distance_m": 0.06297171455243833,
+      "coast_time_to_005mps_s": 0.2400000000000002,
       "front_extra_m": 0.0
     },
     {
       "surface": "grass",
       "throttle": 1.0,
       "target_mps": 1.51,
-      "actual_mps": 1.5001329123781597,
-      "time90_s": 0.5600000000000003,
-      "coast_distance_m": 0.24355355166743925,
-      "coast_time_to_005mps_s": 0.4499999999999904,
+      "actual_mps": 1.5003071385373035,
+      "time90_s": 0.5600000000000002,
+      "coast_distance_m": 0.25136617805034367,
+      "coast_time_to_005mps_s": 0.4600000000000004,
       "front_extra_m": 0.07
     },
     {
       "surface": "grass",
       "throttle": -1.0,
       "target_mps": -1.51,
-      "actual_mps": 1.5001329123781597,
-      "time90_s": 0.5600000000000003,
-      "coast_distance_m": 0.24355355166743925,
-      "coast_time_to_005mps_s": 0.4499999999999904,
+      "actual_mps": 1.5003071385373035,
+      "time90_s": 0.5600000000000002,
+      "coast_distance_m": 0.25136617805034367,
+      "coast_time_to_005mps_s": 0.4600000000000004,
       "front_extra_m": -0.07
     }
   ],
   "drift": [
     {
       "requested_deg_per_5m": -31.0,
-      "actual_deg_per_5m": -31.149513053783217
+      "actual_deg_per_5m": -31.15052841743645
     },
     {
       "requested_deg_per_5m": -7.0,
-      "actual_deg_per_5m": -6.933399213208788
+      "actual_deg_per_5m": -6.935447894056328
     },
     {
       "requested_deg_per_5m": 7.0,
-      "actual_deg_per_5m": 6.907371101165798
+      "actual_deg_per_5m": 6.908883841761038
     },
     {
       "requested_deg_per_5m": 31.0,
-      "actual_deg_per_5m": 30.977036696899606
+      "actual_deg_per_5m": 30.923473867263407
     }
   ],
   "turning": [
     {
       "direction": -1,
-      "radius_m": 0.4013391408609094,
+      "radius_m": 0.4019433126619156,
       "expected_radius_m": 0.39650978421644145
     },
     {
       "direction": 1,
-      "radius_m": 0.40286119860108527,
+      "radius_m": 0.400417947941317,
       "expected_radius_m": 0.39650978421644145
     }
   ],
-  "wall_time_ratio": 0.9900000000000008,
+  "wall_time_ratio": 0.9900000000000007,
+  "simulation_step_s": 0.02,
+  "newton_dynamics_step_s": 0.005,
   "steering_speed_measured": true,
   "steering_center_to_lock_s": 0.21,
   "ros_bridge_pacing_tested": false,

@@ -23,9 +23,10 @@ def main():
     tests['four_combined_tire_wheel_objects']=len(visuals)==4
     s.writeCustomDataBlock(body,'SENSOR_OPTIONS',s.packTable(dict(images=True,cameraHz=5)))
     s.setStepping(True);s.startSimulation()
+    dt=s.getFloatParam(s.floatparam_simulation_time_step)
     try:
         def steps(n,command=None):
-            for i in range(n):
+            for i in range(round(n*.01/dt)):
                 if command is not None:
                     vx,vy,wz=command;s.writeCustomDataBlock(body,'TWIST_COMMAND',s.packTable(dict(time=s.getSimulationTime(),vx=vx,vy=vy,wz=wz)))
                 s.step()

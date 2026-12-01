@@ -64,3 +64,15 @@ polling changes server scheduling, not sensor/physics time. Clean SIGINT waits
 for the ZMQ request before stopping the simulation. Next: benchmark a 20 ms
 simulation callback interval while preserving the dynamics substeps and all
 sensor rates, then execute navigation cases. No hardware or Pi access.
+## Timing acceptance passed — 2026-12-01
+
+`reports/live_probe.json`: 0.99396x real time (overall 0.99954x), 25 Hz
+wheel/IMU, 10 Hz LiDAR and 29.99 Hz on both cameras. Actual readback: 20 ms
+simulation callbacks, unchanged 5 ms Newton dynamics integration. The inherited
+CAD setup script had silently forced callbacks back to 10 ms; lua/physics.lua
+now makes that setting explicit. Physical profiles/radius and native smoke
+were rerun and pass at 20 ms. The prior 10 ms failures remain as history.
+`acceptance.py` defaults to 20 ms, records applied values and rejects a hidden
+reset. Navigation cases now also report final position/yaw, 95th percentile
+path error and controller deadline warnings; goal success requires <0.12 m/rad
+as needed by the game staging transitions. Next: benchmark controller candidates.

@@ -18,6 +18,7 @@ from robot_navigation.calibration import profile, interpolate, steps_due
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--port',type=int,default=23010)
+    parser.add_argument('--simulation-step',type=float,choices=[.01,.02])
     args=parser.parse_args()
     from coppeliasim_zmqremoteapi_client import RemoteAPIClient
     s=RemoteAPIClient(port=args.port).require('sim')
@@ -27,6 +28,8 @@ def main():
     body=s.getObject('/AGV');base=s.getObject('/AGV/base_link')
     cfg=s.unpackTable(s.readCustomDataBlock(body,'LYRICAL_CONFIG'))
     saved_cfg=json.loads(json.dumps(cfg))
+    if args.simulation_step is not None:cfg['simulationOnly']['simulationTimeStep']=args.simulation_step
+    dt=cfg['simulationOnly'].get('simulationTimeStep',.01)
     pose=s.getObjectPose(body,-1)
     results=[];checks={}
     def stop():
@@ -42,6 +45,8 @@ def main():
         s.writeCustomDataBlock(body,'TWIST_COMMAND',b'')
         s.writeCustomDataBlock(body,'SENSOR_OPTIONS',s.packTable(dict(images=False)))
         s.setStepping(True);s.startSimulation()
+        assert abs(s.getFloatParam(s.floatparam_simulation_time_step)-dt)<1e-8
+        assert abs(s.getFloatProperty(s.handle_scene,'dynamicsStepSize')-.005)<1e-8
     def step(vx=0.,wz=0.):
         t=s.getSimulationTime()
         s.writeCustomDataBlock(body,'TWIST_COMMAND',s.packTable(dict(time=t,vx=vx,vy=0.,wz=wz)))
@@ -52,16 +57,16 @@ def main():
             for throttle in ((.25,.5,.75,1.,-1.) if surface=='pavement' else (.5,1.,-1.)):
                 start(surface);p=cfg['plant'];target=interpolate(p['throttle_speed_mps'],throttle)
                 speeds=[];reach90=None
-                for i in range(252):
+                for i in range(round(2.52/dt)):
                     state=step(target)
                     velocity=s.getObjectVelocity(body)[0]
                     speed=math.hypot(*velocity[:2])
                     if speed>=.9*abs(target) and reach90 is None:reach90=s.getSimulationTime()
-                    if i>=200:speeds.append(speed)
+                    if i*dt>=2:speeds.append(speed)
                 actual=sum(speeds)/len(speeds)
                 begin=s.getObjectPosition(base,-1);released=s.getSimulationTime()
                 stopped=None
-                for i in range(100):
+                for i in range(round(1/dt)):
                     step()
                     if stopped is None and math.hypot(*s.getObjectVelocity(body)[0][:2])<.005:stopped=s.getSimulationTime()-released
                 distance=math.dist(begin[:2],s.getObjectPosition(base,-1)[:2])
@@ -79,7 +84,7 @@ def main():
         for drift in (-31.,-7.,7.,31.):
             start('grass',drift)
             first=s.getObjectOrientation(base,-1)[2];travel=0.;previous=s.getObjectPosition(base,-1)
-            for i in range(850):
+            for i in range(round(8.5/dt)):
                 step(.8)
                 current=s.getObjectPosition(base,-1);travel+=math.dist(previous[:2],current[:2]);previous=current
                 if travel>=5:break
@@ -92,9 +97,9 @@ def main():
         expected_radius=cfg['geometry']['wheelbase_m']/(2*math.tan(math.radians(cfg['geometry']['steering_lock_angle_deg'])))
         for direction in (-1,1):
             start('grass',0);radii=[]
-            for i in range(400):
+            for i in range(round(4/dt)):
                 step(.4,direction*.4/expected_radius)
-                if i>150:
+                if i*dt>1.5:
                     v,w=s.getObjectVelocity(body)
                     radii.append(math.hypot(*v[:2])/abs(w[2]))
             radius=sum(radii)/len(radii)
@@ -103,14 +108,14 @@ def main():
             stop()
         start('grass',0);wall=time.monotonic();elapsed=0.
         while time.monotonic()-wall<2:
-            due=steps_due(time.monotonic()-wall,elapsed,.01)
+            due=steps_due(time.monotonic()-wall,elapsed,dt)
             if not due:time.sleep(.001);continue
             for _ in range(due):step()
             elapsed=s.getSimulationTime()
         ratio=elapsed/(time.monotonic()-wall)
         checks['native_wall_pacing']=abs(ratio-1)<.05
         stop()
-        result=dict(passed=all(checks.values()),checks=checks,runs=results,drift=drift_results,turning=turns,wall_time_ratio=ratio,
+        result=dict(passed=all(checks.values()),checks=checks,runs=results,drift=drift_results,turning=turns,wall_time_ratio=ratio,simulation_step_s=dt,newton_dynamics_step_s=.005,
                     steering_speed_measured=cfg['plant']['steering_speed_measured'],steering_center_to_lock_s=cfg['plant']['steering_center_to_lock_s'],
                     ros_bridge_pacing_tested=False,mppi_tested=False,
                     launch_slip_model='front encoder over-read injection, not measured contact friction')

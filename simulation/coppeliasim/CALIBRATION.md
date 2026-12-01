@@ -60,3 +60,13 @@ Recorded results and limits are in `reports/calibration.json` and
 camera delivery and full autonomous games require separate runtime reports. J6
 is measured with wheels in the air; loaded steering may differ. FW9's stationary NDOF H noise does not establish gyro-only noise;
 FW10 requires the unavailable MATLAB toolchain and Johnny's physical tests.
+
+Runtime update: the saved scene now uses 20 ms simulation callbacks and the same
+5 ms Newton dynamics substeps. The CAD model's hidden 10 ms startup override is
+replaced by lua/physics.lua, which reads simulationOnly.simulationTimeStep.
+Measured J6 remains 0.21 s (callback quantization up to 20 ms). The 7 cm launch
+fault integrates only the actual overlap with its 0.15 s injection window.
+At this interval the 39-check native calibration and 18-check smoke test pass.
+Full ROS/Nav2 probe: 0.994x real time, wheel/IMU 25 Hz, LiDAR 10 Hz and both
+640x360 bgr8 camera topics 29.99 Hz (reports/live_probe.json). This passes timing;
+it does not yet establish successful MPPI goals, EKF or autonomous games.

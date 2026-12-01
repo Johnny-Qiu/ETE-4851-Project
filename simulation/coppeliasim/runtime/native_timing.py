@@ -14,7 +14,8 @@ def main():
     for hz,stream in ((5,False),(30,False),(30,True)):
         s.writeCustomDataBlock(body,'SENSOR_OPTIONS',s.packTable(dict(cameraHz=hz,images=True,bridgeStreaming=stream,visualize=False)))
         s.setStepping(True);s.startSimulation();s.setThreadSwitchTiming(.0001);begin=time.monotonic()
-        for i in range(200):
+        dt=s.getFloatParam(s.floatparam_simulation_time_step)
+        for i in range(round(2/dt)):
             s.step()
             if stream:s.callScriptFunction('bridgeExchange',script)
         elapsed=time.monotonic()-begin

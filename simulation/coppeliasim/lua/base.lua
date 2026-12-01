@@ -46,7 +46,8 @@ function sysCall_actuation()
     local rearMeasured=0
     for i=3,4 do local j=joints[i];rearMeasured=rearMeasured+sim.getJointVelocity(j.wheel)*g.wheel_radius_m*math.cos(sim.getJointPosition(j.steer))/2 end
     encoderTravel=encoderTravel+rearMeasured*dt
-    local slipV=(t-launchStart<p.launch_slip_duration_s) and sign(vx)*p.front_launch_extra_distance_m/p.launch_slip_duration_s or 0
+    local overlap=math.max(0,math.min(t+dt-launchStart,p.launch_slip_duration_s)-math.max(0,t-launchStart))
+    local slipV=sign(vx)*p.front_launch_extra_distance_m/p.launch_slip_duration_s*overlap/dt
     extraFront=extraFront+slipV*dt
     local k=math.abs(vx)>.0001 and wz/vx or 0
     -- Steering play scenario: signed yaw-per-distance bias, reverses with velocity.

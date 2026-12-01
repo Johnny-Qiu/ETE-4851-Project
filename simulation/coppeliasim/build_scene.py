@@ -69,7 +69,7 @@ def main():
     s.setShapeMass(body,g['mass_kg']-other_mass)
     base=s.createDummy(.01);s.setObjectAlias(base,'base_link');s.setObjectParent(base,body,False);s.setObjectPosition(base,body,[0,0,-base_height])
     s.setInt32Param(s.intparam_dynamic_engine,s.physics_newton)
-    s.setFloatParam(s.floatparam_simulation_time_step,.01)
+    s.setFloatParam(s.floatparam_simulation_time_step,.02)
     s.setBoolParam(s.boolparam_realtime_simulation,False)
 
     def cube(name,size,position,color,collision=True):
@@ -123,15 +123,16 @@ def main():
         file=alias+'.stl';stl(meshdir/file,verts,indices);fixed.append(dict(name=alias,file=file,origin=[0,0,0]))
     cad=dict(fixed_visuals=fixed,wheel_visuals=wheels,wheel_width_m=wheel_width,fixed_bounds_abs=fixed_bounds.tolist(),kinematics=kinematics,camera_mounts=cameras,source='Exported CAD visual meshes in metres; wheelbase/track overridden by shared geometry',chassis_physics_origin_height_m=base_height)
     (meshdir/'cad_manifest.json').write_text(json.dumps(cad,indent=2))
-    cfg=dict(plant=plant,geometry=g,lidar=mount,steeringMeasured=g.get('steering_lock_angle_deg') is not None,baseHeight=base_height,source_geometry_sha256=sha256(args.geometry),source_lidar_sha256=sha256(args.lidar_mount),cameraHz=30,cameraFovDegrees=70,simulationOnly=dict(steerPivotY=abs(kinematics['front_left']['pivot'][1]),driftCurvatureGain=1.0,wheelJointForceNm=2,steerJointForceNm=1,friction=[1.2,1.0],imuMountXYZ=[0,0,0]),postBounds=post_bounds)
+    cfg=dict(plant=plant,geometry=g,lidar=mount,steeringMeasured=g.get('steering_lock_angle_deg') is not None,baseHeight=base_height,source_geometry_sha256=sha256(args.geometry),source_lidar_sha256=sha256(args.lidar_mount),cameraHz=30,cameraFovDegrees=70,simulationOnly=dict(simulationTimeStep=.02,steerPivotY=abs(kinematics['front_left']['pivot'][1]),driftCurvatureGain=1.0,wheelJointForceNm=2,steerJointForceNm=1,friction=[1.2,1.0],imuMountXYZ=[0,0,0]),postBounds=post_bounds)
     s.writeCustomDataBlock(body,'LYRICAL_CONFIG',s.packTable(cfg));s.writeCustomDataBlock(body,'AGV_CONFIG',None);s.writeCustomDataBlock(body,'AGV_COMMAND',None)
+    s.setScriptStringParam(s.getObject('/AGV/AGV_PhysicsSetup'),s.scriptstringparam_text,(here/'lua/physics.lua').read_text())
     for name,file in [('LyricalBase','base.lua'),('LyricalSensors','sensors.lua')]:
         h=s.createScript(s.scripttype_simulation,(here/'lua'/file).read_text(),0,'lua');s.setObjectAlias(h,name);s.setObjectParent(h,body,True)
     camera=s.getObject('/DefaultCamera');s.setObjectPosition(camera,-1,[24,-26,32]);z=np.array([-24,26,-32.]);z/=np.linalg.norm(z);x=np.cross([0,0,1],z);x/=np.linalg.norm(x);y=np.cross(z,x);s.setObjectQuaternion(camera,-1,Rotation.from_matrix(np.column_stack([x,y,z])).as_quat().tolist())
     for yy,h,label in [(.83,s.getObject('/AGV/base_link/camera_front'),'Front bgr8 camera'),(.55,s.getObject('/AGV/base_link/camera_rear'),'Rear bgr8 camera'),(.25,display,'C1 actual front returns, 4 m rings')]:
         view=s.floatingViewAdd(.84,yy,.28,.25,1);s.adjustView(view,h,0,label)
     scene=here/'scenes/AGV_Events34_Lyrical.ttt';s.saveScene(str(scene))
-    report=dict(geometry=g,lidar=mount,geometry_sha256=sha256(args.geometry),lidar_sha256=sha256(args.lidar_mount),scene_sha256=sha256(scene),mass_kg=sum(s.getShapeMass(h) for h in physical),post_components=len(post_bounds),steering='Measured equivalent axle lock; ideal inner/outer rolling conversion, no crab',driveline_model='Ideal per-wheel rolling speeds; individual knuckle angles and differential/contact slip are not measured',turning_radius_m=g['wheelbase_m']/(2*math.tan(math.radians(g['steering_lock_angle_deg']))),plant=plant,steering_speed_measured=plant['steering_speed_measured'],ros_runtime_tested=False)
+    report=dict(simulation_step_s=.02,newton_dynamics_step_s=.005,geometry=g,lidar=mount,geometry_sha256=sha256(args.geometry),lidar_sha256=sha256(args.lidar_mount),scene_sha256=sha256(scene),mass_kg=sum(s.getShapeMass(h) for h in physical),post_components=len(post_bounds),steering='Measured equivalent axle lock; ideal inner/outer rolling conversion, no crab',driveline_model='Ideal per-wheel rolling speeds; individual knuckle angles and differential/contact slip are not measured',turning_radius_m=g['wheelbase_m']/(2*math.tan(math.radians(g['steering_lock_angle_deg']))),plant=plant,steering_speed_measured=plant['steering_speed_measured'],ros_runtime_tested=False)
     (here/'reports/build.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
 
 

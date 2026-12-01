@@ -1,0 +1,25 @@
+{
+  "surface": "grass",
+  "case": "probe",
+  "simulation_step_s": 0.02,
+  "truth_localization": true,
+  "steering_center_to_lock_s": 0.21,
+  "imu_heading_mode": "gyro_only",
+  "success": true,
+  "actual_simulation_step_s": 0.02,
+  "newton_dynamics_step_s": 0.005,
+  "real_time_factor": 0.993961609922554,
+  "peak_speed_mps": 2.5669466551243333e-09,
+  "collision_samples": 0,
+  "sensor_hz": {
+    "front": 29.987797437461865,
+    "rear": 29.987797437461865,
+    "wheel": 25.0,
+    "imu": 25.0,
+    "scan": 10.0
+  },
+  "samples": 656,
+  "command_count": 20,
+  "overall_real_time_factor": 0.999535109538682,
+  "timing_passed": true
+}

@@ -41,7 +41,7 @@ def windows_path(path):
 class Monitor(Node):
     def __init__(self):
         super().__init__('agv_live_acceptance',parameter_overrides=[Parameter('use_sim_time',value=True)])
-        self.pose=None;self.velocity=0.;self.sim_time=0.;self.samples=[];self.commands=[];self.counts={};self.stamps={};self.path=[]
+        self.pose=None;self.velocity=0.;self.sim_time=0.;self.samples=[];self.commands=[];self.counts={};self.stamps={};self.path=[];self.tracking_errors=[]
         self.create_subscription(Odometry,'/odometry/filtered',self.odom,10)
         self.create_subscription(TwistStamped,'/cmd_vel',self.cmd,10)
         self.create_subscription(Clock,'/clock',lambda m:setattr(self,'sim_time',m.clock.sec+m.clock.nanosec*1e-9),10)
@@ -63,6 +63,13 @@ class Monitor(Node):
         yaw=math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z))
         self.pose=(p.x,p.y,yaw);self.velocity=msg.twist.twist.linear.x
         self.samples.append(dict(t=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9,wall=time.monotonic(),x=p.x,y=p.y,yaw=yaw,v=self.velocity,w=msg.twist.twist.angular.z))
+        if len(self.path)>1:
+            distances=[]
+            for a,b in zip(self.path,self.path[1:]):
+                dx,dy=b[0]-a[0],b[1]-a[1];den=dx*dx+dy*dy
+                fraction=max(0,min(1,((p.x-a[0])*dx+(p.y-a[1])*dy)/den)) if den else 0
+                distances.append(math.hypot(p.x-a[0]-fraction*dx,p.y-a[1]-fraction*dy))
+            self.tracking_errors.append(min(distances))
         if self.collision_sampler:
             hit,clearance=self.collision_sampler(self.pose)
             self.collisions+=int(hit);self.minimum_clearance=min(self.minimum_clearance,clearance)
@@ -101,6 +108,7 @@ class Monitor(Node):
             msg.twist.linear.x=float(v);msg.twist.angular.z=float(w);self.publisher.publish(msg);self.spin(.04)
 
     def goal(self,pose,timeout=40):
+        self.path=[];self.tracking_errors=[];began=self.sim_time
         if not self.wait(lambda:self.action.server_is_ready(),10):return dict(success=False,error='action server unavailable')
         goal=NavigateToPose.Goal();goal.pose.header.frame_id='map';goal.pose.header.stamp=self.get_clock().now().to_msg()
         goal.pose.pose.position.x=float(pose[0]);goal.pose.pose.position.y=float(pose[1]);goal.pose.pose.orientation.z=math.sin(pose[2]/2);goal.pose.pose.orientation.w=math.cos(pose[2]/2)
@@ -110,12 +118,16 @@ class Monitor(Node):
         done=self.wait(result.done,timeout)
         if not done:
             cancel=handle.cancel_goal_async();self.wait(cancel.done,3)
-        return dict(success=bool(done and result.result().status==4),status=result.result().status if done else 'timeout',pose=self.pose,error_distance_m=math.dist(self.pose[:2],pose[:2]) if self.pose else None)
+        error=math.dist(self.pose[:2],pose[:2]) if self.pose else math.inf
+        yaw_error=abs(math.atan2(math.sin(self.pose[2]-pose[2]),math.cos(self.pose[2]-pose[2]))) if self.pose else math.inf
+        errors=sorted(self.tracking_errors)
+        return dict(success=bool(done and result.result().status==4 and error<.12 and yaw_error<.12),status=result.result().status if done else 'timeout',pose=self.pose,error_distance_m=error,yaw_error_rad=yaw_error,completion_sim_s=self.sim_time-began,path_error_p95_m=errors[min(len(errors)-1,int(.95*len(errors)))] if errors else None)
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--surface',choices=['grass','pavement'],default='grass');p.add_argument('--case',choices=['probe','straight','circle','coast','obstacle','dock'],default='probe')
+    p=argparse.ArgumentParser();p.add_argument('--surface',choices=['grass','pavement'],default='grass');p.add_argument('--case',choices=['probe','straight','reverse','offset','circle','coast','obstacle','dock'],default='probe')
     p.add_argument('--drift',type=float,default=19.);p.add_argument('--camera-hz',type=float,default=30.);p.add_argument('--output',required=True);p.add_argument('--port',type=int,default=23010);p.add_argument('--sim-host',default='127.0.0.1');p.add_argument('--tuning-file',default='')
+    p.add_argument('--simulation-step',type=float,choices=[.01,.02],default=.02)
     args=p.parse_args()
     if os.environ.get('WSL_DISTRO_NAME')!='AGV-Lyrical' or os.environ.get('ROS_DISTRO')!='lyrical':raise RuntimeError('New AGV-Lyrical environment required')
     output=Path(args.output);output.mkdir(parents=True,exist_ok=True)
@@ -127,6 +139,10 @@ def main():
     s=client.require('sim')
     if s.getSimulationState()!=s.simulation_stopped:raise RuntimeError('Dedicated simulator must be stopped')
     s.loadScene(windows_path(ROOT/'simulation/coppeliasim/scenes/AGV_Events34_Lyrical.ttt'))
+    s.setFloatParam(s.floatparam_simulation_time_step,args.simulation_step)
+    body=s.getObject('/AGV');cfg=s.unpackTable(s.readCustomDataBlock(body,'LYRICAL_CONFIG'))
+    cfg['simulationOnly']['simulationTimeStep']=args.simulation_step
+    s.writeCustomDataBlock(body,'LYRICAL_CONFIG',s.packTable(cfg))
     obstacle=None
     if args.case=='obstacle':
         obstacle=s.createPrimitiveShape(s.primitiveshape_cuboid,[.6,.6,.3],0);s.setObjectPosition(obstacle,-1,[4.5,0,.15]);s.setObjectInt32Param(obstacle,s.shapeintparam_static,1);s.setObjectInt32Param(obstacle,s.shapeintparam_respondable,1);s.setObjectAlias(obstacle,'AcceptanceObstacle')
@@ -134,7 +150,7 @@ def main():
     def launch(arguments,name):
         file=(output/(name+'.log')).open('w');logs.append(file)
         process=subprocess.Popen(arguments,stdout=file,stderr=subprocess.STDOUT,start_new_session=True);children.append(process);return process
-    rclpy.init();monitor=Monitor();result=dict(surface=args.surface,case=args.case,truth_localization=True,steering_center_to_lock_s=geometry['steering_center_to_lock_s'],imu_heading_mode='gyro_only',success=False)
+    rclpy.init();monitor=Monitor();result=dict(surface=args.surface,case=args.case,simulation_step_s=args.simulation_step,truth_localization=True,steering_center_to_lock_s=geometry['steering_center_to_lock_s'],imu_heading_mode='gyro_only',success=False)
     if obstacle is not None:
         robot=s.createCollection(0);s.addItemToCollection(robot,s.handle_tree,s.getObject('/AGV'),0)
         cad=json.loads((ROOT/'ros2_ws/src/robot_description/meshes/cad_manifest.json').read_text())
@@ -149,13 +165,18 @@ def main():
     try:
         launch(['ros2','launch','robot_navigation','sim.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json',f'sim_port:={args.port}',f'sim_host:={args.sim_host}','truth_localization:=true',f'camera_hz:={args.camera_hz}',f'surface:={args.surface}',f'drift_deg_per_5m:={args.drift}','imu_heading_mode:=gyro_only'],'bridge')
         if not monitor.wait(lambda:monitor.pose is not None,25):raise RuntimeError('No truth odometry; inspect bridge.log')
+        result['actual_simulation_step_s']=s.getFloatParam(s.floatparam_simulation_time_step)
+        result['newton_dynamics_step_s']=s.getFloatProperty(s.handle_scene,'dynamicsStepSize')
+        if abs(result['actual_simulation_step_s']-args.simulation_step)>1e-8:raise RuntimeError('Scene reset the requested simulation callback interval')
         nav_arguments=['ros2','launch','robot_navigation','nav2_initial.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'map_file:={ROOT}/simulation/coppeliasim/maps/events34.yaml',f'surface:={args.surface}']
         if args.tuning_file:nav_arguments.append(f'tuning_file:={args.tuning_file}')
         nav=launch(nav_arguments,'nav2')
         if not monitor.ready(process=nav):raise RuntimeError('Nav2 did not activate; inspect nav2.log')
         wall=time.monotonic();sim=monitor.sim_time
         if args.case=='probe':monitor.spin(10);result['success']=True
-        elif args.case in ('straight','obstacle'):result.update(monitor.goal((10. if args.case=='obstacle' else 7.,0.,0.)))
+        elif args.case in ('straight','obstacle','reverse','offset'):
+            target={'straight':(7.,0.,0.),'obstacle':(10.,0.,0.),'reverse':(-3.,0.,0.),'offset':(3.,3.,math.pi/2)}[args.case]
+            result.update(monitor.goal(target))
         elif args.case=='dock':
             post=json.loads((ROOT/'ros2_ws/src/robot_navigation/config/event_posts.json').read_text())[0]
             result.update(monitor.goal(post['staging'],60))
@@ -190,6 +211,8 @@ def main():
             try:child.wait(timeout=8)
             except subprocess.TimeoutExpired:os.killpg(child.pid,signal.SIGKILL);child.wait()
         for file in logs:file.close()
+        nav_log=output/'nav2.log'
+        if nav_log.exists():result['controller_deadline_warnings']=nav_log.read_text(errors='replace').count('Control loop missed its desired rate')
         if s.getSimulationState()!=s.simulation_stopped:
             s.stopSimulation();s.setStepping(False)
         monitor.destroy_node();rclpy.shutdown()
