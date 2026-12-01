@@ -502,3 +502,18 @@ Caveats / follow-ups:
   low hitch. Program johnny/tug_of_war/tug.py runs standalone (dashboard's encoder stall stop and browser lease would
   kill a 50:1 pull). Pushed a broken tug.py once (344e354, fixed 91c25aa): only push after tests pass.
 - Desktop does not need Pi access for sim work; SVM/VM Platform were for WSL (Codex's Lyrical env).
+
+## 2026-12-01 — Game adapter, beeper, J10 tools (Claude, overnight part 2)
+
+- Codex's event_runner refuses to run without sim time -> asked Codex (TASKS) for a wall-clock real-car mode. On our
+  side: robot_bringup game_adapter + game_car.launch (map->odom from start pose, tracker in map, 25 Hz observations,
+  /game/start + /game/hit_confirmed services). Full chain run on the Pi disarmed: OK after fixing the tracker's TF
+  timing (EKF pose lags the scan stamp -> newest pose if <= 0.15 s old).
+- Beeper: beeper_node via gpioset on GPIO17 (physical pin 11); dry run by default until J11 wiring.
+- J10: car drives the square itself on EKF only (square_drive.py); tape distance to the mark = EKF error. Chosen over
+  teleop_twist_keyboard (key-repeat delay > 0.5 s watchdog -> stutter).
+- Event 2 lanes are 60 in (1.524 m) concrete tiles, camera 8 in high (Johnny). Lane follower not started: plan is a
+  self-calibration from one frame of a straight lane (known width + height). STRATEGY says 4 ft -> needs fixing.
+- Process: killing background ROS launches from SSH needs the launch's own process group (kill -TERM -- -PGID);
+  pkill patterns must not match the SSH command line itself.
+- Installed numpy + opencv-python-headless into the laptop's user Python for offline tests.

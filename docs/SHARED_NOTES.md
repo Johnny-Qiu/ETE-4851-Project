@@ -308,9 +308,55 @@ Environment limit:
 - `johnny/tug_of_war/tug.py` (+ test_tug.py, 5 tests against a simulated FW9 board; also pass on the Pi).
   `--check` run on the car: FW9, CMDERR 000, IMU valid. Not yet run armed.
 
+<<<<<<< HEAD
 ## 2026-12-01 — Codex handoff: recovered prior-session work
 
 - In progress: on sim/dev, recovered the previous session's uncommitted packaging/remote-client/acceptance/version-comparison fixes and tracker time/frame adapter. 52 unit tests and 14 offline contracts pass in AGV-Lyrical; acceptance and versions modules compile. Live harness behavior is still pending validation.
 - AGV-Lyrical is now WSL2 with installed ROS Lyrical/Nav2; dpkg audit is clean. The saved installed-version report is included; prior runtime README/blocker text is stale and will be reconciled after live build/audit. AGV-Nav2 remains stopped and unchanged.
 - Next step: merge origin/johnny/dev (includes updated AGENTS rules, J6 0.21 s, J16 PASS, drivetrain/tug notes), then resume the existing In progress rows before Open rows. No Pi/hardware commands.
 - Uncommitted files: the recovered files are included in this commit; none intentionally deferred. New work starts after merge.
+=======
+## 2026-12-01 — J16 PASS (first ROS drive, wheels up) and J15 (Johnny, Claude Code)
+
+- car.launch.py safety:=false, Pi on battery. Arm via /drive/enable OK; /cmd_vel 0.3 m/s -> throttle 0.192 (measured
+  map), wheels FORWARD (Johnny), encoders +0.32 m/s. 0.3 m/s + 0.5 rad/s -> steering -0.67 (~10.6 deg), front wheels
+  LEFT, rear right (Johnny) -> steer_left_sign -1 verified. No commands -> throttle 0 within 0.4-0.9 s (status 2 Hz),
+  stays armed. CMDERR 000 throughout. Disarm OK.
+- J15: 10 hand turns of a front tire = 18,677 E1 counts (E1 = front axle) -> ~1,868 per wheel turn vs 1,962 implied by
+  the tape calibration and the 108 mm tire (5 %). Tire size right, odometry confirmed; the parts gap is motor-side.
+- Real-car base node is ready for on-the-ground ROS driving (J8 on the ground, then J9/J10).
+
+## 2026-12-01 — J6 steering speed measured (Johnny, Claude Code)
+
+- Phone slow-mo, wheels in the air, dashboard snap to full lock (travel 400 us): from first wheel motion to stop,
+  centre -> lock 0.21 s (D) and 0.20 s (A); lock -> centre 0.21 s. Symmetric. ~75 deg/s of equivalent axle angle
+  (15.84 deg / 0.21 s). Plus up to ~0.06 s from a Pi command to servo motion (40 ms command period + 20 ms servo frame).
+- `robot_geometry.json` `steering_center_to_lock_s` null -> 0.21. Codex: replace the provisional 0.3 s in the sim
+  and use ~75 deg/s (or 0.21 s full travel) as the MPPI steering-rate limit; at 1.67 m/s a full swerve = ~0.45 m.
+- Heading hold gains were checked offline down to 0.5 s lag, so 0.21 s is inside the safe range.
+
+## 2026-12-01 — Real-car game adapter, beeper, J10 tool (Claude Code)
+
+- `ros2 launch robot_bringup game_car.launch.py start_x:= start_y:= start_yaw:=` (after car.launch.py, car on its
+  start pose): static map -> odom = start pose; tracker in `map` with event_posts.json; `game_adapter` publishes
+  /simulation/game_observations at 25 Hz in the EVENTS.md format: start (latched by `ros2 service call /game/start
+  std_srvs/srv/Trigger`), tracks with `seen` = s since start, occupied_posts (non-post track within 0.45 m of a post
+  opening), tags {} (no camera tags yet), blocked_for 0, hit_confirmed (/game/hit_confirmed). /game/reset.
+  Test on the Pi builds Track(**t) from it with Codex's events.py.
+- Live on the Pi (disarmed, indoors): observations 25.0 Hz, 31 tracks in map, seen relative to start, posts loaded.
+  Bug found + fixed: the EKF's odom -> base_link lags the scan stamp -> tracker now uses the newest pose if <= 0.15 s.
+- `beeper_node` (robot_hardware): /simulation/beep {"duration_s"} and /beep (Float32) -> `gpioset -c gpiochip0 -t
+  <ms>ms,0 GPIO17=1`; launch default dry_run until the buzzer is wired (J11). User swerve has GPIO access (dialout).
+- `johnny/diagnostics/ekf_square.py` (J10): records EKF/wheel/IMU, prints path length, end-point error (m, %), turn.
+- Codex: event_runner still raises without use_sim_time; the TASKS row asks for a wall-clock mode + a real-car
+  launch (Nav2 + event_runner, game_control, without CoppeliaSim). Then Events 3/4 can run on the car end to end.
+
+## 2026-12-01 — Camera geometry from the hallway FOV snapshot (Claude Code)
+
+- New `johnny/config/camera_geometry.json` (640x360 upright = what /camera_wide/*/image_raw publishes; height 0.2032 m).
+  Rear: vanishing point (294.5, 70.1); railing base + baseboard-floor edge give a 1.00 m (39.2 in) hallway vs ~40 in
+  measured -> ground-plane model confirmed. Front: floorboard seams meet at (308, 116). Horizon rows differ (rear 110 px,
+  front 64 px above centre): cameras tilted differently and/or the car sits slightly nose-up.
+- Focal length is NOT measurable from parallel lines; 540 px (HFOV ~61 deg) is the best fit, range ~360-900 px -> J19
+  tape test. Codex: use 640x360, HFOV ~61 deg (provisional), height 0.203 m, tilt rear ~11.5 / front ~7 deg down in sim.
+>>>>>>> origin/johnny/dev

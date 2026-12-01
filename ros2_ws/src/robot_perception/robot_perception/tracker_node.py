@@ -56,8 +56,17 @@ class TrackerNode(Node):
     def scan_cb(self, msg):
         try:
             stamp = Time.from_msg(msg.header.stamp)
-            mount = self.tf.lookup_transform('base_link', msg.header.frame_id, stamp, Duration(seconds=0.1))
-            pose = self.tf.lookup_transform(self.frame, 'base_link', stamp, Duration(seconds=0.1))
+            mount = self.tf.lookup_transform('base_link', msg.header.frame_id, Time())  # static
+            try:
+                pose = self.tf.lookup_transform(self.frame, 'base_link', stamp)
+            except TransformException:
+                # The EKF's odom -> base_link arrives a few ms after the scan stamp ("extrapolation into the
+                # future" on the Pi, 2026-12-01). Use the newest pose if it is recent: <= 0.15 s at 1.67 m/s is
+                # a few cm, far below a robot's size.
+                pose = self.tf.lookup_transform(self.frame, 'base_link', Time())
+                age = (stamp.nanoseconds - Time.from_msg(pose.header.stamp).nanoseconds) * 1e-9
+                if abs(age) > 0.15:
+                    raise TransformException(f'newest {self.frame} pose is {age:.2f} s from the scan')
         except TransformException as exc:
             self.get_logger().warning(f'no TF {self.frame} <- base_link <- {msg.header.frame_id}: {exc}',
                                       throttle_duration_sec=5.0)

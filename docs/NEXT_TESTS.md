@@ -59,7 +59,12 @@ wheel stopping (240 fps: 1 frame = 4.2 ms). Paste the counts to Claude.
 
 ## 5. Later, after 3 and 4 pass (outdoors, Claude assists live)
 
-- **J10 EKF square**: `car.launch.py` (safety on) + recording; drive a taped 2 x 2 m square back to the start mark,
-  pavement then grass; compare the EKF end position with the mark.
+- **J10 EKF square** (needs ~3 x 3 m clear, pavement then grass). Car on a taped start mark, nose along the first
+  side. Terminal 1: `ros2 launch robot_bringup car.launch.py` (safety on). Terminal 2:
+  `python3 ~/ETE-4851-Project/johnny/diagnostics/ekf_square.py --name pavement_1`. Terminal 3:
+  `python3 ~/ETE-4851-Project/johnny/diagnostics/square_drive.py` -> the car arms, drives a 2 m square with 0.6 m
+  rounded corners at 0.4 m/s using only the EKF, stops where the EKF thinks the start is, disarms. Ctrl+C in
+  terminal 2. Tape-measure from the start mark to the car (= EKF error) and send it with the printed numbers.
+  Pass: < 3 % of the ~11.8 m path (~0.35 m) on pavement, < 5 % (~0.6 m) on grass.
 - **J9 first Nav2 goals**: 3 m straight, then with a box in the way (needs Codex's Nav2 launch for the real car).
 - **J14 footage** for the rope / black-line detector: record both cameras over the lines, posts and a robot-sized box.

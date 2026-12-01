@@ -6,7 +6,9 @@ ROS 2 Lyrical, Nav2 with MPPI. Simulation runs in **CoppeliaSim** (required by t
 Two agents work on this repo at the same time: **you (Codex) own the simulation and navigation side**, Claude Code owns
 the real car. Before any task:
 
-0. `git pull` so you are working on the latest repo (Claude Code pushes real-car results and notes there).
+0. `git pull` so you are working on the latest repo (Claude Code pushes real-car results and notes there), then
+   `git status`: if a previous session left uncommitted work, read the latest "Codex handoff" note in
+   `docs/SHARED_NOTES.md`, finish or commit that work first.
    If the user's prompt names a different branch than `sim/dev`, ask which one to use before committing.
 1. Read `INTERFACES.md` — frames, topics, `/cmd_vel` meaning, timing, and who owns which folder. Sim must match it.
 2. Read the newest sections of `docs/SHARED_NOTES.md` (bottom of the file) — decisions and measured results.
@@ -20,10 +22,14 @@ Rules:
 - Work on branch `sim/dev`. Edit only your folders: `simulation/coppeliasim/`, `ros2_ws/src/robot_navigation/`,
   `ros2_ws/src/robot_description/`. Do not edit `johnny/` or the other `ros2_ws/src/` packages.
 - Changes to `INTERFACES.md` or `robot_geometry.json`: separate commit, and explain why in `docs/SHARED_NOTES.md`.
+- Usage limits: save as you go, do not stop early. Commit AND push after every finished step (tests passing), so a
+  limit only costs the step in progress. Before a long step, and whenever you stop, append a short "Codex handoff"
+  to `docs/SHARED_NOTES.md`: in progress / next step / uncommitted files. A new session starts from that note,
+  not from re-reading the whole repo.
 - After each work session, append a short dated section to the end of `docs/SHARED_NOTES.md`: what changed, what was measured
   in sim, open questions for the real-car side.
 - Nav2 MPPI's built-in Ackermann model is front-steer only with a minimum turning radius; this car can also turn
   tighter (opposite-phase) and crab (same-phase). Say which model and radius you used.
-- Feedback on the real car is 10 Hz (25 Hz planned); publish sim odometry/IMU at that rate.
+- Real car timing (FW9): commands 25 Hz, encoder/IMU feedback 25 Hz, LiDAR 10 Hz; publish sim odometry/IMU at 25 Hz.
 - State which Nav2 version parameters are for, and flag anything that may not transfer from sim to the real car.
 - Do not delete files without asking the user.

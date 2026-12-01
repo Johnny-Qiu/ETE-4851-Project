@@ -88,7 +88,7 @@ running if Wi-Fi/SSH drops (unlike the dashboard, which stops after 1 s without 
 
 ## 0B. Event 2 — Hill Speed Race (agreed 2026-11-30)
 
-Rules: own lane (4 ft / 1.22 m wide, black lines = concrete panel edges), drive uphill, break the plane of the
+Rules: own lane (60 in / 1.524 m wide, Johnny 2026-12-01: lane lines = edges of 60 x 60 in concrete tiles), drive uphill, break the plane of the
 turnaround line (black tape), return to the start line. Leaving the lane = DNF; veering out and colliding = DQ.
 Not run through Nav2: a dedicated camera lane-follower steers at camera rate (30 Hz).
 
