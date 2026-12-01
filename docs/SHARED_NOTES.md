@@ -330,3 +330,12 @@ Environment limit:
 - `johnny/diagnostics/ekf_square.py` (J10): records EKF/wheel/IMU, prints path length, end-point error (m, %), turn.
 - Codex: event_runner still raises without use_sim_time; the TASKS row asks for a wall-clock mode + a real-car
   launch (Nav2 + event_runner, game_control, without CoppeliaSim). Then Events 3/4 can run on the car end to end.
+
+## 2026-12-01 — Camera geometry from the hallway FOV snapshot (Claude Code)
+
+- New `johnny/config/camera_geometry.json` (640x360 upright = what /camera_wide/*/image_raw publishes; height 0.2032 m).
+  Rear: vanishing point (294.5, 70.1); railing base + baseboard-floor edge give a 1.00 m (39.2 in) hallway vs ~40 in
+  measured -> ground-plane model confirmed. Front: floorboard seams meet at (308, 116). Horizon rows differ (rear 110 px,
+  front 64 px above centre): cameras tilted differently and/or the car sits slightly nose-up.
+- Focal length is NOT measurable from parallel lines; 540 px (HFOV ~61 deg) is the best fit, range ~360-900 px -> J19
+  tape test. Codex: use 640x360, HFOV ~61 deg (provisional), height 0.203 m, tilt rear ~11.5 / front ~7 deg down in sim.
