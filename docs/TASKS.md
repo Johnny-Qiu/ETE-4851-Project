@@ -15,7 +15,7 @@ Rules
 |---|---|---|
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | Not ported yet. Uses `/cmd_vel` + topics in INTERFACES.md. |
 | Codex | MPPI tuning (horizon, samples, critics) | Blocked until lock angle is measured (see Waiting on Johnny). |
-| Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | Requested by Claude. Includes post opening directions from the STL, 24-order route planner, short undock (max 0.4 m). Beep can be a sim log/topic until hardware exists. |
+| Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | Requested by Claude. Includes post opening directions from the STL, 24-order route planner, short undock (0.25 m). Beep can be a sim log/topic until hardware exists. |
 | Claude | EKF on the new stack (`robot_localization`, wheel odom + IMU yaw, 10 Hz) | Port from `slam_explorer`; offline tests first. Needs J1-J4 to tune. |
 | Claude | LiDAR clustering + tracking over scans (+ predicted-obstacle costmap layer) | Needed by every STRATEGY.md behaviour. Single-scan clusters first, then tracking on `odometry/filtered`. Robots below ~7 in are invisible to LiDAR. |
 | Claude | Camera rope / black-line detection | After EKF. Needs field footage. |
@@ -36,7 +36,7 @@ Rules
 | J2 | Taped 5 m distance, 3 slow runs, note encoder counts | EKF wheel odometry scale |
 | J3 | North check (nose to magnetic north, read heading) | EKF `imu_yaw_offset_rad` 0 or pi |
 | J4 | Car still 2 min powered; then wheels spinning on a stand, watch heading | EKF IMU noise; motor effect on compass |
-| J5 | **Priority (strategy time budgets).** Speed vs throttle 25/50/75/100 %, forward and reverse, on the J2 distance | Throttle-to-speed map, MPPI speed limits |
+| J5 | Speed vs throttle. DONE: 100 % pavement lane = 1.64 m/s (2026-11-29). LEFT: **grass at 100 %** (priority: Trading Post budget), 25/50/75 %, reverse, on a taped distance | Throttle-to-speed map, MPPI speed limits |
 | J6 | Steering lag: full-lock step, time to reach (steering logger) | MPPI steering-rate limits |
 | J7 | Stopping distance from full speed | Acceleration limits, obstacle padding |
 | J11 | Fit a software-controlled beeper/buzzer (one continuous tone on command). Johnny: coming soon | Required by rules for every shot (Event 3) and trade (Event 4) |

@@ -102,3 +102,8 @@ Environment limit:
   of chasing. Evader picks the escape route (via either side zone) away from the Hunter. Trading Post: try all 24 post
   orders, dock nose-in with the pocket tag, undock max 0.4 m, geofence off only for the final exit.
 - Blockers: no beeper on the car (rules need it for shots and trades) -> J11; real top speed -> J5.
+## 2026-11-30 — Strategy timing redone with measured speed (Claude Code)
+
+- Speed test #1 (2026-11-29, lane, 100 %, flying start): 1.64 m/s. The 0.225 m/s used earlier in STRATEGY.md was an old
+  slow calibration setting. Trading Post all four posts ≈ 1.5–2.5 min on grass (break-even 0.47 m/s) -> fits 3 min.
+- Undock limit 0.25 m (wheels at the corners, little overhang). Hunter still skips the perimeter sweep.

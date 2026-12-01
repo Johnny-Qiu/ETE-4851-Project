@@ -23,10 +23,11 @@ Field frame `map`: origin at the course centre, +X east, +Y north (field-map dir
 | Post tags | 4 ArUco/AprilTags per post: inside face of the back wall (in the pocket), outside back face, outside of each arm. Family/IDs (pending) |
 | Cinder blocks | 8 × 16 in footprint (assume 8 in tall), count and positions unknown until competition day |
 | Our LiDAR | RPLIDAR C1, 12 m max, **front sector only** (INTERFACES.md). Objects under ~7 in tall are invisible to it |
-| Our speed | last calibration cruise 0.225 m/s (`robot_nav_calibration` 2026-11-06). Max speed unknown → **J5** |
+| Our speed | **1.64 m/s** at 100 % throttle, flying start, lane run (speed test #1, 2026-11-29). Grass not measured yet; assume 1.15–1.4 m/s (15–30 % loss). Autonomous cruise will be lower (LiDAR/telemetry 10 Hz). Old 0.225 m/s calibration figure was a slow test setting |
+| Shape | wheels sit at the corners, little overhang past the axles, so short straight reversing clears obstacles |
 
-Time budget at 0.225 m/s: 1 min ≈ 13.5 m. Every plan below states its distance so the budget can be rechecked once
-J5 gives the real top speed.
+Time budget at a conservative 0.6 m/s autonomous cruise on grass: 1 min ≈ 36 m; at 1.0 m/s: 1 min = 60 m. Every
+plan below states its distance so the budget can be rechecked once grass speed (J5) is measured.
 
 ### Shared building blocks (needed by both events)
 
@@ -79,8 +80,8 @@ DONE    when the safe-zone plane is crossed
 ```
 
 Hide-spot rules:
-- Reachable before 0:55 with margin: radius ≤ ~12 m at current speed.
-- Escape length ≤ 8 m (tune) so the run takes < ~35 s at current speed.
+- Reachable before 0:55 with margin (any spot on the field is, at ≥ 0.6 m/s).
+- Escape length ≤ 11 m (tune): ~10–18 s at 0.6–1.0 m/s. Shorter is still better, the run is when we get caught.
 - Prefer behind a cinder block or post **relative to the origin** (blocks the Hunter's first look). Note posts are
   only 8 in tall: they hide us only from LiDARs mounted below that.
 - Avoid the post corners themselves as a default: they are the first places hunters check, and the escape from a
@@ -105,7 +106,8 @@ CLASSIFY each candidate
 SEARCH  (no evader confirmed)
   next target = best of (candidates, shadows) by score / travel time; viewpoint = a pose that sees behind it
   keep returning toward the centre between targets (the Evader's escape converges there)
-  never sweep the outer perimeter (122 m ≈ 9 min at current speed; also out-of-bounds risk)
+  never sweep the outer perimeter (122 m ≈ 1.5–3.5 min at 0.6–1.3 m/s = most or all of the 2-min hunt; also
+  out-of-bounds risk; and the posts are on the INNER square, not the edge)
 INTERCEPT (evader confirmed)
   evader's goal is known: the zone diagonally opposite where it hid
   predict its path to the nearest crossing into that zone; drive to a point on that path that we reach first
@@ -147,8 +149,9 @@ DOCK(i)
   stop when front axle is inside the pocket: nose 0.05 m (tune) from the back wall
   beep(0.5 s); mark post i visited
 UNDOCK(i)
-  reverse straight out only until the next leg is drivable: max 0.4 m (tune), never more
-  (fixes the long back-up seen in sim)
+  reverse straight out only until the front wheels clear the pocket (8 in deep): 0.25 m (tune), never more.
+  Wheels are at the corners with little overhang, so no extra clearance is needed. Then turn (rear steering
+  may join for the sharp first turn). Fixes the long back-up seen in sim
   then hand the next goal to Nav2
 EXIT    after the last post
   geofence OFF; goal = point 0.3 m outside the nearest boundary edge on a clear line; full speed
@@ -162,8 +165,17 @@ TRAFFIC (all the time)
      be inside the post); blocked-post rules are pending, so ask organizers to credit it.
 ```
 
-Distance check at current speed: base → 4 posts around the 15.24 m square → nearest edge ≈ 55–65 m ≈ 4–5 min, so
-either the speed goes up (J5) or a post gets skipped. Revisit once J5 and the penalty are known.
+Time estimate (2026-11-30, from speed test #1): drive ≈ 67 m (base → first post ~10 m, 3 sides 45.7 m, exit ~7.6 m,
+lining up ~4 m) + 4 docks × ~9 s (slow 0.8 m approach, beep, 0.25 m undock, turn) ≈ 36 s.
+
+| Average speed on grass | Total | Margin vs 3 min |
+|---|---|---|
+| 1.3 m/s (≈ 100 % throttle, 20 % grass loss) | ~1.5 min | ~90 s |
+| 1.0 m/s | ~1.7 min | ~75 s |
+| 0.6 m/s (conservative autonomy) | ~2.5 min | ~30 s |
+| 0.47 m/s | 3.0 min | break-even |
+
+All four posts fit with margin; skip a post only when blocked. Recheck when grass speed and base locations are known.
 
 ---
 
