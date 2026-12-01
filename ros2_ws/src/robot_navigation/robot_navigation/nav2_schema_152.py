@@ -18,7 +18,7 @@ SOURCES = {
  'static': BASE+'nav2_costmap_2d/plugins/static_layer.cpp',
  'obstacle': BASE+'nav2_costmap_2d/plugins/obstacle_layer.cpp',
  'planner': BASE+'nav2_planner/src/planner_server.cpp',
- 'hybrid': BASE+'nav2_smac_planner/',
+ 'hybrid': BASE+'nav2_smac_planner/include/nav2_smac_planner/smac_planner_hybrid_impl.hpp',
  'map': BASE+'nav2_map_server/src/map_server.cpp',
  'ros': 'https://docs.ros.org/en/lyrical/Concepts/Intermediate/About-Parameters.html',
  'plugin': BASE+'nav2_mppi_controller/motion_models.xml',
@@ -44,6 +44,7 @@ SCHEMA = {
   'use_sim_time':('bool','ros'), 'planner_plugins':('strings','planner'),
   'GridBased.plugin':('str','planner'), 'GridBased.motion_model_for_search':('str','hybrid'),
   'GridBased.minimum_turning_radius':('float','hybrid'),
+  'GridBased.reverse_penalty':('float','hybrid'),
  },
  'map_server': {'use_sim_time':('bool','ros'), 'frame_id':('str','map')},
 }

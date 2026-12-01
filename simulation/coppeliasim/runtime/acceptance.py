@@ -43,11 +43,11 @@ def windows_path(path):
 class Monitor(Node):
     def __init__(self):
         super().__init__('agv_live_acceptance',parameter_overrides=[Parameter('use_sim_time',value=True)])
-        self.pose=None;self.velocity=0.;self.sim_time=0.;self.samples=[];self.commands=[];self.counts={};self.stamps={};self.arrivals={};self.path=[];self.tracking_errors=[]
+        self.pose=None;self.velocity=0.;self.sim_time=0.;self.samples=[];self.commands=[];self.counts={};self.stamps={};self.arrivals={};self.path=[];self.plans=[];self.tracking_errors=[]
         self.create_subscription(Odometry,'/odometry/filtered',self.odom,10)
         self.create_subscription(TwistStamped,'/cmd_vel',self.cmd,10)
         self.create_subscription(Clock,'/clock',lambda m:setattr(self,'sim_time',m.clock.sec+m.clock.nanosec*1e-9),10)
-        self.create_subscription(RosPath,'/plan',lambda m:setattr(self,'path',[(p.pose.position.x,p.pose.position.y) for p in m.poses]),10)
+        self.create_subscription(RosPath,'/plan',self.plan,10)
         for key,topic,typ in [('wheel','/wheel/odometry',Odometry),('imu','/imu/data',Imu),('scan','/scan',LaserScan),('front','/camera_wide/front/image_raw',Image),('rear','/camera_wide/rear/image_raw',Image)]:
             self.create_subscription(typ,topic,lambda m,k=key:self.count(k,m),qos_profile_sensor_data)
         self.publisher=self.create_publisher(TwistStamped,'/cmd_vel',10)
@@ -61,6 +61,14 @@ class Monitor(Node):
     def contacts(self,msg):
         self.collisions=max(self.collisions,json.loads(msg.data)['collision_steps'])
         self.contact_messages+=1;self.contact_wall=time.monotonic()
+
+    def plan(self,msg):
+        poses=[]
+        for stamped in msg.poses:
+            p=stamped.pose.position;q=stamped.pose.orientation
+            yaw=math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z))
+            poses.append((p.x,p.y,yaw))
+        self.plans.append(dict(t=self.sim_time,poses=poses));self.path=[p[:2] for p in poses]
 
     def count(self,key,msg):
         self.counts[key]=self.counts.get(key,0)+1
@@ -126,7 +134,7 @@ class Monitor(Node):
         return {name:(value.double_value if value.type==3 else value.integer_value if value.type==2 else None) for name,value in zip(names,future.result().values)}
 
     def goal(self,pose,timeout=40):
-        self.path=[];self.tracking_errors=[];began=self.sim_time
+        self.path=[];self.plans=[];self.tracking_errors=[];began=self.sim_time
         if not self.wait(lambda:self.action.server_is_ready(),10):return dict(success=False,error='action server unavailable')
         goal=NavigateToPose.Goal();goal.pose.header.frame_id='map';goal.pose.header.stamp=self.get_clock().now().to_msg()
         goal.pose.pose.position.x=float(pose[0]);goal.pose.pose.position.y=float(pose[1]);goal.pose.pose.orientation.z=math.sin(pose[2]/2);goal.pose.pose.orientation.w=math.cos(pose[2]/2)
@@ -214,6 +222,13 @@ def main():
         result['real_time_factor']=(monitor.sim_time-sim)/(time.monotonic()-wall)
         monitor.velocity_for(0,0,.8)
         result['peak_speed_mps']=max((abs(r['v']) for r in monitor.samples),default=0)
+        result['peak_forward_speed_mps']=max((r['v'] for r in monitor.samples),default=0)
+        result['peak_reverse_speed_mps']=max((-r['v'] for r in monitor.samples),default=0)
+        if monitor.plans and len(monitor.plans[0]['poses'])>1:
+            plan=monitor.plans[0]['poses'];a,b=plan[:2]
+            result['initial_plan_starts_reverse']=(b[0]-a[0])*math.cos(a[2])+(b[1]-a[1])*math.sin(a[2])<0
+            result['initial_plan_length_m']=sum(math.dist(a[:2],b[:2]) for a,b in zip(plan,plan[1:]))
+        if args.case=='reverse':result['success']=result['success'] and result.get('initial_plan_starts_reverse',False) and result['peak_reverse_speed_mps']>.3
         result['collision_samples']=monitor.collisions
         result['collision_scope']='respondable robot vs other respondable shapes excluding FlatGrass; every simulation callback'
         result['contact_messages']=monitor.contact_messages
@@ -252,7 +267,7 @@ def main():
         result['delivery_passed']=all(result['arrival_gap_p95_wall_s'].get(k) is not None and result['arrival_gap_p95_wall_s'][k]<=limit for k,limit in limits.items())
         if len(monitor.commands)>100:result['delivery_passed']=result['delivery_passed'] and result.get('command_gap_p95_wall_s',math.inf)<=.08
         result['success']=result['success'] and result['timing_passed'] and result['delivery_passed']
-        (output/'trace.json').write_text(json.dumps(dict(samples=monitor.samples,commands=monitor.commands)))
+        (output/'trace.json').write_text(json.dumps(dict(samples=monitor.samples,commands=monitor.commands,plans=monitor.plans)))
         (output/'result.json').write_text(json.dumps(result,indent=2));print(json.dumps(result,indent=2))
     if not result['success']:raise SystemExit(1)
 

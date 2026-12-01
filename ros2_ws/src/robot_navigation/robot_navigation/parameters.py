@@ -42,7 +42,7 @@ def apply_tuning(parameters, specification):
     controller|={'PathHandler.prune_distance','FollowPath.vx_std','FollowPath.wz_std','FollowPath.gamma','FollowPath.PathFollowCritic.offset_from_furthest'}
     costmap={'width','height','inflation_layer.inflation_radius','inflation_layer.cost_scaling_factor'}
     for node,overrides in specification.get('parameters',{}).items():
-        allowed=controller if node=='controller_server' else costmap if node in ('local_costmap/local_costmap','global_costmap/global_costmap') else set()
+        allowed=controller if node=='controller_server' else costmap if node in ('local_costmap/local_costmap','global_costmap/global_costmap') else {'GridBased.reverse_penalty'} if node=='planner_server' else set()
         target=parameters
         for component in node.split('/'):target=target[component]
         target=target['ros__parameters']
@@ -57,6 +57,7 @@ def apply_tuning(parameters, specification):
     mppi=controller['FollowPath']
     if abs(mppi['model_dt']-1/controller['controller_frequency'])>1e-8:raise ValueError('MPPI timestep must match command/controller period')
     if not 10<=mppi['time_steps']<=125 or not 100<=mppi['batch_size']<=10000:raise ValueError('Candidate size outside supported bounds')
+    if parameters['planner_server']['ros__parameters']['GridBased'].get('reverse_penalty',2.)<1:raise ValueError('Reverse penalty must remain at least one')
 
 
 def main():
