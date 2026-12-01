@@ -273,3 +273,37 @@ Environment limit:
 - Strict candidate loader allows reviewed Nav2 1.5.2 horizon/sample/acceleration/critic/costmap/goal-tolerance settings, rejects physical-radius/speed/crab overrides and mismatched controller/model periods. Both candidate JSONs are explicitly UNBENCHMARKED. Live harness prepares probe/straight/full-lock/coast/full-speed obstacle/docking tests with child logs, pacing, sensor rates and collision metrics; no live run has occurred.
 - Tested: 50 offline tests plus 45 subtests pass; 14 offline contract/AST checks pass; new shell scripts pass bash syntax in the new distro; new-only registry protection verified. NOT tested: completed ROS installation, Lyrical colcon build, installed-plugin audit, live stack, DDS/30 Hz camera delivery, real-time ROS pacing, MPPI tuning, EKF replay in Lyrical, end-to-end games or full-match trials. New real logs and tracker interfaces were merged but not executed or modified.
 - Resume after user enables virtualization and reboots: fetch/merge origin/johnny/dev, reread board/notes; convert ONLY AGV-Lyrical to WSL2; complete dpkg configuration and rerun guarded installer; verify clean dpkg audit, record installed versions and compare posted J0; build/audit; establish Coppelia host connectivity under WSL2; continue existing In progress MPPI/event rows, then Open rows in order (real-log EKF/heading-hold bench, full matches, cameras; FW10 still needs MATLAB). All code/notes pushed before reboot. No project files deleted.
+## 2026-12-01 — LiDAR tracker `robot_perception` (Claude Code)
+
+- `ros2 launch robot_perception tracker.launch.py frame:=odom posts_file:=<event_posts.json in the same frame>`.
+  /scan -> clusters (gap max(0.12 m, 3 r dtheta), >= 3 points, <= 1.2 m) -> constant-velocity Kalman per blob
+  (greedy NN, gate 0.6 m + speed x dt, dropped after 1 s unseen, confirmed after 3 hits) in `frame` via TF at the
+  scan stamp. Points inside the car outline (base_link x -0.30..0.22, y -0.20..0.20) are dropped (self-hits seen).
+- Outputs: /perception/tracks std_msgs/String JSON {stamp, frame, tracks:[...]} with EXACTLY the Track fields of
+  robot_navigation/events.py (test builds Track(**track)); `seen` is ROS time (s) -> the real-car event adapter must
+  convert to seconds since referee start; grey_block always False (camera not wired). /perception/predicted_obstacles
+  PointCloud2 (frame `frame`): each moving track (>= 0.5 s) now and at +0.5/1.0/1.5 s -> Codex: add as an
+  observation source (marking, short persistence) for STRATEGY building block 3.
+- Tests: 6 synthetic (split, wall dropped, 0.8 m/s crossing velocity +-0.15, static not moving, post flag, 0.5 s
+  occlusion keeps id). Live on the Pi, stationary car, 35 s at 10 Hz: 0 false moving tracks, static speed p95 0.05 m/s.
+
+## 2026-12-01 — Camera pipeline measured on the Pi: not a bottleneck (Claude Code)
+
+- `start_cameras_wide.sh` (1280x720 MJPEG, decode_scale 2, rotate 180) + new `johnny/cameras/camera_latency.py`:
+  /camera_wide/front/image_raw 28.6 fps at 640x360, gap p95 37 ms; frame age on arrival (decode + rotate + ROS)
+  median 9 ms, p95 10 ms. A cheap line-detection step (grey, blur, dark threshold, row centres) costs 1.5 ms at
+  640x360, 0.7 ms at 320x180 -> detection can run at the full 30 fps. Camera node 27 % of one core; Pi 13 % busy;
+  SoC 49 C, no throttling. The slow camera rate seen before was only the dashboard preview over Wi-Fi.
+- Not measured: exposure + USB latency before the stamp (needs an LED/phone-timer test).
+- Rear camera NOT detected on USB at this time (J17).
+
+## 2026-12-01 — Drivetrain facts recorded; Event 1 tug-of-war program (Claude Code)
+
+- `johnny/config/drivetrain.json` (Johnny, final): tire OD 0.108 m; rock-crawler axles 30T/8T = 3.75 front and rear;
+  competition 37D 10:1 + encoder -> 37.5:1; tug 37D 50:1 no encoder -> 187.5:1; fuses 5 A per driver, 15 A main;
+  6S. Open: parts predict 7,074 counts/m vs measured 5,783 (0.82x); a 10-turn hand-rotation count settles it.
+  Odometry keeps the measured value. The 2026-11-30 tug force estimate in NOTES left out the 3.75 axle stage.
+- STRATEGY.md section 0A Event 1: traction-limited (~0.35 A per motor at slip), weight low and slightly toward the
+  end away from the rope, opposite-phase heading corrections, bench + luggage-scale test plan.
+- `johnny/tug_of_war/tug.py` (+ test_tug.py, 5 tests against a simulated FW9 board; also pass on the Pi).
+  `--check` run on the car: FW9, CMDERR 000, IMU valid. Not yet run armed.

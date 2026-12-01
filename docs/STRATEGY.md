@@ -45,6 +45,47 @@ plan below states its distance so the budget can be rechecked once grass speed (
 
 ---
 
+## 0A. Event 1 — Tug of War (Friday; program `johnny/tug_of_war/tug.py`)
+
+Car: 50:1 no-encoder motors (187.5:1 with the 30/8 axles, `johnny/config/drivetrain.json`), 8.6 lb + 1.8 lb ballast
+= 10.4 lb. Fuses 5 A per driver, 15 A main. Rules details still to confirm: autonomous or driven, rope attachment
+rules, weight limit, how a win is decided.
+
+**Physics (2026-12-01, full gearing):** stall would give ~165 N per axle (330 N total), but grip on grass is only
+μ·W ≈ 23–37 N (μ 0.5–0.8, 46 N weight). The wheels slip long before the motors work hard: at slip each motor needs
+only ~22 kg·mm ≈ **0.35 A**. So "running the motors to failure" never happens; **grip is the only limit**, and pull
+grows with weight: every extra pound adds ~2.9 N (μ 0.65). The gearbox continuous rating (100 kg·mm) would only be
+reached at ~21 kg of car. The one way to overload the motors: the opponent drags us backwards while we drive forwards
+(back-driven current ≈ up to 2× stall ≈ 6 A), which can blow a 5 A fuse.
+
+**Weight placement:** each axle has its own motor, both far stronger than grip, so total pull ≈ μ × total weight
+wherever the weight sits. What placement does change:
+- **Low.** The rope tension acts at the hitch height and lifts the end of the car away from the rope by F·h/L
+  (h 6 cm -> ~8 N, 17 % of the weight moves to the rope-side axle). Low weight and a **low hitch** reduce that.
+- **Between the axles, slightly toward the end AWAY from the rope** (~60/40 static), so that under pull both axles
+  carry about the same load: both keep grip and both keep steering authority for the heading corrections.
+- **Centred left/right.** Never outside the wheelbase or high up.
+- **Hitch the rope low and on the centre line**, at or near the rope-side axle.
+
+**Steering for corrections: opposite phase.** A sideways pull from the rope yaws the car. Opposite phase is the
+mode that creates a yaw moment (front and rear axles push the ends opposite ways), so it fixes the heading with a
+small angle (max 8° of the 15.84° lock: <1 % thrust loss). Same phase (crab) moves the car sideways without turning
+it; we have no sensor for sideways position (no encoders, wheels slipping), so it could not be controlled. Heading
+comes from the IMU (gyro-dominated while yawing, J1 analysis), target = heading at the start of the pull.
+
+**Program:** stop the dashboard, `python3 tug.py --check` (board + IMU OK, never arms), then `tug.py` arms, waits for
+Enter (or `--countdown N`), ramps 0 -> 100 % in 0.3 s, holds heading (PI, kp 0.8 ki 0.3, ±8°), re-arms itself if the
+board drops out, stops on `--duration`, `touch ~/tug_stop` or Ctrl+C, logs to `~/test_logs/tug_*.csv`. It keeps
+running if Wi-Fi/SSH drops (unlike the dashboard, which stops after 1 s without the browser).
+
+**Before Friday (bench, ~20 min):**
+1. Swap in the 50:1 motors; wheels in the air: `tug.py --check`, then `tug.py --duration 5`: wheels spin the
+   pull direction? (if not: `--reverse`, or fix motor signs). Tilt the car by hand: front wheels steer against it?
+2. Pull test with a luggage / spring scale tied to the hitch, on grass, 5 s each: 100 %, 75 %, 50 % duty, and
+   ballast at the two candidate positions. Keep the best duty: spinning tyres on grass can grip less than ones
+   just at the slip limit (kinetic < static friction), so 100 % is not guaranteed to pull hardest.
+3. One pull with the scale pulled sideways by hand: heading hold should keep the nose on line (log shows the error).
+
 ## 0B. Event 2 — Hill Speed Race (agreed 2026-11-30)
 
 Rules: own lane (4 ft / 1.22 m wide, black lines = concrete panel edges), drive uphill, break the plane of the

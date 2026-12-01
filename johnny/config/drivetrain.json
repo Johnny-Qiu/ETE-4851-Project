@@ -1,0 +1,28 @@
+{
+  "_notes": "Drivetrain facts from Johnny (2026-12-01). Do not ask him again; update only on new measurements. Odometry must use robot_geometry.json encoder_counts_per_meter (measured), not a value derived from these parts.",
+  "tire_outside_diameter_m": 0.108,
+  "_tire_notes": "Measured by Johnny (4.25 in). Rock-crawler tires.",
+  "axle_reduction": 3.75,
+  "_axle_notes": "Rock-crawler axle differential, 30T/8T, front and rear identical. One motor per axle (front, rear).",
+  "configurations": {
+    "competition": {
+      "motor": "Pololu 37D 24V 10:1 with encoder",
+      "gearbox_ratio": 10,
+      "total_ratio": 37.5,
+      "encoder_counts_per_motor_rev": 64,
+      "_encoder_notes": "64 counts per motor-shaft rev (all edges) fits J4 free spin: 9,778 counts/s = 917 RPM at the gearbox output at ~6S, close to the Pololu 10:1 no-load spec.",
+      "measured_counts_per_meter": 5783,
+      "expected_counts_per_meter_from_parts": 7074,
+      "_open_question": "Parts predict 64 x 37.5 / (pi x 0.108) = 7,074 counts/m; J2 measured 5,783 (0.82x). Unexplained. Check: wheels in the air, turn one tire exactly 10 turns by hand, read the encoder: ~24,000 = gearing right (then the effective rolling diameter is ~0.132 m); ~19,600 = the axle ratio is not 3.75."
+    },
+    "tug_of_war": {
+      "motor": "Pololu 37D 24V 50:1 without encoder (#4683)",
+      "gearbox_ratio": 50,
+      "total_ratio": 187.5,
+      "fuses": "5 A per motor driver, 15 A main right after the battery",
+      "_notes": "Event 1 only. No encoders: no wheel speed, odometry or encoder stall detection. Johnny accepts running the motors hot / damaging them for maximum pull."
+    }
+  },
+  "battery": "6S LiPo, 22.2 V nominal, 25.2 V full",
+  "motor_drivers": "BTS7960, one per axle"
+}

@@ -1,0 +1,113 @@
+"""Tug-of-war program against a simulated FW9 board (protocol v5 frames in, telemetry lines out). No hardware.
+Run: python test_tug.py"""
+import argparse
+import math
+import struct
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import tug  # noqa: E402
+
+FRAME = struct.Struct('<2sBBIIhhHHH')
+
+
+class FakeBoard:
+    """Answers protocol v5 frames like FW9: op 0 disarm, 1 arm, 2 drive; telemetry every 40 ms of fake time.
+    heading(t) gives H (deg, clockwise +). fault_at: fake time at which the board disarms itself once."""
+
+    def __init__(self, clock, heading, fault_at=None):
+        self.clock, self.heading, self.fault_at = clock, heading, fault_at
+        self.armed, self.duties, self.pulses, self.next_line = False, (0, 0), (0, 0), 0.0
+        self.max_duty, self.steer_log, self.frames = 0.0, [], 0
+
+    def write(self, b):
+        self.frames += 1
+        _, ver, op, session, seq, d1, d2, p1, p2, ttl = FRAME.unpack(b[:22])
+        if op == 0:
+            self.armed, self.duties, self.pulses = False, (0, 0), (0, 0)
+        elif op == 1:
+            self.armed, self.pulses = True, (p1, p2)
+        elif op == 2 and self.armed:
+            self.duties, self.pulses = (d1 / 10, d2 / 10), (p1, p2)
+            self.max_duty = max(self.max_duty, abs(d1 / 10))
+            self.steer_log.append((self.clock.t, p1, p2))
+        if self.fault_at is not None and self.clock.t >= self.fault_at and self.armed:
+            self.armed, self.fault_at = False, None
+
+    def read(self, n):
+        out = b''
+        while self.clock.t >= self.next_line:
+            h = self.heading(self.next_line) % 360
+            out += (f'H=+{h:05.1f} R=+000.0 P=-006.0 CAL=0/3/3/2 VALID=1 ERR=000 DRIVE=1 FW=9 '
+                    f'S1={self.pulses[0]:04d} S2={self.pulses[1]:04d} E1=00000 E2=00000 ARM={int(self.armed)} '
+                    f'D1={self.duties[0]:+06.1f} D2={self.duties[1]:+06.1f} CMDERR=000\n').encode()
+            self.next_line += 0.04
+        return out
+
+
+class Clock:
+    def __init__(self):
+        self.t = 0.0
+
+    def __call__(self):
+        return self.t
+
+    def sleep(self, s):
+        self.t += max(s, 0.001)
+
+
+def args(**kw):
+    a = argparse.Namespace(duty=100.0, ramp=0.3, duration=3.0, countdown=0, reverse=False, no_hold=False,
+                           kp=0.8, ki=0.3, max_steer_deg=8.0, rearm=5)
+    a.__dict__.update(kw)
+    return a
+
+
+def run(heading, **kw):
+    clock = Clock()
+    board = FakeBoard(clock, heading, kw.pop('fault_at', None))
+    with tempfile.TemporaryDirectory() as d:
+        why, path = tug.run(args(**kw), board, clock=clock, sleep=clock.sleep, wait_for_go=lambda: None, log_dir=d)
+        rows = Path(path).read_text().splitlines()
+    return why, board, rows
+
+
+class Tug(unittest.TestCase):
+    def test_full_pull_ramps_to_100_and_stops_disarmed(self):
+        why, board, rows = run(lambda t: 90.0)
+        self.assertEqual(why, 'duration reached')
+        self.assertEqual(board.max_duty, 100.0)
+        self.assertFalse(board.armed)                      # ends disarmed
+        ramp = [r for r in rows[1:] if ',pull,' in r]
+        self.assertLess(float(ramp[0].split(',')[2]), 0.3)  # first pull frame is not yet full throttle
+
+    def test_yawed_right_steers_left_with_opposite_phase(self):
+        # car is pulled round to the RIGHT: compass heading increases 90 -> 100 deg
+        why, board, rows = run(lambda t: 90.0 + min(10.0, max(0.0, (t - 0.5) * 20)))
+        _, p1, p2 = board.steer_log[-1]
+        self.assertLess(p1, 1500)   # front: A side (steering < 0 with steer_left_sign -1, front +1) = left
+        self.assertGreater(p2, 1500)  # rear opposite phase
+        self.assertGreaterEqual(p1, 1500 - round(400 * 8 / 15.84) - 1)  # never more than 8 deg
+
+    def test_reverse_pull_flips_correction(self):
+        _, board, _ = run(lambda t: 90.0 + min(10.0, max(0.0, (t - 0.5) * 20)), reverse=True)
+        _, p1, _ = board.steer_log[-1]
+        self.assertGreater(p1, 1500)
+
+    def test_no_hold_keeps_centre(self):
+        _, board, _ = run(lambda t: 90.0 + 10 * min(1.0, t), no_hold=True)
+        self.assertTrue(all(p1 == 1500 for _, p1, _ in board.steer_log))
+
+    def test_rearms_after_board_fault(self):
+        why, board, rows = run(lambda t: 90.0, fault_at=1.5, duration=4.0)
+        self.assertEqual(why, 'duration reached')
+        self.assertIn(',rearm,', '\n'.join(rows))
+        late = [t for t, _, _ in board.steer_log if t > 2.0]
+        self.assertTrue(late, 'kept pulling after the re-arm')
+
+
+if __name__ == '__main__':
+    unittest.main()
