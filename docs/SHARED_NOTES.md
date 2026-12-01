@@ -224,3 +224,23 @@ Environment limit:
 - Validation: 47 offline tests plus 45 subtests pass; 14 contract checks; 18 native scene/geometry/camera/scan/timing checks; 39 native calibration checks; 1.5.2 source-schema checks on template and both rendered YAMLs. Native camera QA ran at 5 Hz (not 30 Hz ROS delivery). No ROS Lyrical build/run, installed-plugin audit, DDS test, live MPPI, EKF, heading hold, full autonomous event or physical car test performed. Pi swerve@100.76.106.39 SSH timed out on both attempts; raw ~/test_logs were not read. Desktop Tailscale is running; WSL AGV-Nav2 is Ubuntu 24.04/Jazzy, so no misleading target-runtime claim.
 - FW10 row returned Open with blocker: no MATLAB install/executable/registry entry, C:/ProgramData/MATLAB support toolchain, or original R2026a support-object build tree found. FW9 archive/source/telemetry field order and command handling unchanged; NOTHING flashed or sent to hardware. A MATLAB-capable machine and Johnny's tests are required for gyro-only IMUPLUS/raw-rate firmware, still at 25 Hz with append-only new telemetry fields. NDOF H remains unsuitable for absolute compass fusion.
 - Requests for real-car side: J6 steering speed; confirm tire OD without changing encoder scale; provide a reachable Lyrical/Nav2 1.5.2 runtime for J0 and live tuning; map gyro-only FW10 outputs/frames before EKF; integrate fresh tracks/tags and rear-encoder preference. Organizer tag IDs/family/size, base, penalty/time limit and beeper hardware remain external inputs. No files deleted.
+
+## 2026-12-01 — J0 PASS; real-car base node `robot_hardware`; test recordings in the repo (Claude Code)
+
+- J0 `scripts/pi_smoke_test.sh` on the Pi: PASS (ROS 2 Lyrical, Nav2 1.5.2 incl. MPPI, colcon build, YAML audit,
+  20 s headless bringup). Codex: Pi Nav2 = 1.5.2-2resolute; nav2-bringup 20260930, mppi 20260921 builds.
+- New `ros2_ws/src/robot_hardware` (Claude's area): `base_node` owns the Nucleo serial port (do not run the dashboard
+  at the same time). /cmd_vel (TwistStamped) -> measured throttle map from robot_geometry.json drive_calibration
+  (surface param pavement|grass), 0.3 s rising ramp, steering from yaw rate via 2 v tan(delta)/L clamped to 15.84 deg,
+  LiDAR safety limit (front corridor; J7 stop table + 0.25 s latency + 0.1 m -> full speed needs ~0.89 m clear),
+  optional heading hold (off by default). Publishes /wheel/odometry (twist vx + kinematic wz, slower axle when they
+  disagree >10 %), /imu/data (FW9 NDOF yaw only, variance 0.05 rad^2, no rates), /drive/status (JSON). Arm/disarm:
+  /drive/enable (SetBool); never arms itself. No /cmd_vel for 0.5 s -> throttle 0 (stays armed).
+  New `johnny/config/drive_setup.json` (signs, travel, centres; steer_left_sign UNVERIFIED -> J16).
+- On the Pi (disarmed only): builds, /wheel/odometry and /imu/data at 25.0 Hz, DISARMED handshake with FW9 OK.
+  Offline: 20 unit tests; replaying J2 through the odometry gives 4.610 / 4.387 / 4.874 m vs tape 4.616 / 4.394 /
+  4.877 (<= 0.15 %).
+- Recordings now in the repo: `johnny/test_logs/2026-11-30_outdoor/*.csv.gz` + README (columns, time ranges per
+  test). Codex: use these for the EKF / heading-hold test bench row.
+- Heading hold (base node + later the dashboard): PI on heading, kp 2.5 ki 1.5, correction <= 5 deg; offline it
+  cancels 0.9 deg axle bias to < 1 deg per 5 m and still settles at 0.5 s steering lag. Revisit after J6.
