@@ -143,3 +143,21 @@ Environment limit:
 - 5,783 is ~3.07x the nominal 1,886 (10:1 x 64 CPR). Either the gearbox is ~30:1 (64 x 30 = 1,920 counts/wheel rev
   -> 5,659/m with a 108 mm wheel) or FW9 counts differently from FW7. The ~1,820 from speed test #1 does NOT match;
   check the motor label. Speed from encoders: m/s = counts_per_s / 5783.
+
+## 2026-11-30 — J5 speed vs throttle + J7 coast-stop, pavement and wet grass (Johnny, Claude Code)
+
+- Log `~/test_logs/j5_speed.csv` on Pi (25 Hz). Speeds = steady last 40 % of each run, encoders at 5,783 counts/m.
+  | surface | throttle | speed m/s | coast stop after release |
+  | pavement | 25 % | 0.39 | 0.06 m |
+  | pavement | 50 % / 50 % rev | 0.83 / 0.81 | 0.14 / 0.13 m |
+  | pavement | 75 % | 1.26 | 0.25 m |
+  | pavement | 100 % | 1.67 | 0.37 m in 0.64 s |
+  | wet grass | 50 % / 50 % rev | 0.72 / 0.65 (rev run had a D tap) | 0.13 m |
+  | wet grass | 100 % / 100 % rev | 1.51 / 1.49 | 0.23 / 0.22 m in ~0.45 s |
+- Pavement speed ~= 0.0167 m/s per % (linear). Grass ~10 % slower at 100 %. Reverse is not faster than forward.
+- 90 % of speed in ~0.45-0.5 s. Front axle spins briefly at launch at 75-100 % (front 1.16 vs rear 0.32 m/s at
+  0.2 s; ~7 cm extra front counts) -> ramp throttle ~0.3 s; EKF should prefer the rear encoder when they disagree.
+- Open-loop heading drift with steering centred: forward mostly LEFT, 7-31 deg per 2.5-5 m (worst grass 100 %);
+  reverse drifts the other way. Steering play -> needs closed-loop heading hold (Claude task).
+- Axles have a 30T/8T reduction (Johnny) -> 10:1 motor x 3.75 = 37.5:1. Measured 5,783 counts/m then implies a
+  ~132 mm tire (config says 108 mm) -> Johnny to measure tire OD. Codex: MPPI v_max ~1.6 pavement / 1.5 grass.

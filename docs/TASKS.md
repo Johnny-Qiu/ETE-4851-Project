@@ -21,6 +21,7 @@ Rules
 | Claude | LiDAR clustering + tracking over scans (+ predicted-obstacle costmap layer) | Needed by every STRATEGY.md behaviour. Single-scan clusters first, then tracking on `odometry/filtered`. Robots below ~7 in are invisible to LiDAR. |
 | Claude | Camera rope / black-line detection | After EKF. Needs field footage. |
 | Claude | Throttle-to-speed map in the bridge (`/cmd_vel` m/s -> duty) | Needs J5. |
+| Claude | Heading hold for straight driving (IMU gyro, small steering corrections; dashboard W without A/D, and in the bridge) | Requested by Johnny. Axle steering play: drift 7-31 deg per 5 m, either direction. |
 
 ## In progress
 
