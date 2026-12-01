@@ -3,7 +3,7 @@ local function clamp(v,a,b)return math.max(a,math.min(b,v))end
 local function sign(v)return v<0 and -1 or 1 end
 function sysCall_init()
     body=sim.getObject('..');base=sim.getObject('../base_link');cfg=sim.unpackTable(sim.readCustomDataBlock(body,'LYRICAL_CONFIG'));g=cfg.geometry;p=cfg.plant
-    joints={};lastApply=-1;lastFeedback=-1;vx=0;wz=0;actualV=0;axleAngle=0;reason='waiting for TwistStamped';travel=0;encoderTravel=0;extraFront=0;launchStart=-100;coastStart=nil;coastV=0
+    joints={};lastApply=-1;lastFeedback=-1;vx=0;wz=0;actualV=0;axleAngle=0;reason='waiting for TwistStamped';travel=0;encoderTravel=0;extraFront=0;launchStart=-100;coastStart=nil;coastPose=nil;coastV=0
     for _,axle in ipairs({'Front','Rear'}) do for _,side in ipairs({'Left','Right'}) do
         local tag=axle..side;local steer=sim.getObject('../'..tag..'Steer');local wheel=sim.getObject('../'..tag..'Steer/'..tag..'KnuckleBody/'..tag..'Wheel')
         joints[#joints+1]={steer=steer,wheel=wheel,name=string.lower(axle)..'_'..string.lower(side),x=(axle=='Front' and 1 or -1)*g.wheelbase_m/2,y=(side=='Left' and 1 or -1)*g.track_width_m/2,angle=0}
@@ -27,7 +27,7 @@ function sysCall_actuation()
     end
     local old=actualV
     if vx==0 then
-        if not coastStart then coastStart=t;coastV=actualV end
+        if not coastStart then coastStart=t;coastV=actualV;coastPose=sim.getObjectPosition(base,-1) end
         local duration=p.coast_stop_time_s*math.abs(coastV)/p.max_speed_mps
         actualV=duration>0 and coastV*math.max(0,1-(t+dt-coastStart)/duration)^p.coast_exponent or 0
     else
@@ -40,7 +40,7 @@ function sysCall_actuation()
             end
             if math.abs(vx)>=threshold then launchStart=t end
         end
-        coastStart=nil;actualV=vx+(actualV-vx)*math.exp(-dt*math.log(10)/p.speed_90_percent_s)
+        coastStart=nil;coastPose=nil;actualV=vx+(actualV-vx)*math.exp(-dt*math.log(10)/p.speed_90_percent_s)
     end
     travel=travel+(old+actualV)*dt/2
     local rearMeasured=0
@@ -87,5 +87,5 @@ function sysCall_sensing()
     local cpm=g.encoder_counts_per_meter
     local rearCounts=-math.floor(encoderTravel*cpm+.5);local frontCounts=-math.floor((encoderTravel+extraFront)*cpm+.5)
     local frontV=speed+modelSlipV
-    sim.writeCustomDataBlock(body,'SIM_STATE',sim.packTable({time=t,pose=pose,worldVelocity=v,worldAngularVelocity=w,wheelVx=speed+modelSlipV/2,wheelVy=0,wheelWz=speed*measuredK,frontEncoderCounts=frontCounts,rearEncoderCounts=rearCounts,frontEncoderVx=frontV,rearEncoderVx=speed,encoderCountsPerMeter=cpm,modelVx=actualV,modelDistance=travel,modelFrontExtra=extraFront,jointNames=names,jointPositions=positions,jointVelocities=velocities,status=reason,commandVx=vx,commandWz=wz}))
+    sim.writeCustomDataBlock(body,'SIM_STATE',sim.packTable({time=t,coastStartTime=coastStart or -1,coastStartPose=coastPose or {},coastStartSpeed=coastV,pose=pose,worldVelocity=v,worldAngularVelocity=w,wheelVx=speed+modelSlipV/2,wheelVy=0,wheelWz=speed*measuredK,frontEncoderCounts=frontCounts,rearEncoderCounts=rearCounts,frontEncoderVx=frontV,rearEncoderVx=speed,encoderCountsPerMeter=cpm,modelVx=actualV,modelDistance=travel,modelFrontExtra=extraFront,jointNames=names,jointPositions=positions,jointVelocities=velocities,status=reason,commandVx=vx,commandWz=wz}))
 end

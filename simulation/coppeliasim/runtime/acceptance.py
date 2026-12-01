@@ -216,9 +216,14 @@ def main():
             monitor.velocity_for(maximum,0,3)
             begin=monitor.pose;released=monitor.sim_time;start=len(monitor.samples)
             monitor.velocity_for(0,0,1.3)
-            rows=monitor.samples[start:];stopped=next((r['t']-released for r in rows if abs(r['v'])<.005),None)
-            coast=math.dist(begin[:2],monitor.pose[:2]);expected=geometry['drive_calibration'][args.surface]['coast_stop_distance_m']
-            result.update(coast_distance_m=coast,coast_time_s=stopped,success=abs(coast-expected)<.06)
+            state=s.unpackTable(s.readCustomDataBlock(body,'SIM_STATE'))
+            release_time=state['coastStartTime'];release_pose=state['coastStartPose']
+            if not released-.1<=release_time<=released+.3 or len(release_pose)<2:raise RuntimeError('No matching actuator-release event')
+            rows=monitor.samples[start:];stopped=next((r['t']-release_time for r in rows if r['t']>=release_time and abs(r['v'])<.005),None)
+            coast=math.dist(release_pose[:2],monitor.pose[:2]);expected=geometry['drive_calibration'][args.surface]
+            result.update(coast_distance_m=coast,coast_time_s=stopped,command_to_stop_distance_m=math.dist(begin[:2],monitor.pose[:2]),actuator_release_latency_s=release_time-released,
+                          actuator_release_time_s=release_time,actuator_release_speed_mps=state['coastStartSpeed'],
+                          success=abs(coast-expected['coast_stop_distance_m'])<.06 and stopped is not None and abs(stopped-expected['coast_stop_time_s'])<.12)
         result['real_time_factor']=(monitor.sim_time-sim)/(time.monotonic()-wall)
         monitor.velocity_for(0,0,.8)
         result['peak_speed_mps']=max((abs(r['v']) for r in monitor.samples),default=0)
