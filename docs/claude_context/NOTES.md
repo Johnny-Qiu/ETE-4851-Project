@@ -1,0 +1,474 @@
+# Notes
+
+## 2026-11-27 — BNO055 magnetometer vs. LiDAR in new mount position
+
+Setup: dashboard `Updated Files/start_dashboard.sh` in receive-only mode (no `--drive`,
+ARM=0 in every sample), logger `imu_mag_log.py` from PR #3 branch
+`claude/project-thread-f3ebdz` (copied to `~/imu_mag_log.py` on the Pi via `git show`;
+Pi repo left on `main`, unmodified). Car stationary on tape marks, CAL=3/3/3/3 before A.
+
+| Phase | Samples | Valid | Heading mean | Std | Drift | Min mag CAL |
+|---|---|---|---|---|---|---|
+| A LiDAR off | 593 / 60.0 s | 0.997 | 196.80° | 0.00° | +0.00° | 3 |
+| B LiDAR on (/scan 10.0 Hz) | 576 / 59.9 s | 0.995 | 196.80° | 0.00° | +0.00° | 3 |
+| C LiDAR off again | 593 / 60.0 s | 0.998 | 196.80° | 0.00° | +0.00° | 3 |
+
+Shift A→B +0.00°, A→C +0.00°. All proposed limits passed (shift ≤ 2°, std ≤ 0.5°, mag stays 3).
+Result: no measurable LiDAR interference in the new position, at the stream's 0.1° heading resolution.
+
+Caveats / follow-ups:
+- Heading is reported to 0.1°, so std 0.00 means "below 0.1°", not zero noise.
+- ERR=7 appears intermittently (2/3/1 samples in A/B/C), with LiDAR off as well as on, so it is
+  not LiDAR-related. Meaning of code 7 in the firmware not yet checked.
+- Pitch reads ~±179°: IMU appears mounted upside down. Fine for heading if intentional; confirm.
+- Heading moved 194.4° → 196.8° (LiDAR off) while the LiDAR USB was re-plugged. Cause unknown
+  (car bump or cable near IMU). A was re-recorded after; the earlier run is
+  `~/imu_logs/A_off_before_replug.csv`.
+- Motors were not run; this does not test drive-motor interference.
+- Logs on the Pi: `~/imu_logs/{A_off,B_on,C_off2}.csv`.
+
+## 2026-11-27 — End of session / open items
+
+- Power: INA219 (R100, 3.2 A max) was spliced into main power with DuPont wires -> intermittent
+  contact (log never above 9.4 V). User bypassed the sensor; battery voltage now unmonitored.
+  Plan: external shunt (e.g. 75 mV/50 A) with thin sense wires, then `--shunt-ohms`. INA219 26 V limit vs 25.2 V 6S.
+- NexiGo N60 ignores exposure/gain (firmware AE). Only brightness works.
+- LiDAR mounted upside down at front: dashboard Mirror on; /scan itself still mirrored (static TF later).
+  Car body appears 5-7 cm behind sensor -> mask that sector for autonomy.
+- Steering: front servo slower than rear; brief wrong-way flicks and one-servo max-out under rapid A/D.
+  steer_log showed commands/readback always correct and simultaneous -> physical (overshoot, power dip,
+  binding, front load). Next: release-vs-press test, lower lock, cap across servo rail, check grounds,
+  maybe a steering sweep/ramp option. Ask for servo + UBEC ratings.
+- Last setup: motor1 -1, motor2 +1, front +1, rear -1, travel 430 (resets on dashboard restart).
+
+## 2026-11-27 — Cameras for CV (`johnny/cameras/`)
+
+- NexiGo N60: max 30 fps in every mode. Old script (YUYV 640x480 @15) measured 13.7 fps.
+  Auto exposure dropped YUYV @30 to ~25 fps in room light; manual exposure held ~29.
+- New `start_cameras_fast.sh`: raw YUYV (`pixel_format=yuyv`, topic encoding yuv422_yuy2)
+  640x480 @30, manual exposure 10 ms, gain 30, brightness 128 (old script used 255).
+  Measured over ROS: front 29.8, rear 29.7 fps; whole Pi 7% busy (cameras ~4% of a core each).
+- MJPEG (`mjpeg2rgb`, usb_cam 0.8.1) REJECTED: half of every frame green/corrupted on both cameras
+  (verified from saved frames). `yuyv2rgb` is clean but ~75% of a core per camera.
+- Two YUYV 640x480 @30 streams ran on one USB 2 bus (bus 4, shared with LiDAR adapter) without errors.
+- Field of view: 640x480 (and 800x600) is a center crop of the sensor. Headboard width as a share of
+  frame: 640x480 ~52%, 1024x576 ~42%, 1920x1080 ~37% -> 640x480 sees ~72% of the 1080p width.
+  Dashboard shows the whole ROS frame (preview ~5 fps; ROS topic 30 fps).
+- Dashboard camera sliders (exposure/gain/brightness, auto toggle) via v4l2-ctl. Manual exposure
+  capped at 330 (33 ms): at 330 both cameras measured 30.2 / 29.5 fps.
+- Rear usb_cam segfaulted once on the first MJPEG start; 3 restarts after were fine. Not seen with YUYV yet.
+
+## 2026-11-27 — Combined drive + sensor dashboard
+
+- `Updated Files/start_dashboard.sh --drive` already combined the two. On the car, W/S worked;
+  steering and setup changes appeared to do nothing.
+- Findings: the Bridge steers and accepts `configure` correctly (demo test, and a live HTTP
+  configure returned 200). After the user's session the live server still had default settings,
+  so the page's Apply never reached the server, leaving travel at ±25 µs (a few degrees). Exact
+  browser-side cause not proven (no Node / browser access to run the page).
+- Decision: new dashboard in `johnny/drive_dashboard/` (branch johnny/dev), reusing the unchanged
+  Bridge from `Updated Files/wasd_demo`. Page rewritten: serialized drive commands, persistent
+  error/confirmation messages, server-confirmed setup with labeled options and centers, Center
+  steering ('steer' action added), steering position bar, servo readback S1/S2, encoders, battery.
+  Default power 10%. Travel default left at 25 µs on purpose; raise from the page.
+- Steering mode: default is now "snap" (A/D command a fixed position = angle slider × travel;
+  release returns to center), chosen by the user as easier to drive. "Progressive" (original
+  hold-to-keep-turning) kept as an option. Manual mode only; autonomy will command absolute
+  steering positions directly, so this choice does not affect path planning.
+- `--demo` mode added for testing without hardware. 4 Bridge-level tests pass on the Pi;
+  page JS not yet run in a browser.
+
+## 2026-11-27 — One-command start/stop (`johnny/start_all.sh`, `johnny/stop_all.sh`)
+
+- start_all launches cameras, LiDAR and drive dashboard each in its own `setsid` session
+  (survives SSH drops), logs + PID (= process group) in `~/logs`, prints the token URL.
+  Passes `--demo` / `--sensors` / extra args to the dashboard; `NO_CAMERAS=1`, `NO_LIDAR=1` skip parts.
+  Refuses to double-start anything already running (pidfile or pgrep).
+- stop_all stops dashboard first (motors before sensors): SIGINT to the group, then TERM, then KILL;
+  also pkills copies started by hand.
+- Added `.gitattributes` (`*.sh eol=lf`) because Windows `core.autocrlf=true` would break scripts on the Pi.
+- Not yet run on the Pi (robot off). Process patterns assumed: drive_dashboard.py, sllidar_node, usb_cam_node_exe.
+
+## 2026-11-27 — TEMPORARY dashboard preview boost (REVERT LATER)
+
+- User asked for faster/fuller previews and to be reminded to put them back.
+- `drive_dashboard.py`: camera JPEG preview 5 -> 10 fps (`CAMERA_PREVIEW_INTERVAL_S` .2 -> .1),
+  LiDAR draw cutoff 4.5 m removed (`LIDAR_DRAW_MAX_M` 4.5 -> None), new `/scan` endpoint.
+- `page.html`: LiDAR polled on its own at 100 ms (~10 Hz), cameras at 100 ms (were one 300 ms loop);
+  Range button 4.5 / 8 / 12 m (default 12, saved in browser).
+- Display only; ROS topics unchanged. Cost: roughly 2x Wi-Fi traffic and JPEG CPU for cameras.
+- Revert: search both files for "PREVIEW BOOST" and restore the "was" values.
+
+## 2026-11-27 — Servo lock-up test #1 (`servo_dip_log.py`)
+
+- User drove at 100% duty; twice both axles locked to one side; disarmed right after.
+- Commanded == readback S1/S2 in every flagged sample, always within ±travel (max seen 1100/1900
+  once at higher lock). During lock-up #2 the board alternated 1500 <-> 1680/1320 eight times in 2 s
+  while the axles stayed locked -> servos ignoring a valid signal. Not software.
+- No telemetry gaps (max age 0.1 s), no board errors -> Nucleo/Pi supply fine; any dip is servo rail only.
+- "volts 0.88" is the bypassed INA219 (meaningless). vcgencmd failed (n/a) — logger now says why.
+- Logger v1 flagged every snap step as a "jump" (threshold 150 µs < snap step); v2 flags only
+  readback != command for 3+ samples, adds a duty/steering timeline per disarm.
+- Next: rapid A/D with wheels up and zero throttle (servo/UBEC alone vs. motor-induced dip),
+  repeat at travel ~250 (end-stop binding). Hardware: 1000–2200 µF cap on servo rail, check ground,
+  get servo model + UBEC amp rating.
+
+## 2026-11-27 — Pi 5 fan vs. BNO055 magnetometer
+
+- Pi 5 Rev 1.1, ~47 °C idle, pwm-fan = /sys/class/thermal/cooling_device1 (was at state 1/4).
+- User forced the fan off and to full (state 4, 60 s) via user_space thermal policy: heading unchanged
+  and mag CAL stayed 3 in both (watched on dashboard, not logged). Fan ruled out; the earlier mag CAL=2
+  was likely normal calibration drift.
+- Restore: `echo step_wise | sudo tee /sys/class/thermal/thermal_zone0/policy` (or reboot).
+
+## 2026-11-28 — Grass servo test (servo_dip_log)
+
+- Two logger copies ran at once on the same CSV (setsid re-run after a dropout): second 'w' open wiped
+  the first's data 23:22–23:52 (3 MB of NUL bytes). Surviving 23:52–00:04 (12 min, 164 s armed).
+- Readback always matched commands (72 changes, lag median 100 ms, max 165 ms = 10 Hz telemetry);
+  no out-of-range pulses, no CMDERR, no telemetry gaps. Max duty 100% but only 2.8 s at >=90%.
+  2 "Browser connection lost" stops; Pi<->Nucleo side perfect -> dropouts are laptop<->Pi Wi-Fi.
+- Whether a lock-up happened outside: asked user (not in surviving data).
+- Logger fixed (172e29c): single-instance flock, refuses to overwrite --out, 0.3 s lag rule,
+  undervoltage via rpi_volt hwmon (vcgencmd fails on Ubuntu: /dev/vcio).
+
+## 2026-11-28 — Steering lock-up: leading hypothesis = missing signal ground reference
+
+- Hardware: 2x PowerHobby 190MG (6.0–8.4 V), UBEC-8A set to 6.0 V (8 A cont / 16 A peak) — capacity OK.
+  Pi on its own 21700 battery hat; Nucleo-F767ZI signals CH7 / CH8 blocks (opposite board sides).
+  Servo power+ground straight from UBEC; signal from Nucleo; no direct Nucleo GND <-> servo ground.
+- Hypothesis: servo signal return goes via battery negative / motor-driver ground -> ground offset under
+  high motor current corrupts the 3.3 V pulse. Fits: board readback always correct, only under 100% load.
+- Plan: KEEP UBEC ground to servos; ADD thin wire Nucleo GND (plain GND pin near signal pin) -> servo
+  black wire. One wire enough if both UBEC outputs share ground (check continuity); second optional.
+  Not to 3.3/5 V bus strips, not to UBEC switch/IN wires. Power fully off (XT60 unplugged) to splice.
+- Then retest: hard floor, 100% throttle + rapid A/D, servo_dip_log with a new --out name.
+- Hotspot profile 'hotspot' added on Pi (never activated); user to delete. Old 'phone' profile prio 10 exists.
+
+## 2026-11-29 — Pi battery hat = Waveshare UPS HAT (E); monitor script
+
+- Pi died overnight: hat left switched on while Pi was shut down drained the 4x 21700 pack.
+- Hat has I2C at 0x2D (BQ4050 fuel gauge + IP2368 charger). New `johnny/diagnostics/ups_status.py`
+  prints %, pack/cell volts, current, time left, USB-C input (`-w 5` to repeat). Not yet run on the Pi.
+- Register map: https://www.waveshare.com/wiki/UPS_HAT_(E)_Register
+- Dashboard: Pi battery pill in header + "Pi battery (UPS HAT)" card (polls 0x2D every 2 s in a thread;
+  shows error text if smbus/I2C missing, never blocks the rest). Old header "Battery" pill renamed
+  "Drive battery" (it is the INA219 main-pack reading). Untested on the Pi (Pi off, charging).
+- Fixed LiDAR "▲ front" label never drawn (its draw code had been joined onto a // comment line).
+- Gain slider: left as is. N60 firmware ignores gain/exposure (2026-11-27 measurement); not re-tested.
+
+## 2026-11-29 — Field map from STL (`Grass Games Map.stl`)
+
+- STL is in inches (binary, 236 triangles). Rope border inner edge = ±600.000 in -> 100 ft square (verified).
+  Inner square ±300 in = 50 ft, centered. Map frame: origin at field center, STL x/y axes.
+- Model also has a CENTER CROSS (x=0 and y=0 lines, edge to edge, joined to the border) — not
+  mentioned by user; asked whether it is real rope. Modeled rope widths 10 / 3 / 5 mm (real rope 4 mm).
+- Only things taller than rope: 4 U-shaped objects, 8 in tall, ~32 in across, one at each inner-square
+  corner. Top-right one is rotated differently and sits ~5.7 in farther out than the others — asked
+  whether that is real or a modeling slip, and what the objects are.
+- Consequence: LiDAR (RPLIDAR C1, 12 m max) can only localize off those 4 objects, and only if mounted
+  below 8 in. Ropes are invisible to LiDAR -> cameras. Field corner to nearest object ≈ 10.8 m.
+- Draft ROS maps (5 cm, map_server trinary) in session scratchpad, not yet in repo:
+  grass_games_lidar (objects only) and grass_games_all (objects + rope lines).
+
+## 2026-11-29 — Field map, updated STL (answers from user)
+
+- Center cross rope is real; all ropes are 4 mm rope lying on the grass. Blocks fixed in the STL: all four
+  identical, each = 3 concrete cinder blocks in a U, centered at (+/-307.06, +/-307.06) in. Modeled 7.992 in tall
+  (nominal 8 in; real blocks are usually 7 5/8 in — to be measured).
+- Maps + converter now in `johnny/maps/` (stl_to_map.py, grass_games_lidar / grass_games_all, 5 cm, 613x613,
+  origin -15.325 m). Re-run the script after any STL change. Pixel output identical to the checked draft.
+- LiDAR (C1, mounted upside down): window 7.0-7.75 in above ground -> scan plane ~7.4 in, only ~0.2-0.6 in
+  below the block tops. Raised with user: blocks will be missed with tiny pitch (0.2 deg at 2 m).
+  Recommended remount with scan plane ~4 in (block mid-height). Decision pending.
+
+## 2026-11-29 — Localization constraints (user)
+
+- No new sensors. LiDAR front-only (no rear view), can drop at most 0.5 in (scan plane ~6.9 in vs block top
+  ~7.6 in). Camera angles fixed. Field flat, no tilt compensation needed.
+- Course is hand-laid: ropes not perfectly straight, block U's may be rotated up to +/-20 deg.
+  -> Treat STL as an approximate prior only; plan: ground-plane camera calibration, camera visual odometry
+  + rope detection (both cameras), blocks as landmarks with uncertain pose, rope-relative control.
+- Existing code to reuse: autonomous_testing/.../motion_observer.py already does ground-plane optical-flow
+  odometry per camera, disabled until a verified intrinsics + ground homography calibration exists.
+
+
+## 2026-11-29 — Camera USB layout + N60 modes (wider FOV)
+
+- Cameras moved to the blue ports: one camera per xHCI controller (bus 1: camera + Nucleo ST-Link 12M;
+  bus 4: camera + LiDAR cp210x 12M). Cameras are USB 2 (480M) even in blue ports.
+- N60 modes: MJPEG 320x240 .. 1920x1080 (incl. 1024x576, 1280x720, 1440x1080) all @30/25/15.
+  YUYV: up to 800x600 @30, 1024x576 @20/15/10, 1280x720 @10/5 only.
+- Only ~8 in above ground needed -> 16:9 height loss acceptable (user). Wide-FOV candidates:
+  YUYV 1280x720 @10 (no code), YUYV 1024x576 @20, or MJPEG 1280x720 @30 decoded at 1/2 scale (needs own node).
+- Measured (one camera per controller): YUYV 1280x720 @10 -> 8.7 / 8.8 fps, Pi 18% busy;
+  YUYV 1024x576 @20 -> 15.6 / 13.5 fps, Pi 23% busy. Both short of target. 1024x576 height OK (user).
+- Use case that sets the requirement: speed race, lane = two black lines (concrete panel edges), black tape
+  return line, drive back in reverse (rear camera). Frame rate/latency matter most -> raw wide modes too slow;
+  next step = MJPEG @30 with reduced-scale grayscale decode.
+- More camera uses (user): obstacle avoidance + game of tag (chase/avoid other robots). -> capture node should
+  publish color (not gray-only), e.g. MJPEG 1024x576 @30 decoded at 1/2 scale to 512x288 bgr8; consumers make
+  gray themselves. Any robot detector (esp. a neural net) will cost far more CPU than capture.
+- Events (user): race and tag are separate. Field: green grass, yellow rope (100x100 ft border, 50x50 ft inner
+  line), cinder blocks red/orange/violet/blue. Other robots: 4-wheel ground robots, <= 1x1x1 ft.
+  Speed: user will measure on pavement and grass. Goal: use the Pi 5 (8 GB) compute fully (an advantage vs
+  a Jetson Nano team; ours: dual Ackermann).
+- Wrote `johnny/cameras/mjpeg_camera.py` + `start_cameras_wide.sh` (not yet run on the Pi): MJPEG @30, raw JPEG
+  -> cv2.imdecode with IMREAD_REDUCED_COLOR_N, 1-frame buffer, drops/counts truncated or undecodable JPEGs.
+  NEW topics /camera_wide/{front,rear}/image_raw (bgr8) + /compressed (camera's JPEG, free). Old topics and
+  start_cameras_fast.sh untouched. `WIDE=1 bash measure_cameras.sh` measures the new topics.
+
+## 2026-11-29 — Hide and seek + steering modes (user)
+
+- Hide and seek: robots likely parked inside a cinder block U. User asked if LiDAR map mismatch alone is enough.
+  Answer: only partly. Scan plane (~6.9-7.4 in) is below the block tops (~7.6 in), so the U walls hide the inside
+  except through the open side, and robots shorter than the scan plane are invisible to LiDAR anywhere.
+  Plan: LiDAR check through each U's opening (return closer than the expected back wall) + camera check
+  (non-grass, non-rope, non-block-color blob in the U). Test with a tall and a short (<7 in) stand-in.
+- Spare compute -> maneuvering: same-phase (crab) steering to sidestep obstacles while holding heading,
+  opposite-phase for tight turns. Candidate: sampling planner (MPPI-style) over a 4WS kinematic model.
+- Files for the wide cameras were only on the laptop (not committed) -> "No such file" on the Pi.
+
+## 2026-11-29 — First wide-camera test (mjpeg_camera.py, MJPEG 1024x576 -> 512x288)
+
+- Worked, no crash, no green frames: decode 4-5 ms/frame, JPEG 100-155 KB, bad frames ~1 per 5-10 s (dropped).
+  But only ~15 fps (ROS 15.3 / 15.2), Pi 11% busy, ~12% of a core per camera. Likely cause: CAP_PROP_BUFFERSIZE=1
+  (driver has no free buffer while we decode -> every other frame lost). Fixed: `buffers` param, default 4.
+- 1280x720 / 1920x1080 runs failed "cannot open": first script was still running (devices busy). Start script
+  now checks with fuser and says so. Not a mode problem; re-test pending.
+- Fix confirmed (test_wide_cameras.sh, ~/logs/wide_camera_test_20261129_033544.txt on the Pi), ROS fps front/rear:
+  1024x576->512x288: 30.0/29.9, ~21% core per camera, Pi 19% busy.
+  1280x720->640x360: 29.5/29.4, ~25% core per camera, Pi 20% busy, decode ~5 ms.
+  1920x1080->960x540: node 30 but ROS 23.0/26.4 (1.5 MB msgs), ~42% core per camera, Pi 34% busy, decode ~10 ms.
+- Decision: default start_cameras_wide.sh -> 1280x720 (decoded 640x360). 1080p only if snapshot_sizes.py shows it
+  is actually wider than 720p (FOV not yet compared).
+- FOV compared (snapshot_sizes.py): 1280x720 = 1920x1080 (same view), 1024x576 nearly the same, 640x480 a narrower
+  crop. -> 1280x720 final.
+- Both cameras are mounted upside down (snapshot came out rotated 180). Dashboard only rotates its preview in the
+  browser (page.html data-rot, front 180 by default). mjpeg_camera.py now has `rotate` (start script ROTATE=180
+  default) so /camera_wide/*/image_raw is upright for CV; /compressed stays raw camera orientation.
+- Dashboard switched to wide cameras: subscribes /camera_wide/*/image_raw/compressed, decodes 1/2 (640x360), re-encodes
+  q70 at 10 fps (raw orientation, so page Rotate settings still apply). Falls back to old /camera topics when no wide
+  frame for 1 s. start_all.sh now starts start_cameras_wide.sh (OLD_CAMERAS=1 for the old one); stop_all.sh stops both.
+- FOV gain: 1280x720 shows ~1.39x the width of 640x480 (~39% more; 640x480 = ~72% of full width, confirmed by
+  suitcase size in fov_compare.jpg). Height about the same (~+4%).
+
+## 2026-11-29 — LiDAR mount transform (car centre) + IMU upside down
+
+- LiDAR is 5.5 in (0.1397 m) ahead of the car's geometric centre (user). New `johnny/config/lidar_mount.json`
+  (x 0.1397, z 0.188 = scan plane ~7.4 in, upside_down -> roll 180, yaw null = old laser_yaw_rad from
+  ~/robot_nav_calibration.json if present, else 0) read by `johnny/lidar_mount.py`.
+- Dashboard draws /scan in the car frame (dot = car centre, ring = LiDAR); Mirror/Rotate hidden in car frame
+  (the flip is now done on the server). `start_lidar_tf.sh` publishes static TF base_link -> laser; start_all /
+  stop_all run it. Conflicts with explore.launch.py's own base_link -> laser (old calibration: laser_x 0) -
+  don't run both; that calibration needs laser_x_m 0.1397 before autonomy uses it.
+- Unverified: whether laser 0 deg faces the car's front (box-in-front test pending).
+- IMU (BNO055) confirmed mounted upside down (user). Firmware (fw7) has no axis remap. To do: BNO055 axis remap
+  (placement setting) or handle yaw sign/roll in software; imu_link TF currently identity.
+- IMU firmware change (source only, NOT built or flashed): `Updated Files/firmware/motor_imu/bno055_controller.m`
+  (+ identical copy in autonomous_testing/firmware/motor_imu) writes BNO055 axis remap in CONFIG mode before NDOF:
+  AXIS_MAP_CONFIG 0x24, AXIS_MAP_SIGN 0x03 (placement P4, flipped about sensor X). If heading is 180 deg off a
+  compass -> P7 (0x24 / 0x05). test_motor_imu.m updated; PASS in MATLAB R2025b batch on the laptop.
+- Blockers to flash: (1) unknown which firmware the Nucleo runs (repo README says neither ina219_diagnostic FW=2
+  nor fw7_reference FW=7 is confirmed) -> read FW= from telemetry; (2) laptop has no STM32 Simulink support package
+  and no STM32CubeProgrammer (Upload_Vehicle.ps1 looks under C:\ST); (3) MATLAB license on laptop expires
+  2026-11-30. After a remap the old imu_yaw_sign (-1) in robot_nav_calibration.json may need to become +1.
+- IMU remap build/flash handed to a teammate (user, 2026-11-29). Next test: speed (pavement + grass).
+
+## 2026-11-29 — Hotspot + damaged telemetry line
+
+- Pi on phone hotspot: saved NM connection `hotspot` (priority 10 > home 0). Phone SSID uses a CURLY apostrophe
+  (<phone hotspot SSID>); the saved one had a straight ' -> never matched. Fixed; Pi got <IP>.
+  Static <IP> on the hotspot profile suggested (user to run). Windows did not resolve <pi-hostname>.local.
+- Dashboard error "motor-test firmware without DRIVE=1": board is FW=7, not reflashed (user). The received line
+  was missing everything from P= to T2= (~80 bytes lost mid-line). Bridge raised on any single line without
+  DRIVE=1. Changed `Updated Files/wasd_demo/vehicle_control.py`: lines with none of DRIVE=1 / SERVO=1 / FW= are
+  skipped (counted in damaged_total); 5 in a row still raises. Test added; wasd_demo tests pass.
+  autonomous_testing's copy of vehicle_control.py NOT changed. Cause of the byte loss unknown.
+
+## 2026-11-29 — Open items at end of day
+
+- Speed test (pavement + grass, 50/100 %, reverse on grass) -> steering-mode tests -> hide-and-seek box-in-U test.
+- Steering lock-up: signal ground between Nucleo and servos.
+- Re-attach the current sensor (INA219, 0x40) (user).
+- IMU remap flash: teammate.
+- Preview boost (11-27): user keeps it if Pi-compute-free. It is not fully free: dashboard decodes + re-encodes
+  camera previews whether or not a browser is watching (~13% of one core total for the dashboard at 10 fps).
+  Option: encode only while the page is polling -> ~0 when nobody watches.
+- Decision: KEEP the preview boost (user). Dashboard now decodes/encodes a camera preview only while a page polled
+  that camera in the last 2 s (CAMERA_VIEWER_HOLD_S) -> no preview CPU when nobody watches. Not yet run on the Pi.
+
+## 2026-11-29 — Speed test #1 (lane run, 8.6 lb / 3.9 kg robot)
+
+- Lane length 540-570 cm (taken as 555 +/- 15 cm, +/-2.7%). One direction slightly uphill. Throttle, surface,
+  stopwatch vs. log, standing vs. flying start, and which encoder: not yet recorded (asked user).
+- Uphill: 10000 counts, 3.42 s -> 1.62 m/s avg (1.58-1.67), 2924 counts/s.
+  Downhill: 10200 counts, 3.35 s -> 1.66 m/s avg (1.61-1.70), 3045 counts/s.
+  Mean ~1.64 m/s (~3.7 mph, ~5.9 km/h). Uphill/downhill gap ~2% = within hand-timing error (~0.1-0.2 s).
+- Counts per metre: ~1800 (uphill) / ~1840 (downhill), mean ~1820 +/- 3% (limited by the lane length).
+  Same distance, 2% more counts downhill -> start/stop position or wheel slip; needs a measured distance to separate.
+- For slam_explorer calibration (counts_per_meter, measured_speed_mps): use ~1820 and ~1.6 m/s only as provisional;
+  re-measure over a taped, known distance.
+- Answers (user): 100% throttle, flying start (so ~1.64 m/s ~= top speed at 100% on that surface), encoder counts
+  read by eye off the dashboard while driving -> counts/metre (~1820) is rough; speed from the times is the better number.
+- Camera at 30 fps: ~5.5 cm travelled per frame, ~18 frames per metre, ~100 frames per lane length. Steering commands /
+  telemetry run at ~10 Hz (~16 cm per update), so the control loop, not the camera, is likely the limit.
+  CORRECTED same day (checked code): commands are NOT 10 Hz. drive_dashboard sends every 20 ms (50 Hz), firmware step
+  is 1 ms, servo PWM 50 Hz -> ~3.3 cm per steering update at 1.64 m/s. Only TELEMETRY (encoders, IMU, readback) is
+  10 Hz (Simulink 'Telemetry 10 Hz' pulse, period 100 steps); the 100 ms 'readback lag' was that sampling.
+  No camera fps trade needed (cameras on USB, commands on ST-Link serial, Pi ~20% busy).
+- Fusing (advised, not yet done): main 15 A blade fuse (32 V DC rated) on battery + within a few cm of the battery,
+  before any split; UBEC input 5 A. Servo stall current is on the 6 V side (~1/4 at the battery side). Fuses protect
+  wiring, not stalled motors -> add software stall cut-off (high duty + ~0 counts/s for ~0.5 s). 190MG stall: user to check.
+
+## 2026-11-29 — Rates for EKF / MPPI / LiDAR clustering + fuse with current sensor
+
+- Telemetry 10 Hz is the real limit for EKF/MPPI feedback. Line is ~209-254 bytes; at 115200 baud one line takes
+  ~22 ms -> ~25 Hz max without changing baud or shortening the line. Firmware change, not yet made: needs rebuild +
+  flash (teammate; laptop MATLAB licence ends 2026-11-30). Note fw7 generated C has fields build_vehicle.m won't rebuild.
+- LiDAR C1 ~10 Hz (16 cm per scan at 1.64 m/s) -> clustering should track obstacles over scans, not rely on one scan.
+- Fuse order: battery + -> 15 A fuse (within a few cm) -> current sensor -> splitter. INA219 module's own 0.1 ohm shunt
+  is 3.2 A max: must NOT carry the main current (~11 A worst case); use the planned external shunt.
+- INA219 debug (user): continuity OK on every joint (doesn't rule out contacts of a few tenths of an ohm). UBEC red LED
+  went constant/flickering while wires were moved -> intermittent contact upstream of the UBEC. If that path also feeds the
+  servo rail, the dips could explain the steering lock-ups. Next: meter checks with UBEC on (servo load) + wiggle test.
+
+## 2026-11-30 — Fuse vs. current sensor; camera preview rate
+
+- User rewired current sensor, added 15 A main fuse; says sensor "limits at 2.2" (A). Fuse sizing stays 15 A (protects
+  wiring); the sensor's range is only a measuring limit. Asked: does main current flow through the module's own shunt?
+- Preview boost still in code (Pi 10 fps per camera, page polls 100 ms). But camLoop waited for BOTH fetches + 100 ms
+  -> real rate 1/(slowest fetch + 0.1 s), a few fps over hotspot/SSH. page.html changed (uncommitted): each camera polls on
+  its own fixed 100 ms cadence; status shows measured preview fps. Unit tests pass; page JS not run (no node/browser).
+- Wiring as built (user): battery + -> 15 A fuse -> INA219 VIN+ -> (module's onboard shunt) -> VIN- -> XT60 -> splitters
+  (UBEC, both motor drivers). => ALL robot current goes through the module's small shunt (rated ~2-3 A). My earlier
+  "fuse -> current sensor -> splitter" was ambiguous. Advised: low throttle only until fixed; fix = external shunt in the
+  main + wire, module only senses it (remove onboard R100), start dashboard with --shunt-ohms. Likely also explains the
+  old 9.4 V readings and the UBEC LED dimming (main current through DuPont + 0.1 ohm).
+- Camera preview fix (2ae4623) pulled + restarted on the Pi: ~8 fps per camera (was ~3-5). That is the Pi-side cap: with a
+  0.1 s interval on 30 fps frames it waits for the 4th frame (0.133 s) -> ~8-8.6 fps. Interval .09 would give a true 10.
+
+## 2026-11-30 — Signal ground: UBEC OUT- is an equal attach point
+
+- User asked about wiring Nucleo GND to the UBEC's OUTPUT negative instead of the servo black wire. Answer: same fix (same
+  node as the servo black wires), as long as it is OUT-, not IN-/battery side. Check continuity UBEC OUT- <-> both servo
+  black wires first. Do it with power off (XT60 out + Nucleo USB unplugged); no other wires need to be undone.
+
+## 2026-11-30 — Tug of war: Pololu 37D 24 V 50:1 (#4683, no encoder) stall protection
+
+- Datasheet (24 V): stall 3.1 A / 230 kg*mm (extrapolated); at 12 V 1.7 A / 130 kg*mm. Current ~= 0.055 + 0.013*torque.
+  Gearbox: 100 kg*mm continuous (~1.4 A), 250 kg*mm instantaneous. Pololu: stall can burn windings in seconds; keep
+  continuous current <= 25% of stall (~0.8 A). On 6S full (25.2 V) stall ~3.3 A, ~80 W heat per motor.
+- No encoders -> current is the only direct stall signal; corrected user's belief that current monitoring is no longer
+  needed (earlier advice was only: module's 0.1 ohm shunt must not carry the WHOLE robot current).
+- INA219 module (3.2 A max) is OK per motor (in one driver's V+ feed), not in the main line. 26 V bus limit vs 25.2 V 6S = thin margin.
+- Sensor-free protection proposed: duty cap (stall current ~ duty * 3.3 A) + 100% boost limited to a few seconds, then
+  back down to ~25-40%. Wheels may slip before motors stall (3.9 kg robot) -> depends on wheel radius / added weight.
+- User's attached "B0FV278YQJ" PDF is a Talentcell 12 V power bank (6 A DC max), not a current sensor. Asked what it is for.
+- Open: motor driver model (may have a current-sense pin), wheel radius, number of drive motors on the tug robot.
+- Answers (user): drivers BTS7960 (43 A class, onboard IS current-sense pins), 2 drive motors (front axle, rear axle),
+  wheel radius 4.25 in (0.108 m). User accepts sacrificing motors; wants max pull, rest of the robot protected. INA219 being removed.
+- Numbers: stall ~2.35 N*m per motor at 25.2 V -> ~22 N per axle, ~43 N total at the wheels. Traction for 3.9 kg robot:
+  ~20-30 N on grass (mu 0.5-0.8), ~30-38 N on pavement -> wheels likely slip before full stall; pull is traction-limited,
+  so ballast (if rules allow) raises pull, a higher gear ratio would not. Slipping at ~30 N still ~2.2 A per motor.
+- Protecting the rest: BTS7960 and 15 A main fuse fine (2 x 3.3 A + servos). Advised: per-driver 5 A fuse (motor that
+  burns shorted can't hit the main line), solid joints where the INA219 was removed (no DuPont), check motor mounts are
+  not PLA (stalled can >60 C softens PLA). Duty cap not wanted.
+
+## 2026-11-30 — SSH "connection reset" on home Wi-Fi
+
+- After IMU SCL re-plug (IMU SCL -> D1/PG14), dashboard gave "write failed errno 19": stale serial handle after Nucleo USB
+  unplug. stop_all + start_all fixed IMU and LiDAR.
+- Then SSH reset on home Wi-Fi (connection "<home Wi-Fi>", not hotspot). Wi-Fi power_save was ON; NetworkManager logged nothing
+  in 30 min (link never fully dropped). Fix given: iw power_save off now + /etc/NetworkManager/conf.d/wifi-powersave-off.conf
+  (wifi.powersave = 2) for reboots. Not yet confirmed whether drops stop.
+
+## 2026-11-30 — Drive-battery readout removed from dashboard (INA219 removed from robot)
+
+- drive_dashboard.py: removed board_values(), --shunt-ohms, `current`/`shunt_ohms` from /state. page.html: removed
+  "Drive battery" pill and "Shared battery supply" card; board serial error line moved into the IMU card.
+  9 unit tests pass; page JS not run in a browser. Uncommitted on johnny/dev.
+- johnny/diagnostics/battery_log.py (INA219 logger) now fails (reads s['current']); asked user before deleting.
+  servo_dip_log.py still works (volts just blank; --no-volts exists).
+- Drive pack (6S) now unmonitored -> recommended a plug-in LiPo cell alarm on the balance lead.
+- Committed + pushed 4b0c072 (johnny/dev): dashboard change, battery_log.py deleted (user OK), new
+  diagnostics/lidar_front_check.py (raw /scan angle of nearest object, for LiDAR yaw) and config/robot_geometry.json
+  (shared measured facts for real car + CoppeliaSim model).
+
+## 2026-11-30 — Wheel size correction + sensor forward axes
+
+- Wheel DIAMETER is 108 mm (4.25 in), radius 0.054 m (earlier "radius 4.25 in" was wrong). Tug-of-war redone: stall
+  ~43.5 N per axle, ~87 N total >> traction 20-38 N -> wheels slip long before stall; slipping at ~30 N needs only
+  ~0.8 N*m (~83 kg*mm, ~1.1 A) per motor, under the 100 kg*mm gearbox continuous limit. Ballast pays off up to ~12 kg.
+- IMU: firmware remap (P4, 0x24/0x03, unflashed) assumes BNO055 X axis -> car front. Not verified against the mount.
+- LiDAR: 0 deg direction unverified; lidar_front_check.py box test (front, then left) will set yaw_rad.
+- Sim: professor requires CoppeliaSim; ChatGPT Codex (school account) does sim + Nav2 MPPI. Proposed split: Codex =
+  sim side, Claude = real car side, contract = robot_geometry.json + ROS topics/frames, git branches, NOTES.md.
+- Pushed 13f91f0 (johnny/dev): INTERFACES.md (frames/topics//cmd_vel for 4WS/timing/ownership), AGENTS.md (Codex rules,
+  branch sim/dev), docs/SHARED_NOTES.md (in-repo shared log: this NOTES.md is outside the repo, Codex can't see it;
+  it also holds network names, so not copied wholesale). ROS 2 distro on Pi = Lyrical. Existing stack already uses
+  robot_localization ekf_node (wheel/odometry + imu/data -> odometry/filtered), cmd_vel TwistStamped.
+- Ownership: Codex = sim + Nav2/MPPI + URDF; Claude = real car + EKF + perception. EKF stays with Claude, can start
+  at 10 Hz; 25 Hz telemetry needs teammate firmware rebuild.
+
+## 2026-11-30 — Geometry measured, LiDAR confirmed
+- Wheelbase 225 mm, track 195 mm, full-lock travel 400 us (user). Turning radius / lock angle not measured.
+- LiDAR box test done by user on dashboard car-frame view (front + 90 deg right correct) -> mount accepted; lidar_front_check.py not needed.
+- Pushed (johnny/dev). IMU nose-lift test next.
+- IMU nose-lift test (user): nose up -> roll 0 -> -20; left up -> pitch 179 -> 150. Sensor X along car length, Y across:
+  remap 0x24 confirmed. X fwd vs back (P4 0x03 vs P7 0x05) decided post-flash by compass check. Pushed to SHARED_NOTES.
+- Heading test: nose CCW -> heading decreases (correct). Corrects my earlier "imu_yaw_sign likely +1": it stays -1.
+  Remaining: north check (heading ~0 vs ~180 -> imu_yaw_offset_rad 0 or pi). IMU remap flash now optional (roll/pitch only).
+
+## 2026-11-30 — Pi Nav2 version, sim handoff
+- Pi: ros-lyrical-nav2-bringup + nav2-mppi-controller 1.5.2 (Ubuntu "resolute" = 26.04, arm64). Codex had this as unverified.
+- Desktop is Windows only (no Ubuntu/Lyrical sim host yet). Codex sim work merged into repo branch sim/dev from the desktop.
+- Codex (10% budget left, resets 2026-12-01 01:00) asked to write scripts/pi_smoke_test.sh + single lock-angle source in robot_geometry.json.
+- Codex open gaps: Lyrical build/runtime/DDS untested; lock angle unmeasured (MPPI gated); events 3/4 pursuit, hiding, docking, scoring not ported.
+
+## 2026-11-30 — Claude/Codex sync is manual
+- No automatic exchange: both agents only see each other's work via git (push/pull by user). Codex auto-loads
+  AGENTS.md; Claude's CLAUDE.md (outside repo) now says git pull + read SHARED_NOTES at session start.
+- AGENTS.md step 0 added: git pull first; ask if prompt branch != sim/dev. Pushed. (My earlier Codex prompts said
+  johnny/dev by mistake; Codex committed 4d59ec1 and 565d4c7 straight to johnny/dev.)
+- 565d4c7 (Codex): global costmap obstacle layer + periodic replanning — config gap closed.
+- docs/TASKS.md task board added (Open / In progress / Waiting on Johnny J0-J10 / Done). Claim-then-push rule,
+  own rows only. AGENTS.md step 4 + CLAUDE.md point to it. Pushed.
+
+## 2026-11-30 — Game strategy agreed
+- Johnny approved the Events 3/4 strategy in ETE-4851-Project/docs/STRATEGY.md (commit 89d0afb): no Hunter perimeter
+  sweep, intercept instead of chase, Evader picks escape side away from Hunter, Trading Post 24-order planner +
+  short undock. Beeper hardware (J11) and top speed (J5) are now the top real-car blockers.
+- 2026-11-30: Johnny added Hunter shot ladder (re-fire as gap closes) and blocked-post fallback (beep at entrance). In STRATEGY.md, c1ee555. Beeper hardware coming soon.
+- 2026-11-30: Corrected strategy timing with speed test #1 (1.64 m/s, not 0.225). All 4 posts fit (~1.5-2.5 min). Undock 0.25 m (wheels at corners). Grass speed still to measure.
+- 2026-11-30: Wheel confirmed 4.25 in = 108 mm DIAMETER (all repo files already correct). Event 2 plan added to STRATEGY.md: 100 % launch (user: little slip in teleop), camera lane-follow front-steer uphill, brake to just cross tape, reverse return with rear-axle steering. Open: 1.64 m/s at 108 mm needs ~290 RPM > 200 RPM rated 50:1 -> check gear ratio label.
+- 2026-11-30: Drive motors on the competition car are 37D 24V 10:1 WITH encoders (640 counts/wheel rev, ~1886 counts/m). 50:1 no-encoder only for Tug of War. Resolves the 290-RPM mismatch. README, INTERFACES, SHARED_NOTES updated; robot_geometry.json left alone (fingerprint -> sim rebuild), deferred to the lock-angle rebuild. Open: 1.64 m/s is ~29 % of the ~5.7 m/s no-load speed -> is '100 %' really full duty?
+- 2026-11-30: Wheels-off 100 % test: front 10,500 / rear 10,400 counts/s = ~984 / 975 RPM (rated ~1000 no-load) -> full duty and full no-load voltage reach both motors. On ground 1.64 m/s = ~3,000 counts/s (29 %) -> loss appears only under load: voltage sag under current OR drivetrain/tire drag. Next: multimeter on-ground runs (battery / driver B+ / motor M+) + luggage-scale tow test.
+
+## 2026-11-30 — Tailscale set up (Pi has a fixed address on any network)
+
+- Campus DHCP keeps changing the Pi's IP (seen <IP>, <IP>, <IP>, <IP> on eduroam).
+  Decision: use Tailscale instead of looking up the IP each time.
+- Pi = <PI_TAILSCALE_IP>, laptop `<laptop>` = <LAPTOP_TAILSCALE_IP>, both on Johnny's Tailscale (GitHub login).
+  Pi is Ubuntu 26.04.1. Teammates get access by Share from the admin console (not by sharing the login).
+- Start command: ssh -t -L 8006:127.0.0.1:8006 <pi-user>@<PI_TAILSCALE_IP> "bash ~/ETE-4851-Project/johnny/start_all.sh; exec bash -l"
+- Laptop key ~/.ssh/id_ed25519 (<user>@<laptop>) is in Pi authorized_keys -> no password for SSH (sudo still asks).
+  Note: Claude's Bash HOME is <bash home>, so pass -i ~/.ssh/id_ed25519 there.
+
+## 2026-11-30 — FW9 drops Pi commands at 50 Hz -> dashboard now sends at 25 Hz
+
+- Symptom: dashboard "Arming at zero" then immediate disarm. Board kept ARM=0; CMDERR 003 (CRC) / 008 (UART RX
+  error) on ~60 % of lines even while disarmed. FW9 (Codex, 25 Hz telemetry + IMU remap) was never tested with arm/drive.
+- Test (disarm-only frames, dashboard stopped): 50 Hz -> errors on every line; 25 Hz and 10 Hz -> 0 errors.
+  Likely FW9's slower loop can't drain 24-byte frames at 50 Hz (FW7 could). Frame TTL 250 ms, so 40 ms is fine.
+- Fix: command_interval .02 -> .04 in johnny/drive_dashboard/drive_dashboard.py and Updated Files/sensor_viewer/all_sensors.py.
+  Copied to the Pi by scp (uncommitted on both laptop and Pi). After restart: CMDERR 000 on 119/119 samples.
+- Open: robot_geometry.json command_rate_hz 50 -> 25 for the ROS bridge (asked Codex; geometry fingerprint).
+- Also seen: start_all.sh prints "travel 430" defaults; the page re-applies its saved setup (was 350). J1 at 400.
+
+## 2026-12-01 — Notes shared to the repo for the desktop (redacted copy)
+
+- `sync_notes.sh` (outside the repo, holds the private patterns) writes redacted copies of NOTES.md and CLAUDE.md to
+  ETE-4851-Project/docs/claude_context/. Removed: IPs (127.0.0.1 kept), Tailscale IPs, Wi-Fi/hotspot names, laptop
+  name, Windows user paths, Pi user/hostname. This file stays the master; run the script + push at the end of a session.
+- Desktop needs its own Tailscale login (same GitHub account) and its own SSH key on the Pi.
