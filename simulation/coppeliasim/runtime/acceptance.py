@@ -23,6 +23,7 @@ from geometry_msgs.msg import TwistStamped
 from sensor_msgs.msg import Imu,LaserScan,Image
 from rosgraph_msgs.msg import Clock
 from lifecycle_msgs.srv import GetState
+from rcl_interfaces.srv import GetParameters
 from nav2_msgs.action import NavigateToPose
 from coppeliasim_zmqremoteapi_client import RemoteAPIClient
 from robot_navigation.events import exterior_gap,corners
@@ -51,6 +52,7 @@ class Monitor(Node):
         self.publisher=self.create_publisher(TwistStamped,'/cmd_vel',10)
         self.action=ActionClient(self,NavigateToPose,'navigate_to_pose')
         self.states={name:self.create_client(GetState,'/'+name+'/get_state') for name in ('map_server','controller_server','planner_server','behavior_server','bt_navigator')}
+        self.parameters=self.create_client(GetParameters,'/controller_server/get_parameters')
         self.collision_sampler=None;self.collisions=0;self.minimum_clearance=math.inf
 
     def count(self,key,msg):
@@ -106,6 +108,14 @@ class Monitor(Node):
         while time.monotonic()<deadline:
             msg=TwistStamped();msg.header.frame_id='base_link';msg.header.stamp=self.get_clock().now().to_msg()
             msg.twist.linear.x=float(v);msg.twist.angular.z=float(w);self.publisher.publish(msg);self.spin(.04)
+
+    def parameter_readback(self):
+        names=['FollowPath.'+k for k in ('vx_max','vx_min','model_dt','time_steps','batch_size','vx_std','gamma','ackermann.min_turning_r')]
+        names+=['PathHandler.prune_distance','goal_checker.xy_goal_tolerance','goal_checker.yaw_goal_tolerance']
+        if not self.wait(self.parameters.service_is_ready,5):raise RuntimeError('Controller parameter service unavailable')
+        request=GetParameters.Request();request.names=names;future=self.parameters.call_async(request)
+        if not self.wait(future.done,5):raise RuntimeError('Controller parameter readback timed out')
+        return {name:(value.double_value if value.type==3 else value.integer_value if value.type==2 else None) for name,value in zip(names,future.result().values)}
 
     def goal(self,pose,timeout=40):
         self.path=[];self.tracking_errors=[];began=self.sim_time
@@ -172,6 +182,8 @@ def main():
         if args.tuning_file:nav_arguments.append(f'tuning_file:={args.tuning_file}')
         nav=launch(nav_arguments,'nav2')
         if not monitor.ready(process=nav):raise RuntimeError('Nav2 did not activate; inspect nav2.log')
+        result['controller_parameters']=monitor.parameter_readback()
+        if abs(result['controller_parameters']['FollowPath.vx_max']-maximum)>1e-6 or abs(result['controller_parameters']['FollowPath.ackermann.min_turning_r']-minimum_radius)>1e-6:raise RuntimeError('Activated controller does not match measured speed/radius')
         wall=time.monotonic();sim=monitor.sim_time
         if args.case=='probe':monitor.spin(10);result['success']=True
         elif args.case in ('straight','obstacle','reverse','offset'):
@@ -202,6 +214,8 @@ def main():
             result['success']=result['success'] and monitor.collisions==0 and result['full_speed_reached']
         result['sensor_hz']={key:(len(stamps)-1)/(max(stamps)-min(stamps)) if len(stamps)>1 and max(stamps)>min(stamps) else 0 for key,stamps in monitor.stamps.items()}
         result['samples']=len(monitor.samples);result['command_count']=len(monitor.commands)
+        gaps=sorted(b['wall']-a['wall'] for a,b in zip(monitor.commands,monitor.commands[1:]))
+        result['command_gap_p95_wall_s']=gaps[min(len(gaps)-1,int(.95*len(gaps)))] if gaps else None
     except Exception as exc:
         result['error']=str(exc)
     finally:

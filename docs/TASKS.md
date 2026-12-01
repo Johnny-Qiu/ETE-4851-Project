@@ -26,9 +26,9 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
-| Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; fixing bridge timing before live MPPI/event integration | 2026-12-01 |
-| Codex | MPPI tuning (horizon, samples, critics) | sim/dev | robot_navigation; Lyrical ready (a7137ea); next fix live feedback/camera throughput, then benchmark candidates; no Pi contact | 2026-12-01 |
-| Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; fixing bridge timing before live MPPI/event integration | 2026-12-01 |
+| Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; live timing PASS (548efd8); MPPI goal/staging benchmark in progress before event integration | 2026-12-01 |
+| Codex | MPPI tuning (horizon, samples, critics) | sim/dev | robot_navigation; Lyrical ready (a7137ea); timing PASS (548efd8); responsive straight passes 6.8 cm, fast reaches 1.49 m/s but misses goal; tuning tracking, then both-surface case matrix; no Pi contact | 2026-12-01 |
+| Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; live timing PASS (548efd8); MPPI goal/staging benchmark in progress before event integration | 2026-12-01 |
 
 ## Waiting on Johnny (in-person / Pi)
 
@@ -50,13 +50,3 @@ Rules
 | Owner | Task | Commit |
 |---|---|---|
 | Codex | Separate WSL2 Ubuntu 26.04 / Lyrical runtime, clean dpkg, build/plugin/parameter audit and inactive bringup; installed Nav2 1.5.2 matches posted Pi J0 build dates; Jazzy untouched | a7137ea |
-| Claude | Real-car game adapter + game_car.launch (map->odom start pose, tracker in map, 25 Hz observations, /game/start); full chain run on the Pi disarmed | 68ed6c5, fce1ce1 |
-| Claude | Beeper driver `beeper_node` (gpioset GPIO17, dry run until J11) + J10 tool `ekf_square.py` (checked on a replay) | 68ed6c5 |
-| Johnny | J6 steering speed: centre -> lock 0.21 s both ways, back 0.21 s (slow-mo); robot_geometry.json steering_center_to_lock_s | 00383f6 |
-| Johnny/Claude | J16 first ROS drive, wheels up: forward + left steering correct, throttle map 19 % for 0.3 m/s, watchdog; J15 10-turn count 18,677 | 297412c |
-| Claude | Event 1 tug-of-war program `johnny/tug_of_war/tug.py` + STRATEGY 0A + drivetrain.json | 344e354, 91c25aa, d51961d |
-| Claude | Camera pipeline speed: 28.6 fps at 640x360, 9 ms frame age, line step 1.5 ms -> not a bottleneck (`johnny/cameras/camera_latency.py`) | 6e792fa |
-| Claude | LiDAR clustering + tracking `robot_perception` (tracks JSON = event Track fields, predicted-obstacle cloud); live LiDAR on Pi: 0 false movers | 2870d1d, 9e906b1 |
-| Claude | Dashboard heading hold toggle (W/S straight); demo + 15 tests on Pi OK, powered check pending (after J12) | d5b6b11 |
-| Claude | EKF `robot_bringup` (ekf.yaml, car/ekf/replay launch): replay of J1/J2/J5 on the Pi matches IMU turning and tape; J10 pending | 0180f4c, f27c78a |
-| Claude | Real-car base node `robot_hardware` (throttle map + ramp, 4WS steering, odometry, IMU, watchdog, safety reflex, heading hold); disarmed run on Pi OK, J16 pending | d22dead, 4fa6717 |

@@ -18,7 +18,7 @@ class LiveConfiguration(unittest.TestCase):
         self.template=(ROOT/'ros2_ws/src/robot_navigation/config/nav2_initial.yaml').read_text()
 
     def test_candidates_preserve_measured_radius_speed_and_no_crab(self):
-        for name in ('responsive','dense'):
+        for name in ('responsive','dense','fast','fast_track'):
             spec=json.loads((ROOT/f'simulation/coppeliasim/runtime/candidate_{name}.json').read_text())
             for surface in ('grass','pavement'):
                 params=render(self.template,self.geometry,self.cad,surface,spec)

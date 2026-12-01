@@ -39,6 +39,7 @@ def apply_tuning(parameters, specification):
     controller={'FollowPath.'+key for key in ('time_steps','batch_size','model_dt','ax_max','ax_min','az_max','wz_max')}
     controller|={'FollowPath.'+name+'.cost_weight' for name in ('CostCritic','PathAlignCritic','PathFollowCritic','GoalCritic','GoalAngleCritic','PathAngleCritic','ConstraintCritic')}
     controller|={'goal_checker.xy_goal_tolerance','goal_checker.yaw_goal_tolerance'}
+    controller|={'PathHandler.prune_distance','FollowPath.vx_std','FollowPath.wz_std','FollowPath.gamma','FollowPath.PathFollowCritic.offset_from_furthest'}
     costmap={'width','height','inflation_layer.inflation_radius','inflation_layer.cost_scaling_factor'}
     for node,overrides in specification.get('parameters',{}).items():
         allowed=controller if node=='controller_server' else costmap if node in ('local_costmap/local_costmap','global_costmap/global_costmap') else set()

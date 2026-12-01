@@ -1,0 +1,34 @@
+{
+  "name": "fast",
+  "status": "candidate, not yet benchmarked",
+  "parameters": {
+    "controller_server": {
+      "PathHandler.prune_distance": 4.5,
+      "FollowPath.time_steps": 60,
+      "FollowPath.batch_size": 1500,
+      "FollowPath.vx_std": 0.5,
+      "FollowPath.wz_std": 0.5,
+      "FollowPath.gamma": 0.005,
+      "FollowPath.ax_max": 3.0,
+      "FollowPath.ax_min": -3.0,
+      "FollowPath.az_max": 3.5,
+      "FollowPath.PathFollowCritic.offset_from_furthest": 12,
+      "FollowPath.CostCritic.cost_weight": 4.5,
+      "FollowPath.PathAlignCritic.cost_weight": 10.0,
+      "FollowPath.PathFollowCritic.cost_weight": 7.5,
+      "FollowPath.GoalCritic.cost_weight": 6.0,
+      "goal_checker.xy_goal_tolerance": 0.08,
+      "goal_checker.yaw_goal_tolerance": 0.10
+    },
+    "local_costmap/local_costmap": {
+      "width": 10,
+      "height": 10,
+      "inflation_layer.inflation_radius": 0.45,
+      "inflation_layer.cost_scaling_factor": 4.0
+    },
+    "global_costmap/global_costmap": {
+      "inflation_layer.inflation_radius": 0.45,
+      "inflation_layer.cost_scaling_factor": 4.0
+    }
+  }
+}

@@ -111,3 +111,7 @@ for key in ('xy_goal_tolerance','yaw_goal_tolerance'):
     SCHEMA['controller_server']['goal_checker.'+key]=('float','goal_checker')
 for key in ('inflation_radius','cost_scaling_factor'):
     COSTMAP['inflation_layer.'+key]=('float','inflation')
+SCHEMA['controller_server']['PathHandler.prune_distance']=('float','path')
+for key in ('vx_std','wz_std','gamma'):
+    SCHEMA['controller_server']['FollowPath.'+key]=('float','mppi')
+SCHEMA['controller_server']['FollowPath.PathFollowCritic.offset_from_furthest']=('int','follow')
