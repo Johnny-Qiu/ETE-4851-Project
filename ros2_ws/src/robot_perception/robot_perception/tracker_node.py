@@ -37,6 +37,9 @@ class TrackerNode(Node):
         self.declare_parameter('frame', 'odom')
         self.declare_parameter('posts_file', '')
         self.declare_parameter('max_range', 8.0)
+        # Points inside the car's own outline (base_link, m: x_min, x_max, y_min, y_max) are the robot itself:
+        # the 2026-12-01 Pi run showed self-hits at (0.07, 0.0) and (-0.07, -0.27).
+        self.declare_parameter('self_box', [-0.30, 0.22, -0.20, 0.20])
         self.frame = self.get_parameter('frame').value
         posts = []
         pf = self.get_parameter('posts_file').value
@@ -52,21 +55,29 @@ class TrackerNode(Node):
 
     def scan_cb(self, msg):
         try:
-            tf = self.tf.lookup_transform(self.frame, msg.header.frame_id, Time.from_msg(msg.header.stamp),
-                                          Duration(seconds=0.1))
+            stamp = Time.from_msg(msg.header.stamp)
+            mount = self.tf.lookup_transform('base_link', msg.header.frame_id, stamp, Duration(seconds=0.1))
+            pose = self.tf.lookup_transform(self.frame, 'base_link', stamp, Duration(seconds=0.1))
         except TransformException as exc:
-            self.get_logger().warn(f'no TF {self.frame} <- {msg.header.frame_id}: {exc}', throttle_duration_sec=5.0)
+            self.get_logger().warning(f'no TF {self.frame} <- base_link <- {msg.header.frame_id}: {exc}',
+                                      throttle_duration_sec=5.0)
             return
-        tr, ro = tf.transform.translation, tf.transform.rotation
-        q = (ro.x, ro.y, ro.z, ro.w)
+        mt, mq = mount.transform.translation, mount.transform.rotation
+        pt, pq = pose.transform.translation, pose.transform.rotation
+        mq, pq = (mq.x, mq.y, mq.z, mq.w), (pq.x, pq.y, pq.z, pq.w)
+        x0, x1, y0, y1 = self.get_parameter('self_box').value
         max_r = min(self.get_parameter('max_range').value, msg.range_max)
         pts, rs = [], []
         for i, r in enumerate(msg.ranges):
             if not math.isfinite(r) or r < msg.range_min or r > max_r:
                 continue
             a = msg.angle_min + i * msg.angle_increment
-            p = rotate(q, (r * math.cos(a), r * math.sin(a), 0.0))
-            pts.append((p[0] + tr.x, p[1] + tr.y))
+            b = rotate(mq, (r * math.cos(a), r * math.sin(a), 0.0))
+            bx, by = b[0] + mt.x, b[1] + mt.y
+            if x0 <= bx <= x1 and y0 <= by <= y1:
+                continue  # the car itself
+            p = rotate(pq, (bx, by, 0.0))
+            pts.append((p[0] + pt.x, p[1] + pt.y))
             rs.append(r)
         t = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
         tracks = self.tracker.update(t, cluster(pts, rs, msg.angle_increment))
