@@ -1,0 +1,8 @@
+* -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+*.bin binary
+*.elf binary
+*.slx binary
+*.zip binary
+*.hex binary
+*.jsonl -diff
+*.log -diff

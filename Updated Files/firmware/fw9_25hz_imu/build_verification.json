@@ -1,0 +1,18 @@
+{
+  "fw": 9,
+  "image_bytes": 29768,
+  "sha256": "47443565df8488d5b10bf06295631f715465108709c9c41a69c7450d946705b7",
+  "backup_sha256": "02c37438a5338eb5f04e4f4fda77c4b5cd409bee455ee735071eae538f9b57ed",
+  "original_fw7_matches_backup": true,
+  "telemetry_period_ms": 40,
+  "baud": 115200,
+  "imu_axis_config": "0x24",
+  "imu_axis_sign": "0x05",
+  "imu_read_start": "0x1a",
+  "imu_read_bytes": 28,
+  "imu_inter_read_delay_ms": 8,
+  "command_and_motor_code_preserved": true,
+  "encoder_irq_vectors_preserved": true,
+  "fw7_source_commit": "02e43d01f3827ea36f4e0830cab4dff1249aac4e",
+  "imu_source_commit": "c3a70646b0eb42dd4840cb3a754975f013e42b05"
+}

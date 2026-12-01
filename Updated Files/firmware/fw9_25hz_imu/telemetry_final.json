@@ -1,0 +1,18 @@
+{
+  "port": "COM7",
+  "baud": 115200,
+  "lines": 626,
+  "complete_lines": 626,
+  "rate_hz": 25.000316203962328,
+  "mean_interval_ms": 39.999494080059236,
+  "min_interval_ms": 8.45089997164905,
+  "max_interval_ms": 276.0869999183342,
+  "max_line_bytes": 253,
+  "firmware": [
+    "9"
+  ],
+  "valid_imu_lines": 626,
+  "all_disarmed": true,
+  "first": "H=+152.8 R=-000.6 P=+007.3 CAL=0/3/0/0 VALID=1 ERR=000 DRIVE=1 FW=9 S1=0000 S2=0000 T2=20000 INA=1 SH1=+00000 BV1=00000 ST1=0 SH2=+00000 BV2=00000 ST2=0 P2=0 A2=00000 B2=00000 X2=00000 G2=1 C2=127 E1=00000 E2=00000 ARM=0 D1=+000.0 D2=+000.0 CMDERR=000",
+  "last": "H=+152.8 R=-000.6 P=+007.3 CAL=0/3/0/0 VALID=1 ERR=000 DRIVE=1 FW=9 S1=0000 S2=0000 T2=20000 INA=1 SH1=+00000 BV1=00000 ST1=0 SH2=+00000 BV2=00000 ST2=0 P2=0 A2=00000 B2=00000 X2=00000 G2=1 C2=127 E1=00000 E2=00000 ARM=0 D1=+000.0 D2=+000.0 CMDERR=000"
+}

@@ -1,0 +1,7 @@
+build/
+deps/
+__pycache__/
+!*.bin
+!*.elf
+!*.hex
+!*.log

@@ -22,3 +22,9 @@ setup has one shared-supply INA219 at 0x40, and the dashboard displays only it.
 These are project firmware artifacts, not a complete standalone STM32 toolchain
 or all Simulink-generated support code. Rebuilding requires the original MATLAB
 and STM32 support environment. No flashing was performed for this GitHub update.
+
+## FW9 — flashed November 30, 2026
+
+See [fw9_25hz_imu](fw9_25hz_imu/README.md) for the complete new firmware, editable model, MATLAB/C sources, build/uploader scripts, original full flash backup and measured validation records. Telemetry was verified at **25.00 Hz**, and the upside-down IMU correction and FW7 encoder diagnostics are included.
+
+Absolute compass alignment remains unresolved (nose north read about 179 degrees with magnetometer calibration 0/3), and rare recovered BNO055 UART overruns were recorded. Read its validation report before navigation. The older images above remain historical references; FW9 is the image flashed in the November 30 laptop session.

@@ -1,0 +1,19 @@
+2026-11-30 — Laptop STM32 firmware work, for shared project notes
+
+Flashed and verified FW9 on NUCLEO-F767ZI ST-LINK 0671FF575251717867104619.
+Telemetry measured 25.00 Hz at 115200 baud. Full FW7 diagnostics and unchanged
+actuator/command safety code preserved. Both encoders responded to hand motion.
+Full original flash backup and source/build/test artifacts are in
+outputs/fw9_25hz_imu; use Build_FW9.ps1, not the old build_vehicle.m.
+IMU remap: 0x24/0x05, upside down P7. Euler through CALIB_STAT read as one
+28-byte burst to reduce UART overruns. Rare ERR=007 retries still observed,
+with no stale VALID=0 reports after startup in the sustained captures.
+
+OPEN: Compass remains uncalibrated (mag 0/3) after user motions. Nose north
+reads H~179 deg; nose west ~87 deg. P7 did not remove this offset. Left turn
+direction is consistent with CW-positive compass heading; retain yaw sign -1.
+Do not assume absolute heading is correct. Check magnetic environment,
+calibration, forward-axis alignment, Pi yaw offset and IMU TF before navigation.
+Update the shared geometry/timing/interface notes to 25 Hz when integrating
+this firmware and match the simulator rate. No Pi or ROS runtime was changed
+or tested in this laptop session, and no powered actuator test was done.

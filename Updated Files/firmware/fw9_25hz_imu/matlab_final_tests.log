@@ -1,0 +1,4 @@
+PASS: initialization (incl. upside-down axis remap), mode delays, signed Euler decoding, calibration, timeouts, reconnection, malformed frames, chip ID rejection, ASCII telemetry.
+PASS: throttle changes leave servo targets unchanged on every MCU tick; servo readback telemetry.
+PASS: Vehicle v5 simultaneous drive/steering, 100% both directions with slew, bounds, reversal interval, timeout latch, stop, CRC/session/replay/UART faults.
+VEHICLE_GOLDEN: c33c05022a00000002000000fa0006ff40067805fa00eedd

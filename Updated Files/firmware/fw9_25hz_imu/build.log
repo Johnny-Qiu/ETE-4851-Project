@@ -1,0 +1,28 @@
+In file included from C:/Users/jpgre/OneDrive/Documents/ChatGPT/ETE 4851 Project/outputs/pi_motor_imu/hardware/Core/Inc/main.h:31,
+                 from C:/Program Files/MATLAB/R2026a/toolbox/stm32b/stm32shared/include/mw_stm32_board_header.h:6,
+                 from C:\Users\jpgre\OneDrive\Documents\ChatGPT\ETE 4851 Project\outputs\fw9_25hz_imu/MW_target_hardware_resources.h:7,
+                 from C:/Program Files/MATLAB/R2026a/toolbox/stm32b/stm32shared/include/stm_uart.h:7,
+                 from C:\Users\jpgre\OneDrive\Documents\ChatGPT\ETE 4851 Project\outputs\fw9_25hz_imu\Vehicle_Drive.h:29,
+                 from C:\Users\jpgre\OneDrive\Documents\ChatGPT\ETE 4851 Project\outputs\fw9_25hz_imu\Vehicle_Drive_generated.c:20:
+C:/Users/jpgre/OneDrive/Documents/ChatGPT/ETE 4851 Project/outputs/pi_motor_imu/hardware/Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_ll_rcc.h: In function 'LL_RCC_GetLPTIMClockSource':
+C:/Users/jpgre/OneDrive/Documents/ChatGPT/ETE 4851 Project/outputs/pi_motor_imu/hardware/Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_ll_rcc.h:2746:62: warning: unused parameter 'LPTIMx' [-Wunused-parameter]
+ 2746 | __STATIC_INLINE uint32_t LL_RCC_GetLPTIMClockSource(uint32_t LPTIMx)
+      |                                                     ~~~~~~~~~^~~~~~
+In file included from C:/Users/jpgre/OneDrive/Documents/ChatGPT/ETE 4851 Project/outputs/pi_motor_imu/hardware/Core/Inc/main.h:31,
+                 from C:/Program Files/MATLAB/R2026a/toolbox/stm32b/stm32shared/include/mw_stm32_board_header.h:6,
+                 from C:\Users\jpgre\OneDrive\Documents\ChatGPT\ETE 4851 Project\outputs\fw9_25hz_imu/MW_target_hardware_resources.h:7,
+                 from C:/Program Files/MATLAB/R2026a/toolbox/stm32b/stm32shared/include/stm_uart.h:7,
+                 from C:\Users\jpgre\OneDrive\Documents\ChatGPT\ETE 4851 Project\outputs\fw9_25hz_imu\Vehicle_Drive.h:29,
+                 from C:\Users\jpgre\OneDrive\Documents\ChatGPT\ETE 4851 Project\outputs\fw9_25hz_imu\Vehicle_Drive_data.c:20:
+C:/Users/jpgre/OneDrive/Documents/ChatGPT/ETE 4851 Project/outputs/pi_motor_imu/hardware/Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_ll_rcc.h: In function 'LL_RCC_GetLPTIMClockSource':
+C:/Users/jpgre/OneDrive/Documents/ChatGPT/ETE 4851 Project/outputs/pi_motor_imu/hardware/Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_ll_rcc.h:2746:62: warning: unused parameter 'LPTIMx' [-Wunused-parameter]
+ 2746 | __STATIC_INLINE uint32_t LL_RCC_GetLPTIMClockSource(uint32_t LPTIMx)
+      |                                                     ~~~~~~~~~^~~~~~
+   text	   data	    bss	    dec	    hex	filename
+  29304	    452	   4880	  34636	   874c	C:\Users\jpgre\OneDrive\Documents\ChatGPT\ETE 4851 Project\outputs\fw9_25hz_imu\Vehicle_FW9.elf
+
+Algorithm       Hash                                                                   Path
+---------       ----                                                                   ----
+SHA256          47443565DF8488D5B10BF06295631F715465108709C9C41A69C7450D946705B7       C:\Users\jpgre\OneDrive\Document…
+FW9 BUILD PASSED. Flashing is a separate step.
+
