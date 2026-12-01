@@ -124,3 +124,11 @@ Environment limit:
   Disarm-only frame test on the car: 50 Hz -> errors on every line; 25 Hz and 10 Hz -> zero errors. FW7 handled 50 Hz.
 - Dashboards now send every 40 ms. Codex: `bridge.py` uses `command_rate_hz` (50) from robot_geometry.json -> set 25
   at your next rebuild (TASKS row). Arm/drive on FW9 is now being tested by Johnny (FW9 validation sent no arm commands).
+
+## 2026-11-30 — J1 turning circle measured (Johnny, Claude Code)
+
+- Opposite-phase 4WS, full lock = travel 400 us, ~35 % throttle (20-30 % stalls at full lock on grass). Outer front
+  wheel diameter, 3 circles each: pavement L 41.5 in (1.054 m), R 37.5 in (0.953 m); wet grass L 40 in (1.016 m),
+  R 41.5 in (1.054 m). Circles crept sideways (slip). -> lock 15.1 / 17.1 / 15.8 / 15.1 deg.
+- Written: `steering_lock_angle_deg` = 15.084124 (largest circle = worst case) -> Nav2 min turning radius 0.417 m.
+  Right lock on pavement is tighter (17.1 deg): left/right servo asymmetry. Codex: rebuild scene + MPPI/Smac radius.
