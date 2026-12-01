@@ -274,3 +274,13 @@ Environment limit:
   observation source (marking, short persistence) for STRATEGY building block 3.
 - Tests: 6 synthetic (split, wall dropped, 0.8 m/s crossing velocity +-0.15, static not moving, post flag, 0.5 s
   occlusion keeps id). Live on the Pi, stationary car, 35 s at 10 Hz: 0 false moving tracks, static speed p95 0.05 m/s.
+
+## 2026-12-01 — Camera pipeline measured on the Pi: not a bottleneck (Claude Code)
+
+- `start_cameras_wide.sh` (1280x720 MJPEG, decode_scale 2, rotate 180) + new `johnny/cameras/camera_latency.py`:
+  /camera_wide/front/image_raw 28.6 fps at 640x360, gap p95 37 ms; frame age on arrival (decode + rotate + ROS)
+  median 9 ms, p95 10 ms. A cheap line-detection step (grey, blur, dark threshold, row centres) costs 1.5 ms at
+  640x360, 0.7 ms at 320x180 -> detection can run at the full 30 fps. Camera node 27 % of one core; Pi 13 % busy;
+  SoC 49 C, no throttling. The slow camera rate seen before was only the dashboard preview over Wi-Fi.
+- Not measured: exposure + USB latency before the stamp (needs an LED/phone-timer test).
+- Rear camera NOT detected on USB at this time (J17).
