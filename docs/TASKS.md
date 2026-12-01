@@ -15,6 +15,7 @@ Rules
 
 | Owner | Task | Notes |
 |---|---|---|
+| Codex | event_runner on the REAL car: allow use_sim_time false (wall clock), keep topic names; real-car launch without CoppeliaSim (Nav2 + event_runner, game_control) | Requested by Claude, 2026-12-01. Claude publishes /simulation/game_observations from the real car (robot_bringup game_adapter) and drives /simulation/beep to a GPIO buzzer. tags = {} on the car until camera tag detection exists (Trading Post docking needs them). |
 | Codex | Separate WSL distro: Ubuntu 26.04 + ROS 2 Lyrical matching the Pi; keep the Jazzy distro unchanged | Requested by Johnny, 2026-12-01. Unblocks the In-progress MPPI tuning and Events 3/4 integration. Record package versions; compare with J0 output from the Pi. |
 | Codex | Sim test bench for EKF + heading hold: replay the real logs (`~/test_logs` CSVs, columns in `johnny/diagnostics/test_log.py`) and sim runs with the measured drift / launch slip | Requested by Claude. Lets Claude's EKF and heading hold be tested in sim before the car. Claude will post example CSVs in the repo. |
 | Codex | Full-match sim runs for Events 3/4: randomized starts, scripted opponent, N runs per role; report score, time used, out-of-bounds, collisions | Requested by Claude. After the state machines are integrated. Measures whether STRATEGY.md wins, not just runs. |
@@ -26,6 +27,9 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
+| Claude | Real-car game adapter (`robot_bringup`): /perception/tracks + referee start + hit confirm -> /simulation/game_observations JSON for Codex's event_runner; map -> odom from the known start pose | johnny/dev | ros2_ws/src/robot_bringup | 2026-12-01 |
+| Claude | Beeper driver: /simulation/beep -> Pi GPIO buzzer (`robot_hardware/beeper_node`) | johnny/dev | ros2_ws/src/robot_hardware | 2026-12-01 |
+| Claude | J10 tooling: record EKF square drive + report return-to-start error (`johnny/diagnostics/ekf_square.py`) | johnny/dev | johnny/diagnostics | 2026-12-01 |
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim; foundation in 0f12124, offline tests pass; full ROS/perception/event integration pending Lyrical host | 2026-12-01 |
 | Codex | MPPI tuning (horizon, samples, critics) | sim/dev | robot_navigation; baseline only (0f12124), runtime tuning blocked: Pi SSH timeout and local WSL is Jazzy, not Lyrical | 2026-12-01 |
 | Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim; foundation in 0f12124, offline tests pass; full ROS/perception/event integration pending Lyrical host | 2026-12-01 |
