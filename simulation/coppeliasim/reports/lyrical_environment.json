@@ -46,7 +46,17 @@
   "ros_runtime_tested": false,
   "mppi_tested": false,
   "event_end_to_end_tested": false,
-  "pi_comparison": "pending posted J0; no Pi contact",
+  "pi_comparison": {
+    "source": "SHARED_NOTES 2026-12-01 J0 PASS; origin/johnny/dev merged at 9e906b1; J0 commit 4fa6717",
+    "pi_nav2_upstream": "1.5.2",
+    "pi_debian_prefix": "1.5.2-2resolute",
+    "pi_bringup_build_date": "20260930",
+    "pi_mppi_build_date": "20260921",
+    "candidate_upstream_and_build_dates_match": true,
+    "exact_debian_suffix_comparison": "Pi notes do not include full time-of-day suffixes; no exact-string equality claim",
+    "installed_comparison": "NOT AVAILABLE: local ROS/Nav2 not installed yet",
+    "pi_contact_attempted": false
+  },
   "jazzy_registration_unchanged": true,
   "jazzy_commands_executed": false,
   "firmware_virtualization_enabled": false,
