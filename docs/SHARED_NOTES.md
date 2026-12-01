@@ -295,3 +295,13 @@ Environment limit:
   end away from the rope, opposite-phase heading corrections, bench + luggage-scale test plan.
 - `johnny/tug_of_war/tug.py` (+ test_tug.py, 5 tests against a simulated FW9 board; also pass on the Pi).
   `--check` run on the car: FW9, CMDERR 000, IMU valid. Not yet run armed.
+
+## 2026-12-01 — J16 PASS (first ROS drive, wheels up) and J15 (Johnny, Claude Code)
+
+- car.launch.py safety:=false, Pi on battery. Arm via /drive/enable OK; /cmd_vel 0.3 m/s -> throttle 0.192 (measured
+  map), wheels FORWARD (Johnny), encoders +0.32 m/s. 0.3 m/s + 0.5 rad/s -> steering -0.67 (~10.6 deg), front wheels
+  LEFT, rear right (Johnny) -> steer_left_sign -1 verified. No commands -> throttle 0 within 0.4-0.9 s (status 2 Hz),
+  stays armed. CMDERR 000 throughout. Disarm OK.
+- J15: 10 hand turns of a front tire = 18,677 E1 counts (E1 = front axle) -> ~1,868 per wheel turn vs 1,962 implied by
+  the tape calibration and the 108 mm tire (5 %). Tire size right, odometry confirmed; the parts gap is motor-side.
+- Real-car base node is ready for on-the-ground ROS driving (J8 on the ground, then J9/J10).
