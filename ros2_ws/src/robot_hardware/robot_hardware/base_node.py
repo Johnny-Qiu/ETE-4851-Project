@@ -56,7 +56,8 @@ class BaseNode(Node):
         p('surface', 'pavement')
         p('safety', True)
         p('heading_hold', False)
-        p('imu_yaw_variance', 0.05)      # rad^2 (~13 deg): FW9 heading is compass-fused (J3: +-20-36 deg)
+        p('imu_yaw_variance', 0.001)     # rad^2; EKF fuses it differentially (turn rate). Replay of J1/J2: 0.001 makes
+        #                                  the EKF follow the IMU turning (J1 circles +-5-10 %), not the wheel kinematics.
         p('imu_yaw_offset_rad', 0.0)
         p('max_speed', 0.0)              # 0 = measured top speed for the surface
         cfg = Path(self.get_parameter('config_dir').value).expanduser()

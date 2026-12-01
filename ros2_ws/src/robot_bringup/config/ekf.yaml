@@ -4,6 +4,8 @@
 # IMU yaw is fused DIFFERENTIALLY (as a turn rate), never as an absolute direction: J3 showed the compass-fused
 # heading is off by -86 deg +-20-36 deg when standing still, but the J1 circles showed its turn rate is good while
 # driving (+-5-10 % around a circle, radii match the tape). Switch to angular velocity once FW10 sends gyro rates.
+# Replay check (2026-12-01, IMU yaw variance 0.001 from base_node): J2 run 1 x 4.558 m vs tape 4.616, yaw 7.1 of
+# the IMU 7.5 deg; J1 half circle 216 vs IMU 215 deg (wheel kinematics alone 206).
 ekf_filter_node:
   ros__parameters:
     frequency: 25.0

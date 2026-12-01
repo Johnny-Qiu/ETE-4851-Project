@@ -13,6 +13,7 @@ from pathlib import Path
 
 import rclpy
 from nav_msgs.msg import Odometry
+from rcl_interfaces.msg import ParameterDescriptor
 from rclpy.node import Node
 from sensor_msgs.msg import Imu
 
@@ -23,9 +24,10 @@ from robot_hardware.odometry import WheelOdometry, compass_to_yaw, steering_from
 class Replay(Node):
     def __init__(self):
         super().__init__('replay_log')
+        any_type = ParameterDescriptor(dynamic_typing=True)  # launch passes 1705 as int, 1705.5 as float
         for name, default in (('file', ''), ('t0', 0.0), ('t1', 1e9), ('config_dir', str(
-                Path.home() / 'ETE-4851-Project/johnny/config')), ('imu_yaw_variance', 0.05)):
-            self.declare_parameter(name, default)
+                Path.home() / 'ETE-4851-Project/johnny/config')), ('imu_yaw_variance', 0.001)):
+            self.declare_parameter(name, default, any_type)
         g = lambda n: self.get_parameter(n).value  # noqa: E731
         cfg = Path(g('config_dir')).expanduser()
         self.geometry = json.loads((cfg / 'robot_geometry.json').read_text())
@@ -33,7 +35,7 @@ class Replay(Node):
         self.model = DriveModel(self.geometry, self.setup)
         self.odom = WheelOdometry(self.geometry['encoder_counts_per_meter'], self.setup['encoder_forward_sign'])
         with gzip.open(Path(g('file')).expanduser(), 'rt') as f:
-            self.rows = [r for r in csv.DictReader(f) if g('t0') <= float(r['t']) <= g('t1')]
+            self.rows = [r for r in csv.DictReader(f) if float(g('t0')) <= float(r['t']) <= float(g('t1'))]
         self.i = 0
         self.start_wall = None
         self.ekf = None
@@ -102,7 +104,7 @@ class Replay(Node):
             m = Imu()
             m.header.stamp, m.header.frame_id = stamp, 'imu_link'
             m.orientation.z, m.orientation.w = math.sin(yaw / 2), math.cos(yaw / 2)
-            m.orientation_covariance = [1e3, 0.0, 0.0, 0.0, 1e3, 0.0, 0.0, 0.0, self.get_parameter('imu_yaw_variance').value]
+            m.orientation_covariance = [1e3, 0.0, 0.0, 0.0, 1e3, 0.0, 0.0, 0.0, float(self.get_parameter('imu_yaw_variance').value)]
             m.angular_velocity_covariance[0] = -1.0
             m.linear_acceleration_covariance[0] = -1.0
             self.imu_pub.publish(m)
