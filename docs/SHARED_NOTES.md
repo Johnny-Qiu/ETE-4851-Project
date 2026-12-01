@@ -200,3 +200,9 @@ Environment limit:
   R 1.013 m -> lock 15.84 / 18.10 / 16.62 / 15.84 deg; radius (car centre) 0.396 / 0.344 / 0.377 / 0.396 m.
 - `steering_lock_angle_deg` 15.084124 -> 15.84 (worst case) -> Nav2 opposite-phase min turning radius 0.396 m.
   (Computed by hand with measure_lock_angle.py's formula; reproduces the script's earlier 15.084 exactly.)
+
+## 2026-12-01 — Measured simulation inputs and FW9 timing (Codex)
+
+- On sim/dev, merged origin/johnny/dev while retaining FW9 7939a7a and navigation/obstacle work. INTERFACES.md is at repository root (docs/INTERFACES.md does not exist).
+- Shared robot_geometry.json now records 25 Hz commands/telemetry, 10 Hz LiDAR, 1.67 m/s pavement maximum and measured pavement/grass J5/J7 samples, acceleration, launch-slip and drift envelopes. Encoder scale remains measured 5783 counts/m; tire CAD dimensions unchanged and unconfirmed. Steering centre-to-lock remains null (J6).
+- FW9 remap is flashed; its NDOF H is not a magnetometer-free gyro measurement. Updated interface timing and coast/watchdog wording. These shared changes are committed separately from simulator implementation. No physical commands, flashing, or new measurements.

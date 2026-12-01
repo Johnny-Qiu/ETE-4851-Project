@@ -8,8 +8,8 @@ ROS 2 **Lyrical** (`/opt/ros/lyrical`). SI units, REP-103 axes (x forward, y lef
 
 ## Robot facts
 
-Single source: `johnny/config/robot_geometry.json` (wheel diameter 0.108 m, mass 3.9 kg, top speed ~1.64 m/s, ...).
-Drive motors: Pololu 37D 24V **10:1 with encoders**, 640 counts per wheel revolution (x4), ~1,886 counts/m nominal.
+Single source: `johnny/config/robot_geometry.json` (wheel diameter 0.108 m, mass 3.9 kg, top speed 1.67 m/s pavement, 1.51 m/s wet grass, ...).
+Drive motors: Pololu 37D 24V **10:1 with encoders**, with axle reduction. Use the measured **5,783 counts/m**; do not derive odometry from gearing or the unconfirmed tire diameter.
 Event 1 (Tug of War) only swaps in 50:1 motors without encoders; no autonomy code runs in that configuration.
 `null` there = not measured yet; do not invent a value — leave a clearly named parameter and say so.
 LiDAR pose: `johnny/config/lidar_mount.json` (read by `johnny/lidar_mount.py`).
@@ -22,7 +22,7 @@ LiDAR pose: `johnny/config/lidar_mount.json` (read by `johnny/lidar_mount.py`).
 | `odom` | `map` | SLAM / localization | |
 | `base_link` | `odom` | EKF (`robot_localization`) | car's geometric centre, on the ground plane projection |
 | `laser` | `base_link` | static TF (`johnny/start_lidar_tf.sh`) | x 0.1397, z 0.188; LiDAR is upside down (roll 180°); yaw from the box test |
-| `imu_link` | `base_link` | static TF | BNO055 upside down; firmware remap pending |
+| `imu_link` | `base_link` | static TF | BNO055 upside down; FW9 remap 0x24/0x05 flashed |
 | `camera_front`, `camera_rear` | `base_link` | static TF | poses not measured yet |
 
 Sim must use the same frame names and the same `base_link → laser` transform (including the upside-down roll).
@@ -32,10 +32,10 @@ Sim must use the same frame names and the same `base_link → laser` transform (
 | Topic | Type | Direction | Rate (real car) | Notes |
 |---|---|---|---|---|
 | `/scan` | `sensor_msgs/LaserScan` | sensor → stack | 10 Hz | frame `laser`, RPLIDAR C1, 12 m max, front use only |
-| `/imu/data` | `sensor_msgs/Imu` | sensor → stack | 10 Hz (25 Hz planned) | frame `imu_link`; yaw used, not accel |
-| `/wheel/odometry` | `nav_msgs/Odometry` | base → EKF | 10 Hz (25 Hz planned) | frame `odom`, child `base_link`; vx, vy from encoders |
+| `/imu/data` | `sensor_msgs/Imu` | sensor → stack | 25 Hz | frame `imu_link`; use magnetometer-free relative yaw/rate once available; FW9 NDOF heading is unsuitable |
+| `/wheel/odometry` | `nav_msgs/Odometry` | base → EKF | 25 Hz | frame `odom`, child `base_link`; vx, vy from encoders |
 | `/odometry/filtered` | `nav_msgs/Odometry` | EKF → Nav2 | 20 Hz | Nav2 `odom_topic` |
-| `/cmd_vel` | `geometry_msgs/TwistStamped` | Nav2 → base | ≤ 50 Hz | see command meaning below |
+| `/cmd_vel` | `geometry_msgs/TwistStamped` | Nav2 → base | 25 Hz command intake | see command meaning below |
 | `/camera_wide/front/image_raw` | `sensor_msgs/Image` (bgr8) | sensor → perception | 30 Hz | 640×360, upright (already rotated) |
 | `/camera_wide/rear/image_raw` | `sensor_msgs/Image` (bgr8) | sensor → perception | 30 Hz | same; `/compressed` variants also exist |
 | `/drive/status` | `std_msgs/String` | base → anyone | — | human-readable state |
@@ -47,11 +47,11 @@ Sim must use the same frame names and the same `base_link → laser` transform (
   (tight turns); it must respect the measured minimum turning radius.
 - `twist.linear.y` — sideways speed for **same-phase (crab)** steering. Reserved: 0 unless a crab mode
   is explicitly enabled. Nav2 MPPI's built-in Ackermann model never sets it.
-- No command for 0.5 s → base stops the motors.
+- No fresh command for 0.5 s → base releases throttle; physical coast-down follows (this is not instantaneous zero velocity).
 
 ## Timing the sim must reproduce
 
-Commands are applied at 50 Hz, but encoder/IMU feedback arrives at **10 Hz** (25 Hz after a firmware change).
+FW9 commands are applied at **25 Hz** (every 40 ms); encoder/IMU feedback arrives at **25 Hz**. Sending commands at 50 Hz drops bytes. LiDAR remains **10 Hz**. Physics stepping and wall-clock pacing are independent of these sensor schedules: changing command rate must not slow simulation time.
 Sim should publish `/wheel/odometry` and `/imu/data` at the real rate, not the physics rate, or the tuning will
 not transfer.
 
@@ -66,3 +66,5 @@ not transfer.
 | `docs/SHARED_NOTES.md` | shared log, append only | either |
 
 Need something in the other side's area? Write the request in `docs/SHARED_NOTES.md` instead of editing their files.
+
+Measured opposite-phase lock is 15.84 degrees; derive minimum centre turning radius as L/(2*tan(lock)) (approximately 0.396 m). Crab is disabled. Steering centre-to-lock time J6 is unmeasured and must remain an explicit parameter. Pavement/grass calibration samples and their source are in robot_geometry.json. Retained CAD tire diameter is unconfirmed.
