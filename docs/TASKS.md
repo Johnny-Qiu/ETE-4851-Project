@@ -15,8 +15,9 @@ Rules
 |---|---|---|
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | Not ported yet. Uses `/cmd_vel` + topics in INTERFACES.md. |
 | Codex | MPPI tuning (horizon, samples, critics) | Blocked until lock angle is measured (see Waiting on Johnny). |
+| Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | Requested by Claude. Includes post opening directions from the STL, 24-order route planner, short undock (max 0.4 m). Beep can be a sim log/topic until hardware exists. |
 | Claude | EKF on the new stack (`robot_localization`, wheel odom + IMU yaw, 10 Hz) | Port from `slam_explorer`; offline tests first. Needs J1-J4 to tune. |
-| Claude | LiDAR clustering + tracking over scans | Single-scan clusters first, then tracking on `odometry/filtered`. Robots below ~7 in are invisible to LiDAR. |
+| Claude | LiDAR clustering + tracking over scans (+ predicted-obstacle costmap layer) | Needed by every STRATEGY.md behaviour. Single-scan clusters first, then tracking on `odometry/filtered`. Robots below ~7 in are invisible to LiDAR. |
 | Claude | Camera rope / black-line detection | After EKF. Needs field footage. |
 | Claude | Test-day checklist + one logging script for J1-J10 | So every in-person test saves data Claude can read. |
 | Claude | Throttle-to-speed map in the bridge (`/cmd_vel` m/s -> duty) | Needs J5. |
@@ -25,7 +26,6 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
-| Claude | Game strategy doc for Events 3/4 (`docs/STRATEGY.md`) | johnny/dev | docs/ | 2026-11-30 |
 
 ## Waiting on Johnny (in-person / Pi)
 
@@ -36,9 +36,10 @@ Rules
 | J2 | Taped 5 m distance, 3 slow runs, note encoder counts | EKF wheel odometry scale |
 | J3 | North check (nose to magnetic north, read heading) | EKF `imu_yaw_offset_rad` 0 or pi |
 | J4 | Car still 2 min powered; then wheels spinning on a stand, watch heading | EKF IMU noise; motor effect on compass |
-| J5 | Speed vs throttle 25/50/75/100 %, forward and reverse, on the J2 distance | Throttle-to-speed map, MPPI speed limits |
+| J5 | **Priority (strategy time budgets).** Speed vs throttle 25/50/75/100 %, forward and reverse, on the J2 distance | Throttle-to-speed map, MPPI speed limits |
 | J6 | Steering lag: full-lock step, time to reach (steering logger) | MPPI steering-rate limits |
 | J7 | Stopping distance from full speed | Acceleration limits, obstacle padding |
+| J11 | Fit a software-controlled beeper/buzzer (one continuous tone on command) | Required by rules for every shot (Event 3) and trade (Event 4) |
 | J8 | Watchdog: stop sending commands mid-drive, car stops within 0.5 s | Required before any autonomous drive |
 | J9 | First Nav2 goals: 3 m straight, then with a box in the way | MPPI + global replanning on the real car |
 | J10 | EKF square drive back to start mark, pavement + grass (after EKF) | EKF validation |
@@ -47,6 +48,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Claude | Events 3/4 strategy spec `docs/STRATEGY.md` | 89d0afb |
 | Claude | AGENTS.md: git pull first, branch check | d82491b |
 | Codex | Global costmap obstacle layer + periodic replanning | 565d4c7 |
 | Codex | Offline test: measured lock -> Nav2 + URDF rendering | 4d59ec1 |

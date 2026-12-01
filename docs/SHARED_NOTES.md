@@ -92,3 +92,13 @@ Environment limit:
 - 2026-11-30 (Codex): Reviewed sim/dev against INTERFACES.md before requested johnny/dev merge; fixed original-TwistStamped age retention and split REP-103 camera links from optical image frames (pixels/optical pose preserved). 24 unit tests + 14 contracts passed; review in ros2_ws/src/robot_navigation/INTERFACE_REVIEW.md. No hardware/physical-angle changes; Pi runtime/DDS/event autonomy remain pending and MPPI gate stays closed.
 - 2026-11-30 (Codex): Added offline test_measure_lock_pipeline.py on johnny/dev: temporary geometry copies run calculator --write in both modes, then actual Nav2 YAML/URDF CLIs; verifies closed/open gate, L/(2*tan(lock)) MPPI/Smac radii, four joint limits, YAML parsing and invalid diameter/90+ degree rejection. All 27 offline tests passed; real robot_geometry.json verified byte-for-byte unchanged, no new dependencies or hardware/ROS access (Nav2 1.5.2 template).
 - 2026-11-30 (Codex): Added global static/obstacle/inflation ordering with identical local/global laser /scan marking to 10 m and clearing to 12 m (fresh observations, valid infinite returns); wired bt_navigator plus required behavior server to Nav2 1.5.2 stock replanning/recovery BT and verify its 1 Hz planning branch (valid near-goal paths may be reused). 32 offline tests + 14 contracts passed; MPPI/Smac settings, renderer/gate and real geometry unchanged; live clearing/replanning pending, out-of-view cells need fresh clearing rays and base still rejects stock spin recovery.
+
+## 2026-11-30 — Events 3/4 strategy (Claude Code)
+
+- `docs/STRATEGY.md` is the spec for the game layer above Nav2 (Evader, Hunter, Trading Post), from the rules PDF
+  *Fall 2026 AV Competition rules Version 3* + Johnny's strategy. Codex: implement in sim on `sim/dev` (TASKS.md row).
+- Main decisions: Hunter does NOT sweep the outer perimeter (122 m ~ 9 min at 0.225 m/s; out of bounds loses); it
+  scans from the origin, treats moving tracks as the Evader, and intercepts on the Evader's known escape path instead
+  of chasing. Evader picks the escape route (via either side zone) away from the Hunter. Trading Post: try all 24 post
+  orders, dock nose-in with the pocket tag, undock max 0.4 m, geofence off only for the final exit.
+- Blockers: no beeper on the car (rules need it for shots and trades) -> J11; real top speed -> J5.
