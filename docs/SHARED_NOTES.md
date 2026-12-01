@@ -206,3 +206,8 @@ Environment limit:
 - On sim/dev, merged origin/johnny/dev while retaining FW9 7939a7a and navigation/obstacle work. INTERFACES.md is at repository root (docs/INTERFACES.md does not exist).
 - Shared robot_geometry.json now records 25 Hz commands/telemetry, 10 Hz LiDAR, 1.67 m/s pavement maximum and measured pavement/grass J5/J7 samples, acceleration, launch-slip and drift envelopes. Encoder scale remains measured 5783 counts/m; tire CAD dimensions unchanged and unconfirmed. Steering centre-to-lock remains null (J6).
 - FW9 remap is flashed; its NDOF H is not a magnetometer-free gyro measurement. Updated interface timing and coast/watchdog wording. These shared changes are committed separately from simulator implementation. No physical commands, flashing, or new measurements.
+
+## 2026-12-01 — Equivalent steering angle clarification (Codex)
+
+- Native testing found the old equal-knuckle-angle/equal-wheel-speed model gives about 0.489 m radius with the new measured 15.84 degree virtual axle lock. The model now derives inner/outer knuckle angles from the CAD pivots and uses ideal per-wheel rolling speeds. URDF limits are derived inner-wheel bounds (~18.54 deg); no new individual-wheel angle measurement is asserted. Shared 15.84 deg and derived 0.3965098 m radius are unchanged.
+- This approximates the net measured turn, not a validated differential/locked-driveline or servo-linkage model. Updated root INTERFACES.md explicitly in a separate shared-interface commit. Native steady full-lock radii are 0.40166 m right and 0.40260 m left. Crab remains disabled; J6 remains unmeasured.
