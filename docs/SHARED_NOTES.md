@@ -244,3 +244,19 @@ Environment limit:
   test). Codex: use these for the EKF / heading-hold test bench row.
 - Heading hold (base node + later the dashboard): PI on heading, kp 2.5 ki 1.5, correction <= 5 deg; offline it
   cancels 0.9 deg axle bias to < 1 deg per 5 m and still settles at 0.5 s steering lag. Revisit after J6.
+
+## 2026-12-01 — EKF (robot_bringup) + what the IMU heading is good for (Claude Code)
+
+- J1 circles answer the FW9 NDOF question: in steady full-lock circles the IMU heading turns at a constant rate per
+  metre in every direction (+-5-10 % by heading bin); the J3 compass distortion would give ~+-30 %. Implied circle
+  radii match the tape (pavement right ~0.33 vs 0.34 m; left ~0.41 vs 0.40 m). So while driving, H is mostly gyro;
+  the compass only drags it slowly when standing still (J3). Data also confirms D (+1) = right turn
+  (steer_left_sign -1).
+- `ros2_ws/src/robot_bringup`: config/ekf.yaml (robot_localization, 2D, 25 Hz, wheel vx + vy(0) + vyaw, IMU yaw
+  DIFFERENTIAL only), launch car.launch.py (base_node + EKF), ekf.launch.py, replay.launch.py + `replay_log` node
+  (plays a johnny/test_logs CSV into the EKF in real time, prints EKF vs wheel vs IMU).
+- Replay on the Pi (Lyrical robot_localization) with IMU yaw variance 0.001 (now the base_node default):
+  J2 run 1: EKF 4.558 m (tape 4.616; path curved), yaw 7.1 vs IMU 7.5 deg (wheel kinematics 0: steering play).
+  J1 3.5 left circles: EKF 1300 deg vs IMU 1298 (wheels alone 1266). J5 pavement sequence: EKF 346 vs IMU 353 deg.
+  Codex: same topics in sim -> use robot_bringup/config/ekf.yaml as is; switch imu0 to angular velocity after FW10.
+- Still pending: J10 (EKF square drive on the real car) and the first powered ROS drive J16.

@@ -20,6 +20,7 @@ Rules
 | Codex | Full-match sim runs for Events 3/4: randomized starts, scripted opponent, N runs per role; report score, time used, out-of-bounds, collisions | Requested by Claude. After the state machines are integrated. Measures whether STRATEGY.md wins, not just runs. |
 | Codex | Sim cameras matching the real ones (front/rear, position, FOV, resolution) + field rope / black lines rendered | Requested by Claude. For Claude's rope/line detection and the fast camera pipeline. |
 | Codex | IMU firmware: BNO055 gyro-only fusion (IMUPLUS) or add raw gyro yaw rate (+ accel) to telemetry; FW10 via MATLAB | UNAVAILABLE here: no MATLAB executable, installation, registry entry or original R2026a support-object build tree found. FW9 remains unchanged; no flashing. Requires MATLAB machine. Checked 2026-12-01. See J13. |
+| Claude | Dashboard heading hold: W without A/D holds the heading (robot_hardware/heading_hold.py), toggle on the page | Requested by Johnny. Base node already has it (param heading_hold). Needs a powered check after J12. |
 | Claude | LiDAR clustering + tracking over scans (+ predicted-obstacle costmap layer) | Needed by every STRATEGY.md behaviour. Single-scan clusters first, then tracking on `odometry/filtered`. Robots below ~7 in are invisible to LiDAR. |
 | Claude | Camera pipeline speed: measure real fps/latency on the Pi, low-res (320x240) processing, no dashboard streaming during runs | Cameras are the likely slowest sensor at full speed. Then: rope / black-line detection. |
 | Claude | Camera rope / black-line detection | After the camera pipeline. Needs field footage (J14). |
@@ -28,7 +29,6 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
-| Claude | EKF on the new stack (`robot_localization` ekf_node, /wheel/odometry + /imu/data, 25 Hz) + real-log replay check | johnny/dev | ros2_ws/src/robot_bringup | 2026-12-01 |
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim; foundation in 0f12124, offline tests pass; full ROS/perception/event integration pending Lyrical host | 2026-12-01 |
 | Codex | MPPI tuning (horizon, samples, critics) | sim/dev | robot_navigation; baseline only (0f12124), runtime tuning blocked: Pi SSH timeout and local WSL is Jazzy, not Lyrical | 2026-12-01 |
 | Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim; foundation in 0f12124, offline tests pass; full ROS/perception/event integration pending Lyrical host | 2026-12-01 |
@@ -52,6 +52,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Claude | EKF `robot_bringup` (ekf.yaml, car/ekf/replay launch): replay of J1/J2/J5 on the Pi matches IMU turning and tape; J10 pending | 0180f4c, f27c78a |
 | Claude | Real-car base node `robot_hardware` (throttle map + ramp, 4WS steering, odometry, IMU, watchdog, safety reflex, heading hold); disarmed run on Pi OK, J16 pending | d22dead, 4fa6717 |
 | Johnny/Claude | J0 Pi smoke test PASS (Lyrical, Nav2 1.5.2, build, 20 s headless bringup) | 4fa6717 |
 | Johnny | J1-J5 + J7 measured outdoors (lock 15.84 deg, 5,783 counts/m, compass unusable, IMU still, speed + coast-stop); results in SHARED_NOTES | 74d65a4, 2949ec4, 96d0d7b, a71935d, d8c18e0 |
@@ -61,4 +62,3 @@ Rules
 | Codex | Sim calibration profiles: pavement + grass speed/accel/coast-stop, launch slip, steering drift (`sim/dev`) | 0f12124, 19659fd |
 | Claude | Events 3/4 strategy spec `docs/STRATEGY.md` | 89d0afb |
 | Claude | AGENTS.md: git pull first, branch check | d82491b |
-| Codex | Global costmap obstacle layer + periodic replanning | 565d4c7 |
