@@ -16,7 +16,6 @@ Rules
 | Owner | Task | Notes |
 |---|---|---|
 | Codex | event_runner on the REAL car: allow use_sim_time false (wall clock), keep topic names; real-car launch without CoppeliaSim (Nav2 + event_runner, game_control) | Requested by Claude, 2026-12-01. Claude publishes /simulation/game_observations from the real car (robot_bringup game_adapter) and drives /simulation/beep to a GPIO buzzer. tags = {} on the car until camera tag detection exists (Trading Post docking needs them). |
-| Codex | Separate WSL distro: Ubuntu 26.04 + ROS 2 Lyrical matching the Pi; keep the Jazzy distro unchanged | Requested by Johnny, 2026-12-01. Unblocks the In-progress MPPI tuning and Events 3/4 integration. Record package versions; compare with J0 output from the Pi. |
 | Codex | Sim test bench for EKF + heading hold: replay the real logs (`~/test_logs` CSVs, columns in `johnny/diagnostics/test_log.py`) and sim runs with the measured drift / launch slip | Requested by Claude. Lets Claude's EKF and heading hold be tested in sim before the car. Claude will post example CSVs in the repo. |
 | Codex | Full-match sim runs for Events 3/4: randomized starts, scripted opponent, N runs per role; report score, time used, out-of-bounds, collisions | Requested by Claude. After the state machines are integrated. Measures whether STRATEGY.md wins, not just runs. |
 | Codex | Sim cameras matching the real ones (front/rear, position, FOV, resolution) + field rope / black lines rendered | Requested by Claude. For Claude's rope/line detection and the fast camera pipeline. |
@@ -27,10 +26,9 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
-| Codex | Separate WSL distro: Ubuntu 26.04 + ROS 2 Lyrical matching the Pi; keep the Jazzy distro unchanged | sim/dev | simulation/coppeliasim/runtime; AGV-Lyrical Ubuntu 26.04.1 created; resuming after user enabled virtualization; convert only AGV-Lyrical to WSL2 and complete installation; Jazzy unchanged; 3f979dd | 2026-12-01 |
-| Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready, live integration waits for WSL2 + MPPI; J6 provisional .3 s, configurable IMU (3f979dd) | 2026-12-01 |
-| Codex | MPPI tuning (horizon, samples, critics) | sim/dev | robot_navigation; prepared live bench/tuning candidates in 3f979dd; resume live tuning after WSL2 installation; no Pi contact | 2026-12-01 |
-| Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready, live integration waits for WSL2 + MPPI; J6 provisional .3 s, configurable IMU (3f979dd) | 2026-12-01 |
+| Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; fixing bridge timing before live MPPI/event integration | 2026-12-01 |
+| Codex | MPPI tuning (horizon, samples, critics) | sim/dev | robot_navigation; Lyrical ready (a7137ea); next fix live feedback/camera throughput, then benchmark candidates; no Pi contact | 2026-12-01 |
+| Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; fixing bridge timing before live MPPI/event integration | 2026-12-01 |
 
 ## Waiting on Johnny (in-person / Pi)
 
@@ -51,6 +49,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Codex | Separate WSL2 Ubuntu 26.04 / Lyrical runtime, clean dpkg, build/plugin/parameter audit and inactive bringup; installed Nav2 1.5.2 matches posted Pi J0 build dates; Jazzy untouched | a7137ea |
 | Claude | Real-car game adapter + game_car.launch (map->odom start pose, tracker in map, 25 Hz observations, /game/start); full chain run on the Pi disarmed | 68ed6c5, fce1ce1 |
 | Claude | Beeper driver `beeper_node` (gpioset GPIO17, dry run until J11) + J10 tool `ekf_square.py` (checked on a replay) | 68ed6c5 |
 | Johnny | J6 steering speed: centre -> lock 0.21 s both ways, back 0.21 s (slow-mo); robot_geometry.json steering_center_to_lock_s | 00383f6 |

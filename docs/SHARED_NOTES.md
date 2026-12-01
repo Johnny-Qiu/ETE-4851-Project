@@ -368,3 +368,9 @@ Environment limit:
 - 53 unit tests, 14 offline contracts, 18 native smoke checks and all 39 native calibration checks pass. Physical full-lock radii 0.4013 / 0.4029 m; native pacing 0.99x; wheel/IMU 25 Hz, LiDAR 10 Hz. Native QA cameras at 5 Hz do not establish ROS 30 Hz throughput.
 - AGV-Lyrical WSL2 installation is complete: clean dpkg audit, colcon build, installed-plugin/parameter audit, inactive 20 s bringup pass. Installed Nav2 1.5.2 upstream/build dates match posted Pi J0 (exact arm64 timestamp suffixes unavailable); versions are in reports/lyrical_versions.json. Jazzy untouched, no Pi contact or hardware commands.
 - Read J16 PASS, J15, drivetrain and tug-of-war notes. Retain measured 5783 counts/m independent of parts gearing, 108 mm tire. Tug motors have no encoders; no autonomy in that configuration. Ground watchdog/J9/J10 and physical beeper/tag inputs remain separate real-car work.
+
+## 2026-12-01 — Codex handoff: starting live bridge timing work
+
+- In progress: Events 3/4 integration and MPPI tuning. Separate WSL runtime finished in a7137ea; duplicate Codex Open/In progress WSL rows consolidated into Done. Measured steering scene/calibration pushed.
+- Next step: run the live probe against Windows host 172.25.0.1:23010; eliminate per-tick RPC overhead and dropped sensor samples, require real-time pacing/25 Hz feedback/30 Hz cameras, then straight/turn/coast/obstacle/dock benchmarks. Existing event rows depend on this; Open real-car event launch follows them.
+- Uncommitted files: only this board/handoff update, included in this commit. No deferred code edits. No Pi access or hardware commands.
