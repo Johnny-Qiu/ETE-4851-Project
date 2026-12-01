@@ -12,6 +12,7 @@ import signal
 import io
 import queue
 import threading
+import uuid
 from PIL import Image as PilImage
 import rclpy
 from rclpy.node import Node
@@ -32,7 +33,7 @@ from .calibration import steps_due,profile
 class Bridge(Node):
     def __init__(self):
         super().__init__('coppelia_bridge')
-        for name,value in [('sim_host','127.0.0.1'),('sim_port',23000),('truth_localization',False),('camera_hz',30.),('surface','grass'),('steering_center_to_lock_s',0.),('drift_deg_per_5m',19.),('imu_heading_mode','gyro_only'),('geometry_file',''),('lidar_mount_file',''),('calibration_file','')]:self.declare_parameter(name,value)
+        for name,value in [('sim_host','127.0.0.1'),('sim_port',23000),('native_pacer',False),('truth_localization',False),('camera_hz',30.),('surface','grass'),('steering_center_to_lock_s',0.),('drift_deg_per_5m',19.),('imu_heading_mode','gyro_only'),('geometry_file',''),('lidar_mount_file',''),('calibration_file','')]:self.declare_parameter(name,value)
         host=self.get_parameter('sim_host').value;port=self.get_parameter('sim_port').value
         with socket.create_connection((host,port),timeout=5):pass
         self.client=RemoteAPIClient(host=host,port=port);self.client.timeout=10
@@ -65,7 +66,19 @@ class Bridge(Node):
         self.create_subscription(TwistStamped,'/cmd_vel',self.command,10)
         self.last_command=None;self.last_scan=-1.;self.last_state=-1.;self.last_image=-1.;self.next_truth=0.;self.last_feedback_time=None;self.encoder_pose=[0.,0.,0.];self.t=0.
         self.write('SENSOR_OPTIONS',dict(cameraHz=self.get_parameter('camera_hz').value,images=True,bridgeStreaming=True,visualize=False))
-        s.setStepping(True);s.startSimulation()
+        self.native_pacer=self.get_parameter('native_pacer').value
+        self.native_run_id=uuid.uuid4().hex
+        if self.native_pacer:
+            self.write('NATIVE_PACER_REQUEST',dict(run_id=self.native_run_id,action='start',wall_created_s=time.time(),geometry_sha256=self.cfg['source_geometry_sha256']))
+            deadline=time.monotonic()+10
+            while True:
+                status=self.read('NATIVE_PACER_STATUS')
+                if status and status['run_id']==self.native_run_id:
+                    if status['state']=='running':break
+                    if status['state']=='error':raise RuntimeError(status['error'])
+                if time.monotonic()>deadline:raise RuntimeError('Start native_pacer.py on the CoppeliaSim host before using native_pacer:=true')
+                time.sleep(.02)
+        else:s.setStepping(True);s.startSimulation()
         # Dedicated server: avoid its default 2 ms polling tail per active client
         # on every physics step. This changes RPC scheduling, not physics time.
         s.setThreadSwitchTiming(.00001)
@@ -95,7 +108,7 @@ class Bridge(Node):
     def run_simulation(self):
         try:
             while not self.worker_stop.is_set():
-                self.tick();self.worker_stop.wait(.0005)
+                self.tick();self.worker_stop.wait(self.physics_dt/2 if self.native_pacer else .0005)
         except Exception as exc:self.worker_error=exc
         finally:
             try:self.stop()
@@ -106,7 +119,6 @@ class Bridge(Node):
         for _ in range(8):
             try:batch=self.batches.get_nowait()
             except queue.Empty:return
-            t=batch['time'];clock=Clock();clock.clock.sec=int(t);clock.clock.nanosec=int((t-int(t))*1e9);self.pubs['clock'].publish(clock)
             self.pubs['contacts'].publish(String(data=json.dumps({key:batch[key] for key in ('time','collision_steps','last_collision_time')})))
             for frame in batch['frames']:self.publish_frame(frame)
     def tick(self):
@@ -117,16 +129,20 @@ class Bridge(Node):
         command=None
         if self.t-self.last_write>=1/self.cfg['geometry']['command_rate_hz']-1e-6 or (vx==0 and self.sent_vx!=0):
             command=dict(time=self.t,vx=vx,vy=vy,wz=wz);self.last_write=self.t;self.sent_vx=vx
-        due=steps_due(time.monotonic()-self.wall_start,self.t,self.physics_dt)
+        due=1 if self.native_pacer else steps_due(time.monotonic()-self.wall_start,self.t,self.physics_dt,max_steps=1)
         if not due:return
-        if command is not None:self.write('TWIST_COMMAND',command)
+        if command is not None and not self.native_pacer:self.write('TWIST_COMMAND',command)
         begin=time.monotonic()
-        for _ in range(due):s.step()
+        if not self.native_pacer:
+            for _ in range(due):s.step()
         stepped=time.monotonic()
-        batch=s.callScriptFunction('bridgeExchange',self.sensor_script)
+        batch=s.callScriptFunction('bridgeExchange',self.sensor_script,command if self.native_pacer else None)
         exchanged=time.monotonic()
         if batch['dropped']:raise RuntimeError('Simulator sensor queue overflow; bridge cannot keep up')
         self.t=float(batch['time'])
+        # Clock publication cannot wait behind image conversion/publication in
+        # the executor: Nav2's Rate uses /clock for its 25 Hz control loop.
+        clock=Clock();clock.clock.sec=int(self.t);clock.clock.nanosec=int((self.t-int(self.t))*1e9);self.pubs['clock'].publish(clock)
         try:self.batches.put_nowait(batch)
         except queue.Full:raise RuntimeError('ROS publishing cannot keep up with simulator sensor stream')
         self.profile_times[0]+=stepped-begin;self.profile_times[1]+=exchanged-stepped;self.profile_times[2]+=time.monotonic()-exchanged;self.profile_times[3]+=len(batch['frames'])
@@ -177,6 +193,7 @@ class Bridge(Node):
                 info=CameraInfo();info.header=msg.header;info.width=width;info.height=height;f=width/(2*math.tan(math.radians(self.cfg['cameraFovDegrees'])/2));cx=(width-1)/2;cy=(height-1)/2;info.distortion_model='plumb_bob';info.d=[0.]*5;info.k=[f,0.,cx,0.,f,cy,0.,0.,1.];info.r=[1.,0.,0.,0.,1.,0.,0.,0.,1.];info.p=[f,0.,cx,0.,0.,f,cy,0.,0.,0.,1.,0.];info_pub.publish(info)
             self.last_image=frame['time']
     def stop(self):
+        if self.native_pacer:self.write('NATIVE_PACER_REQUEST',dict(run_id=self.native_run_id,action='stop'))
         self.write('TWIST_COMMAND',dict(time=self.t,vx=0.,vy=0.,wz=0.));self.sim.stopSimulation();self.sim.setStepping(False)
 
 

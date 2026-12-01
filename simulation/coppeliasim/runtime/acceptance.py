@@ -43,7 +43,7 @@ def windows_path(path):
 class Monitor(Node):
     def __init__(self):
         super().__init__('agv_live_acceptance',parameter_overrides=[Parameter('use_sim_time',value=True)])
-        self.pose=None;self.velocity=0.;self.sim_time=0.;self.samples=[];self.commands=[];self.counts={};self.stamps={};self.path=[];self.tracking_errors=[]
+        self.pose=None;self.velocity=0.;self.sim_time=0.;self.samples=[];self.commands=[];self.counts={};self.stamps={};self.arrivals={};self.path=[];self.tracking_errors=[]
         self.create_subscription(Odometry,'/odometry/filtered',self.odom,10)
         self.create_subscription(TwistStamped,'/cmd_vel',self.cmd,10)
         self.create_subscription(Clock,'/clock',lambda m:setattr(self,'sim_time',m.clock.sec+m.clock.nanosec*1e-9),10)
@@ -66,6 +66,7 @@ class Monitor(Node):
         self.counts[key]=self.counts.get(key,0)+1
         stamp=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9
         self.stamps.setdefault(key,[]).append(stamp)
+        self.arrivals.setdefault(key,[]).append(time.monotonic())
 
     def odom(self,msg):
         q=msg.pose.pose.orientation;p=msg.pose.pose.position
@@ -145,6 +146,7 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--surface',choices=['grass','pavement'],default='grass');p.add_argument('--case',choices=['probe','straight','reverse','offset','circle','coast','obstacle','dock'],default='probe')
     p.add_argument('--drift',type=float,default=19.);p.add_argument('--camera-hz',type=float,default=30.);p.add_argument('--output',required=True);p.add_argument('--port',type=int,default=23010);p.add_argument('--sim-host',default='127.0.0.1');p.add_argument('--tuning-file',default='')
     p.add_argument('--simulation-step',type=float,choices=[.01,.02],default=.02)
+    p.add_argument('--native-pacer',action='store_true')
     args=p.parse_args()
     if os.environ.get('WSL_DISTRO_NAME')!='AGV-Lyrical' or os.environ.get('ROS_DISTRO')!='lyrical':raise RuntimeError('New AGV-Lyrical environment required')
     output=Path(args.output);output.mkdir(parents=True,exist_ok=True)
@@ -167,7 +169,7 @@ def main():
     def launch(arguments,name):
         file=(output/(name+'.log')).open('w');logs.append(file)
         process=subprocess.Popen(arguments,stdout=file,stderr=subprocess.STDOUT,start_new_session=True);children.append(process);return process
-    rclpy.init();monitor=Monitor();result=dict(surface=args.surface,case=args.case,simulation_step_s=args.simulation_step,truth_localization=True,steering_center_to_lock_s=geometry['steering_center_to_lock_s'],imu_heading_mode='gyro_only',success=False)
+    rclpy.init();monitor=Monitor();result=dict(surface=args.surface,case=args.case,native_pacer=args.native_pacer,simulation_step_s=args.simulation_step,truth_localization=True,steering_center_to_lock_s=geometry['steering_center_to_lock_s'],imu_heading_mode='gyro_only',success=False)
     if obstacle is not None:
         cad=json.loads((ROOT/'ros2_ws/src/robot_description/meshes/cad_manifest.json').read_text())
         params=render((ROOT/'ros2_ws/src/robot_navigation/config/nav2_initial.yaml').read_text(),geometry,cad,args.surface)
@@ -178,7 +180,7 @@ def main():
             return False,clearance
         monitor.collision_sampler=collision
     try:
-        launch(['ros2','launch','robot_navigation','sim.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json',f'sim_port:={args.port}',f'sim_host:={args.sim_host}','truth_localization:=true',f'camera_hz:={args.camera_hz}',f'surface:={args.surface}',f'drift_deg_per_5m:={args.drift}','imu_heading_mode:=gyro_only'],'bridge')
+        launch(['ros2','launch','robot_navigation','sim.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json',f'sim_port:={args.port}',f'sim_host:={args.sim_host}',f'native_pacer:={str(args.native_pacer).lower()}','truth_localization:=true',f'camera_hz:={args.camera_hz}',f'surface:={args.surface}',f'drift_deg_per_5m:={args.drift}','imu_heading_mode:=gyro_only'],'bridge')
         if not monitor.wait(lambda:monitor.pose is not None,25):raise RuntimeError('No truth odometry; inspect bridge.log')
         result['actual_simulation_step_s']=s.getFloatParam(s.floatparam_simulation_time_step)
         result['newton_dynamics_step_s']=s.getFloatProperty(s.handle_scene,'dynamicsStepSize')
@@ -242,9 +244,14 @@ def main():
             first,last=monitor.samples[0],monitor.samples[-1]
             if last['wall']>first['wall']:result['overall_real_time_factor']=(last['t']-first['t'])/(last['wall']-first['wall'])
         result.setdefault('sensor_hz',{key:(len(stamps)-1)/(max(stamps)-min(stamps)) if len(stamps)>1 and max(stamps)>min(stamps) else 0 for key,stamps in monitor.stamps.items()})
+        arrival_gaps={key:sorted(b-a for a,b in zip(values,values[1:])) for key,values in monitor.arrivals.items()}
+        result['arrival_gap_p95_wall_s']={key:values[min(len(values)-1,int(.95*len(values)))] if values else None for key,values in arrival_gaps.items()}
         targets=dict(wheel=geometry['telemetry_rate_hz'],imu=geometry['telemetry_rate_hz'],scan=geometry['lidar_rate_hz'],front=args.camera_hz,rear=args.camera_hz)
         result['timing_passed']=all(abs(result['sensor_hz'].get(k,0)-v)<=max(.5,.05*v) for k,v in targets.items()) and .95<=result.get('real_time_factor',0)<=1.05
-        result['success']=result['success'] and result['timing_passed']
+        limits=dict(wheel=.08,imu=.08,scan=.15,front=.07,rear=.07)
+        result['delivery_passed']=all(result['arrival_gap_p95_wall_s'].get(k) is not None and result['arrival_gap_p95_wall_s'][k]<=limit for k,limit in limits.items())
+        if len(monitor.commands)>100:result['delivery_passed']=result['delivery_passed'] and result.get('command_gap_p95_wall_s',math.inf)<=.08
+        result['success']=result['success'] and result['timing_passed'] and result['delivery_passed']
         (output/'trace.json').write_text(json.dumps(dict(samples=monitor.samples,commands=monitor.commands)))
         (output/'result.json').write_text(json.dumps(result,indent=2));print(json.dumps(result,indent=2))
     if not result['success']:raise SystemExit(1)

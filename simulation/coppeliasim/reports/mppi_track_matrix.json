@@ -1,0 +1,104 @@
+{
+  "truth_localization": true,
+  "nav2_version": "1.5.2",
+  "trials": [
+    {
+      "surface": "grass",
+      "case": "straight",
+      "simulation_step_s": 0.02,
+      "truth_localization": true,
+      "steering_center_to_lock_s": 0.21,
+      "imu_heading_mode": "gyro_only",
+      "success": false,
+      "actual_simulation_step_s": 0.02,
+      "newton_dynamics_step_s": 0.005,
+      "controller_parameters": {
+        "FollowPath.vx_max": 1.51,
+        "FollowPath.vx_min": -1.51,
+        "FollowPath.model_dt": 0.04,
+        "FollowPath.time_steps": 60,
+        "FollowPath.batch_size": 1500,
+        "FollowPath.vx_std": 0.5,
+        "FollowPath.wz_std": 0.4,
+        "FollowPath.az_max": 8.0,
+        "FollowPath.gamma": 0.005,
+        "FollowPath.ackermann.min_turning_r": 0.39650978421644145,
+        "FollowPath.PathAlignCritic.cost_weight": 30.0,
+        "FollowPath.PathFollowCritic.offset_from_furthest": 12,
+        "PathHandler.prune_distance": 4.5,
+        "goal_checker.xy_goal_tolerance": 0.08,
+        "goal_checker.yaw_goal_tolerance": 0.1
+      },
+      "status": "timeout",
+      "pose": [
+        6.8496644610249104,
+        2.17499198096809,
+        3.017972850026088
+      ],
+      "error_distance_m": 2.180181389599138,
+      "yaw_error_rad": 3.017972850026088,
+      "completion_sim_s": 39.960000001,
+      "path_error_p95_m": 2.0749862536826313,
+      "real_time_factor": 0.9979107417065427,
+      "peak_speed_mps": 1.5079895157559193,
+      "collision_samples": 0,
+      "collision_scope": "respondable robot vs other respondable shapes excluding FlatGrass; every simulation callback",
+      "contact_messages": 836,
+      "sensor_hz": {
+        "front": 29.99681224099458,
+        "wheel": 25.0,
+        "imu": 25.0,
+        "scan": 10.0,
+        "rear": 29.99681224099458
+      },
+      "samples": 1256,
+      "command_count": 688,
+      "command_gap_p95_wall_s": 0.15916232800000785,
+      "controller_deadline_warnings": 330,
+      "overall_real_time_factor": 1.0000170195853912,
+      "timing_passed": true,
+      "key": "fast_track/grass/straight/0",
+      "variant": "fast_track",
+      "repeat": 0,
+      "exit_code": 1,
+      "wall_duration_s": 76.187801182,
+      "logs": "/opt/agv-lyrical/runs/mppi_track_matrix/fast_track/grass/straight/0",
+      "candidate": {
+        "name": "fast_track",
+        "status": "candidate, not yet benchmarked; addresses straight-goal lateral overshoot of fast",
+        "parameters": {
+          "controller_server": {
+            "PathHandler.prune_distance": 4.5,
+            "FollowPath.time_steps": 60,
+            "FollowPath.batch_size": 1500,
+            "FollowPath.vx_std": 0.5,
+            "FollowPath.wz_std": 0.4,
+            "FollowPath.gamma": 0.005,
+            "FollowPath.ax_max": 3.0,
+            "FollowPath.ax_min": -3.0,
+            "FollowPath.az_max": 8.0,
+            "FollowPath.PathFollowCritic.offset_from_furthest": 12,
+            "FollowPath.CostCritic.cost_weight": 4.5,
+            "FollowPath.PathAlignCritic.cost_weight": 30.0,
+            "FollowPath.PathFollowCritic.cost_weight": 7.5,
+            "FollowPath.GoalCritic.cost_weight": 6.0,
+            "goal_checker.xy_goal_tolerance": 0.08,
+            "goal_checker.yaw_goal_tolerance": 0.1
+          },
+          "local_costmap/local_costmap": {
+            "width": 10,
+            "height": 10,
+            "inflation_layer.inflation_radius": 0.45,
+            "inflation_layer.cost_scaling_factor": 4.0
+          },
+          "global_costmap/global_costmap": {
+            "inflation_layer.inflation_radius": 0.45,
+            "inflation_layer.cost_scaling_factor": 4.0
+          }
+        }
+      },
+      "scene_sha256": "925614ab6001c13ae03e1e4f2347132897486eb5608dc7153e93dbf16f3ab467",
+      "geometry_sha256": "bf1987910c395c64c632954274519c98d931761bc811f54c5d5d1b8c0a4c848f"
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "surface": "grass",
+  "case": "straight",
+  "simulation_step_s": 0.02,
+  "truth_localization": true,
+  "steering_center_to_lock_s": 0.21,
+  "imu_heading_mode": "gyro_only",
+  "success": false,
+  "actual_simulation_step_s": 0.02,
+  "newton_dynamics_step_s": 0.005,
+  "controller_parameters": {
+    "FollowPath.vx_max": 1.51,
+    "FollowPath.vx_min": -1.51,
+    "FollowPath.model_dt": 0.04,
+    "FollowPath.time_steps": 60,
+    "FollowPath.batch_size": 1500,
+    "FollowPath.vx_std": 0.5,
+    "FollowPath.wz_std": 0.4,
+    "FollowPath.az_max": 8.0,
+    "FollowPath.gamma": 0.005,
+    "FollowPath.ackermann.min_turning_r": 0.39650978421644145,
+    "FollowPath.PathAlignCritic.cost_weight": 30.0,
+    "FollowPath.PathFollowCritic.offset_from_furthest": 12,
+    "PathHandler.prune_distance": 4.5,
+    "goal_checker.xy_goal_tolerance": 0.08,
+    "goal_checker.yaw_goal_tolerance": 0.1
+  },
+  "status": 4,
+  "pose": [
+    6.996389806524273,
+    0.023905013599034946,
+    0.004205037991444767
+  ],
+  "error_distance_m": 0.024176086782236456,
+  "yaw_error_rad": 0.004205037991444767,
+  "completion_sim_s": 6.359999999999999,
+  "path_error_p95_m": 0.08810709556555706,
+  "real_time_factor": 0.8498951800154035,
+  "peak_speed_mps": 1.5046970056714015,
+  "collision_samples": 0,
+  "collision_scope": "respondable robot vs other respondable shapes excluding FlatGrass; every simulation callback",
+  "contact_messages": 1307,
+  "sensor_hz": {
+    "front": 30.0,
+    "wheel": 25.0,
+    "imu": 25.0,
+    "scan": 10.0,
+    "rear": 30.0
+  },
+  "samples": 523,
+  "command_count": 179,
+  "command_gap_p95_wall_s": 0.0618430459999999,
+  "controller_deadline_warnings": 0,
+  "overall_real_time_factor": 0.8535300189927196,
+  "arrival_gap_p95_wall_s": {
+    "front": 0.04509739100000232,
+    "wheel": 0.07625918399999776,
+    "imu": 0.07605148399999706,
+    "scan": 0.13216569999999983,
+    "rear": 0.045461733999999865
+  },
+  "timing_passed": false
+}

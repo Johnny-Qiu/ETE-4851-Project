@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "check": "expired start ignored",
+      "passed": true
+    },
+    {
+      "check": "geometry mismatch rejected",
+      "passed": true
+    }
+  ]
+}

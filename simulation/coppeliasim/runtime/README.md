@@ -76,3 +76,28 @@ were rerun and pass at 20 ms. The prior 10 ms failures remain as history.
 reset. Navigation cases now also report final position/yaw, 95th percentile
 path error and controller deadline warnings; goal success requires <0.12 m/rad
 as needed by the game staging transitions. Next: benchmark controller candidates.
+
+## Clock delivery across WSL2
+
+The first repeated fast goal exposed 160 ms command gaps despite good average
+pacing. A single-step clock in the I/O worker eliminated the missed-loop warnings
+and reached 2.4 cm error, but per-step WSL round trips limited speed to 0.85x.
+Use a local native pacer beside CoppeliaSim to avoid that latency:
+
+Windows (repository root, native Python + requirements.txt):
+`python simulation/coppeliasim/runtime/native_pacer.py --port 23010`
+
+WSL: add `--native-pacer` to acceptance.py or benchmark.py, or
+`native_pacer:=true` to sim.launch.py. The Windows process opens no additional
+listener. It waits for an explicit fresh request in the dedicated scene,
+checks its geometry fingerprint, and never restarts an expired/handled run.
+Its negative guard tests are in check_native_pacer.py. Stop it with Ctrl+C when
+idle. AGV-Nav2 and the Pi are not involved.
+
+The first native-paced straight passed at 1.016x real time, 1.495 m/s peak,
+6.1 cm error and zero collision steps. Command wall-gap p95 65 ms; camera p95
+44 ms; wheel/IMU p95 67 ms; LiDAR p95 112 ms. Acceptance now requires arrival-gap
+bounds as well as stamped rates and real-time factor. The prior fast_track
+repeat is retained as a failure in reports/mppi_track_matrix.json; it must not
+be treated as a selected tuning. The both-surface matrix must be rerun with
+`--native-pacer` and repeated before selection.

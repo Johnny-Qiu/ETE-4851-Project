@@ -18,6 +18,7 @@ def main():
     p.add_argument('--cases',nargs='+',choices=['straight','reverse','offset','obstacle','dock','circle','coast'],default=['straight','reverse','offset','obstacle','dock'])
     p.add_argument('--repeat',type=int,default=1);p.add_argument('--resume',action='store_true')
     p.add_argument('--stop-on-failure',action='store_true')
+    p.add_argument('--native-pacer',action='store_true')
     a=p.parse_args()
     if a.repeat<1:p.error('--repeat must be positive')
     output=Path(a.output);output.parent.mkdir(parents=True,exist_ok=True)
@@ -34,6 +35,7 @@ def main():
                     folder=Path(a.runs_dir)/key;folder.mkdir(parents=True,exist_ok=True)
                     command=[sys.executable,str(runtime/'acceptance.py'),'--sim-host',a.sim_host,'--case',case,'--surface',surface,'--output',str(folder)]
                     if spec:command+=['--tuning-file',str(spec)]
+                    if a.native_pacer:command+=['--native-pacer']
                     began=time.monotonic()
                     with (folder/'harness.log').open('w') as log:
                         process=subprocess.run(command,stdout=log,stderr=subprocess.STDOUT)
