@@ -6,6 +6,8 @@ ROS 2 Lyrical, Nav2 with MPPI. Simulation runs in **CoppeliaSim** (required by t
 Two agents work on this repo at the same time: **you (Codex) own the simulation and navigation side**, Claude Code owns
 the real car. Before any task:
 
+0. `git pull` so you are working on the latest repo (Claude Code pushes real-car results and notes there).
+   If the user's prompt names a different branch than `sim/dev`, ask which one to use before committing.
 1. Read `INTERFACES.md` — frames, topics, `/cmd_vel` meaning, timing, and who owns which folder. Sim must match it.
 2. Read the newest sections of `docs/SHARED_NOTES.md` (bottom of the file) — decisions and measured results.
 3. Use robot numbers only from `johnny/config/robot_geometry.json` and `johnny/config/lidar_mount.json`.
