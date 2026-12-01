@@ -49,7 +49,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
-| Johnny/Claude | J16 first ROS drive, wheels up: forward + left steering correct, throttle map 19 % for 0.3 m/s, watchdog; J15 10-turn count 18,677 | (this commit) |
+| Johnny/Claude | J16 first ROS drive, wheels up: forward + left steering correct, throttle map 19 % for 0.3 m/s, watchdog; J15 10-turn count 18,677 | 297412c |
 | Claude | Event 1 tug-of-war program `johnny/tug_of_war/tug.py` + STRATEGY 0A + drivetrain.json | 344e354, 91c25aa, d51961d |
 | Claude | Camera pipeline speed: 28.6 fps at 640x360, 9 ms frame age, line step 1.5 ms -> not a bottleneck (`johnny/cameras/camera_latency.py`) | 6e792fa |
 | Claude | LiDAR clustering + tracking `robot_perception` (tracks JSON = event Track fields, predicted-obstacle cloud); live LiDAR on Pi: 0 false movers | 2870d1d, 9e906b1 |
