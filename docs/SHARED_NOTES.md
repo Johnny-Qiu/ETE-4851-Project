@@ -132,3 +132,14 @@ Environment limit:
   R 41.5 in (1.054 m). Circles crept sideways (slip). -> lock 15.1 / 17.1 / 15.8 / 15.1 deg.
 - Written: `steering_lock_angle_deg` = 15.084124 (largest circle = worst case) -> Nav2 min turning radius 0.417 m.
   Right lock on pavement is tighter (17.1 deg): left/right servo asymmetry. Codex: rebuild scene + MPPI/Smac radius.
+
+## 2026-11-30 — J2 encoder scale measured: 5,783 counts/m (Johnny, Claude Code)
+
+- Pavement, 3 straight runs at 25 % (~0.39 m/s), steering centred, logged at 25 Hz (`~/test_logs/j2_distance.csv` on Pi).
+  Front axle travel 181.75 / 173 / 192 in (4.616 / 4.394 / 4.877 m); E1 -26775 / -25442 / -28248, E2 -26634 / -25356 / -28161.
+  -> E1 5,800 / 5,790 / 5,792, E2 5,770 / 5,771 / 5,774 counts/m. Mean 5,783 (0.3 % E1-E2 spread, 0.1 % run-to-run).
+- Forward drive = NEGATIVE counts on both encoders with the current dashboard setup. `rate1/rate2` = counts/s (checked).
+- `robot_geometry.json`: `encoder_counts_per_meter_rough` 1820 replaced by measured `encoder_counts_per_meter` 5783.
+- 5,783 is ~3.07x the nominal 1,886 (10:1 x 64 CPR). Either the gearbox is ~30:1 (64 x 30 = 1,920 counts/wheel rev
+  -> 5,659/m with a 108 mm wheel) or FW9 counts differently from FW7. The ~1,820 from speed test #1 does NOT match;
+  check the motor label. Speed from encoders: m/s = counts_per_s / 5783.

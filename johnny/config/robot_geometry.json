@@ -11,7 +11,7 @@
   "steering": "dual Ackermann: front and rear axles steer (opposite phase = tight turn, same phase = crab)",
   "drive": "one brushed motor per axle (front, rear), BTS7960 drivers",
   "top_speed_mps_measured": 1.64,
-  "encoder_counts_per_meter_rough": 1820,
+  "encoder_counts_per_meter": 5783,
   "command_rate_hz": 50,
   "telemetry_rate_hz": 10,
   "lidar_mount": "see lidar_mount.json",
