@@ -111,11 +111,15 @@ INTERCEPT (evader confirmed)
   predict its path to the nearest crossing into that zone; drive to a point on that path that we reach first
   if it is stationary: approach directly, from the side its escape route leaves
   this is the "veering toward it" moment: it will flee now, so commit fully
-SHOOT
-  fire only if tracked gap (closest points) < 0.35 m (tune; rule limit 0.457 m)
-     AND line of sight is clear (no occupied costmap cells between us)
-     AND target track is fresh (< 0.3 s)
-  one shot = one continuous beep (0.5 s (tune)); max 3; after a miss, re-close before the next
+SHOOT   (shot ladder, agreed 2026-11-30: keep firing as the gap closes)
+  every shot needs: line of sight clear (no occupied costmap cells between us)
+                    AND target track fresh (< 0.3 s) AND we are still closing (gap shrinking)
+  shot 1: gap (closest points) < 0.40 m (tune; rule limit 0.457 m)
+  shot 2: gap < 0.30 m (tune) AND at least 0.08 m closer than at shot 1
+  shot 3: gap < 0.20 m (tune) AND closer than at shot 2  -- a third miss loses the round
+  last chance: if the Evader is < 0.5 m from its safe-zone plane, fire the next shot at
+               any gap < 0.457 m (if it crosses we lose anyway, so a held shot is worthless)
+  one shot = one continuous beep (0.5 s (tune)); any valid hit ends the round
 TIMEOUT if the Evader has not crossed by 3:00 we win anyway -> late in the round, guarding the centre
   and the crossings near it is worth more than searching far corners
 ```
@@ -152,6 +156,10 @@ TRAFFIC (all the time)
   other robots come from the object tracker; their predicted positions go into the costmap
   IF our next post is occupied by another robot -> skip ahead to the following post, come back last
   IF blocked > 5 s (tune) with no path -> replan order with that post moved to the end
+  IF the post is still occupied when it is the last one left (agreed 2026-11-30):
+     drive as close to the opening as is safe (stop 0.3 m (tune) from the other robot), beep, mark
+     "attempted", go to EXIT. Under the current rules this does NOT count as a trade (two wheels must
+     be inside the post); blocked-post rules are pending, so ask organizers to credit it.
 ```
 
 Distance check at current speed: base → 4 posts around the 15.24 m square → nearest edge ≈ 55–65 m ≈ 4–5 min, so

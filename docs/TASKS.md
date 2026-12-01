@@ -39,7 +39,7 @@ Rules
 | J5 | **Priority (strategy time budgets).** Speed vs throttle 25/50/75/100 %, forward and reverse, on the J2 distance | Throttle-to-speed map, MPPI speed limits |
 | J6 | Steering lag: full-lock step, time to reach (steering logger) | MPPI steering-rate limits |
 | J7 | Stopping distance from full speed | Acceleration limits, obstacle padding |
-| J11 | Fit a software-controlled beeper/buzzer (one continuous tone on command) | Required by rules for every shot (Event 3) and trade (Event 4) |
+| J11 | Fit a software-controlled beeper/buzzer (one continuous tone on command). Johnny: coming soon | Required by rules for every shot (Event 3) and trade (Event 4) |
 | J8 | Watchdog: stop sending commands mid-drive, car stops within 0.5 s | Required before any autonomous drive |
 | J9 | First Nav2 goals: 3 m straight, then with a box in the way | MPPI + global replanning on the real car |
 | J10 | EKF square drive back to start mark, pavement + grass (after EKF) | EKF validation |
