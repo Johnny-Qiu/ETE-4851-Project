@@ -25,6 +25,7 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
+| Claude | Game strategy doc for Events 3/4 (`docs/STRATEGY.md`) | johnny/dev | docs/ | 2026-11-30 |
 
 ## Waiting on Johnny (in-person / Pi)
 
