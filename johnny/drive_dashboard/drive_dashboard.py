@@ -389,7 +389,7 @@ def main():
         from dashboard import Bridge
         try:
             drive = Bridge(port=None if args.demo else args.port, demo=args.demo,
-                           command_interval=.02, steering_response_s=.06)
+                           command_interval=.04, steering_response_s=.06)  # FW9 drops bytes at 50 Hz; 25 Hz clean (2026-11-30)
         except Exception:
             server.server_close()
             node.destroy_node()

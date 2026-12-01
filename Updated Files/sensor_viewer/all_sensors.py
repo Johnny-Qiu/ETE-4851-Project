@@ -239,7 +239,7 @@ def main():
         sys.path.insert(0, str(Path(args.drive_dir).resolve()))
         from dashboard import Bridge
         try:
-            drive = Bridge(port=args.port, command_interval=.02, steering_response_s=.06)
+            drive = Bridge(port=args.port, command_interval=.04, steering_response_s=.06)  # FW9 drops bytes at 50 Hz; 25 Hz clean (2026-11-30)
         except Exception:
             server.server_close()
             node.destroy_node()

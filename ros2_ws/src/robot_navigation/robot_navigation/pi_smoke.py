@@ -14,9 +14,10 @@ import yaml
 from .nav2_schema_152 import SCHEMA, SOURCES
 from robot_description.geometry import load_geometry, turning_radius, UnmeasuredGeometry
 from .parameters import render
+from .bt_defaults import NAVIGATION_NODES, default_replanning_tree
 
 PACKAGES = ('nav2_bringup','nav2_mppi_controller','nav2_controller','nav2_costmap_2d',
-            'nav2_smac_planner','nav2_planner','nav2_map_server')
+            'nav2_smac_planner','nav2_planner','nav2_map_server','nav2_bt_navigator','nav2_behaviors')
 PLACEHOLDERS = {
  ('controller_server','FollowPath.ackermann.min_turning_r'):'UNMEASURED_LOCK_RADIUS_M',
  ('planner_server','GridBased.minimum_turning_radius'):'UNMEASURED_LOCK_RADIUS_M',
@@ -145,6 +146,8 @@ def prepare(args):
         installed_versions()
         classes=installed_plugins()
         for _,data in documents:check_plugins(data,classes)
+        from ament_index_python.packages import get_package_share_directory
+        print('PASS installed default BT 1 Hz planning branch: '+default_replanning_tree(get_package_share_directory('nav2_bt_navigator')))
     else: print('NOT RUN: installed version/plugin checks (offline self-test)')
     primary=next(data for file,data in documents if file.name=='nav2_initial.yaml')
     resolved,gate=guarded_parameters(primary,geometry,cad)
@@ -168,7 +171,7 @@ def runtime(args):
              'params_file:='+str(output/'namespaced-params.yaml'),'namespace:='+namespace]
     child=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
     rclpy.init();probe=rclpy.create_node('pi_smoke_probe',namespace='/'+namespace)
-    targets=['controller_server','planner_server','map_server'];seen=set();last_seen={};checks=[];started=time.monotonic()
+    targets=[name for name,_ in NAVIGATION_NODES];seen=set();last_seen={};checks=[];started=time.monotonic()
     try:
         clients={name:probe.create_client(GetState,'/'+namespace+'/'+name+'/get_state') for name in targets}
         def request(client,req,seconds=1.):
@@ -205,7 +208,7 @@ def runtime(args):
             for topic,types in probe.get_publisher_names_and_types_by_node(name,'/'+namespace):
                 if any(t in ('geometry_msgs/msg/Twist','geometry_msgs/msg/TwistStamped') for t in types):
                     raise RuntimeError('Unexpected velocity publisher in inactive smoke nodes: '+topic)
-        print('PASS headless '+str(args.seconds)+'s: all three Nav2 nodes reachable and UNCONFIGURED; no velocity publishers')
+        print('PASS headless '+str(args.seconds)+'s: all '+str(len(targets))+' Nav2 nodes reachable and UNCONFIGURED; no velocity publishers')
         print('DEFERRED: configure/activate/MPPI compute and plugin declaration readback until measured steering lock; source audit is separate')
     finally:
         probe.destroy_node();rclpy.shutdown()

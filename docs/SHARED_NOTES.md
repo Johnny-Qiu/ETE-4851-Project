@@ -90,6 +90,7 @@ Environment limit:
 
 - 2026-11-30 (Codex): Added dependency-free scripts/measure_lock_angle.py (outer FRONT wheel track-centre diameter, --mode front-only/opposite-phase; --write saves only steering_lock_angle_deg). Reads shared wheelbase/track, labels measured-mode and Nav2 opposite-phase radii separately; 6 round-trip/geometry/write tests passed. No physical measurement inserted or hardware accessed; ideal no-slip estimate, not individual-wheel Ackermann calibration.
 - 2026-11-30 (Codex): Reviewed sim/dev against INTERFACES.md before requested johnny/dev merge; fixed original-TwistStamped age retention and split REP-103 camera links from optical image frames (pixels/optical pose preserved). 24 unit tests + 14 contracts passed; review in ros2_ws/src/robot_navigation/INTERFACE_REVIEW.md. No hardware/physical-angle changes; Pi runtime/DDS/event autonomy remain pending and MPPI gate stays closed.
+<<<<<<< HEAD
 
 
 ## 2026-11-30 � FW9 flashed and archived (Codex, at user's request)
@@ -99,3 +100,106 @@ Environment limit:
 - OPEN: absolute compass heading is unresolved: nose north read ~179 degrees, nose west ~87 degrees, magnetometer calibration stayed 0/3 even after user calibration motions. P4-to-P7 did not remove the heading offset. Retain yaw sign -1 for compass CW-positive to ROS CCW-positive, but verify calibration, forward-axis alignment, yaw offset and TF before navigation. Rare ERR=007 UART retries remained; strict failed captures are retained alongside passing captures.
 - Canonical build is `Build_FW9.ps1` against the original laptop's unchanged MATLAB R2026a runtime/support objects. The inherited model alone cannot regenerate the FW7 diagnostic insertion. This is not a standalone toolchain archive.
 - No Pi/ROS/EKF/MPPI or simulation timing changes/tests were made in this firmware session. Follow-up: reconcile shared telemetry timing and simulator rate with the measured 25 Hz firmware, and validate the Pi bridge/frame/heading calibration before autonomous operation.
+=======
+- 2026-11-30 (Codex): Added offline test_measure_lock_pipeline.py on johnny/dev: temporary geometry copies run calculator --write in both modes, then actual Nav2 YAML/URDF CLIs; verifies closed/open gate, L/(2*tan(lock)) MPPI/Smac radii, four joint limits, YAML parsing and invalid diameter/90+ degree rejection. All 27 offline tests passed; real robot_geometry.json verified byte-for-byte unchanged, no new dependencies or hardware/ROS access (Nav2 1.5.2 template).
+- 2026-11-30 (Codex): Added global static/obstacle/inflation ordering with identical local/global laser /scan marking to 10 m and clearing to 12 m (fresh observations, valid infinite returns); wired bt_navigator plus required behavior server to Nav2 1.5.2 stock replanning/recovery BT and verify its 1 Hz planning branch (valid near-goal paths may be reused). 32 offline tests + 14 contracts passed; MPPI/Smac settings, renderer/gate and real geometry unchanged; live clearing/replanning pending, out-of-view cells need fresh clearing rays and base still rejects stock spin recovery.
+
+## 2026-11-30 — Events 3/4 strategy (Claude Code)
+
+- `docs/STRATEGY.md` is the spec for the game layer above Nav2 (Evader, Hunter, Trading Post), from the rules PDF
+  *Fall 2026 AV Competition rules Version 3* + Johnny's strategy. Codex: implement in sim on `sim/dev` (TASKS.md row).
+- Main decisions: Hunter does NOT sweep the outer perimeter (122 m ~ 9 min at 0.225 m/s; out of bounds loses); it
+  scans from the origin, treats moving tracks as the Evader, and intercepts on the Evader's known escape path instead
+  of chasing. Evader picks the escape route (via either side zone) away from the Hunter. Trading Post: try all 24 post
+  orders, dock nose-in with the pocket tag, undock max 0.4 m, geofence off only for the final exit.
+- Blockers: no beeper on the car (rules need it for shots and trades) -> J11; real top speed -> J5.
+## 2026-11-30 — Strategy timing redone with measured speed (Claude Code)
+
+- Speed test #1 (2026-11-29, lane, 100 %, flying start): 1.64 m/s. The 0.225 m/s used earlier in STRATEGY.md was an old
+  slow calibration setting. Trading Post all four posts ≈ 1.5–2.5 min on grass (break-even 0.47 m/s) -> fits 3 min.
+- Undock limit 0.25 m (wheels at the corners, little overhang). Hunter still skips the perimeter sweep.
+
+## 2026-11-30 — Drive motors are 10:1 with encoders (Johnny)
+
+- Competition car: Pololu 37D 24V **10:1 with encoders** (README previously said 50:1). 640 counts per wheel rev,
+  ~1,886 counts/m nominal (108 mm wheel); speed test #1 read ~1,820 (within 3.5 %). No-load ~1,000 RPM ≈ 5.7 m/s at the
+  wheel, so 1.64 m/s is far below the motor limit.
+- 50:1 without encoders is swapped in for Event 1 (Tug of War) only.
+- Codex: when you next rebuild the scene (e.g. after the lock angle is measured), add `drive_gear_ratio: 10` and
+  `encoder_counts_per_wheel_rev: 640` to `johnny/config/robot_geometry.json` in the same rebuild. Not added now so the
+  geometry fingerprint (and the built scene) stays valid.
+
+## 2026-11-30 — FW9: Pi commands must be 25 Hz, not 50 Hz (Claude Code)
+
+- With FW9 the dashboard could not arm: the board reported CMDERR 003 (CRC) / 008 (UART receive error) on most lines.
+  Disarm-only frame test on the car: 50 Hz -> errors on every line; 25 Hz and 10 Hz -> zero errors. FW7 handled 50 Hz.
+- Dashboards now send every 40 ms. Codex: `bridge.py` uses `command_rate_hz` (50) from robot_geometry.json -> set 25
+  at your next rebuild (TASKS row). Arm/drive on FW9 is now being tested by Johnny (FW9 validation sent no arm commands).
+
+## 2026-11-30 — J1 turning circle measured (Johnny, Claude Code)
+
+- Opposite-phase 4WS, full lock = travel 400 us, ~35 % throttle (20-30 % stalls at full lock on grass). Outer front
+  wheel diameter, 3 circles each: pavement L 41.5 in (1.054 m), R 37.5 in (0.953 m); wet grass L 40 in (1.016 m),
+  R 41.5 in (1.054 m). Circles crept sideways (slip). -> lock 15.1 / 17.1 / 15.8 / 15.1 deg.
+- Written: `steering_lock_angle_deg` = 15.084124 (largest circle = worst case) -> Nav2 min turning radius 0.417 m.
+  Right lock on pavement is tighter (17.1 deg): left/right servo asymmetry. Codex: rebuild scene + MPPI/Smac radius.
+
+## 2026-11-30 — J2 encoder scale measured: 5,783 counts/m (Johnny, Claude Code)
+
+- Pavement, 3 straight runs at 25 % (~0.39 m/s), steering centred, logged at 25 Hz (`~/test_logs/j2_distance.csv` on Pi).
+  Front axle travel 181.75 / 173 / 192 in (4.616 / 4.394 / 4.877 m); E1 -26775 / -25442 / -28248, E2 -26634 / -25356 / -28161.
+  -> E1 5,800 / 5,790 / 5,792, E2 5,770 / 5,771 / 5,774 counts/m. Mean 5,783 (0.3 % E1-E2 spread, 0.1 % run-to-run).
+- Forward drive = NEGATIVE counts on both encoders with the current dashboard setup. `rate1/rate2` = counts/s (checked).
+- `robot_geometry.json`: `encoder_counts_per_meter_rough` 1820 replaced by measured `encoder_counts_per_meter` 5783.
+- 5,783 is ~3.07x the nominal 1,886 (10:1 x 64 CPR). Either the gearbox is ~30:1 (64 x 30 = 1,920 counts/wheel rev
+  -> 5,659/m with a 108 mm wheel) or FW9 counts differently from FW7. The ~1,820 from speed test #1 does NOT match;
+  check the motor label. Speed from encoders: m/s = counts_per_s / 5783.
+
+## 2026-11-30 — J5 speed vs throttle + J7 coast-stop, pavement and wet grass (Johnny, Claude Code)
+
+- Log `~/test_logs/j5_speed.csv` on Pi (25 Hz). Speeds = steady last 40 % of each run, encoders at 5,783 counts/m.
+  | surface | throttle | speed m/s | coast stop after release |
+  | pavement | 25 % | 0.39 | 0.06 m |
+  | pavement | 50 % / 50 % rev | 0.83 / 0.81 | 0.14 / 0.13 m |
+  | pavement | 75 % | 1.26 | 0.25 m |
+  | pavement | 100 % | 1.67 | 0.37 m in 0.64 s |
+  | wet grass | 50 % / 50 % rev | 0.72 / 0.65 (rev run had a D tap) | 0.13 m |
+  | wet grass | 100 % / 100 % rev | 1.51 / 1.49 | 0.23 / 0.22 m in ~0.45 s |
+- Pavement speed ~= 0.0167 m/s per % (linear). Grass ~10 % slower at 100 %. Reverse is not faster than forward.
+- 90 % of speed in ~0.45-0.5 s. Front axle spins briefly at launch at 75-100 % (front 1.16 vs rear 0.32 m/s at
+  0.2 s; ~7 cm extra front counts) -> ramp throttle ~0.3 s; EKF should prefer the rear encoder when they disagree.
+- Open-loop heading drift with steering centred: forward mostly LEFT, 7-31 deg per 2.5-5 m (worst grass 100 %);
+  reverse drifts the other way. Steering play -> needs closed-loop heading hold (Claude task).
+- Axles have a 30T/8T reduction (Johnny) -> 10:1 motor x 3.75 = 37.5:1. Measured 5,783 counts/m then implies a
+  ~132 mm tire (config says 108 mm) -> Johnny to measure tire OD. Codex: MPPI v_max ~1.6 pavement / 1.5 grass.
+
+## 2026-12-01 — J3 compass check: offset ~ -86 deg and uneven -> do not use absolute heading (Johnny, Claude Code)
+
+- Outdoors, after figure-8 calibration (CAL reached 3/3/3/3 but mag kept dropping to 0-2 while still). Phone set to
+  magnetic north. Nose N/E/S/W, still >= 19 s each (`~/test_logs/j3_north.csv`): H = 254.0 / 9.8 / 109.7 / 184.3.
+- H increases clockwise (matches the existing CW-positive, yaw sign -1). Mean offset: nose north reads ~274 deg
+  (offset ~ -86 deg, NOT 0 or pi). Steps 116 / 100 / 75 / 70 deg instead of 90 -> +-20-36 deg distortion from on-car
+  magnetic sources. A ~90 deg offset suggests the remap may put the forward axis sideways. Codex: please check
+  AXIS_MAP_CONFIG 0x24 / SIGN 0x05 against the mounting before any compass use.
+- Decision: EKF uses gyro yaw (relative); initial heading from the known start pose. `imu_yaw_offset_rad` NOT set.
+- Still periods before the test: heading spread +-0.7-0.9 deg over 73-139 s, no drift (informal J4 part 1).
+- J4 log lost: Pi UPS pack ran flat (cells 3.12-3.22 V) and the Pi rebooted. test_log.py now fsyncs every ~1 s.
+  Redo J4 (still 2 min + wheels on a stand) on the charger.
+
+## 2026-12-01 — J4 IMU still + motors running (Johnny, Claude Code)
+
+- Pi on charger through the UPS HAT. Log `~/test_logs/j4_imu_b.csv`. CAL 0/3/3/2 throughout (gyro 3, mag 2).
+- Still: 379 s, heading std 0.04 deg, drift 0.00 deg/min (one 2.7 deg step at the very end, likely handling).
+- Wheels off the ground: 50 % for 19 s and 100 % for 36 s -> heading change <= 0.1 deg, none at start or release.
+  Motor current/magnets do not visibly disturb the heading. Occasional ERR=007 (BNO055 UART overrun) at 100 %, recovered.
+- No-load 100 % = 9,778 counts/s (= 1.69 m/s) vs 1.67 m/s on pavement: speed is motor-voltage limited, not load limited.
+- For the EKF: IMU yaw noise ~0.05 deg, no measurable bias drift over 6 min. The J3 compass error is therefore static
+  (fixed magnetic parts near the IMU), not motor-current related.
+
+## 2026-12-01 — J1 correction: diameters were to the outer tire EDGE, not the track centreline (Johnny)
+
+- Wheel width 41 mm -> centreline diameter = measured - 0.041 m. Pavement L 1.013 m / R 0.912 m; grass L 0.975 m /
+  R 1.013 m -> lock 15.84 / 18.10 / 16.62 / 15.84 deg; radius (car centre) 0.396 / 0.344 / 0.377 / 0.396 m.
+- `steering_lock_angle_deg` 15.084124 -> 15.84 (worst case) -> Nav2 opposite-phase min turning radius 0.396 m.
+  (Computed by hand with measure_lock_angle.py's formula; reproduces the script's earlier 15.084 exactly.)
+>>>>>>> origin/johnny/dev

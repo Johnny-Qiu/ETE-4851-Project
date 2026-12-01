@@ -3,12 +3,13 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from robot_navigation.bt_defaults import NAVIGATION_NODES
 
 def generate_launch_description():
     namespace=LaunchConfiguration('namespace')
     params=LaunchConfiguration('params_file')
     nodes=[]
-    for name,package in [('map_server','nav2_map_server'),('controller_server','nav2_controller'),('planner_server','nav2_planner')]:
+    for name,package in NAVIGATION_NODES:
         nodes.append(Node(package=package,executable=name,name=name,namespace=namespace,
             output='screen',parameters=[params,{'autostart_node':False,'use_sim_time':False}],
             remappings=[('cmd_vel','smoke_velocity_disabled'),('/cmd_vel','smoke_velocity_disabled'),

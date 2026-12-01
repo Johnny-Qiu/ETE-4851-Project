@@ -64,3 +64,30 @@ COSTMAP = {
 }
 SCHEMA['local_costmap/local_costmap'] = COSTMAP
 SCHEMA['global_costmap/global_costmap'] = COSTMAP
+
+# Additional 1.5.2 declarations used by dynamic global obstacles and stock BT.
+SOURCES['navigator'] = BASE+'nav2_bt_navigator/src/bt_navigator.cpp'
+SOURCES['behaviors'] = BASE+'nav2_behaviors/'
+COSTMAP.update({
+ 'obstacle_layer.scan.sensor_frame':('str','obstacle'),
+ 'obstacle_layer.scan.observation_persistence':('float','obstacle'),
+ 'obstacle_layer.scan.min_obstacle_height':('float','obstacle'),
+ 'obstacle_layer.scan.max_obstacle_height':('float','obstacle'),
+ 'obstacle_layer.scan.obstacle_min_range':('float','obstacle'),
+ 'obstacle_layer.scan.raytrace_min_range':('float','obstacle'),
+})
+SCHEMA['bt_navigator'] = {
+ 'use_sim_time':('bool','ros'), 'global_frame':('str','navigator'),
+ 'robot_base_frame':('str','navigator'), 'odom_topic':('str','navigator'),
+ 'navigators':('strings','navigator'),
+ 'navigate_to_pose.plugin':('str','navigator'),
+}
+SCHEMA['behavior_server'] = {
+ 'use_sim_time':('bool','ros'), 'local_frame':('str','behaviors'),
+ 'global_frame':('str','behaviors'), 'robot_base_frame':('str','behaviors'),
+ 'local_costmap_topic':('str','behaviors'), 'global_costmap_topic':('str','behaviors'),
+ 'local_footprint_topic':('str','behaviors'), 'global_footprint_topic':('str','behaviors'),
+ 'behavior_plugins':('strings','behaviors'),
+ 'spin.plugin':('str','behaviors'), 'backup.plugin':('str','behaviors'),
+ 'wait.plugin':('str','behaviors'),
+}
