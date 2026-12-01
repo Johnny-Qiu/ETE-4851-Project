@@ -472,3 +472,22 @@ Caveats / follow-ups:
   ETE-4851-Project/docs/claude_context/. Removed: IPs (127.0.0.1 kept), Tailscale IPs, Wi-Fi/hotspot names, laptop
   name, Windows user paths, Pi user/hostname. This file stays the master; run the script + push at the end of a session.
 - Desktop needs its own Tailscale login (same GitHub account) and its own SSH key on the Pi.
+
+## 2026-12-01 — Overnight autonomous session (Claude, Pi on charger via Tailscale)
+
+- J0 Pi smoke test PASS (Lyrical, Nav2 1.5.2). Codex's tuning target version matches the car.
+- Built `ros2_ws/src/robot_hardware` (real-car base node: cmd_vel -> measured throttle map + 0.3 s ramp, 4WS steering,
+  odometry, IMU, 0.5 s watchdog, LiDAR safety reflex, heading hold), `robot_bringup` (EKF + launch + replay tool),
+  `robot_perception` (LiDAR tracker). All run on the Pi DISARMED: /scan 10 Hz, odom/IMU/EKF 25 Hz. Nothing was armed.
+- Decision: EKF fuses IMU yaw differentially (turn rate), variance 0.001. Evidence: J1 circles show H turns at a
+  constant rate per metre in all directions (+-5-10 %), so H is mostly gyro while driving; J3's error was the compass
+  dragging it while standing still. FW10 (gyro-only) is now "better", not blocking.
+- Decision: heading hold kp 2.5 ki 1.5 (offline plant with measured drift; settles even at 0.5 s steering lag).
+  Dashboard toggle added, off by default. Revisit after J6.
+- Data confirms D (+1) = right turn -> steer_left_sign -1 correct. LiDAR mount on the Pi = roll pi + yaw pi
+  (yaw from ~/robot_nav_calibration.json); base node, dashboard and TF agree.
+- Cameras are not a bottleneck: 28.6 fps, 9 ms frame age, 1.5 ms line step. Rear camera missing on USB (J17).
+- Test recordings copied into the repo (johnny/test_logs/2026-11-30_outdoor, gzip). J2 replay through the new
+  odometry: within 0.15 % of the tape.
+- start_all.sh: NO_DASHBOARD=1 (frees the serial port for ROS). Morning checklist: docs/NEXT_TESTS.md.
+- Process note: copy code to the Pi with git push/pull only (scp from Windows gave CRLF -> merge conflict).
