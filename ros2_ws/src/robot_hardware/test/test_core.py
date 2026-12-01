@@ -1,0 +1,220 @@
+"""Offline tests for robot_hardware (no ROS, no serial). Run: python -m pytest test  (or python -m unittest)."""
+import json
+import math
+import sys
+import unittest
+from pathlib import Path
+
+PKG = Path(__file__).resolve().parents[1]
+REPO = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(PKG))
+
+from robot_hardware import protocol  # noqa: E402
+from robot_hardware.drive_model import DriveModel, interp  # noqa: E402
+from robot_hardware.heading_hold import HeadingHold, angle_diff  # noqa: E402
+from robot_hardware.odometry import WheelOdometry, compass_to_yaw, steering_from_pulses, wrap16  # noqa: E402
+from robot_hardware.safety import SafetyReflex  # noqa: E402
+
+GEOMETRY = json.loads((REPO / 'johnny/config/robot_geometry.json').read_text())
+SETUP = json.loads((REPO / 'johnny/config/drive_setup.json').read_text())
+MOUNT = dict(x=0.1397, y=0.0, roll=math.pi, yaw=0.0)  # lidar_mount.json: upside down, yaw unset -> 0
+
+
+class Protocol(unittest.TestCase):
+    def test_frames_match_dashboard_copy(self):
+        wasd = REPO / 'Updated Files' / 'wasd_demo'
+        if not (wasd / 'vehicle_control.py').exists():
+            self.skipTest('dashboard protocol copy not present')
+        sys.path.insert(0, str(wasd))
+        import vehicle_control  # noqa: E402
+        for args in [(7, 1, 0), (7, 2, 1, (0, 0), (1500, 1500)), (0xffffffff, 99, 2, (-37.5, 100), (1100, 1900))]:
+            self.assertEqual(protocol.frame(*args), vehicle_control.frame(*args))
+
+    def test_arm_handshake(self):
+        c = protocol.Control(session=9)
+        line = ('H=+180.0 R=+000.0 P=+000.0 CAL=0/3/3/2 VALID=1 ERR=000 DRIVE=1 FW=9 S1=0000 S2=0000 '
+                'E1=00010 E2=00020 ARM={a} D1=+000.0 D2=+000.0 CMDERR=000')
+        c.next_frame()  # disarm frame sent
+        c.receive(line.format(a=0), 0.0)
+        self.assertTrue(c.confirmed_disarmed)
+        c.request_arm(0.01)
+        c.next_frame()
+        c.receive(line.format(a=1), 0.05)
+        self.assertEqual(c.state, 'armed')
+
+
+class Drive(unittest.TestCase):
+    def setUp(self):
+        self.m = DriveModel(GEOMETRY, SETUP, 'pavement')
+
+    def test_throttle_map_matches_j5(self):
+        self.assertAlmostEqual(self.m.throttle_for(0.83), 0.5, places=6)
+        self.assertAlmostEqual(self.m.throttle_for(1.67), 1.0, places=6)
+        self.assertEqual(self.m.throttle_for(9.0), 1.0)
+        self.assertAlmostEqual(self.m.throttle_for(-1.26), -0.75, places=6)
+        self.assertEqual(self.m.throttle_for(0.02), 0.0)
+        self.assertEqual(self.m.throttle_for(0.1), SETUP['min_moving_throttle'])  # below stall -> minimum
+        grass = DriveModel(GEOMETRY, SETUP, 'grass')
+        self.assertAlmostEqual(grass.throttle_for(1.51), 1.0, places=6)
+        self.assertGreater(grass.throttle_for(1.0), self.m.throttle_for(1.0))
+
+    def test_ramp(self):
+        t, steps = 0.0, 0
+        while t < 1.0:
+            t = self.m.ramp(t, 1.0, 0.04)
+            steps += 1
+        self.assertEqual(steps, math.ceil(SETUP['throttle_ramp_s'] / 0.04 - 1e-9))
+        self.assertEqual(self.m.ramp(1.0, 0.2, 0.04), 0.2)    # slowing is immediate
+        self.assertEqual(self.m.ramp(0.5, -0.5, 0.04), 0.0)   # reversal passes through zero
+        self.assertEqual(self.m.ramp(0.5, 0.0, 0.04), 0.0)
+
+    def test_steering_geometry(self):
+        self.assertAlmostEqual(self.m.min_radius, 0.3965, delta=0.001)
+        v = 1.0
+        d = self.m.delta_for(v, v / self.m.min_radius)
+        self.assertAlmostEqual(d, self.m.lock, places=9)
+        self.assertEqual(self.m.delta_for(v, 10.0), self.m.lock)            # clamped
+        self.assertAlmostEqual(self.m.delta_for(-v, v / self.m.min_radius), -self.m.lock)  # reverse
+        self.assertEqual(self.m.steering_for(self.m.lock), SETUP['steer_left_sign'] * 1.0)
+        for s in (-1, -0.3, 0, 0.7, 1):
+            self.assertAlmostEqual(self.m.steering_for(self.m.delta_from_steering(s)), s)
+        self.assertEqual(self.m.delta_for(0.0, 0.5, previous_delta=0.1), 0.1)  # standstill keeps angle
+        self.assertAlmostEqual(self.m.yaw_rate(v, self.m.lock), v / self.m.min_radius)
+
+
+class Odometry(unittest.TestCase):
+    def setUp(self):
+        self.m = DriveModel(GEOMETRY, SETUP)
+        self.cpm = GEOMETRY['encoder_counts_per_meter']
+
+    def test_wrap(self):
+        self.assertEqual(wrap16(5 - 65530), 11)
+        self.assertEqual(wrap16(65530 - 5), -11)
+
+    def test_straight_forward_negative_counts(self):
+        o = WheelOdometry(self.cpm, SETUP['encoder_forward_sign'])
+        e = 0
+        o.update(0.0, e, e, 0.0, self.m)
+        for k in range(1, 26):   # 1 s at 25 Hz, 1 m/s forward = negative counts with wrap
+            e = (e - round(self.cpm / 25)) % 65536
+            o.update(k / 25, e, e, 0.0, self.m)
+        self.assertAlmostEqual(o.v, 1.0, delta=0.01)
+        self.assertAlmostEqual(o.x, 1.0, delta=0.02)
+        self.assertAlmostEqual(o.y, 0.0, places=6)
+
+    def test_launch_slip_uses_slower_axle(self):
+        o = WheelOdometry(self.cpm, 1)
+        o.update(0.0, 0, 0, 0.0, self.m)
+        o.update(0.04, round(1.16 * self.cpm * 0.04), round(0.32 * self.cpm * 0.04), 0.0, self.m)  # J5 numbers
+        self.assertTrue(o.slipping)
+        self.assertAlmostEqual(o.v, 0.32, delta=0.01)
+
+    def test_full_lock_circle_closes(self):
+        o = WheelOdometry(self.cpm, 1)
+        o.update(0.0, 0, 0, self.m.lock, self.m)
+        v, dt = 0.5, 0.04
+        n = round(2 * math.pi * self.m.min_radius / v / dt)
+        e = 0.0
+        for k in range(1, n + 1):
+            e += v * dt * self.cpm
+            o.update(k * dt, round(e) % 65536, round(e) % 65536, self.m.lock, self.m)
+        self.assertLess(math.hypot(o.x, o.y), 0.05)
+        self.assertGreater(o.wz, 0)  # left lock turns left
+
+    def test_steering_readback_and_compass(self):
+        s = steering_from_pulses(1500 + 200, 1500 - 200, SETUP)
+        self.assertAlmostEqual(s, 0.5)
+        self.assertIsNone(steering_from_pulses(0, 0, SETUP))
+        self.assertAlmostEqual(compass_to_yaw(90.0), -math.pi / 2)  # clockwise heading -> negative yaw
+
+
+class Safety(unittest.TestCase):
+    def scan_with(self, points, n=360):
+        """Laser-frame scan (one return per degree) with given base_link points; everything else empty."""
+        ranges = [math.inf] * n
+        for bx, by in points:
+            lx, ly = bx - MOUNT['x'], -(by - MOUNT['y'])  # inverse of the upside-down mount (yaw 0)
+            i = round(math.degrees(math.atan2(ly, lx))) % n
+            ranges[i] = math.hypot(lx, ly)
+        return ranges, 0.0, math.radians(1.0)
+
+    def test_obstacle_ahead_limits_speed(self):
+        s = SafetyReflex(MOUNT)
+        r, a0, inc = self.scan_with([(0.87, 0.0)])  # 0.7 m ahead of the bumper (front_x 0.17)
+        self.assertAlmostEqual(s.update_scan(0.0, r, a0, inc), 0.7, delta=0.01)
+        lim = s.speed_limit(0.05, 1.67)
+        self.assertLess(lim, 1.67)
+        self.assertGreater(lim, 0.5)
+        self.assertLess(s.required_distance(1.67), 0.9)  # full speed needs ~0.89 m clear (J7 + 0.25 s + 0.1 m)
+        self.assertAlmostEqual(s.required_distance(lim), 0.7, delta=0.02)
+
+    def test_close_obstacle_stops_and_far_is_free(self):
+        s = SafetyReflex(MOUNT)
+        s.update_scan(0.0, *self.scan_with([(0.25, 0.0)]))
+        self.assertEqual(s.speed_limit(0.0, 1.0), 0.0)
+        s.update_scan(0.0, *self.scan_with([(6.0, 0.0)]))
+        self.assertGreaterEqual(s.speed_limit(0.0, 1.0), 1.67)
+
+    def test_side_obstacle_ignored_and_mirror(self):
+        s = SafetyReflex(MOUNT)
+        s.update_scan(0.0, *self.scan_with([(0.6, 0.5), (0.6, -0.5)]))
+        self.assertEqual(s.clear_distance, math.inf)
+        # upside down: a return at laser +angle is on the car's RIGHT (negative y)
+        from robot_hardware.safety import to_base
+        self.assertLess(to_base(MOUNT, 1.0, math.radians(30))[1], 0)
+
+    def test_stale_scan_and_reverse(self):
+        s = SafetyReflex(MOUNT)
+        self.assertEqual(s.speed_limit(0.0, 1.0), 0.0)  # never saw a scan
+        s.update_scan(0.0, *self.scan_with([]))
+        self.assertEqual(s.speed_limit(1.0, 1.0), 0.0)  # 1 s old
+        self.assertEqual(s.speed_limit(1.0, -1.0), s.reverse_cap)
+
+
+class HeadingHoldTest(unittest.TestCase):
+    """Plant: measured drift as a steering bias, first-order servo lag (assumed 0.15 s, J6 unmeasured)."""
+
+    def drive(self, hold, bias_deg, v=1.67, dist=5.0, lag=0.15, wz_cmd=0.0):
+        m = DriveModel(GEOMETRY, SETUP)
+        dt, yaw, y, x, delta = 0.04, 0.0, 0.0, 0.0, 0.0
+        bias = math.radians(bias_deg)
+        while x < dist:
+            target = m.delta_for(v, wz_cmd) + (hold.correction(v, wz_cmd, yaw, dt, m) if hold else 0.0)
+            target = max(-m.lock, min(m.lock, target))
+            delta += (target - delta) * (1 - math.exp(-dt / lag))
+            wz = m.yaw_rate(v, delta + bias)
+            yaw += wz * dt
+            x += v * math.cos(yaw) * dt
+            y += v * math.sin(yaw) * dt
+        return math.degrees(yaw), y
+
+    def test_measured_drift_without_hold(self):
+        # 0.45 deg axle bias reproduces ~20 deg per 5 m, inside the measured 7-31 deg range
+        yaw, _ = self.drive(None, 0.45)
+        self.assertTrue(7 < abs(yaw) < 31, yaw)
+
+    def test_hold_cancels_drift_both_ways(self):
+        for bias in (0.45, -0.45, 0.9, -0.9):
+            yaw, y = self.drive(HeadingHold(), bias)
+            self.assertLess(abs(yaw), 1.0, (bias, yaw))
+            self.assertLess(abs(y), 0.25, (bias, y))
+
+    def test_hold_releases_for_turns(self):
+        h = HeadingHold()
+        m = DriveModel(GEOMETRY, SETUP)
+        h.correction(1.0, 0.0, 0.0, 0.04, m)
+        self.assertIsNotNone(h.target)
+        self.assertEqual(h.correction(1.0, 0.5, 0.3, 0.04, m), 0.0)
+        self.assertIsNone(h.target)
+        self.assertEqual(h.correction(1.0, 0.0, None, 0.04, m), 0.0)  # no IMU -> no hold
+
+    def test_correction_is_bounded(self):
+        h = HeadingHold()
+        m = DriveModel(GEOMETRY, SETUP)
+        h.correction(1.0, 0.0, 0.0, 0.04, m)
+        self.assertLessEqual(abs(h.correction(1.0, 0.0, math.radians(60), 0.04, m)), h.max_delta + 1e-12)
+        self.assertAlmostEqual(angle_diff(math.radians(179), math.radians(-179)), math.radians(-2))
+
+
+if __name__ == '__main__':
+    unittest.main()
