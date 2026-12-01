@@ -34,7 +34,7 @@ Rules
 
 | # | Test | Unblocks |
 |---|---|---|
-| J16 | First ROS drive, wheels in the air: `ros2 launch robot_hardware base.launch.py`, arm with `ros2 service call /drive/enable std_srvs/srv/SetBool "{data: true}"`, send small /cmd_vel: forward turns wheels forward? +angular.z steers LEFT? stop publishing -> throttle 0 within 0.5 s (= J8) | Base node sign checks (`drive_setup.json` steer_left_sign is unverified); then J9 |
+| J16 | First ROS drive, wheels in the air: follow `docs/NEXT_TESTS.md` step 3 (`johnny/diagnostics/ros_drive_check.py` guides it, includes the J8 watchdog check) | Base node sign checks; then J9 / J10 |
 | J17 | Rear camera not detected on USB (only the front NexiGo enumerates, 2026-12-01 05:50): reseat its cable | Rear camera for Event 2 reverse leg + Hunter rear view |
 | J12 | Ground the FRONT servo (Nucleo GND -> servo black wire, power off), then one 100 % straight: does the front still shift right? | Steering reliability at full speed |
 | J6 | Steering speed: wheels in the air, phone slow-mo (240 fps) of the front wheels, tap D/A at full lock, 3x; count frames | MPPI steering-rate limit (sim uses provisional 0.3 s), heading-hold gains |
