@@ -3,12 +3,26 @@
 Order matters: each step makes the next one safe. Results go in `docs/SHARED_NOTES.md` (Claude can write them up
 if you paste the output). Pi address over Tailscale: see the start command in your notes.
 
+## 0. FIRST: Event 1 tug of war is Friday (J18, ~20 min, 50:1 motors fitted)
+
+    bash ~/ETE-4851-Project/johnny/stop_all.sh
+    python3 ~/ETE-4851-Project/johnny/tug_of_war/tug.py --check          # never arms
+    python3 ~/ETE-4851-Project/johnny/tug_of_war/tug.py --duration 5     # WHEELS IN THE AIR first
+
+1. Wheels in the air: do they spin in the pulling direction? (else `--reverse`). Twist the car by hand while it
+   runs: the wheels should steer against the twist.
+2. On grass with a luggage scale on the hitch, 5 s each: `--duty 100`, `--duty 75`, `--duty 50`; ballast in the
+   two candidate spots (STRATEGY.md 0A). Note the scale peaks; keep the best.
+3. One pull while someone drags the scale sideways: the nose should stay on line. Send Claude the
+   `~/test_logs/tug_*.csv` file names.
+
 ## 1. Hardware fixes (no software)
 
 - **J17 rear camera**: only the front NexiGo shows up on USB. Reseat the rear camera's cable, then on the Pi:
   `ls /dev/v4l/by-id/` must list two different N60 serials.
 - **J12 front servo ground**: power OFF (XT60 unplugged). Wire Nucleo GND -> FRONT servo black wire, like the rear.
-- **J15**: measure a tire's outside diameter (mm) and read the gear ratio printed on a motor label.
+- **J15**: wheels in the air, mark a tire, turn it exactly 10 turns by hand while the dashboard shows E1; note the
+  count change (~24,000 or ~19,600, see `johnny/config/drivetrain.json`).
 
 ## 2. Dashboard drive (as before): J12 check + heading hold
 
