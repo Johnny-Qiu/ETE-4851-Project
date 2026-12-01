@@ -491,3 +491,14 @@ Caveats / follow-ups:
   odometry: within 0.15 % of the tape.
 - start_all.sh: NO_DASHBOARD=1 (frees the serial port for ROS). Morning checklist: docs/NEXT_TESTS.md.
 - Process note: copy code to the Pi with git push/pull only (scp from Windows gave CRLF -> merge conflict).
+
+## 2026-12-01 — Drivetrain recorded; tug of war (Event 1, Friday)
+
+- Johnny: tire OD 0.108 m (measured), 30T/8T axles front+rear, 10:1 motors (50:1 for tug). Recorded in
+  johnny/config/drivetrain.json so he doesn't have to repeat it. Corrected the record: measured 5,783 counts/m is
+  reliable, but parts predict 7,074 (unexplained 0.82x) -> J15 10-turn count. Not "normal/settled".
+- Tug: traction-limited by ~10x (0.35 A per motor at slip), so "run motors to failure" is moot; weight is the lever.
+  Decision: opposite-phase heading corrections (yaw), not crab. Weight low, centred, slight bias away from the rope;
+  low hitch. Program johnny/tug_of_war/tug.py runs standalone (dashboard's encoder stall stop and browser lease would
+  kill a 50:1 pull). Pushed a broken tug.py once (344e354, fixed 91c25aa): only push after tests pass.
+- Desktop does not need Pi access for sim work; SVM/VM Platform were for WSL (Codex's Lyrical env).
