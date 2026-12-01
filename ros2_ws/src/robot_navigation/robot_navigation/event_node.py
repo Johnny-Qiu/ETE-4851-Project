@@ -1,0 +1,181 @@
+"""Simulation-only game/Nav2 adapter with single command authority at 25 Hz.
+
+Nav2 commands MUST be remapped to /nav2/cmd_vel (game_control:=true).
+Perception/referee observations are explicit simulation inputs, never auto-start.
+"""
+import json
+import math
+import os
+from pathlib import Path
+import time
+
+import rclpy
+from rclpy.node import Node
+from rclpy.action import ActionClient
+from rclpy.time import Time
+from geometry_msgs.msg import TwistStamped,PoseStamped
+from nav_msgs.msg import OccupancyGrid
+from nav2_msgs.action import NavigateToPose
+from nav2_msgs.msg import SpeedLimit
+from nav2_msgs.srv import LoadMap
+from std_msgs.msg import String
+from tf2_ros import Buffer,TransformListener
+from .events import Evader,Hunter,TradingPost,Observation,Track,inside,plan_posts
+from robot_description.geometry import load_geometry
+
+
+class EventNode(Node):
+    def __init__(self):
+        super().__init__('event_runner')
+        if not self.has_parameter('use_sim_time'):self.declare_parameter('use_sim_time',False)
+        if not self.get_parameter('use_sim_time').value:raise RuntimeError('event_runner requires simulation time')
+        for key,value in [('role','evader'),('posts_file',''),('geometry_file',''),('exit_map_file',''),('geofence_map_file','')]:self.declare_parameter(key,value)
+        geometry=load_geometry(self.get_parameter('geometry_file').value)
+        posts=json.loads(Path(self.get_parameter('posts_file').value).read_text())
+        role=self.get_parameter('role').value
+        self.core={'evader':lambda:Evader([p['center'] for p in posts]),
+                   'hunter':lambda:Hunter([(.0,.0),(-5.,5.),(.0,.0),(5.,5.),(.0,.0),(-5.,-5.),(.0,.0),(5.,-5.)]),
+                   'trader':lambda:TradingPost((0,0),posts,geometry['wheelbase_m'],geometry['track_width_m'])}[role]()
+        self.role=role;self.tf=Buffer();self.listener=TransformListener(self.tf,self)
+        self.action=ActionClient(self,NavigateToPose,'navigate_to_pose')
+        self.map_client=self.create_client(LoadMap,'map_server/load_map')
+        self.command=self.create_publisher(TwistStamped,'/cmd_vel',10)
+        self.status=self.create_publisher(String,'/simulation/game_status',10)
+        self.beep=self.create_publisher(String,'/simulation/beep',10)
+        self.limits=self.create_publisher(SpeedLimit,'/speed_limit',10)
+        self.nav_command=None;self.input={};self.input_wall=-math.inf;self.start_time=None
+        self.map=None;self.map_wall=-math.inf;self.geofence=None;self.map_future=None
+        self.goal_handle=None;self.goal_future=None;self.goal_key=None;self.cancel_future=None
+        self.last_goal_time=-math.inf;self.core_started=False;self.finished=False
+        self.create_subscription(String,'/simulation/game_observations',self.observe,10)
+        self.create_subscription(TwistStamped,'/nav2/cmd_vel',self.nav,10)
+        self.create_subscription(OccupancyGrid,'/global_costmap/costmap',self.costmap,10)
+        self.create_timer(1/25,self.tick)
+
+    def observe(self,msg):
+        try:
+            data=json.loads(msg.data,parse_constant=lambda s:(_ for _ in ()).throw(ValueError(s)))
+            if not isinstance(data,dict):raise ValueError('observations must be object')
+            self.input=data;self.input_wall=time.monotonic()
+            if data.get('start') and self.start_time is None:
+                self.start_time=self.get_clock().now().nanoseconds*1e-9
+        except (ValueError,TypeError) as exc:self.get_logger().error(str(exc))
+
+    def nav(self,msg):self.nav_command=(time.monotonic(),msg)
+    def costmap(self,msg):self.map=msg;self.map_wall=time.monotonic()
+
+    def los(self,a,b):
+        grid=self.map
+        if not grid or grid.header.frame_id!='map' or time.monotonic()-self.map_wall>.5:return False
+        # Costmap origin rotation is normally zero; reject rather than misindex.
+        if abs(grid.info.origin.orientation.z)>1e-6:return False
+        length=math.dist(a[:2],b[:2]);n=max(1,math.ceil(length/(grid.info.resolution/2)))
+        for i in range(n+1):
+            f=i/n;x=a[0]+(b[0]-a[0])*f;y=a[1]+(b[1]-a[1])*f
+            col=math.floor((x-grid.info.origin.position.x)/grid.info.resolution)
+            row=math.floor((y-grid.info.origin.position.y)/grid.info.resolution)
+            if not (0<=col<grid.info.width and 0<=row<grid.info.height):return False
+            cost=grid.data[row*grid.info.width+col]
+            # Ignore occupied cells belonging to the two endpoint footprints.
+            # Inflation cost alone does not occlude sight; unknown space does.
+            target=min(self.input.get('tracks',[]),key=lambda t:math.hypot(t['x']-b[0],t['y']-b[1]),default=None)
+            footprints=[(a[0],a[1],a[2],.4,.3)]
+            if target:footprints.append((target['x'],target['y'],target.get('yaw',0),target.get('length',.4),target.get('width',.25)))
+            endpoint=False
+            for px,py,yaw,length,width in footprints:
+                dx,dy=x-px,y-py;c,s=math.cos(yaw),math.sin(yaw)
+                if abs(c*dx+s*dy)<=length/2 and abs(-s*dx+c*dy)<=width/2:endpoint=True
+            if not endpoint and (cost<0 or cost>=99):return False
+        return True
+
+    def zero(self):
+        msg=TwistStamped();msg.header.stamp=self.get_clock().now().to_msg();msg.header.frame_id='base_link'
+        self.command.publish(msg)
+
+    def cancel(self):
+        if self.goal_handle and self.cancel_future is None:self.cancel_future=self.goal_handle.cancel_goal_async()
+        if self.cancel_future and self.cancel_future.done():
+            self.goal_handle=None;self.cancel_future=None;self.goal_key=None
+
+    def load_fence(self,on):
+        if self.geofence==on:return True
+        if self.map_future:
+            if not self.map_future.done():return False
+            result=self.map_future.result();self.map_future=None
+            if result.result!=0:self.get_logger().error('Game map load failed');return False
+            self.geofence=on;return True
+        filename=self.get_parameter('geofence_map_file' if on else 'exit_map_file').value
+        if not filename or not self.map_client.service_is_ready():return False
+        request=LoadMap.Request();request.map_url=filename;self.map_future=self.map_client.call_async(request)
+        return False
+
+    def tick(self):
+        if self.finished:
+            if self.goal_future and self.goal_future.done():
+                self.goal_handle=self.goal_future.result();self.goal_future=None
+            self.cancel();self.zero();return
+        self.zero() if self.start_time is None else None
+        if self.start_time is None:return
+        # Referee/perception heartbeat loss stops both Nav2 forwarding and docking.
+        if time.monotonic()-self.input_wall>.3:self.cancel();self.zero();return
+        try:
+            transform=self.tf.lookup_transform('map','base_link',Time())
+            if abs(self.get_clock().now().nanoseconds*1e-9-(transform.header.stamp.sec+transform.header.stamp.nanosec*1e-9))>.3:raise ValueError('stale pose')
+            q=transform.transform.rotation;t=transform.transform.translation
+            yaw=math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z))
+            pose=(t.x,t.y,yaw)
+            if not all(math.isfinite(v) for v in pose):raise ValueError('invalid pose')
+            if not self.core_started:
+                if self.role=='trader':self.core.estimate,self.core.order=plan_posts(pose,list(self.core.posts.values()),self.core.speed)
+                self.core_started=True
+            now=self.get_clock().now().nanoseconds*1e-9-self.start_time
+            tracks=[Track(**t) for t in self.input.get('tracks',[])]
+            for track in tracks:
+                if not all(math.isfinite(v) for v in (track.x,track.y,track.vx,track.vy,track.seen)):raise ValueError('invalid track')
+            obs=Observation(now,pose,tracks,set(self.input.get('occupied_posts',[])),self.input.get('tags',{}),
+                            float(self.input.get('blocked_for',0)),bool(self.input.get('hit_confirmed',False)),self.los)
+            decision=self.core.tick(obs)
+            if decision is None:raise ValueError('event state produced no decision')
+        except Exception as exc:
+            self.cancel();self.zero();self.get_logger().warning(str(exc));return
+        if not self.load_fence(decision.geofence):self.cancel();self.zero();return
+        self.status.publish(String(data=json.dumps(dict(state=decision.state,result=decision.result,
+                           goal=decision.goal,elapsed_s=now,visited=sorted(getattr(self.core,'visited',[])),
+                           attempted=sorted(getattr(self.core,'attempted',[])),shots=len(getattr(self.core,'shots',[]))))))
+        if decision.state=='DONE':self.finished=True
+        if decision.beep_s:self.beep.publish(String(data=json.dumps(dict(duration_s=decision.beep_s,event_time=now))))
+        speed=decision.speed_limit or 1.0
+        self.limits.publish(SpeedLimit(percentage=False,speed_limit=speed))
+        if self.goal_future and self.goal_future.done():
+            self.goal_handle=self.goal_future.result();self.goal_future=None
+            if not self.goal_handle.accepted:self.goal_handle=None;self.goal_key=None
+        if decision.goal:
+            if decision.geofence and not inside(decision.goal):self.cancel();self.zero();return
+            key=tuple(round(v,2) for v in decision.goal)
+            if self.goal_key!=key and now-self.last_goal_time>=1.:
+                self.cancel();self.zero()
+                if self.goal_handle or self.cancel_future or self.goal_future:return
+                if not self.action.server_is_ready():return
+                goal=NavigateToPose.Goal();goal.pose=PoseStamped();goal.pose.header.frame_id='map';goal.pose.header.stamp=self.get_clock().now().to_msg()
+                goal.pose.pose.position.x,goal.pose.pose.position.y=decision.goal[:2]
+                goal.pose.pose.orientation.z=math.sin(decision.goal[2]/2);goal.pose.pose.orientation.w=math.cos(decision.goal[2]/2)
+                self.goal_future=self.action.send_goal_async(goal);self.goal_key=key;self.last_goal_time=now
+            if self.nav_command and self.goal_handle:
+                received,msg=self.nav_command
+                stamp=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9
+                clock=self.get_clock().now().nanoseconds*1e-9
+                if time.monotonic()-received<.2 and 0<=clock-stamp<.2:self.command.publish(msg);return
+            self.zero();return
+        self.cancel()
+        if self.goal_handle or self.goal_future or self.cancel_future:self.zero();return
+        vx,wz=decision.velocity or (0.,0.)
+        msg=TwistStamped();msg.header.stamp=self.get_clock().now().to_msg();msg.header.frame_id='base_link'
+        msg.twist.linear.x=vx;msg.twist.angular.z=wz;self.command.publish(msg)
+
+
+def main():
+    if os.environ.get('ROS_DISTRO')!='lyrical':raise RuntimeError('Lyrical required; no Jazzy fallback')
+    rclpy.init();node=EventNode()
+    try:rclpy.spin(node)
+    except KeyboardInterrupt:pass
+    finally:node.cancel();node.zero();node.destroy_node();rclpy.shutdown()

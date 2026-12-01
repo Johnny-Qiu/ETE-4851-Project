@@ -36,8 +36,11 @@ class ParameterAudit(unittest.TestCase):
         before=copy.deepcopy(self.data)
         private,gate=guarded_parameters(self.data,geometry,cad)
         self.assertEqual(self.data,before)
-        self.assertIn('UNMEASURED_LOCK_ANGLE',gate)
-        self.assertNotIn('min_turning_r',private['controller_server']['ros__parameters']['FollowPath']['ackermann'])
+        self.assertIn('measurement present',gate)
+        unknown=dict(geometry,steering_lock_angle_deg=None)
+        unknown_private,unknown_gate=guarded_parameters(self.data,unknown,cad)
+        self.assertIn('UNMEASURED_LOCK_ANGLE',unknown_gate)
+        self.assertNotIn('min_turning_r',unknown_private['controller_server']['ros__parameters']['FollowPath']['ackermann'])
         self.assertEqual(self.data['controller_server']['ros__parameters']['FollowPath']['ackermann']['min_turning_r'],'UNMEASURED_LOCK_RADIUS_M')
 
 if __name__=='__main__':unittest.main()

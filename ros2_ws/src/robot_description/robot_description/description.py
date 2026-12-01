@@ -4,7 +4,7 @@ import json
 import math
 from pathlib import Path
 import xml.etree.ElementTree as ET
-from .geometry import load_geometry, load_mount, lock_angle, UnmeasuredGeometry
+from .geometry import load_geometry, load_mount, lock_angle, UnmeasuredGeometry, steering_joint_limit
 from .frames import camera_link_rpy
 
 
@@ -35,7 +35,9 @@ def generate(geometry, mount, cad):
             pivot = [sx*geometry['wheelbase_m']/2-offset[0], sy*geometry['track_width_m']/2-offset[1], geometry['wheel_radius_m']-offset[2]]
             child(joint, 'origin', xyz=' '.join(map(str,pivot)), rpy='0 0 0')
             child(joint, 'axis', xyz='0 0 1')
-            child(joint, 'limit', lower=-lock, upper=lock, effort=0, velocity=0)
+            # Ideal inner/outer Ackermann conversion, not a new measured angle.
+            bound=steering_joint_limit(geometry,pivot[1]) if lock else 0.
+            child(joint, 'limit', lower=-bound, upper=bound, effort=0, velocity=0)
             # URDF is for transforms/rendering, not an effort-controlled dynamics model.
             wheel = child(robot, 'link', name=name + '_wheel')
             v = child(wheel, 'visual'); child(v, 'origin', xyz='0 0 0', rpy='0 0 0')

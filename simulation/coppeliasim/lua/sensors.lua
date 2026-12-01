@@ -31,6 +31,9 @@ function sysCall_sensing()
         for i=-2,2 do dot(64+i,64,255,255,255);dot(64,64+i,255,255,255) end
         local rows={};for y=0,127 do local r={};for i=y*384+1,(y+1)*384 do r[#r+1]=pixels[i] end;rows[#rows+1]=string.char(table.unpack(r)) end;sim.setVisionSensorImg(display,table.concat(rows))
         sim.writeCustomDataBlock(body,'SCAN',sim.packTable({time=t,ranges=ranges,returns=count,nearest=nearest,angleMin=-math.pi,angleIncrement=2*math.pi/360,rangeMax=12,frontOnly=true}))
+    end
+    if not lastImu or t-lastImu>=1/cfg.geometry.telemetry_rate_hz-.001 then
+        lastImu=t
         -- Ideal raw IMU proxy. Hardware compass sign/offset belongs to Claude's bridge/calibration.
         local q=sim.getObjectPose(base,-1);local mm=sim.poseToMatrix(q);local flip=sim.buildMatrix({0,0,0},{math.pi,0,0});local sensor=sim.matrixToPose(sim.multiplyMatrices(mm,flip));local _,w=sim.getObjectVelocity(body)
         local inv=sim.getMatrixInverse(sim.multiplyMatrices(mm,flip));inv[4]=0;inv[8]=0;inv[12]=0

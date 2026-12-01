@@ -38,8 +38,8 @@ class SingleLock(unittest.TestCase):
             for joint in xml.findall('joint'):
                 if joint.attrib['name'].endswith('_steer'):
                     limit=joint.find('limit')
-                    self.assertAlmostEqual(float(limit.attrib['upper']),math.radians(angle))
-                    self.assertAlmostEqual(float(limit.attrib['lower']),-math.radians(angle))
+                    self.assertAlmostEqual(float(limit.attrib['upper']),math.atan2(g['wheelbase_m']/2,radius-abs(self.cad['kinematics']['front_left']['pivot'][1])))
+                    self.assertAlmostEqual(float(limit.attrib['lower']),-math.atan2(g['wheelbase_m']/2,radius-abs(self.cad['kinematics']['front_left']['pivot'][1])))
         self.assertEqual(self.geometry,before)
     def test_legacy_axle_fields_cannot_open_gate(self):
         g=dict(self.geometry,steering_lock_angle_deg=None,max_steer_angle_deg_front=35,max_steer_angle_deg_rear=35)

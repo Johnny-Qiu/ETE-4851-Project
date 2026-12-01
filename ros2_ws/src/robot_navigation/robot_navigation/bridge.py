@@ -21,6 +21,7 @@ from tf2_ros import TransformBroadcaster
 from coppeliasim_zmqremoteapi_client import RemoteAPIClient
 from .bridge_math import image_bgr,finite_command,ranges_front_only,command_is_fresh
 from robot_description.geometry import sha256,load_mount
+from .calibration import steps_due
 
 
 class Bridge(Node):
@@ -39,7 +40,7 @@ class Bridge(Node):
         if abs(mount['resolved_yaw_rad']-self.cfg['lidar']['resolved_yaw_rad'])>1e-8:raise RuntimeError('Scene and target LiDAR yaw calibration differ; rebuild with --calibration')
         self.truth=self.get_parameter('truth_localization').value
         self.pubs={key:self.create_publisher(typ,topic,qos_profile_sensor_data if key in ['scan','imu'] else 10) for key,topic,typ in [
-            ('clock','/clock',Clock),('wheel','/wheel/odometry',Odometry),('imu','/imu/data',Imu),('scan','/scan',LaserScan),('status','/drive/status',String),('joints','/joint_states',JointState)]}
+            ('encoders','/simulation/encoders',String),('clock','/clock',Clock),('wheel','/wheel/odometry',Odometry),('imu','/imu/data',Imu),('scan','/scan',LaserScan),('status','/drive/status',String),('joints','/joint_states',JointState)]}
         self.cameras={}
         for name in ('front','rear'):
             topic='/camera_wide/'+name
@@ -51,8 +52,10 @@ class Bridge(Node):
         self.last_command=None;self.last_scan=-1.;self.last_state=-1.;self.last_image=-1.;self.next_truth=0.;self.last_feedback_time=None;self.encoder_pose=[0.,0.,0.];self.t=0.
         self.write('SENSOR_OPTIONS',dict(cameraHz=self.get_parameter('camera_hz').value,images=True))
         s.setStepping(True);s.startSimulation()
-        # A steady timer avoids bootstrap deadlock before the first /clock sample.
-        self.timer=self.create_timer(1/self.cfg['geometry']['command_rate_hz'],self.tick,clock=RosClock(clock_type=ClockType.STEADY_TIME))
+        # Physics/wall pacing is independent of command and sensor frequencies.
+        self.physics_dt=float(s.getFloatParam(s.floatparam_simulation_time_step))
+        self.wall_start=time.monotonic();self.last_imu=-1.;self.last_write=-1.;self.sent_vx=0.
+        self.timer=self.create_timer(self.physics_dt,self.tick,clock=RosClock(clock_type=ClockType.STEADY_TIME))
     def read(self,key):
         raw=self.sim.readCustomDataBlock(self.body,key);return self.sim.unpackTable(raw) if raw else None
     def write(self,key,value):self.sim.writeCustomDataBlock(self.body,key,self.sim.packTable(value))
@@ -72,8 +75,11 @@ class Bridge(Node):
         cmd=self.last_command
         if cmd and command_is_fresh(cmd[0],cmd[1],self.t,time.monotonic()):_,_,vx,vy,wz=cmd
         else:vx,vy,wz=0.,0.,0.
-        self.write('TWIST_COMMAND',dict(time=self.t,vx=vx,vy=vy,wz=wz))
-        for _ in range(2):s.step()
+        if self.t-self.last_write>=1/self.cfg['geometry']['command_rate_hz']-1e-6 or (vx==0 and self.sent_vx!=0):
+            self.write('TWIST_COMMAND',dict(time=self.t,vx=vx,vy=vy,wz=wz));self.last_write=self.t;self.sent_vx=vx
+        due=steps_due(time.monotonic()-self.wall_start,self.t,self.physics_dt)
+        if not due:return
+        for _ in range(due):s.step()
         self.t=float(s.getSimulationTime());clock=Clock();clock.clock.sec=int(self.t);clock.clock.nanosec=int((self.t-int(self.t))*1e9);self.pubs['clock'].publish(clock)
         state=self.read('SIM_STATE')
         if state and state['time']!=self.last_state:
@@ -81,6 +87,7 @@ class Bridge(Node):
             x,y,a=self.encoder_pose;mid=a+state['wheelWz']*dt/2;x+=state['wheelVx']*math.cos(mid)*dt;y+=state['wheelVx']*math.sin(mid)*dt;a+=state['wheelWz']*dt;self.encoder_pose=[x,y,a]
             msg=Odometry();self.stamp(msg,state['time'],'odom');msg.child_frame_id='base_link';msg.pose.pose.position.x=x;msg.pose.pose.position.y=y;msg.pose.pose.orientation.z=math.sin(a/2);msg.pose.pose.orientation.w=math.cos(a/2)
             msg.twist.twist.linear.x=float(state['wheelVx']);msg.twist.twist.linear.y=0.;msg.twist.twist.angular.z=float(state['wheelWz']);self.pubs['wheel'].publish(msg)
+            self.pubs['encoders'].publish(String(data=json.dumps({key:state[key] for key in ('time','frontEncoderCounts','rearEncoderCounts','frontEncoderVx','rearEncoderVx','encoderCountsPerMeter')})))
             joints=JointState();self.stamp(joints,state['time'],'base_link');joints.name=state['jointNames'];joints.position=state['jointPositions'];joints.velocity=state['jointVelocities'];self.pubs['joints'].publish(joints)
             status=String();status.data=state['status'];self.pubs['status'].publish(status);self.last_state=state['time']
         if self.truth and state and self.t>=self.next_truth-.001:
@@ -93,9 +100,10 @@ class Bridge(Node):
         if scan and scan['time']!=self.last_scan:
             msg=LaserScan();self.stamp(msg,scan['time'],'laser');msg.angle_min=float(scan['angleMin']);msg.angle_increment=float(scan['angleIncrement']);msg.angle_max=msg.angle_min+359*msg.angle_increment;msg.range_min=.04;msg.range_max=12.;msg.scan_time=.1
             m=self.cfg['lidar'];msg.ranges=ranges_front_only(scan['ranges'],msg.angle_min,msg.angle_increment,m['resolved_yaw_rad'],m['upside_down']);self.pubs['scan'].publish(msg);self.last_scan=scan['time']
-            imu=self.read('IMU')
-            if imu:
-                msg=Imu();self.stamp(msg,imu['time'],'imu_link');msg.orientation.x,msg.orientation.y,msg.orientation.z,msg.orientation.w=imu['quaternion'];msg.angular_velocity.x,msg.angular_velocity.y,msg.angular_velocity.z=imu['angularVelocity'];msg.linear_acceleration_covariance[0]=-1.;self.pubs['imu'].publish(msg)
+        imu=self.read('IMU')
+        if imu and imu['time']!=self.last_imu:
+            msg=Imu();self.stamp(msg,imu['time'],'imu_link');msg.orientation.x,msg.orientation.y,msg.orientation.z,msg.orientation.w=imu['quaternion'];msg.angular_velocity.x,msg.angular_velocity.y,msg.angular_velocity.z=imu['angularVelocity'];msg.linear_acceleration_covariance[0]=-1.;self.pubs['imu'].publish(msg)
+            self.last_imu=imu['time']
         images=self.read('IMAGES')
         if images and images['time']!=self.last_image:
             for name,(h,pub,info_pub) in self.cameras.items():

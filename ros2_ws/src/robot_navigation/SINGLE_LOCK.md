@@ -24,3 +24,13 @@ avoid competing limits. No physical angle was inserted and no MPPI tuning was do
 The Pi smoke test always keeps controller/planner UNCONFIGURED, even after a
 measurement, so it never activates navigation or sends motor commands.
 Saved JSON fingerprints are canonicalized, so a Windows-to-Linux Git checkout does not produce a false stale-geometry failure from LF/CRLF differences.
+
+
+2026-12-01 measured update (sim/dev): steering_lock_angle_deg is 15.84,
+radius = 0.3965097842 m. This is a turning-circle-equivalent axle angle. The
+rolling model converts it into inner/outer steering angles at the CAD pivots;
+URDF joint limits use the derived inner-wheel bound (~18.54 degrees), rather
+than asserting four individual measured wheel angles. Ideal per-wheel rolling
+speeds approximate the measured net turn, not the real driveline. J6 remains
+null; the saved scene explicitly uses a provisional 0.3 s centre-to-lock setting.
+See simulation/coppeliasim/CALIBRATION.md and robot_navigation/EVENTS.md.

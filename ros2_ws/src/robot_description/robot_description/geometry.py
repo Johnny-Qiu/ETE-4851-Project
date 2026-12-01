@@ -55,6 +55,16 @@ def turning_radius(geometry):
     return geometry['wheelbase_m'] / (2 * math.tan(lock_angle(geometry)))
 
 
+def steering_joint_limit(geometry, pivot_y):
+    """Ideal inner-wheel angle derived from equivalent axle lock and CAD kingpin.
+
+    The turning-circle measurement supplies a virtual bicycle angle, not four
+    individually measured knuckle angles. This is a rolling-model conversion.
+    """
+    radius=turning_radius(geometry)
+    return math.atan2(geometry['wheelbase_m']/2,radius-abs(pivot_y))
+
+
 def sha256(path):
     path = Path(path)
     payload = path.read_bytes()

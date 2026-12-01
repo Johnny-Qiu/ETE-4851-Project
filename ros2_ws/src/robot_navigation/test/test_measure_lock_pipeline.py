@@ -108,9 +108,9 @@ class MeasuredLockPipeline(unittest.TestCase):
                 self.assertEqual(len(steering), 4)
                 for joint in steering:
                     self.assertAlmostEqual(float(joint.find('limit').attrib['upper']),
-                                           math.radians(angle))
+                                           math.atan2(measured['wheelbase_m']/2,radius-abs(json.loads(CAD.read_text())['kinematics']['front_left']['pivot'][1])))
                     self.assertAlmostEqual(float(joint.find('limit').attrib['lower']),
-                                           -math.radians(angle))
+                                           -math.atan2(measured['wheelbase_m']/2,radius-abs(json.loads(CAD.read_text())['kinematics']['front_left']['pivot'][1])))
 
     def test_impossible_diameter_rejected_without_writing(self):
         for mode in ('front-only', 'opposite-phase'):

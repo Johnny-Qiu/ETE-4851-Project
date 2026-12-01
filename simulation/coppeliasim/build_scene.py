@@ -12,6 +12,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'ros2_ws/src/robot_description'))
+sys.path.insert(0, str(ROOT / 'ros2_ws/src/robot_navigation'))
+from robot_navigation.calibration import profile
 from robot_description.geometry import load_geometry, load_mount, sha256
 
 
@@ -30,12 +32,15 @@ def main():
     parser.add_argument('--lidar-mount', required=True)
     parser.add_argument('--calibration')
     parser.add_argument('--port', type=int, default=23010)
+    parser.add_argument('--surface', choices=['grass','pavement'], default='grass')
+    parser.add_argument('--steering-center-to-lock-s',type=float,required=True,help='Explicit provisional J6 simulation assumption, not a measurement')
+    parser.add_argument('--drift-deg-per-5m',type=float,default=19.,help='Signed scenario setting in measured +/-7..31 envelope; zero disables')
     args = parser.parse_args()
     from coppeliasim_zmqremoteapi_client import RemoteAPIClient
     import numpy as np
     from scipy.spatial.transform import Rotation
     import trimesh
-    g = load_geometry(args.geometry); mount = load_mount(args.lidar_mount, args.calibration)
+    g = load_geometry(args.geometry); plant = profile(g,args.surface,args.steering_center_to_lock_s,args.drift_deg_per_5m); mount = load_mount(args.lidar_mount, args.calibration)
     here = Path(__file__).resolve().parent
     s = RemoteAPIClient(port=args.port).require('sim')
     assert s.getSimulationState() == s.simulation_stopped, 'Save/stop the dedicated simulator first'
@@ -73,7 +78,7 @@ def main():
         s.setShapeColor(h,None,s.colorcomponent_ambient_diffuse,color);return h
     ground=cube('FlatGrass',[31,31,.1],[0,0,-.05],[.22,.34,.13])
     for h in physical+[ground]:
-        s.setFloatProperty(h,'newton.staticFriction',.55);s.setFloatProperty(h,'newton.kineticFriction',.45)
+        s.setFloatProperty(h,'newton.staticFriction',1.2);s.setFloatProperty(h,'newton.kineticFriction',1.0)
     field=trimesh.load(here/'assets/grass_games_map.stl',force='mesh')
     post_bounds=[]
     for i,component in enumerate(field.split(only_watertight=False)):
@@ -118,7 +123,7 @@ def main():
         file=alias+'.stl';stl(meshdir/file,verts,indices);fixed.append(dict(name=alias,file=file,origin=[0,0,0]))
     cad=dict(fixed_visuals=fixed,wheel_visuals=wheels,wheel_width_m=wheel_width,fixed_bounds_abs=fixed_bounds.tolist(),kinematics=kinematics,camera_mounts=cameras,source='Exported CAD visual meshes in metres; wheelbase/track overridden by shared geometry',chassis_physics_origin_height_m=base_height)
     (meshdir/'cad_manifest.json').write_text(json.dumps(cad,indent=2))
-    cfg=dict(geometry=g,lidar=mount,steeringMeasured=g.get('steering_lock_angle_deg') is not None,baseHeight=base_height,source_geometry_sha256=sha256(args.geometry),source_lidar_sha256=sha256(args.lidar_mount),cameraHz=30,cameraFovDegrees=70,simulationOnly=dict(wheelJointForceNm=2,steerJointForceNm=1,friction=[.55,.45],imuMountXYZ=[0,0,0]),postBounds=post_bounds)
+    cfg=dict(plant=plant,geometry=g,lidar=mount,steeringMeasured=g.get('steering_lock_angle_deg') is not None,baseHeight=base_height,source_geometry_sha256=sha256(args.geometry),source_lidar_sha256=sha256(args.lidar_mount),cameraHz=30,cameraFovDegrees=70,simulationOnly=dict(steerPivotY=abs(kinematics['front_left']['pivot'][1]),driftCurvatureGain=1.0,wheelJointForceNm=2,steerJointForceNm=1,friction=[1.2,1.0],imuMountXYZ=[0,0,0]),postBounds=post_bounds)
     s.writeCustomDataBlock(body,'LYRICAL_CONFIG',s.packTable(cfg));s.writeCustomDataBlock(body,'AGV_CONFIG',None);s.writeCustomDataBlock(body,'AGV_COMMAND',None)
     for name,file in [('LyricalBase','base.lua'),('LyricalSensors','sensors.lua')]:
         h=s.createScript(s.scripttype_simulation,(here/'lua'/file).read_text(),0,'lua');s.setObjectAlias(h,name);s.setObjectParent(h,body,True)
@@ -126,7 +131,7 @@ def main():
     for yy,h,label in [(.83,s.getObject('/AGV/base_link/camera_front'),'Front bgr8 camera'),(.55,s.getObject('/AGV/base_link/camera_rear'),'Rear bgr8 camera'),(.25,display,'C1 actual front returns, 4 m rings')]:
         view=s.floatingViewAdd(.84,yy,.28,.25,1);s.adjustView(view,h,0,label)
     scene=here/'scenes/AGV_Events34_Lyrical.ttt';s.saveScene(str(scene))
-    report=dict(geometry=g,lidar=mount,geometry_sha256=sha256(args.geometry),lidar_sha256=sha256(args.lidar_mount),scene_sha256=sha256(scene),mass_kg=sum(s.getShapeMass(h) for h in physical),post_components=len(post_bounds),steering='UNMEASURED; turning commands gated, no MPPI tuning',ros_runtime_tested=False)
+    report=dict(geometry=g,lidar=mount,geometry_sha256=sha256(args.geometry),lidar_sha256=sha256(args.lidar_mount),scene_sha256=sha256(scene),mass_kg=sum(s.getShapeMass(h) for h in physical),post_components=len(post_bounds),steering='Measured equivalent axle lock; ideal inner/outer rolling conversion, no crab',driveline_model='Ideal per-wheel rolling speeds; individual knuckle angles and differential/contact slip are not measured',turning_radius_m=g['wheelbase_m']/(2*math.tan(math.radians(g['steering_lock_angle_deg']))),plant=plant,steering_speed_measured=plant['steering_speed_measured'],ros_runtime_tested=False)
     (here/'reports/build.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
 
 

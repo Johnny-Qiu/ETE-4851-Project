@@ -1,6 +1,5 @@
 <?xml version="1.0"?>
 <robot name="agv">
-  <!--UNMEASURED steering lock: zero-range inspection joints; NOT a measured zero-degree lock. Navigation is gated separately.-->
   <link name="base_link">
     <visual name="ChassisVisual">
       <origin xyz="0 0 0" rpy="0 0 0" />
@@ -75,7 +74,7 @@
     <child link="front_left_knuckle" />
     <origin xyz="0.1125 0.061 0.054" rpy="0 0 0" />
     <axis xyz="0 0 1" />
-    <limit lower="-0.0" upper="0.0" effort="0" velocity="0" />
+    <limit lower="-0.3235290722526859" upper="0.3235290722526859" effort="0" velocity="0" />
   </joint>
   <link name="front_left_wheel">
     <visual>
@@ -97,7 +96,7 @@
     <child link="front_right_knuckle" />
     <origin xyz="0.1125 -0.061 0.054" rpy="0 0 0" />
     <axis xyz="0 0 1" />
-    <limit lower="-0.0" upper="0.0" effort="0" velocity="0" />
+    <limit lower="-0.3235290722526859" upper="0.3235290722526859" effort="0" velocity="0" />
   </joint>
   <link name="front_right_wheel">
     <visual>
@@ -119,7 +118,7 @@
     <child link="rear_left_knuckle" />
     <origin xyz="-0.1125 0.061 0.054" rpy="0 0 0" />
     <axis xyz="0 0 1" />
-    <limit lower="-0.0" upper="0.0" effort="0" velocity="0" />
+    <limit lower="-0.3235290722526859" upper="0.3235290722526859" effort="0" velocity="0" />
   </joint>
   <link name="rear_left_wheel">
     <visual>
@@ -141,7 +140,7 @@
     <child link="rear_right_knuckle" />
     <origin xyz="-0.1125 -0.061 0.054" rpy="0 0 0" />
     <axis xyz="0 0 1" />
-    <limit lower="-0.0" upper="0.0" effort="0" velocity="0" />
+    <limit lower="-0.3235290722526859" upper="0.3235290722526859" effort="0" velocity="0" />
   </joint>
   <link name="rear_right_wheel">
     <visual>

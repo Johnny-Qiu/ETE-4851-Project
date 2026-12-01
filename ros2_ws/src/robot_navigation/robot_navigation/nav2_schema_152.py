@@ -91,3 +91,10 @@ SCHEMA['behavior_server'] = {
  'spin.plugin':('str','behaviors'), 'backup.plugin':('str','behaviors'),
  'wait.plugin':('str','behaviors'),
 }
+# Reviewed 1.5.2 optimizer.cpp getParams(): configured baseline, not tuned claims.
+SCHEMA['controller_server'].update({
+ 'FollowPath.model_dt':('float','mppi'),
+ 'FollowPath.time_steps':('int','mppi'),
+ 'FollowPath.batch_size':('int','mppi'),
+ 'FollowPath.vx_min':('float','mppi'),
+})

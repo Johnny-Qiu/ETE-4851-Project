@@ -25,3 +25,14 @@ def default_replanning_tree(package_share):
     if not periodic_planning:
         raise ValueError('Installed default BT has no 1 Hz planning branch: ' + str(path))
     return str(path.resolve())
+
+def ackermann_replanning_tree(installed_share, navigation_share):
+    """Audit the installed version, then select our no-spin, short-backup tree."""
+    default_replanning_tree(installed_share)
+    path=Path(navigation_share)/'config/navigate_ackermann.xml'
+    tree=ET.parse(path)
+    if any(n.tag=='Spin' for n in tree.iter()):
+        raise ValueError('Ackermann recovery tree must not spin')
+    if not tree.findall('.//RateController[@hz="1.0"]'):
+        raise ValueError('Ackermann tree must retain periodic replanning')
+    return str(path.resolve())

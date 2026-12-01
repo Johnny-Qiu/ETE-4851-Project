@@ -1,0 +1,104 @@
+# Events 3/4 simulation integration — 2026-12-01
+
+Branch: `sim/dev`. Target: ROS 2 Lyrical, Nav2 1.5.2. The code is implemented
+and tested offline; the ROS adapter and autonomous event runs are **not yet
+runtime validated**. The Pi was unreachable over SSH. Local WSL is Ubuntu 24.04
+with Jazzy, not the required target. No hardware commands were issued.
+
+`events.py` contains ROS-independent Evader, Hunter and Trading Post strategy
+cores. `event_node.py` adapts observations into NavigateToPose goals and short
+direct docking/undocking commands. The node requires simulation time and an
+explicit referee start. `events.launch.py` launches Nav2 with its output remapped
+to `/nav2/cmd_vel`; the event node is then the single `/cmd_vel` publisher at
+25 Hz. Run `sim.launch.py` and localization separately. Truth localization is
+only a bringup option and must not run beside an EKF.
+
+Required launch arguments: `geometry_file`, `geofence_map_file`, `exit_map_file`.
+Optional: `role` (`evader`, `hunter`, `trader`) and `surface` (`grass`, `pavement`).
+The geometry is the shared JSON. The two generated maps live in
+`simulation/coppeliasim/maps/`; they must be readable on the ROS host. The native
+scene must be readable on the CoppeliaSim host. Copy paths accordingly when the
+hosts differ.
+
+## Inputs and outputs
+
+`/simulation/game_observations` is `std_msgs/String` containing JSON. It is a
+simulation adapter contract, not an implemented perception pipeline. Publish a
+heartbeat at 25 Hz; loss for 0.3 s stops forwarding commands and cancels the goal.
+All `seen` timestamps below are seconds since the referee start, not Unix time.
+
+| Field | Meaning |
+|---|---|
+| `start` | Boolean referee start, latched once by the adapter |
+| `tracks` | List of objects with `id`, `x`, `y`, `vx`, `vy`, `seen`, optional `yaw`, `length`, `width`, `moving_for`, `known_post`, `grey_block` |
+| `occupied_posts` | List of post IDs occupied by tracked robots |
+| `tags` | Object keyed by post ID; each observation has `seen`, `back_wall_distance_m`, `lateral_m`, `yaw_error_rad`, `lidar_clear` |
+| `blocked_for` | Seconds blocked without a path |
+| `hit_confirmed` | Referee confirmation; a beep alone is never counted as a hit |
+
+Pose comes from fresh `map -> base_link` TF. Hunter line-of-sight comes from the
+fresh global costmap, excluding the two endpoint footprints and treating unknown
+space as occluding. `/simulation/game_status` reports state, result, visited and
+attempted posts, shots and elapsed time. `/simulation/beep` emits one duration
+request per shot/trade. It controls no physical beeper. `/speed_limit` requests
+the appropriate Nav2 cruise/approach limit.
+
+`/simulation/encoders` is a diagnostic JSON String from the bridge with time,
+front/rear counts, front/rear longitudinal speed and counts-per-metre. This
+exposes the injected front launch slip independently from rear odometry for the
+future real-car EKF interface. `/wheel/odometry` currently averages the axle
+speeds and consequently exhibits that launch error; rear-preference fusion is
+Claude's task. Sim IMU remains an ideal raw-frame proxy, not a calibrated FW10
+noise model.
+
+## Behavior and limits
+
+- Evader uses a valid observed cover when supplied to its core; otherwise it
+  explicitly falls back to an exposed inner-zone location. It respects the
+  stationary minute, reacts to discovery, evaluates both side-zone routes and
+  reselects at 1 Hz. It reports missed deployment and extraction timeouts.
+- Hunter starts at 1:00, initially scans via a forward arc, ranks tracks, searches
+  from central viewpoints, predicts an intercept and enforces freshness, closing
+  gap, line of sight, shot spacing and the three-shot limit. Its search/viewpoint
+  and constant-velocity intercept heuristics still need scenario evaluation;
+  shadow-region extraction and camera block classification are perception inputs.
+- Trading Post evaluates all 24 orders, includes staging/dock/undock/exit costs,
+  handles occupied posts and requires tag/LiDAR agreement plus two wheels in
+  the pocket throughout the beep. It reverses at 0.08 m/s and requests stop at
+  0.245 m to reserve 5 mm for 25 Hz sampling/coast under the 0.25 m travel cap.
+  A blocked-post beep is an attempt and never a successful trade.
+- The 0.5 m geofence is baked into a separate closed-boundary map. Only Trading
+  Post EXIT requests the open map through `map_server/load_map`; motion waits
+  for a successful load response. The map extends to +/-16 m so the +/-15.54 m
+  exit goals and robot footprint fit inside it. No geofence is disabled for
+  Event 3. Runtime map/costmap propagation still needs validation.
+
+Route costs are geometric estimates, not Nav2 ComputePathThroughPoses costs.
+Color/tag assignments, tag family/size, organizer penalties/time limits and field
+base are unconfirmed. The trader plans from the current start pose; unknown
+penalty/time limit do not silently enable post skipping. The core supports
+explicit organizer values, but the ROS adapter does not yet expose them.
+Real tracking, predicted-obstacle layers, rope detection and tag detection belong
+to the real-car/perception side. No successful autonomous event or tuned MPPI
+performance is claimed by the offline tests.
+
+## Navigation baseline
+
+The packaged recovery tree is derived from the [Nav2 1.5.2 stock tree](https://github.com/ros-navigation/navigation2/blob/1.5.2/nav2_bt_navigator/behavior_trees/navigate_to_pose_w_replanning_and_recovery.xml),
+retaining the 1 Hz planning branch while removing Spin, limiting BackUp to
+0.25 m and matching the configured goal-checker ID. `behavior_server` loads only
+BackUp and Wait. Blind reverse recovery still needs scenario validation.
+
+MPPI uses the built-in Ackermann plugin, equivalent opposite-phase radius
+0.3965098 m, no crab, 25 Hz controller, 0.04 s model timestep, 50 steps and 1000
+samples. These are **initial candidates, not measured tuning results**. The
+8 m local map contains the 2 s horizon at the measured maximum speeds. Surface
+rendering uses symmetric forward/reverse maximums of 1.51 m/s on grass and
+1.67 m/s on pavement. Critic weights remain defaults. Parameter names are audited
+against the [1.5.2 optimizer declarations](https://github.com/ros-navigation/navigation2/blob/1.5.2/nav2_mppi_controller/src/optimizer.cpp).
+
+Next runtime work: J0/version/plugin audit; bridge wall pacing with cameras at
+30 Hz; straight/box/reverse/turning goals; controller compute-time measurements
+and collision/clearance/path error scoring; horizon/sample/critic sweep; dynamic
+opponents and all three complete event scenarios. Repeat with J6 measured and
+with the real EKF rather than truth localization.

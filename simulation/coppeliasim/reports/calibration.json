@@ -1,0 +1,162 @@
+{
+  "passed": true,
+  "checks": {
+    "pavement_0.25_speed": true,
+    "pavement_0.25_time90": true,
+    "pavement_0.25_slip": true,
+    "pavement_0.5_speed": true,
+    "pavement_0.5_time90": true,
+    "pavement_0.5_slip": true,
+    "pavement_0.75_speed": true,
+    "pavement_0.75_time90": true,
+    "pavement_0.75_slip": true,
+    "pavement_1.0_speed": true,
+    "pavement_1.0_time90": true,
+    "pavement_1.0_slip": true,
+    "pavement_1.0_coast_distance": true,
+    "pavement_1.0_coast_time": true,
+    "pavement_-1.0_speed": true,
+    "pavement_-1.0_time90": true,
+    "pavement_-1.0_slip": true,
+    "pavement_-1.0_coast_distance": true,
+    "pavement_-1.0_coast_time": true,
+    "grass_0.5_speed": true,
+    "grass_0.5_time90": true,
+    "grass_0.5_slip": true,
+    "grass_1.0_speed": true,
+    "grass_1.0_time90": true,
+    "grass_1.0_slip": true,
+    "grass_1.0_coast_distance": true,
+    "grass_1.0_coast_time": true,
+    "grass_-1.0_speed": true,
+    "grass_-1.0_time90": true,
+    "grass_-1.0_slip": true,
+    "grass_-1.0_coast_distance": true,
+    "grass_-1.0_coast_time": true,
+    "drift_-31.0": true,
+    "drift_-7.0": true,
+    "drift_7.0": true,
+    "drift_31.0": true,
+    "full_lock_radius_-1": true,
+    "full_lock_radius_1": true,
+    "native_wall_pacing": true
+  },
+  "runs": [
+    {
+      "surface": "pavement",
+      "throttle": 0.25,
+      "target_mps": 0.39,
+      "actual_mps": 0.38744532146096416,
+      "time90_s": 0.5600000000000003,
+      "coast_distance_m": 0.023965096715502985,
+      "coast_time_to_005mps_s": 0.1599999999999966,
+      "front_extra_m": 0.0
+    },
+    {
+      "surface": "pavement",
+      "throttle": 0.5,
+      "target_mps": 0.83,
+      "actual_mps": 0.8245695097016136,
+      "time90_s": 0.5600000000000003,
+      "coast_distance_m": 0.09908823372544784,
+      "coast_time_to_005mps_s": 0.3199999999999932,
+      "front_extra_m": 0.0
+    },
+    {
+      "surface": "pavement",
+      "throttle": 0.75,
+      "target_mps": 1.26,
+      "actual_mps": 1.2517672328732392,
+      "time90_s": 0.5600000000000003,
+      "coast_distance_m": 0.2217993659713336,
+      "coast_time_to_005mps_s": 0.47999999999998977,
+      "front_extra_m": 0.07
+    },
+    {
+      "surface": "pavement",
+      "throttle": 1.0,
+      "target_mps": 1.67,
+      "actual_mps": 1.659089328533653,
+      "time90_s": 0.5600000000000003,
+      "coast_distance_m": 0.3841561308748409,
+      "coast_time_to_005mps_s": 0.6299999999999866,
+      "front_extra_m": 0.07
+    },
+    {
+      "surface": "pavement",
+      "throttle": -1.0,
+      "target_mps": -1.67,
+      "actual_mps": 1.659089328533653,
+      "time90_s": 0.5600000000000003,
+      "coast_distance_m": 0.3841561308748409,
+      "coast_time_to_005mps_s": 0.6299999999999866,
+      "front_extra_m": -0.07
+    },
+    {
+      "surface": "grass",
+      "throttle": 0.5,
+      "target_mps": 0.72,
+      "actual_mps": 0.7152908124298487,
+      "time90_s": 0.5600000000000003,
+      "coast_distance_m": 0.05918410588427949,
+      "coast_time_to_005mps_s": 0.2199999999999953,
+      "front_extra_m": 0.0
+    },
+    {
+      "surface": "grass",
+      "throttle": 1.0,
+      "target_mps": 1.51,
+      "actual_mps": 1.5001329123781597,
+      "time90_s": 0.5600000000000003,
+      "coast_distance_m": 0.24355355166743925,
+      "coast_time_to_005mps_s": 0.4499999999999904,
+      "front_extra_m": 0.07
+    },
+    {
+      "surface": "grass",
+      "throttle": -1.0,
+      "target_mps": -1.51,
+      "actual_mps": 1.5001329123781597,
+      "time90_s": 0.5600000000000003,
+      "coast_distance_m": 0.24355355166743925,
+      "coast_time_to_005mps_s": 0.4499999999999904,
+      "front_extra_m": -0.07
+    }
+  ],
+  "drift": [
+    {
+      "requested_deg_per_5m": -31.0,
+      "actual_deg_per_5m": -31.174290174863987
+    },
+    {
+      "requested_deg_per_5m": -7.0,
+      "actual_deg_per_5m": -6.933399213208788
+    },
+    {
+      "requested_deg_per_5m": 7.0,
+      "actual_deg_per_5m": 6.907371101165798
+    },
+    {
+      "requested_deg_per_5m": 31.0,
+      "actual_deg_per_5m": 30.966710346262435
+    }
+  ],
+  "turning": [
+    {
+      "direction": -1,
+      "radius_m": 0.40166018735287556,
+      "expected_radius_m": 0.39650978421644145
+    },
+    {
+      "direction": 1,
+      "radius_m": 0.4026025129421049,
+      "expected_radius_m": 0.39650978421644145
+    }
+  ],
+  "wall_time_ratio": 0.9900000000000008,
+  "steering_speed_measured": false,
+  "provisional_steering_center_to_lock_s": 0.3,
+  "ros_bridge_pacing_tested": false,
+  "mppi_tested": false,
+  "launch_slip_model": "front encoder over-read injection, not measured contact friction"
+}

@@ -1,0 +1,309 @@
+"""Events 3/4 strategy cores. SI units, field map frame, explicit referee time.
+
+Perception enters as observations; these classes never fabricate tracks/tags or
+grant a valid hit/trade from a beep alone. See EVENTS.md for ROS integration.
+"""
+from dataclasses import dataclass, field
+from itertools import permutations
+import math
+
+BOUND=15.24
+
+
+def distance(a,b):return math.hypot(a[0]-b[0],a[1]-b[1])
+def wrap(a):return math.atan2(math.sin(a),math.cos(a))
+def zone(p):return (1 if p[0]>=0 else -1,1 if p[1]>=0 else -1)
+def inside(p, margin=.5):return max(abs(p[0]),abs(p[1]))<=BOUND-margin
+
+
+@dataclass
+class Track:
+    id: str
+    x: float
+    y: float
+    vx: float=0.
+    vy: float=0.
+    seen: float=0.
+    yaw: float=0.
+    length: float=.4
+    width: float=.25
+    moving_for: float=0.
+    known_post: bool=False
+    grey_block: bool=False
+
+    @property
+    def xy(self):return self.x,self.y
+
+
+@dataclass
+class Observation:
+    now: float
+    pose: tuple
+    tracks: list=field(default_factory=list)
+    occupied_posts: set=field(default_factory=set)
+    tags: dict=field(default_factory=dict)
+    blocked_for: float=0.
+    hit_confirmed: bool=False
+    line_of_sight: object=lambda a,b:False
+
+
+@dataclass
+class Decision:
+    state: str
+    goal: tuple|None=None
+    velocity: tuple|None=None
+    beep_s: float=0.
+    geofence: bool=True
+    speed_limit: float|None=None
+    result: str=''
+
+
+def corners(pose,length,width):
+    x,y,yaw=pose;c,s=math.cos(yaw),math.sin(yaw)
+    return [(x+c*a-s*b,y+s*a+c*b) for a,b in
+            ((length/2,width/2),(-length/2,width/2),(-length/2,-width/2),(length/2,-width/2))]
+
+
+def exterior_gap(a,b):
+    """Closest points of two oriented rectangular footprints (SAT + segments)."""
+    separated=False
+    for poly in (a,b):
+        for p,q in zip(poly,poly[1:]+poly[:1]):
+            axis=(p[1]-q[1],q[0]-p[0])
+            pa=[x*axis[0]+y*axis[1] for x,y in a];pb=[x*axis[0]+y*axis[1] for x,y in b]
+            if max(pa)<min(pb) or max(pb)<min(pa):separated=True
+    if not separated:return 0.
+    def point_segment(p,a,b):
+        dx,dy=b[0]-a[0],b[1]-a[1]
+        t=max(0.,min(1.,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy)))
+        return distance(p,(a[0]+t*dx,a[1]+t*dy))
+    return min(point_segment(p,u,v) for src,dst in ((a,b),(b,a))
+               for p in src for u,v in zip(dst,dst[1:]+dst[:1]))
+
+
+class Evader:
+    def __init__(self, covers=(), speed=1.5):
+        candidates=[]
+        for c in covers:
+            norm=math.hypot(*c)
+            if norm:candidates.append((c[0]+.65*c[0]/norm,c[1]+.65*c[1]/norm))
+        candidates=[p for p in candidates if inside(p) and min(abs(p[0]),abs(p[1]))>=.5
+                    and distance((0,0),p)/.6<55 and abs(p[0])+abs(p[1])+.6<=11]
+        # No suitable cover is observable: explicit exposed fallback in the inner half.
+        self.hide=min(candidates,key=lambda p:abs(p[0])+abs(p[1])) if candidates else (3.5,3.5)
+        self.home=zone(self.hide);self.speed=speed;self.state='DEPLOY';self.arrive=None
+        self.last_route=-math.inf;self.route=[];self.discovery_since=None
+
+    def tick(self,o):
+        if o.hit_confirmed:return Decision('DONE',velocity=(0.,0.),result='hunter_hit')
+        if o.now>=180:return Decision('DONE',velocity=(0.,0.),result='timeout_hunter_wins')
+        if not inside(o.pose,0):return Decision('DONE',velocity=(0.,0.),result='out_of_bounds')
+        hunters=[t for t in o.tracks if 0<=o.now-t.seen<.3 and not t.known_post]
+        hunter=min(hunters,key=lambda t:distance(t.xy,o.pose)) if hunters else None
+        if self.state=='DEPLOY':
+            goal=(*self.hide,math.atan2(-self.hide[1],-self.hide[0]))
+            if distance(o.pose,self.hide)<.15 and abs(wrap(o.pose[2]-goal[2]))<.15:
+                self.arrive=o.now;self.state='HIDE'
+            elif o.now>=55:
+                return Decision('DONE',velocity=(0.,0.),result='deployment_deadline_missed')
+            else:return Decision(self.state,goal=goal)
+        if self.state=='HIDE':
+            threat=False
+            if hunter and o.now>=60:
+                dx,dy=o.pose[0]-hunter.x,o.pose[1]-hunter.y
+                toward=(hunter.vx*dx+hunter.vy*dy)>math.cos(math.pi/6)*math.hypot(hunter.vx,hunter.vy)*math.hypot(dx,dy) and math.hypot(hunter.vx,hunter.vy)>.05
+                if toward:
+                    if self.discovery_since is None:self.discovery_since=o.now
+                else:self.discovery_since=None
+                threat=distance(hunter.xy,o.pose)<4 or (self.discovery_since is not None and o.now-self.discovery_since>=1)
+            elapsed=o.now-self.arrive
+            away=hunter and distance(hunter.xy,o.pose)>6 and ((o.pose[0]-hunter.x)*hunter.vx+(o.pose[1]-hunter.y)*hunter.vy)<0
+            escape_distance=abs(o.pose[0])+abs(o.pose[1])+.6
+            deadline=min(self.arrive+100,180-escape_distance/self.speed-5)
+            if threat or (elapsed>=60 and away) or o.now>=deadline:self.state='FLEE'
+            else:return Decision('HIDE',velocity=(0.,0.))
+        if self.state=='FLEE':
+            sx,sy=self.home
+            if o.pose[0]*sx<0 and o.pose[1]*sy<0:
+                return Decision('DONE',velocity=(0.,0.),result='extracted')
+            if not self.route or o.now-self.last_route>=1:
+                end=(-sx*.3,-sy*.3)
+                routes=[[(-sx*.3,o.pose[1]),end],[(o.pose[0],-sy*.3),end]]
+                def clearance(route):
+                    if not hunter:return -sum(distance(a,b) for a,b in zip([o.pose]+route,route))
+                    closest=math.inf;elapsed=0.;previous=o.pose
+                    for target in route:
+                        length=distance(previous,target);steps=max(1,int(length/.25))
+                        for i in range(steps+1):
+                            f=i/steps;t=elapsed+f*length/self.speed
+                            q=(previous[0]+f*(target[0]-previous[0]),previous[1]+f*(target[1]-previous[1]))
+                            closest=min(closest,distance(q,(hunter.x+hunter.vx*t,hunter.y+hunter.vy*t)))
+                        elapsed+=length/self.speed;previous=target
+                    return closest
+                self.route=max(routes,key=clearance);self.last_route=o.now
+            if len(self.route)>1 and distance(o.pose,self.route[0])<.2:self.route.pop(0)
+            q=self.route[0]
+            return Decision('FLEE',goal=(*q,math.atan2(q[1]-o.pose[1],q[0]-o.pose[0])),speed_limit=self.speed)
+
+
+class Hunter:
+    def __init__(self, search_points=(),speed=1.5,length=.4,width=.3):
+        self.search_points=list(search_points);self.speed=speed;self.length=length;self.width=width
+        self.shots=[];self.previous={};self.hidden_zone={};self.search_index=0;self.state='START'
+
+    def tick(self,o):
+        if not inside(o.pose,0):return Decision('DONE',velocity=(0.,0.),result='out_of_bounds')
+        if o.hit_confirmed:return Decision('DONE',velocity=(0.,0.),result='valid_hit')
+        if o.now>=180:return Decision('DONE',velocity=(0.,0.),result='timeout_hunter_wins')
+        if o.now<63:return Decision('START',velocity=(0.,0.))
+        candidates=[t for t in o.tracks if 0<=o.now-t.seen<.3 and not t.known_post]
+        if not candidates:
+            self.state='SEARCH'
+            if o.now<70:
+                return Decision('SEARCH',goal=(.6,.6,math.pi/2),speed_limit=.3)
+            if not self.search_points:
+                # An Ackermann arc sweeps sensors; no in-place rotation/perimeter tour.
+                return Decision('SEARCH',goal=(.6,.6,math.pi/2),speed_limit=.3)
+            q=self.search_points[self.search_index%len(self.search_points)]
+            if distance(o.pose,q)<.3:self.search_index+=1
+            # Return through the centre between candidate/shadow viewpoints.
+            return Decision('SEARCH',goal=(*q[:2],math.atan2(-q[1],-q[0])))
+        def rank(t):
+            moving=math.hypot(t.vx,t.vy)>.05 and t.moving_for>=1
+            return (10 if moving else 1 if t.grey_block else 4)/max(.5,distance(t.xy,o.pose)/self.speed)
+        target=max(candidates,key=rank)
+        self.hidden_zone.setdefault(target.id,zone(target.xy))
+        own=corners(o.pose,self.length,self.width)
+        gap=exterior_gap(own,corners((*target.xy,target.yaw),target.length,target.width))
+        previous=self.previous.get(target.id);self.previous[target.id]=(o.now,gap)
+        closing=previous is not None and o.now>previous[0] and gap<previous[1]-.001
+        sx,sy=self.hidden_zone[target.id]
+        safe_distance=math.hypot(max(0,target.x*sx),max(0,target.y*sy))
+        if target.x*sx<0 and target.y*sy<0:return Decision('DONE',velocity=(0.,0.),result='evader_extracted')
+        n=len(self.shots)
+        if n==3 and o.now-self.last_shot>=.5:
+            return Decision('DONE',velocity=(0.,0.),result='three_shots_await_referee')
+        thresholds=(.4,.3,.2)
+        closer=n==0 or gap<self.shots[-1]-(.08 if n==1 else .001)
+        ready=n<3 and (n==0 or o.now-self.last_shot>=.5)
+        ladder=ready and gap<thresholds[n] and closer
+        last_chance=ready and safe_distance<.5 and gap<.457
+        if closing and (ladder or last_chance) and o.line_of_sight(o.pose,target.xy):
+            self.shots.append(gap);self.last_shot=o.now
+            return Decision('SHOOT',velocity=(0.,0.),beep_s=.5,result='shot_attempt')
+        # Intercept a predicted position we can reach first, preferring the
+        # diagonal escape crossing over a trailing straight chase.
+        intercept=None
+        for i in range(1,81):
+            t=i*.1;q=(target.x+target.vx*t,target.y+target.vy*t)
+            if inside(q) and distance(o.pose,q)/self.speed<=t:
+                intercept=q;break
+        if intercept is None:
+            # Stationary/unknown escape direction: approach from the centre side.
+            norm=max(.01,math.hypot(target.x,target.y))
+            intercept=(target.x-.4*target.x/norm,target.y-.4*target.y/norm)
+        return Decision('INTERCEPT',goal=(*intercept,math.atan2(target.y-o.pose[1],target.x-o.pose[0])),speed_limit=self.speed)
+
+
+def nearest_exit(p):
+    candidates=[(BOUND+.3,p[1],0.),(-BOUND-.3,p[1],math.pi),
+                (p[0],BOUND+.3,math.pi/2),(p[0],-BOUND-.3,-math.pi/2)]
+    return min(candidates,key=lambda q:distance(p,q))
+
+
+def plan_posts(base,posts,speed=1.,dock_seconds=9.):
+    """Evaluate all 24 orders, including staging approaches and final exit."""
+    if speed<=0:raise ValueError('speed must be positive')
+    choices=[]
+    for order in permutations(posts):
+        travel=0.;previous=base
+        for post in order:
+            travel+=distance(previous,post['staging'])+.8+.25
+            previous=post['staging']
+        travel+=distance(previous,nearest_exit(previous))
+        choices.append((travel/speed+len(order)*dock_seconds,[p['id'] for p in order]))
+    return min(choices) if choices else (0.,[])
+
+
+class TradingPost:
+    def __init__(self,base,posts,wheelbase=.225,track=.195,speed=1.,time_limit=None,missed_penalty=None):
+        self.posts={p['id']:p for p in posts};self.estimate,self.order=plan_posts(base,posts,speed)
+        self.wheelbase=wheelbase;self.track=track;self.speed=speed
+        self.state='GO_TO_POST';self.visited=set();self.attempted=set();self.undock_start=None
+        self.time_limit=time_limit;self.missed_penalty=missed_penalty;self.trade_until=None
+        self.skipped=set()
+        # Organizer values stay unset by default; never invent a missed-post penalty.
+        while time_limit is not None and missed_penalty is not None and self.estimate>time_limit and len(self.order)>1:
+            alternatives=[]
+            for pid in self.order:
+                cost,order=plan_posts(base,[self.posts[p] for p in self.order if p!=pid],speed)
+                alternatives.append((cost,pid,order))
+            cost,pid,order=min(alternatives)
+            if self.estimate-cost<=missed_penalty:break
+            self.skipped.add(pid);self.order=order;self.estimate=cost
+
+    def wheels_inside(self,pose,post):
+        wheels=corners(pose,self.wheelbase,self.track);nx,ny=post['outward'];ox,oy=post['opening']
+        count=0
+        for x,y in wheels:
+            depth=-((x-ox)*nx+(y-oy)*ny);side=-(x-ox)*ny+(y-oy)*nx
+            if 0<depth<post['pocket_depth_m'] and abs(side)<post['pocket_width_m']/2:count+=1
+        return count>=2
+
+    def tick(self,o):
+        if self.time_limit is not None and o.now>=self.time_limit:
+            return Decision('DONE',velocity=(0.,0.),result='heat_timeout')
+        if self.state!='EXIT' and not inside(o.pose,0):
+            return Decision('DONE',velocity=(0.,0.),result='premature_exit')
+        if not self.order:self.state='EXIT'
+        if self.state=='EXIT':
+            # Event rule: one wheel crosses the boundary, not centre of chassis.
+            wheels=corners(o.pose,self.wheelbase,self.track)
+            if any(max(abs(x),abs(y))>BOUND for x,y in wheels):
+                score=o.now+((len(self.posts)-len(self.visited))*self.missed_penalty if self.missed_penalty is not None else 0)
+                return Decision('DONE',velocity=(0.,0.),geofence=False,
+                                result=f'exited; visited={len(self.visited)}; score={score if self.missed_penalty is not None else "pending_penalty"}')
+            return Decision('EXIT',goal=nearest_exit(o.pose),geofence=False,speed_limit=self.speed)
+        pid=self.order[0];post=self.posts[pid];nx,ny=post['outward'];ox,oy=post['opening']
+        occupied=pid in o.occupied_posts
+        if self.state=='GO_TO_POST':
+            if (occupied or o.blocked_for>5) and len(self.order)>1:
+                self.order.append(self.order.pop(0));return Decision('REORDER',velocity=(0.,0.))
+            if occupied:
+                # Keep a 0.3 m gap to the observed robot (adapter supplies tracks).
+                near=min((exterior_gap(corners(o.pose,.4,.3),corners((*t.xy,t.yaw),t.length,t.width)) for t in o.tracks),default=math.inf)
+                if near<=.35:
+                    self.attempted.add(pid);self.order.pop(0)
+                    return Decision('ATTEMPTED',velocity=(0.,0.),beep_s=.5,result='blocked_attempt_not_trade')
+            if distance(o.pose,post['staging'])<.12 and abs(wrap(o.pose[2]-post['yaw']))<.12:
+                self.state='DOCK'
+            else:return Decision('GO_TO_POST',goal=tuple(post['staging']),speed_limit=.2 if occupied else self.speed)
+        if self.state=='DOCK':
+            tag=o.tags.get(pid)
+            if not tag or not 0<=o.now-tag['seen']<.3 or not tag.get('lidar_clear',False):
+                return Decision('DOCK_WAIT_PERCEPTION',velocity=(0.,0.))
+            if self.wheels_inside(o.pose,post) and .03<=tag['back_wall_distance_m']<=.07:
+                self.trade_until=o.now+.5;self.state='BEEP'
+                return Decision('BEEP',velocity=(0.,0.),beep_s=.5)
+            if abs(tag['lateral_m'])>.04 or abs(tag['yaw_error_rad'])>.12:
+                # Re-stage via Nav2 instead of trying an impossible stationary turn.
+                self.state='GO_TO_POST';return Decision('REALIGN',goal=tuple(post['staging']))
+            if tag['back_wall_distance_m']<=.03:return Decision('DOCK_TOO_CLOSE',velocity=(0.,0.))
+            return Decision('DOCK',velocity=(.08,max(-.15,min(.15,tag['lateral_m']*1.2+tag['yaw_error_rad']*.4))))
+        if self.state=='BEEP':
+            if not self.wheels_inside(o.pose,post):
+                self.state='DOCK';return Decision('TRADE_INVALID',velocity=(0.,0.))
+            if o.now<self.trade_until:return Decision('BEEP',velocity=(0.,0.))
+            # Count only while wheels remain physically inside throughout the beep.
+            if not self.wheels_inside(o.pose,post):
+                self.state='DOCK';return Decision('TRADE_INVALID',velocity=(0.,0.))
+            self.visited.add(pid);self.undock_start=o.pose;self.state='UNDOCK'
+        if self.state=='UNDOCK':
+            # Signed projection prevents sideways drift counting as reverse travel.
+            reversed_m=(o.pose[0]-self.undock_start[0])*nx+(o.pose[1]-self.undock_start[1])*ny
+            # 25 Hz command sampling (.0032 m) + modeled low-speed coast:
+            # reserve 5 mm so the physical travel stays below the 0.25 m cap.
+            if reversed_m>=.245:
+                self.order.pop(0);self.state='GO_TO_POST'
+                return Decision('UNDOCK_COMPLETE',velocity=(0.,0.))
+            return Decision('UNDOCK',velocity=(-.08,0.))

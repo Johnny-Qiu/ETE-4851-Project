@@ -1,0 +1,110 @@
+[
+  {
+    "id": "post_1",
+    "center": [
+      7.763542982482911,
+      7.763542982482911
+    ],
+    "opening": [
+      7.9070855773925794,
+      7.9070855773925794
+    ],
+    "outward": [
+      0.7071067811865476,
+      0.7071067811865476
+    ],
+    "yaw": -2.356194490192345,
+    "width_m": 0.8120006342205888,
+    "depth_m": 0.40599976899896006,
+    "pocket_width_m": 0.4064,
+    "pocket_depth_m": 0.2032,
+    "opening_midpoint_clearance_m": 0.20300015855514952,
+    "staging": [
+      8.472771002341817,
+      8.472771002341817,
+      -2.356194490192345
+    ],
+    "source": "STL oriented bounds + opening midpoint to mesh distance; colours/tags unassigned"
+  },
+  {
+    "id": "post_2",
+    "center": [
+      -7.763542982482911,
+      7.763542982482911
+    ],
+    "opening": [
+      -7.9070855773925794,
+      7.9070855773925794
+    ],
+    "outward": [
+      -0.7071067811865476,
+      0.7071067811865476
+    ],
+    "yaw": -0.7853981633974483,
+    "width_m": 0.8120006342205888,
+    "depth_m": 0.40599976899896006,
+    "pocket_width_m": 0.4064,
+    "pocket_depth_m": 0.2032,
+    "opening_midpoint_clearance_m": 0.20300015855514952,
+    "staging": [
+      -8.472771002341817,
+      8.472771002341817,
+      -0.7853981633974483
+    ],
+    "source": "STL oriented bounds + opening midpoint to mesh distance; colours/tags unassigned"
+  },
+  {
+    "id": "post_3",
+    "center": [
+      7.763542982482911,
+      -7.763542982482911
+    ],
+    "opening": [
+      7.9070855773925794,
+      -7.9070855773925794
+    ],
+    "outward": [
+      0.7071067811865476,
+      -0.7071067811865476
+    ],
+    "yaw": 2.356194490192345,
+    "width_m": 0.8120006342205888,
+    "depth_m": 0.40599976899896006,
+    "pocket_width_m": 0.4064,
+    "pocket_depth_m": 0.2032,
+    "opening_midpoint_clearance_m": 0.20300015855514952,
+    "staging": [
+      8.472771002341817,
+      -8.472771002341817,
+      2.356194490192345
+    ],
+    "source": "STL oriented bounds + opening midpoint to mesh distance; colours/tags unassigned"
+  },
+  {
+    "id": "post_4",
+    "center": [
+      -7.763542982482911,
+      -7.763542982482911
+    ],
+    "opening": [
+      -7.9070855773925794,
+      -7.9070855773925794
+    ],
+    "outward": [
+      -0.7071067811865476,
+      -0.7071067811865476
+    ],
+    "yaw": 0.7853981633974483,
+    "width_m": 0.8120006342205888,
+    "depth_m": 0.40599976899896006,
+    "pocket_width_m": 0.4064,
+    "pocket_depth_m": 0.2032,
+    "opening_midpoint_clearance_m": 0.20300015855514952,
+    "staging": [
+      -8.472771002341817,
+      -8.472771002341817,
+      0.7853981633974483
+    ],
+    "source": "STL oriented bounds + opening midpoint to mesh distance; colours/tags unassigned"
+  }
+]

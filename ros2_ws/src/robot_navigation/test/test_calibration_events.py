@@ -1,0 +1,151 @@
+import json
+import math
+from pathlib import Path
+import unittest
+
+from robot_navigation.calibration import Plant, profile, interpolate, steps_due
+from robot_navigation.events import (Evader,Hunter,TradingPost,Observation,Track,
+                                      plan_posts,corners,exterior_gap)
+from robot_navigation.bt_defaults import ackermann_replanning_tree
+
+ROOT=Path(__file__).resolve().parents[4]
+GEOMETRY=json.loads((ROOT/'johnny/config/robot_geometry.json').read_text())
+POSTS=json.loads((ROOT/'ros2_ws/src/robot_navigation/config/event_posts.json').read_text())
+
+
+class Calibration(unittest.TestCase):
+    def test_requires_explicit_unmeasured_steering_assumption(self):
+        with self.assertRaises(ValueError):profile(GEOMETRY)
+        self.assertFalse(profile(GEOMETRY,'grass',.3)['steering_speed_measured'])
+
+    def test_both_surfaces_acceleration_and_full_speed_coast(self):
+        for surface in ('pavement','grass'):
+            for direction in (-1,1):
+                p=profile(GEOMETRY,surface,.3)
+                plant=Plant(p)
+                for i in range(50):plant.step(direction,.01)
+                self.assertAlmostEqual(plant.velocity,direction*.9*p['max_speed_mps'])
+                for i in range(200):plant.step(direction,.01)
+                start=plant.distance
+                for i in range(100):plant.step(0.,.01)
+                self.assertEqual(plant.velocity,0.)
+                self.assertAlmostEqual(abs(plant.distance-start),p['coast_stop_distance_m'],places=4)
+                self.assertAlmostEqual(abs(plant.front_extra),.07)
+
+    def test_measured_samples_reverse_and_no_slip_below_75_percent(self):
+        for surface in ('pavement','grass'):
+            p=profile(GEOMETRY,surface,.3)
+            for throttle,speed in p['throttle_speed_mps']:
+                self.assertEqual(interpolate(p['throttle_speed_mps'],throttle),speed)
+                self.assertEqual(interpolate(p['throttle_speed_mps'],-throttle),-speed)
+            plant=Plant(p)
+            for i in range(100):plant.step(.5,.01)
+            self.assertEqual(plant.front_extra,0.)
+
+    def test_wall_pacing_not_command_frequency(self):
+        sim=0.
+        for tick in range(1,251):
+            due=steps_due(tick*.04,sim,.01)
+            sim+=due*.01
+        self.assertAlmostEqual(sim,10.)
+        self.assertEqual(steps_due(10.5,10.,.01),8)
+        self.assertEqual(steps_due(.01,.02,.01),0)
+
+
+class EventRules(unittest.TestCase):
+    def test_gap_uses_exterior_and_oriented_footprints(self):
+        self.assertAlmostEqual(exterior_gap(corners((0,0,0),.4,.2),corners((1,0,0),.4,.2)),.6)
+        self.assertEqual(exterior_gap(corners((0,0,0),.4,.2),corners((0,0,math.pi/4),.4,.2)),0)
+
+    def test_evader_waits_then_leaves_before_deadline(self):
+        e=Evader();p=(*e.hide,math.atan2(-e.hide[1],-e.hide[0]))
+        self.assertEqual(e.tick(Observation(10,p)).state,'HIDE')
+        self.assertEqual(e.tick(Observation(80,p)).state,'HIDE')
+        self.assertEqual(e.tick(Observation(110,p)).state,'FLEE')
+        self.assertEqual(e.tick(Observation(115,(-.1,-.1,0))).result,'extracted')
+
+    def test_evader_discovery_and_route_avoids_hunter(self):
+        e=Evader();p=(*e.hide,math.atan2(-e.hide[1],-e.hide[0]));e.tick(Observation(10,p))
+        h=Track('hunter',3.5,.2,seen=63)
+        out=e.tick(Observation(63,p,tracks=[h]))
+        self.assertEqual(out.state,'FLEE')
+        self.assertLess(out.goal[0],0) # escape via II, away from hunter below us
+
+    def test_hunter_requires_fresh_closing_and_clear_sight(self):
+        hunter=Hunter()
+        def observation(now,x,los=True):
+            return Observation(now,(0,0,0),tracks=[Track('evader',x,0,seen=now,moving_for=1)],line_of_sight=lambda a,b:los)
+        self.assertEqual(hunter.tick(observation(63,.85)).beep_s,0)
+        self.assertEqual(hunter.tick(observation(63.1,.77,False)).beep_s,0)
+        self.assertEqual(hunter.tick(observation(63.2,.75)).beep_s,.5)
+        self.assertEqual(hunter.tick(observation(63.3,.65)).beep_s,0)
+        self.assertEqual(hunter.tick(observation(63.8,.65)).beep_s,0) # no closing
+        self.assertEqual(hunter.tick(observation(63.9,.64)).beep_s,.5)
+        self.assertEqual(hunter.tick(observation(64.5,.55)).beep_s,.5)
+        self.assertEqual(hunter.tick(observation(65.1,.5)).beep_s,0)
+        self.assertEqual(len(hunter.shots),3)
+        stale=Observation(66,(0,0,0),tracks=[Track('old',.5,0,seen=65)])
+        self.assertEqual(hunter.tick(stale).state,'SEARCH')
+
+    def test_hunter_cannot_spin_or_sweep_perimeter(self):
+        h=Hunter();out=h.tick(Observation(64,(0,0,0)))
+        self.assertIsNotNone(out.goal);self.assertLess(math.hypot(*out.goal[:2]),1)
+
+    def test_all_24_orders_and_outward_post_openings(self):
+        from itertools import permutations
+        estimate,order=plan_posts((0,0),POSTS)
+        self.assertEqual(len(list(permutations(POSTS))),24)
+        self.assertEqual(set(order),{p['id'] for p in POSTS})
+        self.assertGreater(estimate,60);self.assertLess(estimate,180)
+        for p in POSTS:
+            self.assertGreater(sum(a*b for a,b in zip(p['center'],p['outward'])),0)
+
+    def test_docking_needs_tag_lidar_wheels_and_continuous_beep(self):
+        p=POSTS[0];t=TradingPost((0,0),[p]);t.state='DOCK'
+        nx,ny=p['outward'];ox,oy=p['opening'];pose=(ox+nx*.01,oy+ny*.01,p['yaw'])
+        self.assertTrue(t.wheels_inside(pose,p))
+        self.assertEqual(t.tick(Observation(10,pose)).state,'DOCK_WAIT_PERCEPTION')
+        tags={p['id']:dict(seen=10,back_wall_distance_m=.05,lateral_m=0,yaw_error_rad=0,lidar_clear=True)}
+        self.assertEqual(t.tick(Observation(10,pose,tags=tags)).beep_s,.5)
+        self.assertFalse(t.visited)
+        self.assertEqual(t.tick(Observation(10.2,tuple(p['staging']),tags=tags)).state,'TRADE_INVALID')
+        self.assertFalse(t.visited)
+
+    def test_successful_trade_and_short_undock_then_exit(self):
+        p=POSTS[0];t=TradingPost((0,0),[p]);t.state='DOCK'
+        nx,ny=p['outward'];ox,oy=p['opening'];pose=(ox+nx*.01,oy+ny*.01,p['yaw'])
+        tags={p['id']:dict(seen=10,back_wall_distance_m=.05,lateral_m=0,yaw_error_rad=0,lidar_clear=True)}
+        t.tick(Observation(10,pose,tags=tags))
+        self.assertEqual(t.tick(Observation(10.6,pose)).state,'UNDOCK')
+        self.assertIn(p['id'],t.visited)
+        self.assertEqual(t.tick(Observation(11,(pose[0]+nx*.240,pose[1]+ny*.240,pose[2]))).velocity,(-.08,0.))
+        self.assertEqual(t.tick(Observation(11.1,(pose[0]+nx*.251,pose[1]+ny*.251,pose[2]))).state,'UNDOCK_COMPLETE')
+        self.assertFalse(t.tick(Observation(12,pose)).geofence)
+        out=t.tick(Observation(20,(15.2,0,0)))
+        self.assertEqual(out.state,'DONE');self.assertIn('pending_penalty',out.result)
+
+    def test_occupied_final_post_attempt_does_not_score(self):
+        p=POSTS[0];t=TradingPost((0,0),[p]);pose=tuple(p['staging'])
+        out=t.tick(Observation(10,pose,occupied_posts={p['id']},tracks=[Track('robot',pose[0]+.5,pose[1],seen=10)]))
+        self.assertEqual(out.result,'blocked_attempt_not_trade');self.assertFalse(t.visited)
+
+    def test_exit_goal_fits_map_and_geofence_is_closed(self):
+        from PIL import Image
+        from robot_navigation.events import nearest_exit
+        folder=ROOT/'simulation/coppeliasim/maps'
+        fenced=Image.open(folder/'events34_geofence.pgm');open_map=Image.open(folder/'events34.pgm')
+        def pixel(x,y):return int((x+16)/.05),639-int((y+16)/.05)
+        self.assertEqual(fenced.getpixel(pixel(15,0)),0)
+        self.assertEqual(open_map.getpixel(pixel(15,0)),254)
+        goal=nearest_exit((12,0,0))
+        self.assertLess(max(abs(goal[0]),abs(goal[1])),16)
+
+    def test_packaged_recovery_omits_spin_and_limits_backup(self):
+        import xml.etree.ElementTree as ET
+        tree=ET.parse(ROOT/'ros2_ws/src/robot_navigation/config/navigate_ackermann.xml')
+        self.assertFalse(tree.findall('.//Spin'))
+        self.assertTrue(tree.findall('.//RateController[@hz="1.0"]'))
+        self.assertTrue(all(float(n.attrib['backup_dist'])<=.25 for n in tree.findall('.//BackUp')))
+
+
+if __name__=='__main__':unittest.main()
