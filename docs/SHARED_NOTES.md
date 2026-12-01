@@ -184,3 +184,10 @@ Environment limit:
 - No-load 100 % = 9,778 counts/s (= 1.69 m/s) vs 1.67 m/s on pavement: speed is motor-voltage limited, not load limited.
 - For the EKF: IMU yaw noise ~0.05 deg, no measurable bias drift over 6 min. The J3 compass error is therefore static
   (fixed magnetic parts near the IMU), not motor-current related.
+
+## 2026-12-01 — J1 correction: diameters were to the outer tire EDGE, not the track centreline (Johnny)
+
+- Wheel width 41 mm -> centreline diameter = measured - 0.041 m. Pavement L 1.013 m / R 0.912 m; grass L 0.975 m /
+  R 1.013 m -> lock 15.84 / 18.10 / 16.62 / 15.84 deg; radius (car centre) 0.396 / 0.344 / 0.377 / 0.396 m.
+- `steering_lock_angle_deg` 15.084124 -> 15.84 (worst case) -> Nav2 opposite-phase min turning radius 0.396 m.
+  (Computed by hand with measure_lock_angle.py's formula; reproduces the script's earlier 15.084 exactly.)
