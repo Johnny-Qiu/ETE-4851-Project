@@ -98,3 +98,16 @@ SCHEMA['controller_server'].update({
  'FollowPath.batch_size':('int','mppi'),
  'FollowPath.vx_min':('float','mppi'),
 })
+
+SOURCES['goal_checker']=BASE+'nav2_controller/plugins/simple_goal_checker.cpp'
+SOURCES['inflation']=BASE+'nav2_costmap_2d/plugins/inflation_layer.cpp'
+for key in ('ax_max','ax_min','az_max','wz_max'):
+    SCHEMA['controller_server']['FollowPath.'+key]=('float','mppi')
+for critic,source in [('CostCritic','cost'),('PathAlignCritic','align'),('PathFollowCritic','follow'),('GoalCritic','goal'),('GoalAngleCritic','goal_angle'),('PathAngleCritic','angle'),('ConstraintCritic','constraint')]:
+    filenames={'align':'path_align','follow':'path_follow','goal':'goal','goal_angle':'goal_angle','constraint':'constraint'}
+    if source in filenames:SOURCES[source]=BASE+'nav2_mppi_controller/src/critics/'+filenames[source]+'_critic.cpp'
+    SCHEMA['controller_server']['FollowPath.'+critic+'.cost_weight']=('float',source)
+for key in ('xy_goal_tolerance','yaw_goal_tolerance'):
+    SCHEMA['controller_server']['goal_checker.'+key]=('float','goal_checker')
+for key in ('inflation_radius','cost_scaling_factor'):
+    COSTMAP['inflation_layer.'+key]=('float','inflation')

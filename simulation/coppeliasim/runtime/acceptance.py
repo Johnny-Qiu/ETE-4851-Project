@@ -1,0 +1,194 @@
+"""Live Lyrical + Nav2 + native CoppeliaSim acceptance, localhost domain only.
+
+Truth localization is explicit for controller isolation. This is not EKF or
+hardware validation. Logs stay in the new distro; JSON summaries are exportable.
+"""
+from pathlib import Path
+import argparse
+import json
+import math
+import os
+import signal
+import subprocess
+import time
+
+import rclpy
+from rclpy.node import Node
+from rclpy.parameter import Parameter
+from rclpy.action import ActionClient
+from rclpy.qos import qos_profile_sensor_data
+from nav_msgs.msg import Odometry,Path as RosPath
+from geometry_msgs.msg import TwistStamped
+from sensor_msgs.msg import Imu,LaserScan,Image
+from rosgraph_msgs.msg import Clock
+from lifecycle_msgs.srv import GetState
+from nav2_msgs.action import NavigateToPose
+from coppeliasim_zmqremoteapi_client import RemoteAPIClient
+from robot_navigation.events import exterior_gap,corners
+from robot_description.geometry import load_geometry,turning_radius
+from robot_navigation.parameters import render
+
+ROOT=Path(__file__).resolve().parents[3]
+
+
+def windows_path(path):
+    value=str(path.resolve())
+    if value.startswith('/mnt/') and len(value)>7:return value[5].upper()+':'+value[6:]
+    return value
+
+
+class Monitor(Node):
+    def __init__(self):
+        super().__init__('agv_live_acceptance',parameter_overrides=[Parameter('use_sim_time',value=True)])
+        self.pose=None;self.velocity=0.;self.sim_time=0.;self.samples=[];self.commands=[];self.counts={};self.stamps={};self.path=[]
+        self.create_subscription(Odometry,'/odometry/filtered',self.odom,10)
+        self.create_subscription(TwistStamped,'/cmd_vel',self.cmd,10)
+        self.create_subscription(Clock,'/clock',lambda m:setattr(self,'sim_time',m.clock.sec+m.clock.nanosec*1e-9),10)
+        self.create_subscription(RosPath,'/plan',lambda m:setattr(self,'path',[(p.pose.position.x,p.pose.position.y) for p in m.poses]),10)
+        for key,topic,typ in [('wheel','/wheel/odometry',Odometry),('imu','/imu/data',Imu),('scan','/scan',LaserScan),('front','/camera_wide/front/image_raw',Image),('rear','/camera_wide/rear/image_raw',Image)]:
+            self.create_subscription(typ,topic,lambda m,k=key:self.count(k,m),qos_profile_sensor_data)
+        self.publisher=self.create_publisher(TwistStamped,'/cmd_vel',10)
+        self.action=ActionClient(self,NavigateToPose,'navigate_to_pose')
+        self.states={name:self.create_client(GetState,'/'+name+'/get_state') for name in ('map_server','controller_server','planner_server','behavior_server','bt_navigator')}
+        self.collision_sampler=None;self.collisions=0;self.minimum_clearance=math.inf
+
+    def count(self,key,msg):
+        self.counts[key]=self.counts.get(key,0)+1
+        stamp=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9
+        self.stamps.setdefault(key,[]).append(stamp)
+
+    def odom(self,msg):
+        q=msg.pose.pose.orientation;p=msg.pose.pose.position
+        yaw=math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z))
+        self.pose=(p.x,p.y,yaw);self.velocity=msg.twist.twist.linear.x
+        self.samples.append(dict(t=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9,wall=time.monotonic(),x=p.x,y=p.y,yaw=yaw,v=self.velocity,w=msg.twist.twist.angular.z))
+        if self.collision_sampler:
+            hit,clearance=self.collision_sampler(self.pose)
+            self.collisions+=int(hit);self.minimum_clearance=min(self.minimum_clearance,clearance)
+
+    def cmd(self,msg):
+        self.commands.append(dict(wall=time.monotonic(),t=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9,v=msg.twist.linear.x,w=msg.twist.angular.z))
+
+    def spin(self,seconds):
+        deadline=time.monotonic()+seconds
+        while time.monotonic()<deadline:rclpy.spin_once(self,timeout_sec=min(.01,max(0,deadline-time.monotonic())))
+
+    def wait(self,predicate,seconds):
+        deadline=time.monotonic()+seconds
+        while time.monotonic()<deadline:
+            if predicate():return True
+            self.spin(.02)
+        return bool(predicate())
+
+    def ready(self,seconds=45):
+        requests={}
+        deadline=time.monotonic()+seconds
+        while time.monotonic()<deadline:
+            for name,client in self.states.items():
+                future=requests.get(name)
+                if future is None and client.service_is_ready():requests[name]=client.call_async(GetState.Request())
+                elif future is not None and future.done() and future.result().current_state.id!=3:requests[name]=None
+            if self.pose and all(f and f.done() and f.result().current_state.id==3 for f in requests.values()) and len(requests)==len(self.states):return True
+            self.spin(.1)
+        return False
+
+    def velocity_for(self,v,w,seconds):
+        deadline=time.monotonic()+seconds
+        while time.monotonic()<deadline:
+            msg=TwistStamped();msg.header.frame_id='base_link';msg.header.stamp=self.get_clock().now().to_msg()
+            msg.twist.linear.x=float(v);msg.twist.angular.z=float(w);self.publisher.publish(msg);self.spin(.04)
+
+    def goal(self,pose,timeout=40):
+        if not self.wait(lambda:self.action.server_is_ready(),10):return dict(success=False,error='action server unavailable')
+        goal=NavigateToPose.Goal();goal.pose.header.frame_id='map';goal.pose.header.stamp=self.get_clock().now().to_msg()
+        goal.pose.pose.position.x=float(pose[0]);goal.pose.pose.position.y=float(pose[1]);goal.pose.pose.orientation.z=math.sin(pose[2]/2);goal.pose.pose.orientation.w=math.cos(pose[2]/2)
+        future=self.action.send_goal_async(goal)
+        if not self.wait(future.done,10) or not future.result().accepted:return dict(success=False,error='goal rejected')
+        handle=future.result();result=handle.get_result_async()
+        done=self.wait(result.done,timeout)
+        if not done:
+            cancel=handle.cancel_goal_async();self.wait(cancel.done,3)
+        return dict(success=bool(done and result.result().status==4),status=result.result().status if done else 'timeout',pose=self.pose,error_distance_m=math.dist(self.pose[:2],pose[:2]) if self.pose else None)
+
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument('--surface',choices=['grass','pavement'],default='grass');p.add_argument('--case',choices=['probe','straight','circle','coast','obstacle','dock'],default='probe')
+    p.add_argument('--drift',type=float,default=19.);p.add_argument('--camera-hz',type=float,default=30.);p.add_argument('--output',required=True);p.add_argument('--port',type=int,default=23010);p.add_argument('--tuning-file',default='')
+    args=p.parse_args()
+    if os.environ.get('WSL_DISTRO_NAME')!='AGV-Lyrical' or os.environ.get('ROS_DISTRO')!='lyrical':raise RuntimeError('New AGV-Lyrical environment required')
+    output=Path(args.output);output.mkdir(parents=True,exist_ok=True)
+    geometry=load_geometry(ROOT/'johnny/config/robot_geometry.json')
+    maximum=geometry['drive_calibration'][args.surface]['throttle_speed_mps'][-1][1]
+    minimum_radius=turning_radius(geometry)
+    s=RemoteAPIClient(host='127.0.0.1',port=args.port).require('sim')
+    if s.getSimulationState()!=s.simulation_stopped:raise RuntimeError('Dedicated simulator must be stopped')
+    s.loadScene(windows_path(ROOT/'simulation/coppeliasim/scenes/AGV_Events34_Lyrical.ttt'))
+    obstacle=None
+    if args.case=='obstacle':
+        obstacle=s.createPrimitiveShape(s.primitiveshape_cuboid,[.6,.6,.3],0);s.setObjectPosition(obstacle,-1,[4.5,0,.15]);s.setObjectInt32Param(obstacle,s.shapeintparam_static,1);s.setObjectInt32Param(obstacle,s.shapeintparam_respondable,1);s.setObjectAlias(obstacle,'AcceptanceObstacle')
+    children=[];logs=[]
+    def launch(arguments,name):
+        file=(output/(name+'.log')).open('w');logs.append(file)
+        process=subprocess.Popen(arguments,stdout=file,stderr=subprocess.STDOUT,start_new_session=True);children.append(process);return process
+    rclpy.init();monitor=Monitor();result=dict(surface=args.surface,case=args.case,truth_localization=True,steering_center_to_lock_s=.3,imu_heading_mode='gyro_only',success=False)
+    if obstacle is not None:
+        robot=s.createCollection(0);s.addItemToCollection(robot,s.handle_tree,s.getObject('/AGV'),0)
+        cad=json.loads((ROOT/'ros2_ws/src/robot_description/meshes/cad_manifest.json').read_text())
+        params=render((ROOT/'ros2_ws/src/robot_navigation/config/nav2_initial.yaml').read_text(),geometry,cad,args.surface)
+        footprint=json.loads(params['local_costmap']['local_costmap']['ros__parameters']['footprint'])
+        length=2*max(abs(p[0]) for p in footprint);width=2*max(abs(p[1]) for p in footprint)
+        def collision(pose):
+            hit=s.checkCollision(robot,obstacle)[0]>0
+            clearance=exterior_gap(corners(pose,length,width),corners((4.5,0,0),.6,.6))
+            return hit,clearance
+        monitor.collision_sampler=collision
+    try:
+        launch(['ros2','launch','robot_navigation','sim.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json',f'sim_port:={args.port}','truth_localization:=true',f'camera_hz:={args.camera_hz}',f'surface:={args.surface}',f'drift_deg_per_5m:={args.drift}','imu_heading_mode:=gyro_only'],'bridge')
+        if not monitor.wait(lambda:monitor.pose is not None,25):raise RuntimeError('No truth odometry; inspect bridge.log')
+        launch(['ros2','launch','robot_navigation','nav2_initial.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'map_file:={ROOT}/simulation/coppeliasim/maps/events34.yaml',f'surface:={args.surface}',f'tuning_file:={args.tuning_file}'],'nav2')
+        if not monitor.ready():raise RuntimeError('Nav2 did not activate; inspect nav2.log')
+        wall=time.monotonic();sim=monitor.sim_time
+        if args.case=='probe':monitor.spin(10);result['success']=True
+        elif args.case in ('straight','obstacle'):result.update(monitor.goal((10. if args.case=='obstacle' else 7.,0.,0.)))
+        elif args.case=='dock':
+            post=json.loads((ROOT/'ros2_ws/src/robot_navigation/config/event_posts.json').read_text())[0]
+            result.update(monitor.goal(post['staging'],60))
+        elif args.case=='circle':
+            start=len(monitor.samples);monitor.velocity_for(.4,.4/minimum_radius,5)
+            rows=monitor.samples[start+30:];radii=[abs(r['v']/r['w']) for r in rows if abs(r['w'])>.1]
+            radius=sum(radii)/len(radii) if radii else None
+            result.update(radius_m=radius,success=radius is not None and abs(radius-minimum_radius)<.035)
+        elif args.case=='coast':
+            monitor.velocity_for(maximum,0,3)
+            begin=monitor.pose;released=monitor.sim_time;start=len(monitor.samples)
+            monitor.velocity_for(0,0,1.3)
+            rows=monitor.samples[start:];stopped=next((r['t']-released for r in rows if abs(r['v'])<.005),None)
+            coast=math.dist(begin[:2],monitor.pose[:2]);expected=geometry['drive_calibration'][args.surface]['coast_stop_distance_m']
+            result.update(coast_distance_m=coast,coast_time_s=stopped,success=abs(coast-expected)<.06)
+        result['real_time_factor']=(monitor.sim_time-sim)/(time.monotonic()-wall)
+        monitor.velocity_for(0,0,.8)
+        result['peak_speed_mps']=max((abs(r['v']) for r in monitor.samples),default=0)
+        result['collision_samples']=monitor.collisions
+        if obstacle is not None:
+            result['minimum_clearance_m']=monitor.minimum_clearance
+            result['full_speed_reached']=result['peak_speed_mps']>=.9*maximum
+            result['success']=result['success'] and monitor.collisions==0 and result['full_speed_reached']
+        result['sensor_hz']={key:(len(stamps)-1)/(max(stamps)-min(stamps)) if len(stamps)>1 and max(stamps)>min(stamps) else 0 for key,stamps in monitor.stamps.items()}
+        result['samples']=len(monitor.samples);result['command_count']=len(monitor.commands)
+    except Exception as exc:
+        result['error']=str(exc)
+    finally:
+        for child in reversed(children):
+            if child.poll() is None:os.killpg(child.pid,signal.SIGINT)
+        for child in reversed(children):
+            try:child.wait(timeout=8)
+            except subprocess.TimeoutExpired:os.killpg(child.pid,signal.SIGKILL);child.wait()
+        for file in logs:file.close()
+        if s.getSimulationState()!=s.simulation_stopped:
+            s.stopSimulation();s.setStepping(False)
+        monitor.destroy_node();rclpy.shutdown()
+        (output/'result.json').write_text(json.dumps(result,indent=2));print(json.dumps(result,indent=2))
+    if not result['success']:raise SystemExit(1)
+
+
+if __name__=='__main__':main()

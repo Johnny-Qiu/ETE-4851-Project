@@ -1,6 +1,13 @@
 import math
 
 
+def relative_imu_quaternion(q, initial_yaw):
+    """Remove initial world yaw, retaining the raw sensor mount rotation."""
+    x,y,z,w=q
+    s,c=math.sin(-initial_yaw/2),math.cos(-initial_yaw/2)
+    return (c*x-s*y,c*y+s*x,c*z+s*w,c*w-s*z)
+
+
 def image_bgr(raw,width,height):
     """CoppeliaSim bottom-up RGB -> interface upright packed bgr8."""
     if len(raw)!=width*height*3:raise ValueError('Unexpected image byte count')

@@ -1,0 +1,56 @@
+{
+  "status": "BLOCKED: WSL2 requires firmware virtualization; ROS installation incomplete",
+  "distro": "AGV-Lyrical",
+  "ubuntu": "PRETTY_NAME=\"Ubuntu 26.04.1 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"26.04\"\nVERSION=\"26.04.1 LTS (Resolute Raccoon)\"\nVERSION_CODENAME=resolute\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=resolute\nLOGO=ubuntu-logo\n",
+  "kernel": "4.4.0-19041-Microsoft",
+  "architecture": "x86_64",
+  "python": "3.14.4",
+  "packages": {
+    "ros-lyrical-ros-base": {
+      "installed": "(none)",
+      "candidate": "0.13.0-3resolute.20260919.194435",
+      "downloaded_archives": [
+        "ros-lyrical-ros-base_0.13.0-3resolute.20260919.194435_amd64.deb"
+      ]
+    },
+    "ros-lyrical-rclcpp": {
+      "installed": "(none)",
+      "candidate": "32.0.3-1resolute.20260915.061505",
+      "downloaded_archives": [
+        "ros-lyrical-rclcpp_32.0.3-1resolute.20260915.061505_amd64.deb"
+      ]
+    },
+    "ros-lyrical-rclpy": {
+      "installed": "(none)",
+      "candidate": "10.0.11-1resolute.20260915.061807",
+      "downloaded_archives": [
+        "ros-lyrical-rclpy_10.0.11-1resolute.20260915.061807_amd64.deb"
+      ]
+    },
+    "ros-lyrical-nav2-bringup": {
+      "installed": "(none)",
+      "candidate": "1.5.2-2resolute.20260930.021047",
+      "downloaded_archives": [
+        "ros-lyrical-nav2-bringup_1.5.2-2resolute.20260930.021047_amd64.deb"
+      ]
+    },
+    "ros-lyrical-nav2-mppi-controller": {
+      "installed": "(none)",
+      "candidate": "1.5.2-2resolute.20260921.021113",
+      "downloaded_archives": [
+        "ros-lyrical-nav2-mppi-controller_1.5.2-2resolute.20260921.021113_amd64.deb"
+      ]
+    }
+  },
+  "dpkg_audit": "The following packages have been unpacked but not yet configured.\nThey must be configured using dpkg --configure or the configure\nmenu option in dselect for them to work:\n libpam-systemd:amd64 system and service manager - PAM module\n systemd-resolved     systemd DNS resolver\n systemd-sysv         system and service manager - SysV compatibility symlinks\n udev                 /dev/ and hotplug management daemon\n\nThe following packages are only half configured, probably due to problems\nconfiguring them the first time.  The configuration should be retried using\ndpkg --configure <package> or the configure menu option in dselect:\n systemd              system and service manager\n\n",
+  "ros_runtime_tested": false,
+  "mppi_tested": false,
+  "event_end_to_end_tested": false,
+  "pi_comparison": "pending posted J0; no Pi contact",
+  "jazzy_registration_unchanged": true,
+  "jazzy_commands_executed": false,
+  "firmware_virtualization_enabled": false,
+  "windows_virtual_machine_platform_status": "could not inspect without elevation; DISM error 740",
+  "wsl2_conversion_error": "HCS_E_HYPERV_NOT_INSTALLED",
+  "jazzy_registration_snapshot_sha256": "68d70bed198b7146c1c27e58ca789e392541ad25abf8b6ceb6d5ada01da92055"
+}

@@ -16,7 +16,8 @@ def start(context):
     get=lambda name:LaunchConfiguration(name).perform(context)
     share=Path(get_package_share_directory('robot_navigation'));cad=Path(get_package_share_directory('robot_description'))/'meshes/cad_manifest.json'
     # Refuse unknown lock before creating nodes or allowing Nav2's default radius.
-    params=render((share/'config/nav2_initial.yaml').read_text(),load_geometry(get('geometry_file')),json.loads(cad.read_text()),get('surface'))
+    tuning=json.loads(Path(get('tuning_file')).read_text()) if get('tuning_file') else None
+    params=render((share/'config/nav2_initial.yaml').read_text(),load_geometry(get('geometry_file')),json.loads(cad.read_text()),get('surface'),tuning)
     bt_xml=ackermann_replanning_tree(get_package_share_directory('nav2_bt_navigator'),share)
     sim_time=get('use_sim_time').lower()=='true'
     for key,value in params.items():
@@ -37,4 +38,4 @@ def start(context):
 
 
 def generate_launch_description():
-    return LaunchDescription([DeclareLaunchArgument('geometry_file'),DeclareLaunchArgument('surface',default_value='grass'),DeclareLaunchArgument('map_file'),DeclareLaunchArgument('game_control',default_value='false'),DeclareLaunchArgument('use_sim_time',default_value='true'),OpaqueFunction(function=start)])
+    return LaunchDescription([DeclareLaunchArgument('geometry_file'),DeclareLaunchArgument('surface',default_value='grass'),DeclareLaunchArgument('tuning_file',default_value=''),DeclareLaunchArgument('map_file'),DeclareLaunchArgument('game_control',default_value='false'),DeclareLaunchArgument('use_sim_time',default_value='true'),OpaqueFunction(function=start)])

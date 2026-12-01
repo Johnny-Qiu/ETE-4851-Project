@@ -1,0 +1,27 @@
+{
+  "name": "dense",
+  "status": "candidate, not yet benchmarked",
+  "parameters": {
+    "controller_server": {
+      "FollowPath.time_steps": 50,
+      "FollowPath.batch_size": 2000,
+      "FollowPath.ax_max": 3.2,
+      "FollowPath.ax_min": -3.5,
+      "FollowPath.az_max": 3.5,
+      "FollowPath.CostCritic.cost_weight": 4.5,
+      "FollowPath.PathAlignCritic.cost_weight": 10.0,
+      "FollowPath.PathFollowCritic.cost_weight": 7.5,
+      "FollowPath.GoalCritic.cost_weight": 6.0,
+      "goal_checker.xy_goal_tolerance": 0.08,
+      "goal_checker.yaw_goal_tolerance": 0.10
+    },
+    "local_costmap/local_costmap": {
+      "inflation_layer.inflation_radius": 0.50,
+      "inflation_layer.cost_scaling_factor": 5.0
+    },
+    "global_costmap/global_costmap": {
+      "inflation_layer.inflation_radius": 0.50,
+      "inflation_layer.cost_scaling_factor": 5.0
+    }
+  }
+}

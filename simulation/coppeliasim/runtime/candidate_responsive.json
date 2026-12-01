@@ -1,0 +1,29 @@
+{
+  "name": "responsive",
+  "status": "candidate, not yet benchmarked",
+  "parameters": {
+    "controller_server": {
+      "FollowPath.time_steps": 60,
+      "FollowPath.batch_size": 1500,
+      "FollowPath.ax_max": 3.0,
+      "FollowPath.ax_min": -3.0,
+      "FollowPath.az_max": 3.5,
+      "FollowPath.CostCritic.cost_weight": 5.0,
+      "FollowPath.PathAlignCritic.cost_weight": 10.0,
+      "FollowPath.PathFollowCritic.cost_weight": 5.0,
+      "FollowPath.GoalCritic.cost_weight": 5.0,
+      "goal_checker.xy_goal_tolerance": 0.08,
+      "goal_checker.yaw_goal_tolerance": 0.10
+    },
+    "local_costmap/local_costmap": {
+      "width": 10,
+      "height": 10,
+      "inflation_layer.inflation_radius": 0.45,
+      "inflation_layer.cost_scaling_factor": 4.0
+    },
+    "global_costmap/global_costmap": {
+      "inflation_layer.inflation_radius": 0.45,
+      "inflation_layer.cost_scaling_factor": 4.0
+    }
+  }
+}
