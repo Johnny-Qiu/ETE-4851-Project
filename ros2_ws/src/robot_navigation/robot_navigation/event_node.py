@@ -33,9 +33,10 @@ class EventNode(Node):
         geometry=load_geometry(self.get_parameter('geometry_file').value)
         posts=json.loads(Path(self.get_parameter('posts_file').value).read_text())
         role=self.get_parameter('role').value
-        self.core={'evader':lambda:Evader([p['center'] for p in posts]),
+        self.core_factory={'evader':lambda:Evader([p['center'] for p in posts]),
                    'hunter':lambda:Hunter([(.0,.0),(-5.,5.),(.0,.0),(5.,5.),(.0,.0),(-5.,-5.),(.0,.0),(5.,-5.)]),
-                   'trader':lambda:TradingPost((0,0),posts,geometry['wheelbase_m'],geometry['track_width_m'])}[role]()
+                   'trader':lambda:TradingPost((0,0),posts,geometry['wheelbase_m'],geometry['track_width_m'])}[role]
+        self.core=self.core_factory()
         self.role=role;self.tf=Buffer();self.listener=TransformListener(self.tf,self)
         self.action=ActionClient(self,NavigateToPose,'navigate_to_pose')
         self.map_client=self.create_client(LoadMap,'map_server/load_map')
@@ -44,8 +45,8 @@ class EventNode(Node):
         self.beep=self.create_publisher(String,'/simulation/beep',10)
         self.limits=self.create_publisher(SpeedLimit,'/speed_limit',10)
         self.nav_command=None;self.input={};self.input_wall=-math.inf;self.start_time=None
-        self.map=None;self.map_wall=-math.inf;self.geofence=None;self.map_future=None
-        self.goal_handle=None;self.goal_future=None;self.goal_key=None;self.cancel_future=None
+        self.map=None;self.map_wall=-math.inf;self.geofence=None;self.map_future=None;self.pending_fence=None
+        self.goal_handle=None;self.goal_future=None;self.goal_result_future=None;self.goal_key=None;self.cancel_future=None
         self.last_goal_time=-math.inf;self.core_started=False;self.finished=False
         self.create_subscription(String,'/simulation/game_observations',self.observe,10)
         self.create_subscription(TwistStamped,'/nav2/cmd_vel',self.nav,10)
@@ -56,7 +57,9 @@ class EventNode(Node):
         try:
             data=json.loads(msg.data,parse_constant=lambda s:(_ for _ in ()).throw(ValueError(s)))
             if not isinstance(data,dict):raise ValueError('observations must be object')
+            if 'start' in data and type(data['start']) is not bool:raise ValueError('start must be boolean')
             self.input=data;self.input_wall=time.monotonic()
+            if data.get('start') is False and self.start_time is not None:self.reset_mission()
             if data.get('start') and self.start_time is None:
                 self.start_time=self.get_clock().now().nanoseconds*1e-9
         except (ValueError,TypeError) as exc:self.get_logger().error(str(exc))
@@ -95,27 +98,51 @@ class EventNode(Node):
     def cancel(self):
         if self.goal_handle and self.cancel_future is None:self.cancel_future=self.goal_handle.cancel_goal_async()
         if self.cancel_future and self.cancel_future.done():
-            self.goal_handle=None;self.cancel_future=None;self.goal_key=None
+            self.goal_handle=None;self.cancel_future=None;self.goal_result_future=None;self.goal_key=None;self.nav_command=None
+
+    def reset_mission(self):
+        self.cancel();self.zero();self.core=self.core_factory()
+        self.start_time=None;self.core_started=False;self.finished=False
+        self.last_goal_time=-math.inf;self.goal_key=None;self.nav_command=None;self.geofence=None
+
+    def update_goal(self):
+        if self.goal_future and self.goal_future.done():
+            future=self.goal_future;self.goal_future=None;self.nav_command=None
+            try:handle=future.result()
+            except Exception as exc:
+                self.get_logger().error('Goal response failed: '+str(exc));handle=None
+            if handle and handle.accepted:
+                self.goal_handle=handle;self.goal_result_future=handle.get_result_async()
+            else:self.goal_handle=None;self.goal_key=None
+        if self.goal_result_future and self.goal_result_future.done():
+            try:
+                result=self.goal_result_future.result()
+                if result.status!=4:self.get_logger().warning('Navigation ended with status '+str(result.status))
+            except Exception as exc:self.get_logger().error('Goal result failed: '+str(exc))
+            self.goal_handle=None;self.goal_result_future=None;self.goal_key=None;self.nav_command=None
+            self.zero()
 
     def load_fence(self,on):
-        if self.geofence==on:return True
         if self.map_future:
             if not self.map_future.done():return False
-            result=self.map_future.result();self.map_future=None
-            if result.result!=0:self.get_logger().error('Game map load failed');return False
-            self.geofence=on;return True
+            future=self.map_future;self.map_future=None
+            try:result=future.result()
+            except Exception as exc:
+                self.pending_fence=None;self.get_logger().error('Game map load failed: '+str(exc));return False
+            if result.result!=0:self.pending_fence=None;self.get_logger().error('Game map load failed');return False
+            self.geofence=self.pending_fence;self.pending_fence=None
+            return self.geofence==on
+        if self.geofence==on:return True
         filename=self.get_parameter('geofence_map_file' if on else 'exit_map_file').value
         if not filename or not self.map_client.service_is_ready():return False
-        request=LoadMap.Request();request.map_url=filename;self.map_future=self.map_client.call_async(request)
+        request=LoadMap.Request();request.map_url=filename;self.map_future=self.map_client.call_async(request);self.pending_fence=on
         return False
 
     def tick(self):
+        self.update_goal()
         if self.finished:
-            if self.goal_future and self.goal_future.done():
-                self.goal_handle=self.goal_future.result();self.goal_future=None
             self.cancel();self.zero();return
-        self.zero() if self.start_time is None else None
-        if self.start_time is None:return
+        if self.start_time is None:self.cancel();self.zero();return
         # Referee/perception heartbeat loss stops both Nav2 forwarding and docking.
         if time.monotonic()-self.input_wall>.3:self.cancel();self.zero();return
         try:
@@ -146,9 +173,6 @@ class EventNode(Node):
         if decision.beep_s:self.beep.publish(String(data=json.dumps(dict(duration_s=decision.beep_s,event_time=now))))
         speed=decision.speed_limit or 1.0
         self.limits.publish(SpeedLimit(percentage=False,speed_limit=speed))
-        if self.goal_future and self.goal_future.done():
-            self.goal_handle=self.goal_future.result();self.goal_future=None
-            if not self.goal_handle.accepted:self.goal_handle=None;self.goal_key=None
         if decision.goal:
             if decision.geofence and not inside(decision.goal):self.cancel();self.zero();return
             key=tuple(round(v,2) for v in decision.goal)
