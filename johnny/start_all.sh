@@ -5,7 +5,8 @@
 #   bash ~/ETE-4851-Project/johnny/start_all.sh --sensors   receive-only, no drive card
 # Extra options go to the dashboard, e.g. --http-port 8010.
 # Cameras: wide 1280x720 MJPEG (start_cameras_wide.sh); OLD_CAMERAS=1 for the old 640x480 usb_cam script.
-# Skip parts with NO_CAMERAS=1 or NO_LIDAR=1. Logs and PIDs: ~/logs. Stop with stop_all.sh.
+# Skip parts with NO_CAMERAS=1 or NO_LIDAR=1. NO_DASHBOARD=1 leaves the Nucleo serial port free for the ROS
+# base node (ros2 launch robot_bringup car.launch.py). Logs and PIDs: ~/logs. Stop with stop_all.sh.
 # Connect from Windows first: ssh -L 8006:127.0.0.1:8006 swerve@PI_ADDRESS
 R="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 LOGS="$HOME/logs"; mkdir -p "$LOGS"
@@ -35,29 +36,33 @@ CAMERA_SCRIPT=start_cameras_wide.sh; [ -n "$OLD_CAMERAS" ] && CAMERA_SCRIPT=star
 [ -z "$NO_CAMERAS" ] && launch cameras 'mjpeg_camera\.py|usb_cam_node_exe' "$R/johnny/cameras/$CAMERA_SCRIPT"
 [ -z "$NO_LIDAR" ]   && launch lidar   sllidar_node     "$R/Updated Files/start_lidar.sh"
 [ -z "$NO_LIDAR" ]   && launch lidar_tf 'static_transform_publisher.*child-frame-id laser' "$R/johnny/start_lidar_tf.sh"
-DASH_STARTED=0
-if running dashboard drive_dashboard.py; then
-  echo "dashboard: already running (stop_all.sh first to restart)"
+if [ -n "$NO_DASHBOARD" ]; then
+  echo "dashboard: skipped (NO_DASHBOARD=1) - Nucleo serial port left free for the ROS base node"
 else
-  launch dashboard drive_dashboard.py "$R/johnny/drive_dashboard/start_drive_dashboard.sh" "$@"
-  DASH_STARTED=1
-fi
+  DASH_STARTED=0
+  if running dashboard drive_dashboard.py; then
+    echo "dashboard: already running (stop_all.sh first to restart)"
+  else
+    launch dashboard drive_dashboard.py "$R/johnny/drive_dashboard/start_drive_dashboard.sh" "$@"
+    DASH_STARTED=1
+  fi
 
-# Print the dashboard link (new token every dashboard start).
-for _ in $(seq 1 30); do
-  URL=$(grep -o 'http://127.0.0.1:[0-9]*/#token=[^ ]*' "$LOGS/dashboard.log" 2>/dev/null | tail -n 1)
-  [ -n "$URL" ] && break
-  [ "$DASH_STARTED" = 1 ] && ! kill -0 "$(cat "$LOGS/dashboard.pid")" 2>/dev/null && break
-  sleep 1
-done
-echo
-if [ -n "$URL" ]; then
-  echo "Open in your browser (through the SSH tunnel):"
-  echo "  $URL"
-  echo "Setup resets on restart: motor1 -1, motor2 +1, front +1, rear -1, travel 430."
-else
-  echo "No dashboard link yet. Last lines of $LOGS/dashboard.log:"
-  tail -n 15 "$LOGS/dashboard.log" 2>/dev/null
+  # Print the dashboard link (new token every dashboard start).
+  for _ in $(seq 1 30); do
+    URL=$(grep -o 'http://127.0.0.1:[0-9]*/#token=[^ ]*' "$LOGS/dashboard.log" 2>/dev/null | tail -n 1)
+    [ -n "$URL" ] && break
+    [ "$DASH_STARTED" = 1 ] && ! kill -0 "$(cat "$LOGS/dashboard.pid")" 2>/dev/null && break
+    sleep 1
+  done
+  echo
+  if [ -n "$URL" ]; then
+    echo "Open in your browser (through the SSH tunnel):"
+    echo "  $URL"
+    echo "Setup resets on restart: motor1 -1, motor2 +1, front +1, rear -1, travel 430."
+  else
+    echo "No dashboard link yet. Last lines of $LOGS/dashboard.log:"
+    tail -n 15 "$LOGS/dashboard.log" 2>/dev/null
+  fi
 fi
 sleep 2
 for n in cameras lidar; do
