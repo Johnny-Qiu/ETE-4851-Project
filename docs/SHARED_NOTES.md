@@ -609,3 +609,10 @@ Environment limit:
 
 - Preserved reports/event_hunter_standoff.json: reaches the clear stand-off point near (1.568,1.581), but the pre-fix inflation-as-wall LOS delays shooting until opponent starts at 90 s. Shot at 90.42 s is only 0.0684 m exterior gap; 37 collision callbacks -> FAIL despite confirmed hit. Do not conflate this with the earlier post-round-only contact: this run is too late to shoot safely. Timing/delivery pass and precise staging/plugin readback now live-verified.
 - Final LOS-corrected Hunter rerun is active under /opt/agv-lyrical/runs/event_hunter_los, loading ac04bfe. Next: require a valid early shot against the stationary opponent with zero contacts through settling; then four-post Trader. Earlier failures remain retained. No code changes in this checkpoint; no Pi/hardware access.
+
+## 2026-12-01 — Codex handoff: live Hunter PASS; Trader next
+
+- Final Hunter PASS: one 0.5 s beep at 72.20 s, actual exterior gap 0.3758 m with clear line of sight; confirmed hit and DONE at ~72.8 s, before scripted opponent starts fleeing at 90 s. Zero contact steps through settling, no out-of-bounds; RTF 1.00025, 25/25/10/30/30 Hz and delivery gates PASS. reports/event_hunter_los.json. Referee stopped opponent in place; adapter/launch cleanup clean.
+- All 83 navigation unit tests PASS. Scene still combined camera/referee version, geometry/J6 unchanged. These are one Evader and one Hunter oracle scenario, not randomized win-rate or real perception evidence.
+- Trace exposes brief SEARCH blips while oracle tracks are otherwise fresh: adapter starts its relative clock on receipt, later than the referee's source start, so newly received seen timestamps can appear slightly in the future. Next: carry the optional source referee start timestamp, keep backward-compatible fallback, add regression, then run full Trader (precise staging/tag/LiDAR, continuous trade, reverse cap and exit map). Event rows remain In progress.
+- Uncommitted: this report/board/note checkpoint included here; none deferred. Native pacer idle/available, no Pi/hardware access.

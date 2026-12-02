@@ -29,8 +29,8 @@ Rules
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
 | Claude | Event 2 lane + tape detector: code + offline tests done (b374a1e); pending Pi build/rate check, J19 focal, J20 real-lane tuning | johnny/dev | robot_perception, johnny/cameras | 2026-12-01 |
-| Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; live timing PASS (548efd8); MPPI selected bc6806c (28/28); event referee/native opponent ready; live Evader extraction PASS 106.9 s after blocked-goal fix; Hunter/Trader pending | 2026-12-01 |
-| Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; live timing PASS (548efd8); MPPI selected bc6806c (28/28); event referee/native opponent ready; live Evader extraction PASS 106.9 s after blocked-goal fix; Hunter/Trader pending | 2026-12-01 |
+| Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; live timing PASS (548efd8); MPPI selected bc6806c (28/28); event referee/native opponent ready; live Evader PASS 106.9 s and Hunter valid-shot PASS 72.8 s, zero contacts; full Trader pending | 2026-12-01 |
+| Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; live timing PASS (548efd8); MPPI selected bc6806c (28/28); event referee/native opponent ready; live Evader PASS 106.9 s and Hunter valid-shot PASS 72.8 s, zero contacts; full Trader pending | 2026-12-01 |
 
 ## Waiting on Johnny (in-person / Pi)
 

@@ -1,0 +1,360 @@
+{
+  "success": true,
+  "scenario": {
+    "name": "hunter_stationary_then_fleeing_opponent",
+    "role": "hunter",
+    "start_pose": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "maximum_wall_s": 190.0,
+    "opponent": {
+      "id": "scripted_evader",
+      "spawn_at_s": 60.0,
+      "move_at_s": 90.0,
+      "speed_mps": 0.5,
+      "points": [
+        [
+          2.0,
+          2.0
+        ],
+        [
+          -0.3,
+          -0.3
+        ]
+      ],
+      "parked_yaw": -2.356194490192345,
+      "length_m": 0.4,
+      "width_m": 0.25,
+      "height_m": 0.3
+    }
+  },
+  "truth_localization": true,
+  "perception_mode": "oracle",
+  "tag_source": "oracle geometry gated by real front scan; not image detection",
+  "surface": "grass",
+  "tuning": {
+    "name": "simulation_validated",
+    "status": "Nav2 1.5.2 simulation profile: all 28 native-paced truth-localized trials passed, two repeats per case/surface; real-car and EKF transfer unvalidated",
+    "parameters": {
+      "controller_server": {
+        "PathHandler.prune_distance": 4.5,
+        "FollowPath.time_steps": 60,
+        "FollowPath.batch_size": 1500,
+        "FollowPath.vx_std": 0.5,
+        "FollowPath.wz_std": 0.4,
+        "FollowPath.gamma": 0.005,
+        "FollowPath.ax_max": 3.0,
+        "FollowPath.ax_min": -3.0,
+        "FollowPath.az_max": 8.0,
+        "FollowPath.PathFollowCritic.offset_from_furthest": 12,
+        "FollowPath.CostCritic.cost_weight": 4.5,
+        "FollowPath.PathAlignCritic.cost_weight": 30.0,
+        "FollowPath.PathFollowCritic.cost_weight": 7.5,
+        "FollowPath.GoalCritic.cost_weight": 6.0,
+        "goal_checker.xy_goal_tolerance": 0.1,
+        "goal_checker.yaw_goal_tolerance": 0.1,
+        "goal_checker.plugin": "nav2_controller::StoppedGoalChecker",
+        "goal_checker.stateful": false,
+        "goal_checker.trans_stopped_velocity": 0.05,
+        "goal_checker.rot_stopped_velocity": 0.05
+      },
+      "local_costmap/local_costmap": {
+        "width": 10,
+        "height": 10,
+        "inflation_layer.inflation_radius": 0.45,
+        "inflation_layer.cost_scaling_factor": 4.0
+      },
+      "global_costmap/global_costmap": {
+        "inflation_layer.inflation_radius": 0.45,
+        "inflation_layer.cost_scaling_factor": 4.0
+      },
+      "planner_server": {
+        "GridBased.reverse_penalty": 1.1
+      }
+    },
+    "validation_report": "simulation/coppeliasim/reports/mppi_stopped_matrix.json"
+  },
+  "scene_sha256": "dc21c0499db177feb97f0df6db1bc1bfcd1b90364eed23cb73b7f50e37fc00f5",
+  "prestart_motion_passed": true,
+  "controller_parameters": {
+    "FollowPath.vx_max": 1.51,
+    "FollowPath.vx_min": -1.51,
+    "FollowPath.model_dt": 0.04,
+    "FollowPath.time_steps": 60,
+    "FollowPath.batch_size": 1500,
+    "FollowPath.vx_std": 0.5,
+    "FollowPath.wz_std": 0.4,
+    "FollowPath.az_max": 8.0,
+    "FollowPath.gamma": 0.005,
+    "FollowPath.ackermann.min_turning_r": 0.39650978421644145,
+    "FollowPath.PathAlignCritic.cost_weight": 30.0,
+    "FollowPath.PathFollowCritic.offset_from_furthest": 12,
+    "PathHandler.prune_distance": 4.5,
+    "goal_checker.plugin": "nav2_controller::StoppedGoalChecker",
+    "goal_checker.stateful": false,
+    "goal_checker.xy_goal_tolerance": 0.1,
+    "goal_checker.yaw_goal_tolerance": 0.1,
+    "goal_checker.trans_stopped_velocity": 0.05,
+    "goal_checker.rot_stopped_velocity": 0.05,
+    "goal_checker_plugins": [
+      "goal_checker",
+      "staging_goal_checker"
+    ],
+    "staging_goal_checker.plugin": "nav2_controller::StoppedGoalChecker",
+    "staging_goal_checker.stateful": false,
+    "staging_goal_checker.xy_goal_tolerance": 0.025,
+    "staging_goal_checker.yaw_goal_tolerance": 0.04,
+    "staging_goal_checker.trans_stopped_velocity": 0.02,
+    "staging_goal_checker.rot_stopped_velocity": 0.04
+  },
+  "real_time_factor": 1.0002498901217798,
+  "terminal_reached": true,
+  "referee": {
+    "elapsed_s": 73.60000000000001,
+    "perception_mode": "oracle",
+    "tag_source": "geometry fixture gated by front LiDAR, not image detection",
+    "valid_hit": true,
+    "referee_visited": [],
+    "beeps": [
+      {
+        "elapsed_s": 72.2,
+        "duration_s": 0.5,
+        "role": "hunter",
+        "valid": true,
+        "gap_m": 0.37580451469563647,
+        "line_of_sight": true,
+        "within_rule_range": true
+      }
+    ],
+    "collision_steps": 0,
+    "out_of_bounds": false,
+    "core": {
+      "state": "DONE",
+      "result": "valid_hit",
+      "goal": null,
+      "elapsed_s": 72.7,
+      "visited": [],
+      "attempted": [],
+      "shots": 1
+    }
+  },
+  "transitions": [
+    {
+      "elapsed_s": 0.16000000000000014,
+      "state": "START",
+      "pose": [
+        2.134817771121058e-08,
+        -7.353802451709606e-06,
+        -3.9242740946191575e-10
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 63.10000000000001,
+      "state": "INTERCEPT",
+      "pose": [
+        2.8725474037282082e-08,
+        -3.5116129416718367e-06,
+        -2.7135067056000937e-09
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 63.260000000000005,
+      "state": "SEARCH",
+      "pose": [
+        2.8779051846138258e-08,
+        -3.511614320124744e-06,
+        -2.7135067056000937e-09
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 63.3,
+      "state": "INTERCEPT",
+      "pose": [
+        2.8779051846138258e-08,
+        -3.511614320124744e-06,
+        -2.7135067056000937e-09
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 63.400000000000006,
+      "state": "SEARCH",
+      "pose": [
+        0.0030813759311821114,
+        -4.35032796659751e-06,
+        0.000507685530700846
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 63.46000000000001,
+      "state": "INTERCEPT",
+      "pose": [
+        0.013370214934987053,
+        7.052388399366436e-05,
+        0.01026281963176221
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 63.900000000000006,
+      "state": "SEARCH",
+      "pose": [
+        0.10276045536573013,
+        0.00892803728690383,
+        0.19938106290862664
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 63.92,
+      "state": "INTERCEPT",
+      "pose": [
+        0.12321956301248495,
+        0.01350713215691695,
+        0.24947797981040448
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 66.4,
+      "state": "SEARCH",
+      "pose": [
+        0.4643350873114608,
+        0.26488335274300134,
+        0.8882182245999526
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 66.46000000000001,
+      "state": "INTERCEPT",
+      "pose": [
+        0.4671553276628149,
+        0.2683392629434601,
+        0.8907444958699521
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 66.68,
+      "state": "SEARCH",
+      "pose": [
+        0.4899080236292678,
+        0.2955816831490459,
+        0.8924025646787508
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 66.72,
+      "state": "INTERCEPT",
+      "pose": [
+        0.4994866907332062,
+        0.30733229782569743,
+        0.8888028211558285
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 66.96000000000001,
+      "state": "SEARCH",
+      "pose": [
+        0.5491413736835922,
+        0.367674148612283,
+        0.8806841680977749
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 67.02000000000001,
+      "state": "INTERCEPT",
+      "pose": [
+        0.5643616277132951,
+        0.3860975583691076,
+        0.8799746867039173
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 69.9,
+      "state": "SEARCH",
+      "pose": [
+        1.4298159825280297,
+        1.4066957966253415,
+        0.884048054255649
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 69.92,
+      "state": "INTERCEPT",
+      "pose": [
+        1.4298159825280297,
+        1.4066957966253415,
+        0.884048054255649
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 72.26,
+      "state": "SHOOT",
+      "pose": [
+        1.4964045229158813,
+        1.468256885175352,
+        0.8113192731475263
+      ],
+      "result": "shot_attempt"
+    },
+    {
+      "elapsed_s": 72.3,
+      "state": "SHOT_WAIT",
+      "pose": [
+        1.4964045229158813,
+        1.468256885175352,
+        0.8113192731475263
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 72.8,
+      "state": "DONE",
+      "pose": [
+        1.5257558433507483,
+        1.4990743369701927,
+        0.8105416968330662
+      ],
+      "result": "valid_hit"
+    }
+  ],
+  "extraction_verified_from_truth_pose": false,
+  "outcome": "valid_hit",
+  "won": true,
+  "collision_steps": 0,
+  "final_pose": [
+    1.5257558433507483,
+    1.4990743369701927,
+    0.8105416968330662
+  ],
+  "sensor_hz": {
+    "front": 29.995896594173164,
+    "wheel": 25.0,
+    "rear": 29.995896594173164,
+    "imu": 25.0,
+    "scan": 10.0
+  },
+  "arrival_gap_p95_wall_s": {
+    "front": 0.043227197999982536,
+    "wheel": 0.06867020200002116,
+    "rear": 0.043266898999974046,
+    "imu": 0.06876919899997347,
+    "scan": 0.11087409999998954
+  },
+  "timing_passed": true,
+  "delivery_passed": true
+}
