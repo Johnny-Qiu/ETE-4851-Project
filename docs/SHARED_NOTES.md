@@ -890,3 +890,9 @@ Environment limit:
   (centre) as 0.92 m: a consistent ~5 cm early on the near edge -> brake slightly early; overshoot target covers it.
   S1 mapping confirmed by Johnny: physical "front" steer mode turns the LiDAR-end wheels.
 - J12 clarified (Johnny): the servo that shifted right at full speed is the physical FRONT (LiDAR end) = board S2.
+
+## 2026-12-02 — Codex handoff: Trader pullout checkpoint synced, randomized acceptance next
+
+- Recovered and pushed c2bf608 after 10 focused fixture/departure tests passed. Its saved native probe has 12/12 passing physical reverse/turn/pull/align cases. Retained the previous full match (four trades, exit, zero contacts) as a route-gate failure and the stricter replay of that match as a failure. The new candidate still needs live ROS acceptance.
+- Merged origin/johnny/dev through d22994f in 1551151, preserving both append-only notes and the J19 board result. No interface change. Both Events 3/4 rows were already claimed. Next: run the two original seeded Trader starts serially on the dedicated Windows simulator at port 23010. Nav2 1.5.2, MPPI bc6806c, equivalent opposite-phase radius 0.39651 m, steering settle source J6 0.21 s, truth localization and LiDAR-gated oracle tags. J19 source now provides the oracle FOV. Rendered camera calibration is tracked separately from this oracle run.
+- Build in AGV-Lyrical: from repo root, run `bash simulation/coppeliasim/runtime/build.sh`. Windows pacer: `& "$env:USERPROFILE/.codex/tools/agv-python/python.exe" simulation/coppeliasim/runtime/native_pacer.py --port 23010`. In AGV-Lyrical from repo root: `source /opt/agv-lyrical/environment.bash && source /opt/agv-lyrical/install/setup.bash && python3 simulation/coppeliasim/runtime/event_benchmark.py --sim-host 192.168.86.53 --roles trader --n 2 --seed 20261201 --output /opt/agv-lyrical/runs/trader_pullout_20261202`. Use a fresh output name for a new run. No uncommitted files.
