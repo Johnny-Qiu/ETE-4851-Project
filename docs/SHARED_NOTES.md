@@ -948,3 +948,9 @@ source /opt/agv-lyrical/environment.bash
 source /opt/agv-lyrical/install/setup.bash
 python3 -m pytest -q ros2_ws/src/robot_navigation/test/test_trader_departure.py
 ```
+
+## 2026-12-02 — Codex handoff and Trader transition plan before implementation
+
+The existing Events rows are claimed on sim/dev. Johnny clarified that a completed Codex handoff releases the row. Replayed seed 1 post_1 (second trade, northeast) from the saved truth samples aligned to referee_start_s=24.32. Between the post_3 departure and first DOCK, negative speed below -0.015 m/s integrated to 4.29 m. DOCK at 153.54 s returned REALIGN at 156.20 s, then DOCK at 159.34 s returned REALIGN at 162.38 s. Successful DOCK began at 165.60 s. The independent route audit measured 4.945 m overall. At the first rejected pose the heading was 0.154 rad off the post axis while the robot was still well outside the mouth. The old fixed outer yaw cutoff was 0.15 rad, including when steering toward the centreline.
+
+Plan: GO_TO_POST keeps Nav2 for transit. Where the car has already reached a recoverable outer approach with fresh tag/scan agreement, capture it once and command a stop instead of repeatedly reversing to meet a single staging pose. Recheck stopped linear and angular speed and approach geometry before DOCK. DOCK should steer a forward curve that removes lateral error and straightens before pocket entry. A useful corrective heading outside the mouth may exceed the previous fixed outer cutoff. Keep the tight inner alignment gate, missing-perception stop, two-wheel check, continuous beep, and independent 0.85 m departure gate. If geometry becomes unrecoverable return to staging. Test the measured failed inputs, both offset signs, stopped entry and loss of observations. Compare the same short native or ROS post_1 approach before launching serial full matches. Keep existing MPPI bc6806c and measured geometry/J6.
