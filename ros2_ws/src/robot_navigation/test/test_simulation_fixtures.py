@@ -1,6 +1,7 @@
 import math
 import unittest
 from robot_navigation.simulation_fixtures import oracle_tags,oracle_track,route_state,shot_geometry
+from robot_navigation.events import corners
 
 POST=dict(id='fixture',opening=(0.,0.),outward=(1.,0.),yaw=math.pi,
           pocket_depth_m=.2032,pocket_width_m=.4064,depth_m=.4064,width_m=.8128)
@@ -35,3 +36,5 @@ class SimulationFixtures(unittest.TestCase):
         self.assertFalse(blocked['line_of_sight'])
         too_far=shot_geometry((2.,0.,0.),(.2,0.,0.),(.4,.3),(.4,.25),[POST])
         self.assertFalse(too_far['within_rule_range'])
+        covered=shot_geometry((0.,0.,0.),(.8,0.,0.),(.4,.3),(.4,.25),[],[corners((.4,0.,.2),.1,.4)])
+        self.assertTrue(covered['within_rule_range']);self.assertFalse(covered['line_of_sight'])

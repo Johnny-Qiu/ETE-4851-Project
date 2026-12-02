@@ -516,3 +516,9 @@ Environment limit:
 - Added and tested a pure referee-authority lease helper: only boolean true plus finite source time authorizes a scripted opponent, expires after 0.3 s wall time even if /clock stalls; malformed/future/stale inputs remain inactive. Six targeted interface regressions PASS. Bridge connection remains pending until the matrix completes, preserving the running transport configuration.
 - In progress / next: finish pavement repeats and select only after inspecting all results; connect bridge referee protocol, native-check opponent trajectory/reset, then execute per-role event matches and tune physical staging/docking as needed. Open tasks follow existing In progress rows, with newly merged Event 2 race rows first.
 - Uncommitted: lua/opponent.lua and runtime/{event_match.py,event_*.json,check_opponent.py}; matrix JSON will change as remaining runs complete. Native pacer is in use; no Pi/hardware access.
+
+## 2026-12-01 — Codex: cover also occludes referee shots; merge checks PASS
+
+- Simulation referee shot line of sight now includes explicit scenario cover polygons as well as U-post walls. A within-range target behind a cover cannot receive a valid hit through that cover. Seven simulation geometry/referee tests PASS. This changes the fixture referee, not the controller/plant or the running matrix.
+- Read-only verification of merged real-car code: all 26 robot_hardware tests and all 14 robot_perception tests PASS in AGV-Lyrical, including new steering modes/lane detection. No edits in those packages, no hardware access.
+- Matrix continues: 19 passing trials so far (all grass repeats, both pavement straight/reverse and first pavement offset). Remaining pavement repeats and live event validation are pending. Uncommitted opponent/match preparation and active matrix report remain as listed above.
