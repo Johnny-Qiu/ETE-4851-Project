@@ -61,14 +61,16 @@ class WheelOdometry:
         return sv * sv, sw * sw
 
 
-def steering_from_pulses(s1, s2, setup):
-    """Board readback pulses -> dashboard steering units (-1..1). 0 pulses (disarmed) -> None."""
+def steering_from_pulses(s1, s2, setup, mode='4ws'):
+    """Board readback pulses -> dashboard steering units (-1..1). 0 pulses (disarmed) -> None.
+    Single-axle steer modes read the steered axle only (the other is centred)."""
     if not s1 or not s2:
         return None
     travel = setup['travel_us']
     f = (s1 - setup['front_center_us']) / (travel * setup['front'])
     r = (s2 - setup['rear_center_us']) / (travel * setup['rear'])
-    return max(-1.0, min(1.0, (f + r) / 2))
+    s = f if mode == 'front' else r if mode == 'rear' else (f + r) / 2
+    return max(-1.0, min(1.0, s))
 
 
 def compass_to_yaw(h_deg, offset_rad=0.0):

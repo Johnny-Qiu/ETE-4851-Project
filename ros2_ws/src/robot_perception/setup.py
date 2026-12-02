@@ -7,5 +7,6 @@ setup(name='robot_perception', version='0.1.0', packages=find_packages(exclude=[
                   ('share/robot_perception', ['package.xml']),
                   ('share/robot_perception/launch', glob('launch/*'))],
       install_requires=['setuptools'], zip_safe=True, maintainer='AGV team', maintainer_email='agv@example.invalid',
-      description='LiDAR clustering + constant-velocity tracking for Events 3/4', license='Apache-2.0',
-      entry_points={'console_scripts': ['tracker_node = robot_perception.tracker_node:main']})
+      description='LiDAR tracking (Events 3/4) + camera lane detector (Event 2)', license='Apache-2.0',
+      entry_points={'console_scripts': ['tracker_node = robot_perception.tracker_node:main',
+                                      'lane_node = robot_perception.lane_node:main']})

@@ -40,7 +40,7 @@ Sim must use the same frame names and the same `base_link → laser` transform (
 | `/camera_wide/rear/image_raw` | `sensor_msgs/Image` (bgr8) | sensor → perception | 30 Hz | same; `/compressed` variants also exist |
 | `/drive/status` | `std_msgs/String` | base → anyone | — | human-readable state |
 | `/race/lane` | `std_msgs/String` (JSON) | lane detector → race_runner | camera rate (~30 Hz) | Event 2; fields below. Real car: Claude's detector. Sim: Codex publishes it from ground truth |
-| `/drive/steer_mode` | `std_msgs/String` | race_runner → base | on change (latched) | `"4ws"` (default), `"front"`, `"rear"`; see below |
+| `/drive/steer_mode` | `std_msgs/String` | race_runner → base | on change, reliable/volatile (re-send at ≥ 1 Hz while racing) | `"4ws"` (default), `"front"`, `"rear"`; see below |
 
 ### `/cmd_vel` meaning (dual Ackermann, 4-wheel steering)
 
@@ -66,6 +66,9 @@ JSON: `{"stamp": float (ROS time, s), "camera": "front"|"rear", "lateral_offset_
 - `"front"`: `angular.z` steers the front axle only, rear held centred (minimum radius doubles to L/tan(lock)).
 - `"rear"`: rear axle only, front held centred (Event 2 reverse leg).
 - Base keeps the last mode; resets to `"4ws"` on restart and on disarm.
+- Implemented in base_node (Claude, 2026-12-01): single-axle yaw rate = v tan(delta)/L, so the same `angular.z` gives
+  the same turn in every mode; the lock is per axle, so single-axle minimum radius = L/tan(lock) ≈ 0.79 m.
+  `/drive/status` reports `steer_mode`. On the real car `/race/lane` comes from `robot_perception lane_node`.
 
 ## Timing the sim must reproduce
 

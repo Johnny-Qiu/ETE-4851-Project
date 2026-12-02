@@ -4,6 +4,8 @@
                             LiDAR safety limit, optional heading hold -> FW9 protocol v5 frames at 25 Hz
 telemetry (25 Hz)        -> /wheel/odometry, /imu/data (FW9 NDOF heading, see INTERFACES.md), /drive/status
 /drive/enable (SetBool)  -> arm (true) / disarm (false). Never arms by itself.
+/drive/steer_mode (String) -> '4ws' (default) | 'front' | 'rear' (Event 2): steer one axle, other centred.
+                            Back to '4ws' on disarm and restart. Publish it with every mode change (reliable).
 
 Safety: no fresh /cmd_vel for 0.5 s -> zero throttle (stays armed, MCU coast-down); MCU disarms on its own
 250 ms command timeout if this node stops sending; telemetry stale 0.5 s or board fault -> disarm.
@@ -96,6 +98,7 @@ class BaseNode(Node):
         self.create_subscription(TwistStamped, 'cmd_vel', self.cmd_cb, 10)
         if self.safety:
             self.create_subscription(LaserScan, 'scan', self.scan_cb, qos_profile_sensor_data)
+        self.create_subscription(String, 'drive/steer_mode', self.mode_cb, 10)
         self.create_service(SetBool, 'drive/enable', self.enable_cb)
         self.create_timer(1.0 / float(self.geometry['command_rate_hz']), self.tick)
         self.create_timer(0.5, self.publish_status)
@@ -111,6 +114,20 @@ class BaseNode(Node):
             return
         self.cmd = (max(-self.max_speed, min(self.max_speed, v)), wz)
         self.cmd_time = time.monotonic()
+
+    def mode_cb(self, msg):
+        mode = msg.data.strip()
+        if mode == self.model.mode:
+            return
+        try:
+            self.model.set_mode(mode)
+        except ValueError as exc:
+            self.get_logger().warn(str(exc), throttle_duration_sec=2)
+            return
+        self.control.set_steer_mode(mode)
+        if self.hold:
+            self.hold.reset()
+        self.get_logger().info(f'steer mode {mode} (min radius {self.model.radius():.2f} m)')
 
     def scan_cb(self, msg):
         if msg.header.frame_id != self.mount['frame']:
@@ -130,7 +147,8 @@ class BaseNode(Node):
         return res
 
     def disarm(self, reason):
-        self.control.stop()
+        self.control.stop()   # also re-enables both axles
+        self.model.set_mode('4ws')
         self.throttle = 0.0
         self.reason = reason
         if self.hold:
@@ -190,7 +208,7 @@ class BaseNode(Node):
     def telemetry(self, f, now):
         self.fields = f
         stamp = self.get_clock().now().to_msg()
-        steering = steering_from_pulses(int(f['S1']), int(f['S2']), self.setup)
+        steering = steering_from_pulses(int(f['S1']), int(f['S2']), self.setup, self.model.mode)
         delta = self.model.delta_from_steering(steering) if steering is not None else 0.0
         if self.odom.update(now, int(f['E1']), int(f['E2']), delta, self.model):
             self.publish_odom(stamp)
@@ -228,7 +246,8 @@ class BaseNode(Node):
     def publish_status(self):
         f = self.fields
         status = dict(state=self.control.state, reason=self.reason, throttle=round(self.throttle, 3),
-                      steering=round(self.control.steering, 3), v=round(self.odom.v, 3),
+                      steering=round(self.control.steering, 3), steer_mode=self.model.mode,
+                      v=round(self.odom.v, 3),
                       slipping=self.odom.slipping, cmd_age=round(time.monotonic() - self.cmd_time, 2)
                       if math.isfinite(self.cmd_time) else None,
                       clear_ahead=round(self.safety.clear_distance, 2) if self.safety and

@@ -1,0 +1,208 @@
+"""Event 2 lane + turnaround-tape detector (no ROS): one upright 640x360 camera frame -> /race/lane fields.
+
+Method (johnny/config/camera_geometry.json): every pixel below the horizon is mapped once to the ground plane
+(flat ground, camera height h, pitch from the horizon row and focal length). Per frame: dark pixels (darker than
+their row's median) -> ground points; search the lane direction psi that makes them pile up into sharp lateral
+peaks; take the strongest peak left and right of the car as the two lane lines; a dark band ACROSS the lane between
+them is the tape. The known lane width (1.524 m) rescales distances, which absorbs pitch/focal errors
+(car squat under acceleration moves the horizon).
+
+Frame used here: X forward (direction of travel of THIS camera), Y right. Outputs follow INTERFACES.md:
+lateral_offset_m + = car LEFT of lane centre, heading_err_rad + = car pointing LEFT of the lane, tape distance
+from the camera along the lane. The rear camera on the reverse leg is just another forward camera here.
+"""
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+
+LANE_WIDTH_M = 1.524
+
+
+class CameraModel:
+    """Pixel -> ground lookup for one camera (upright image)."""
+
+    def __init__(self, width, height, focal_px, horizon_row, camera_height_m, margin_px=12):
+        self.w, self.h, self.f = width, height, float(focal_px)
+        self.cam_h = camera_height_m
+        cx, cy = width / 2.0, height / 2.0
+        self.pitch = math.atan2(cy - horizon_row, self.f)        # + = looking down
+        self.v0 = int(max(0, math.ceil(horizon_row + margin_px)))  # first row used
+        v, u = np.mgrid[self.v0:height, 0:width].astype(np.float64)
+        xr = (u + 0.5 - cx) / self.f
+        yr = (v + 0.5 - cy) / self.f
+        cp, sp = math.cos(self.pitch), math.sin(self.pitch)
+        down = yr * cp + sp
+        fwd = cp - yr * sp
+        s = np.where(down > 1e-6, camera_height_m / np.maximum(down, 1e-6), np.inf)
+        self.X = (s * fwd).astype(np.float32)   # m forward of the camera
+        self.Y = (s * xr).astype(np.float32)    # m right of the camera
+
+    @classmethod
+    def from_config(cls, config_dir, camera, focal_px=None, horizon_row=None):
+        g = json.loads((Path(config_dir).expanduser() / 'camera_geometry.json').read_text())
+        return cls(g['image_width_px'], g['image_height_px'], focal_px or g['focal_length_px'],
+                   g[camera]['horizon_row_px'] if horizon_row is None else horizon_row, g['camera_height_m'])
+
+    def ground_to_pixel(self, X, Y):
+        """Inverse map (for tests and drawing). X, Y arrays in m -> u, v pixels."""
+        cp, sp = math.cos(self.pitch), math.sin(self.pitch)
+        # camera frame: z along the optical axis, y down
+        zc = X * cp - self.cam_h * sp
+        yc = X * sp + self.cam_h * cp
+        return self.w / 2.0 + self.f * Y / zc - 0.5, self.h / 2.0 + self.f * yc / zc - 0.5
+
+
+class LaneDetector:
+    def __init__(self, cam, lane_width=LANE_WIDTH_M, max_range=4.0, max_points=8000, dark_ratio=0.7,
+                 dark_delta=20, max_psi=0.45, seed=0):
+        self.cam, self.lane_w, self.max_range = cam, lane_width, max_range
+        self.max_points, self.dark_ratio, self.dark_delta, self.max_psi = max_points, dark_ratio, dark_delta, max_psi
+        self.scale = 1.0          # true / measured lane width, smoothed
+        self.rng = np.random.default_rng(seed)
+        self.bin = 0.02
+        self.edges = np.arange(-2.6, 2.6 + 1e-9, self.bin)
+        self.last = None          # debug data for draw()
+
+    # ---- steps -------------------------------------------------------------------------------------------------
+    def ground_points(self, gray):
+        roi = gray[self.cam.v0:, :].astype(np.int16)
+        # background brightness per row: 75th percentile, then the max over +-30 rows, so a tape band that fills
+        # whole rows (near the camera) is still darker than its background
+        p75 = np.percentile(roi, 75, axis=1)
+        r = 30
+        padded = np.pad(p75, r, mode='edge')
+        bg = np.lib.stride_tricks.sliding_window_view(padded, 2 * r + 1).max(axis=1)[:, None]
+        mask = (roi < bg * self.dark_ratio) & (roi < bg - self.dark_delta)
+        vv, uu = np.nonzero(mask)
+        X, Y = self.cam.X[vv, uu], self.cam.Y[vv, uu]
+        keep = (X > 0.25) & (X < self.max_range) & (np.abs(Y) < 2.5)
+        X, Y = X[keep], Y[keep]
+        if len(X) > self.max_points:
+            i = self.rng.choice(len(X), self.max_points, replace=False)
+            X, Y = X[i], Y[i]
+        # far pixels cover more ground: weight ~ distance, so far line parts are not drowned by near ones
+        return X.astype(np.float64), Y.astype(np.float64), np.clip(X, 0.3, self.max_range).astype(np.float64)
+
+    def _hists(self, X, Y, wt, psis):
+        nb = len(self.edges) - 1
+        yp = -np.outer(np.sin(psis), X) + np.outer(np.cos(psis), Y)
+        idx = np.floor((yp - self.edges[0]) / self.bin).astype(np.int64)
+        ok = (idx >= 0) & (idx < nb)
+        flat = (idx + nb * np.arange(len(psis))[:, None])[ok]
+        h = np.bincount(flat, weights=np.broadcast_to(wt, yp.shape)[ok], minlength=nb * len(psis))
+        h = h.reshape(len(psis), nb)
+        return (h[:, :-2] + h[:, 1:-1] + h[:, 2:]) / 3.0  # 6 cm smoothing; bin k+1 centre
+
+    def find_heading(self, X, Y, wt):
+        coarse = np.arange(-self.max_psi, self.max_psi + 1e-9, 0.03)
+        best = coarse[np.argmax((self._hists(X, Y, wt, coarse) ** 2).sum(axis=1))]
+        fine = np.arange(best - 0.03, best + 0.03 + 1e-9, 0.005)
+        sc = (self._hists(X, Y, wt, fine) ** 2).sum(axis=1)
+        k = int(np.argmax(sc))
+        psi = fine[k]
+        if 0 < k < len(fine) - 1:  # parabolic refinement
+            d = sc[k - 1] - 2 * sc[k] + sc[k + 1]
+            if d < 0:
+                psi += 0.005 * 0.5 * (sc[k - 1] - sc[k + 1]) / d
+        return float(psi)
+
+    def detect(self, img):
+        """img: upright HxW (gray) or HxWx3 (BGR) uint8. Returns the /race/lane fields (without stamp/camera)."""
+        gray = img if img.ndim == 2 else (0.114 * img[..., 0] + 0.587 * img[..., 1] + 0.299 * img[..., 2])
+        X, Y, wt = self.ground_points(gray)
+        out = {'lateral_offset_m': 0.0, 'heading_err_rad': 0.0, 'lane_width_m': self.lane_w, 'confidence': 0.0,
+               'tape_distance_m': None}
+        self.last = None
+        if len(X) < 30:
+            return out
+        psi = self.find_heading(X, Y, wt)
+        if abs(psi) > self.max_psi - 0.03:  # best fit at the search limit = no real lane in view
+            return out
+        c, s = math.cos(psi), math.sin(psi)
+        yp, xp = -X * s + Y * c, X * c + Y * s
+        h = self._hists(X, Y, wt, np.array([psi]))[0]
+        centres = self.edges[1:-2] + self.bin / 2
+        total = wt.sum()
+        need = 0.04 * total  # a line needs >= 4 % of all dark weight and >= 0.6 m of visible length (below)
+
+        def peak(lo, hi):
+            m = (centres > lo) & (centres < hi)
+            if not m.any():
+                return None
+            k = np.flatnonzero(m)[np.argmax(h[m])]
+            near = np.abs(yp - centres[k]) < 0.06
+            if wt[near].sum() < need or np.ptp(xp[near]) < 0.6:
+                return None
+            return float(np.average(yp[near], weights=wt[near])), float(wt[near].sum())
+
+        W = self.lane_w / self.scale  # expected width in raw (unscaled) ground units
+        left = peak(-1.25 * W, -0.04)
+        right = peak(0.04, 1.25 * W)
+        conf = 0.0
+        if left and right:
+            width = right[0] - left[0]
+            agree = abs(width - W) / W
+            if agree > 0.3:  # not a lane pair: keep the stronger line only
+                left, right = (left, None) if left[1] >= right[1] else (None, right)
+            else:
+                self.scale = float(np.clip(0.8 * self.scale + 0.2 * self.lane_w / width, 0.7, 1.4))
+                conf = float(np.clip(1.0 - 2.0 * agree, 0.5, 1.0))
+                centre = (left[0] + right[0]) / 2
+                out['lane_width_m'] = width * self.scale
+        if conf == 0.0 and (left or right):
+            centre = left[0] + W / 2 if left else right[0] - W / 2
+            conf = 0.55  # one line + known width: usable, but say so
+        if conf == 0.0:
+            return out
+        k = self.scale
+        out['lateral_offset_m'] = centre * k       # centre to the right of the car = car left of centre (+)
+        out['heading_err_rad'] = psi
+        out['confidence'] = conf
+        # tape: a dark band across the lane interior, between the lines (8 cm clear of each)
+        lo = (left[0] if left else centre - W / 2) + 0.08
+        hi = (right[0] if right else centre + W / 2) - 0.08
+        inner = (yp > lo) & (yp < hi)
+        tape = None
+        if inner.sum() > 20:
+            xs, ys = xp[inner], yp[inner]
+            for x0 in np.arange(0.3, self.max_range, 0.04):
+                band = (xs >= x0) & (xs < x0 + 0.08)
+                if band.sum() < 15:
+                    continue
+                slots = np.unique(np.floor((ys[band] - lo) / 0.05))
+                if len(slots) * 0.05 >= 0.5 * (hi - lo):
+                    tape = float(xs[band].min())
+                    break
+        out['tape_distance_m'] = None if tape is None else tape * k
+        self.last = {'psi': psi, 'left': left and left[0], 'right': right and right[0], 'centre': centre,
+                     'tape': tape, 'n': len(X)}
+        return out
+
+    def draw(self, img):
+        """Overlay the last detection on a BGR copy (lines green, centre blue, tape red)."""
+        import cv2
+        out = img.copy() if img.ndim == 3 else cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
+        cv2.line(out, (0, self.cam.v0), (self.cam.w - 1, self.cam.v0), (128, 128, 128), 1)
+        d = self.last
+        if not d:
+            return out
+        c, s = math.cos(d['psi']), math.sin(d['psi'])
+        xs = np.linspace(0.3, self.max_range, 40)
+
+        def poly(lat, colour):
+            X, Y = xs * c - lat * s, xs * s + lat * c
+            u, v = self.cam.ground_to_pixel(X, Y)
+            pts = np.stack([u, v], 1).astype(np.int32)
+            cv2.polylines(out, [pts], False, colour, 2)
+
+        for lat, col in ((d['left'], (0, 255, 0)), (d['right'], (0, 255, 0)), (d['centre'], (255, 128, 0))):
+            if lat is not None:
+                poly(lat, col)
+        if d['tape'] is not None:
+            lats = np.linspace(d['centre'] - 0.7, d['centre'] + 0.7, 20)
+            X, Y = d['tape'] * c - lats * s, d['tape'] * s + lats * c
+            u, v = self.cam.ground_to_pixel(X, Y)
+            cv2.polylines(out, [np.stack([u, v], 1).astype(np.int32)], False, (0, 0, 255), 2)
+        return out

@@ -194,12 +194,20 @@ class Control(BaseControl):
         self.damaged_lines = 0  # consecutive
         self.damaged_total = 0
         self.steering = 0
+        self.axles = dict(front=1, rear=1)  # 0 = hold that axle centred (steer mode)
         self.settings = dict(motor1=1, motor2=-1, front=1, rear=-1, travel=25,
                              front_center=1500, rear_center=1500)
 
     def stop(self):
         super().stop()
         self.steering = 0
+        self.axles = dict(front=1, rear=1)
+
+    def set_steer_mode(self, mode):
+        """'4ws' both axles, 'front' / 'rear' only that axle (the other centred)."""
+        if mode not in ('4ws', 'front', 'rear'):
+            raise ValueError('steer mode must be 4ws, front or rear')
+        self.axles = dict(front=int(mode != 'rear'), rear=int(mode != 'front'))
 
     def configure(self, data):
         if self.state != 'disarmed' or not self.confirmed_disarmed:
@@ -248,7 +256,7 @@ class Control(BaseControl):
 
     def pulses(self):
         return [round(max(1000, min(2000, self.settings[k+'_center'] +
-                                   self.steering*self.settings['travel']*self.settings[k])))
+                                   self.steering*self.axles[k]*self.settings['travel']*self.settings[k])))
                 for k in ('front', 'rear')]
 
     def next_frame(self):
