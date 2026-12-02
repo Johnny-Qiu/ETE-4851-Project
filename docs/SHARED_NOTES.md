@@ -638,3 +638,10 @@ Environment limit:
 - This is a fixed-start maneuver diagnostic, not a global proof that every possible departure fails below 0.65 m. Offsets are teleported test poses; no reverse motion or new cap was authorized/implemented by this probe. Saved scene restored, no model/geometry edits.
 - User clarification remains pending on whether the strategy's 0.25 m reverse bound is a hard course rule or a retunable strategy target. Keep the physical cap validator strict. Next independent work: rerun complete Trader with faster stopped staging/tag capture and record all four trades/exit if possible; a cap violation will still FAIL acceptance. Use the result to make the departure choice concrete. No Pi/hardware access.
 - Uncommitted: this diagnostic/report/note step included here; none deferred. Native pacer idle/available.
+
+## 2026-12-01 — Codex handoff: claiming top Open race-course task during Trader wait
+
+- Existing event rows retained In progress: Evader and Hunter live PASS; optimized Trader capture run active. Reverse-bound clarification remains pending; no relaxation is inferred. Native clearance probe is pushed in 5cd977e.
+- Claimed the first Open Codex row, Event 2 race course/ground-truth lane/steer-mode plant support, for the 2026-12-02 field session. Independent source preparation proceeds while the event run finishes; do not mutate its active scene. Lane width 1.524 m is supplied; course length and grade must be explicit scenario parameters, not claimed measurements. Use merged measured lens poses and shared provisional focal/horizons.
+- Next: source-only course generator and steering-mode math/tests, then native course validation after the event simulator becomes idle. Race runner remains the next Open task and is not yet claimed.
+- Uncommitted: only this claim/note, included here. No hardware/Pi access.
