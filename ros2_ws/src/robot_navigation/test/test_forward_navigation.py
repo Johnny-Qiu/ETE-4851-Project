@@ -24,8 +24,9 @@ class ForwardNavigation(unittest.TestCase):
             if decision.state=='DEPLOY_APPROACH':break
         self.assertEqual(decision.state,'DEPLOY_APPROACH')
         self.assertEqual(core.tick(Observation(7.,decision.goal,linear_speed_mps=.2)).goal,decision.goal)
-        decision=core.tick(Observation(8.,(*decision.goal[:2],decision.goal[2]+.4)))
+        decision=core.tick(Observation(8.,(*decision.goal[:2],decision.goal[2]+.9)))
         self.assertEqual(decision.state,'DEPLOY');self.assertEqual(decision.goal[:2],core.hide)
+        self.assertEqual(decision.speed_limit,.4)
         self.assertTrue(core.align_done)
         stuck=Evader([(3.,3.)],align_radius=turning_radius(g))
         stuck.tick(Observation(0.,pose));self.assertEqual(stuck.tick(Observation(55.,pose)).result,'deployment_deadline_missed')

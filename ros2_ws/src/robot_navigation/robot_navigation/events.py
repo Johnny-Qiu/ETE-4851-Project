@@ -126,7 +126,7 @@ class Evader:
         # Approach the hide in its final forward direction. Intermediate heading
         # capture is broader; the original final hide tolerances stay unchanged.
         goal=(self.hide[0]-2*self.align_radius*math.cos(yaw),self.hide[1]-2*self.align_radius*math.sin(yaw),yaw)
-        if distance(o.pose,goal)<.15 and abs(wrap(o.pose[2]-yaw))<.6 and abs(o.linear_speed_mps)<.03 and abs(o.angular_speed_rps)<.05:
+        if distance(o.pose,goal)<.15 and abs(wrap(o.pose[2]-yaw))<math.pi/3 and abs(o.linear_speed_mps)<.03 and abs(o.angular_speed_rps)<.05:
             self.approach_done=True;return None
         return goal
 
@@ -147,7 +147,7 @@ class Evader:
                 if align is not None:return Decision('DEPLOY_ALIGN',goal=align,speed_limit=.4)
                 approach=self.deployment_approach(o)
                 if approach is not None:return Decision('DEPLOY_APPROACH',goal=approach,speed_limit=.6)
-                return Decision(self.state,goal=goal)
+                return Decision(self.state,goal=goal,speed_limit=.4 if self.align_radius is not None else None)
         if self.state=='HIDE':
             threat=False
             if hunter and o.now>=60:

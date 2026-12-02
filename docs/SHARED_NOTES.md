@@ -797,6 +797,12 @@ Environment limit:
 - Optional core now stages2x source turning-radius beyond the hide, then drives the final leg in the required facing direction. Broader0.6rad intermediate heading capture is allowed only at measured rest; original final0.15m/0.15rad/low-speed HIDE gate unchanged. All motion remains Nav2 planned/footprint-checked; no direct arc command. Defaultbaseline/Trader remain unchanged.
 - Three candidate regressions PASS, full108 suite running/expected unchanged; native serial candidate currently /opt/agv-lyrical/runs/event_evader_forward_approach, original23010/1740 only. Next: inspect native result, then test second randomized Evader start only if it passes. Code/report/note included in this checkpoint; no other uncommitted work deferred. No Pi/hardware access; Trader policy clarification pending.
 
+## 2026-12-01 — Codex handoff: intermediate capture tuned; final hide gate unchanged
+
+- Full108 suite PASS after previous step. Serial staging candidate reaches the approach point without contacts but stalls~52deg off its intermediate desired heading and misses55s. Timing/deliveryPASS. Retained event_evader_approach_initial.json. Candidate remains unselected.
+- Intermediate capture is now within60deg at measured rest, followed by a0.4m/s final approach over2x source turning radius. These are strategy controller settings, not acceptance thresholds: required final HIDE position0.15m/yaw0.15rad/low measured speeds and55s deadline remain unchanged. New regression exercises a0.9rad intermediate arrival and final speed limit.
+- Next serial test: same failed Evader1, --forward-only, output /opt/agv-lyrical/runs/event_evader_forward_capture. Original23010/1740 only; no concurrent renderer or hardware/Pi access. Code/test/failed report/note included here, no other deferred files.
+
 ## 2026-12-01 — Codex handoff: isolated forward-only regression starting
 
 - Camera/field row moved Done at1c5adb3; all10 latest Done rows retained. Updated obsolete FW10 Open wording: IMU part superseded by j4c decision, conditional servo-only J12/J13 still requires unavailable MATLAB machine. No firmware edit/flash.
