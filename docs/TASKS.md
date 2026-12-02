@@ -29,8 +29,8 @@ Rules
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
 | Claude | Event 2 lane + tape detector: code + offline tests done (b374a1e); pending Pi build/rate check, J19 focal, J20 real-lane tuning | johnny/dev | robot_perception, johnny/cameras | 2026-12-01 |
-| Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim; selected MPPI bc6806c(28/28), J6 .21s; sensor-facing Evader2/2 random and Hunter2/2 PASS; user confirms reverse target retunable; Trader0.80m/.85m audit + controlled quarter-turn native12/12 PASS, full ROS validation next | 2026-12-01 |
-| Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim; selected MPPI bc6806c(28/28), J6 .21s; sensor-facing Evader2/2 random and Hunter2/2 PASS; user confirms reverse target retunable; Trader0.80m/.85m audit + controlled quarter-turn native12/12 PASS, full ROS validation next | 2026-12-01 |
+| Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim. Evader and Hunter each 2/2 oracle PASS. Trader 8/8 controlled departures within 0.85 m, 0/2 live acceptance: staging reverse exceeded 1.60 m in both seeds and one exit timed out. Reproduce staging/realign retries first. | 2026-12-01 |
+| Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim. Evader and Hunter each 2/2 oracle PASS. Trader 8/8 controlled departures within 0.85 m, 0/2 live acceptance: staging reverse exceeded 1.60 m in both seeds and one exit timed out. Reproduce staging/realign retries first. | 2026-12-01 |
 
 
 ## Waiting on Johnny (in-person / Pi)

@@ -14,15 +14,17 @@ MOUNTS = ROOT / 'simulation/coppeliasim/config/camera_mounts.json'
 
 
 class CameraGeometryTests(unittest.TestCase):
-    def test_shared_projection_and_measured_lens_positions(self):
+    def test_shared_projection_uses_j19_height_and_vertical_intrinsics(self):
         cameras = load_cameras(GEOMETRY, MOUNTS)
-        for name, x, row in [('front', .165, 116), ('rear', -.11, 70)]:
-            cam = cameras[name]
-            self.assertEqual(cam['xyz'], [x, 0., .2032])
-            self.assertEqual(cam['resolution'], [640, 360])
-            self.assertAlmostEqual(cam['down_pitch_rad'], math.atan2(180-row, 540))
-            self.assertAlmostEqual(cam['horizontal_fov_rad'], 2*math.atan(320/540))
-            self.assertEqual(cam['intrinsics_status'], 'provisional_until_J19')
+        for name, horizon, tilt_deg in [('front', 85, 10.7), ('rear', 114, 7.5)]:
+            with self.subTest(camera=name):
+                cam = cameras[name]
+                self.assertEqual(cam['xyz'][1:], [0., .205])
+                self.assertEqual(cam['resolution'], [640, 360])
+                self.assertEqual(cam['focal_length_px'], 499)
+                self.assertEqual(cam['horizon_row_px'], horizon)
+                self.assertAlmostEqual(cam['down_pitch_rad'], math.atan2(180 - horizon, 499))
+                self.assertAlmostEqual(math.degrees(cam['down_pitch_rad']), tilt_deg, delta=.1)
 
     def test_optical_frame_and_rendering_pose_agree(self):
         for cam in load_cameras(GEOMETRY, MOUNTS).values():
@@ -40,8 +42,11 @@ class CameraGeometryTests(unittest.TestCase):
         self.assertAlmostEqual(cam['lens_to_edge_m'], .0565)
         self.assertIsNone(cam['reported_lens_to_edge_m'])
 
-    def test_projection_follows_changed_focal_and_horizon(self):
-        g = json.loads(GEOMETRY.read_text());g['focal_length_px'] = 900;g['front']['horizon_row_px'] = 130
+    def test_square_pixel_projection_follows_changed_focal_and_horizon(self):
+        g = json.loads(GEOMETRY.read_text())
+        g.pop('focal_x_px', None)
+        g['focal_length_px'] = 900
+        g['front']['horizon_row_px'] = 130
         with tempfile.TemporaryDirectory() as d:
             p = Path(d)/'camera.json';p.write_text(json.dumps(g))
             cam = load_cameras(p, MOUNTS, GEOMETRY.with_name('robot_geometry.json'))['front']
