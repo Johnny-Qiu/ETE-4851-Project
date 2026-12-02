@@ -1,0 +1,16 @@
+{
+  "name": "evader_cover_and_approaching_hunter",
+  "role": "evader",
+  "start_pose": [0.0, 0.0, 0.0],
+  "maximum_wall_s": 190.0,
+  "covers": [{"x": 3.0, "y": 3.0, "yaw": 0.0, "length_m": 0.25, "width_m": 0.25, "height_m": 0.35}],
+  "opponent": {
+    "id": "scripted_hunter",
+    "spawn_at_s": 60.0,
+    "move_at_s": 65.0,
+    "speed_mps": 0.8,
+    "points": [[-4.0, 4.0], [2.5, 3.46], [3.46, 3.46], [-0.3, -0.3]],
+    "parked_yaw": 0.0,
+    "length_m": 0.4, "width_m": 0.25, "height_m": 0.3
+  }
+}

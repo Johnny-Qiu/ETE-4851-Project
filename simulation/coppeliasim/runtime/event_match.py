@@ -1,0 +1,136 @@
+"""One explicitly started Events 3/4 integration run, with labelled fixtures.
+
+Requires the dedicated stopped simulator and native pacer. Truth localization,
+scripted opponents and oracle tag poses isolate strategy/actuation; none are
+evidence of working real perception or real-car localization.
+"""
+import argparse
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import time
+
+import rclpy
+from std_msgs.msg import String
+from std_srvs.srv import Trigger
+from coppeliasim_zmqremoteapi_client import RemoteAPIClient
+from acceptance import Monitor,ROOT,windows_path
+
+
+class MatchMonitor(Monitor):
+    def __init__(self):
+        super().__init__()
+        self.referee=None;self.referee_wall=-math.inf;self.history=[];self.transitions=[]
+        self.create_subscription(String,'/simulation/referee_status',self.report,10)
+        self.start=self.create_client(Trigger,'/game/start')
+
+    def report(self,msg):
+        value=json.loads(msg.data);self.referee=value;self.referee_wall=time.monotonic()
+        self.history.append(value)
+        core=value.get('core',{});state=core.get('state')
+        if state and (not self.transitions or self.transitions[-1]['state']!=state):
+            self.transitions.append(dict(elapsed_s=value['elapsed_s'],state=state,pose=self.pose,result=core.get('result')))
+            print(json.dumps(self.transitions[-1]),flush=True)
+
+
+def fixtures(sim,scenario):
+    """Ephemeral fixtures; never save them into the production scene."""
+    body=sim.getObject('/AGV');pose=sim.getObjectPose(body,-1)
+    x,y,yaw=scenario['start_pose'];pose[0]=x;pose[1]=y
+    pose[3:]=[0.,0.,math.sin(yaw/2),math.cos(yaw/2)];sim.setObjectPose(body,-1,pose)
+    for i,cover in enumerate(scenario.get('covers',[])):
+        box=sim.createPrimitiveShape(sim.primitiveshape_cuboid,[cover['length_m'],cover['width_m'],cover['height_m']],0)
+        sim.setObjectAlias(box,'ScenarioCover'+str(i));sim.setObjectPosition(box,-1,[cover['x'],cover['y'],cover['height_m']/2])
+        sim.setObjectOrientation(box,-1,[0.,0.,cover['yaw']]);sim.setObjectInt32Param(box,sim.shapeintparam_static,1);sim.setObjectInt32Param(box,sim.shapeintparam_respondable,1)
+        sim.setShapeColor(box,None,sim.colorcomponent_ambient_diffuse,[.4,.4,.4])
+    if scenario.get('opponent'):
+        cfg=scenario['opponent']
+        box=sim.createPrimitiveShape(sim.primitiveshape_cuboid,[cfg['length_m'],cfg['width_m'],cfg['height_m']],0)
+        sim.setObjectAlias(box,'ScriptedOpponent');sim.setObjectPosition(box,-1,[cfg['points'][0][0],cfg['points'][0][1],-2.])
+        sim.setObjectInt32Param(box,sim.shapeintparam_static,1);sim.setObjectInt32Param(box,sim.shapeintparam_respondable,1)
+        sim.setShapeColor(box,None,sim.colorcomponent_ambient_diffuse,[.2,.3,.8])
+        sim.writeCustomDataBlock(box,'SIM_SCENARIO',sim.packTable(cfg))
+        script=sim.createScript(sim.scripttype_simulation,(ROOT/'simulation/coppeliasim/lua/opponent.lua').read_text(),0,'lua')
+        sim.setObjectParent(script,box,True);sim.setObjectAlias(script,'ScriptedMotion')
+
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument('--scenario',required=True);p.add_argument('--output',required=True)
+    p.add_argument('--sim-host',required=True);p.add_argument('--port',type=int,default=23010)
+    p.add_argument('--surface',choices=['grass','pavement'],default='grass');p.add_argument('--perception-mode',choices=['oracle','tracker'],default='oracle')
+    p.add_argument('--tuning-file',required=True)
+    a=p.parse_args()
+    if os.environ.get('WSL_DISTRO_NAME')!='AGV-Lyrical' or os.environ.get('ROS_DISTRO')!='lyrical':raise RuntimeError('AGV-Lyrical required')
+    scenario_file=Path(a.scenario).resolve();scenario=json.loads(scenario_file.read_text())
+    output=Path(a.output);output.mkdir(parents=True,exist_ok=True)
+    client=RemoteAPIClient(host=a.sim_host,port=a.port);client.timeout=10
+    sim=client.require('sim')
+    if sim.getSimulationState()!=sim.simulation_stopped:raise RuntimeError('Dedicated simulator must be stopped')
+    scene=ROOT/'simulation/coppeliasim/scenes/AGV_Events34_Lyrical.ttt';sim.loadScene(windows_path(scene));fixtures(sim,scenario)
+    children=[];logs=[]
+    def launch(command,name):
+        log=(output/(name+'.log')).open('w');logs.append(log)
+        child=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT,start_new_session=True);children.append(child);return child
+    rclpy.init();monitor=MatchMonitor()
+    result=dict(success=False,scenario=scenario,truth_localization=True,perception_mode=a.perception_mode,
+                tag_source='oracle geometry gated by real front scan; not image detection',surface=a.surface,
+                tuning=json.loads(Path(a.tuning_file).read_text()),scene_sha256=hashlib.sha256(scene.read_bytes()).hexdigest())
+    try:
+        launch(['ros2','launch','robot_navigation','sim.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json',f'sim_host:={a.sim_host}',f'sim_port:={a.port}','native_pacer:=true','truth_localization:=true',f'surface:={a.surface}'],'bridge')
+        if not monitor.wait(lambda:monitor.pose is not None,25):raise RuntimeError('No fresh truth pose')
+        if a.perception_mode=='tracker':
+            launch(['ros2','run','robot_perception','tracker_node','--ros-args','-p','use_sim_time:=true','-p','frame:=map','-p',f'posts_file:={ROOT}/ros2_ws/src/robot_navigation/config/event_posts.json'],'tracker')
+        launch([sys.executable,'-m','robot_navigation.sim_game_inputs','--ros-args','-p','use_sim_time:=true','-p',f'scenario_file:={scenario_file}','-p',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json','-p',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json','-p',f'camera_geometry_file:={ROOT}/johnny/config/camera_geometry.json','-p',f'posts_file:={ROOT}/ros2_ws/src/robot_navigation/config/event_posts.json','-p',f'perception_mode:={a.perception_mode}'],'inputs')
+        nav=launch(['ros2','launch','robot_navigation','events.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'geofence_map_file:={ROOT}/simulation/coppeliasim/maps/events34_geofence.yaml',f'exit_map_file:={ROOT}/simulation/coppeliasim/maps/events34.yaml',f'role:={scenario["role"]}',f'surface:={a.surface}',f'tuning_file:={Path(a.tuning_file).resolve()}'],'events')
+        if not monitor.ready(process=nav):raise RuntimeError('Nav2 failed to activate')
+        if not monitor.wait(lambda:monitor.referee and monitor.start.service_is_ready(),10):raise RuntimeError('No simulation referee')
+        monitor.spin(1.)
+        if any(abs(row['v'])>.01 or abs(row['w'])>.01 for row in monitor.commands):raise RuntimeError('Motion commanded before explicit start')
+        if any(math.dist((row['x'],row['y']),scenario['start_pose'][:2])>.05 for row in monitor.samples):raise RuntimeError('Car moved before explicit start')
+        result['prestart_motion_passed']=True;result['controller_parameters']=monitor.parameter_readback()
+        future=monitor.start.call_async(Trigger.Request())
+        if not monitor.wait(future.done,5) or not future.result().success:raise RuntimeError('Referee start refused')
+        wall=time.monotonic();began=monitor.sim_time
+        if not monitor.wait(lambda:monitor.referee and monitor.referee.get('core'),10):raise RuntimeError('Event adapter published no status after start; inspect events.log')
+        def terminal():
+            if any(child.poll() is not None for child in children):raise RuntimeError('A runtime process exited; inspect logs')
+            if monitor.referee and monitor.referee.get('core',{}).get('state')=='DONE':return True
+            if monitor.referee and monitor.referee.get('out_of_bounds'):return True
+            if monitor.collisions:return True
+            return False
+        done=monitor.wait(terminal,scenario['maximum_wall_s'])
+        result['real_time_factor']=(monitor.sim_time-began)/(time.monotonic()-wall)
+        monitor.spin(.8);result['terminal_reached']=done;result['referee']=monitor.referee;result['transitions']=monitor.transitions
+        core=monitor.referee.get('core',{}) if monitor.referee else {};outcome=core.get('result','')
+        role=scenario['role'];ref=monitor.referee or {}
+        won=(outcome=='extracted' and not ref.get('valid_hit')) if role=='evader' else (outcome=='valid_hit' and ref.get('valid_hit')) if role=='hunter' else (outcome.startswith('exited;') and len(ref.get('referee_visited',[]))==4 and set(core.get('visited',[]))==set(ref.get('referee_visited',[])))
+        result.update(outcome=outcome,won=won,collision_steps=monitor.collisions,final_pose=monitor.pose)
+        result['sensor_hz']={key:(len(stamps)-1)/(max(stamps)-min(stamps)) if len(stamps)>1 and max(stamps)>min(stamps) else 0 for key,stamps in monitor.stamps.items()}
+        gaps={key:sorted(b-a for a,b in zip(values,values[1:])) for key,values in monitor.arrivals.items()}
+        result['arrival_gap_p95_wall_s']={key:values[min(len(values)-1,int(.95*len(values)))] if values else None for key,values in gaps.items()}
+        limits={'wheel':.08,'imu':.08,'scan':.15,'front':.07,'rear':.07}
+        result['timing_passed']=all(abs(result['sensor_hz'].get(k,0)-v)<=max(.5,.05*v) for k,v in dict(wheel=25,imu=25,scan=10,front=30,rear=30).items()) and .95<=result['real_time_factor']<=1.05
+        result['delivery_passed']=all(result['arrival_gap_p95_wall_s'].get(k) is not None and result['arrival_gap_p95_wall_s'][k]<=limit for k,limit in limits.items())
+        result['success']=bool(done and won and not ref.get('out_of_bounds',True) and monitor.collisions==0 and monitor.contact_messages>0 and time.monotonic()-monitor.referee_wall<.3 and result['timing_passed'] and result['delivery_passed'])
+    except Exception as exc:result['error']=str(exc)
+    finally:
+        # Keep clock/bridge alive while Nav2 shuts down; then stop the bridge.
+        for child in reversed(children):
+            if child.poll() is None:os.killpg(child.pid,signal.SIGINT)
+            try:child.wait(timeout=8)
+            except subprocess.TimeoutExpired:os.killpg(child.pid,signal.SIGKILL);child.wait()
+        for log in logs:log.close()
+        if sim.getSimulationState()!=sim.simulation_stopped:sim.stopSimulation();sim.setStepping(False)
+        monitor.destroy_node();rclpy.shutdown()
+        (output/'result.json').write_text(json.dumps(result,indent=2))
+        (output/'trace.json').write_text(json.dumps(dict(samples=monitor.samples,commands=monitor.commands,plans=monitor.plans,referee=monitor.history)))
+        print(json.dumps(result,indent=2),flush=True)
+    if not result['success']:raise SystemExit(1)
+
+
+if __name__=='__main__':main()

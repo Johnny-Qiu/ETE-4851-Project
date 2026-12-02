@@ -1,0 +1,15 @@
+{
+  "name": "hunter_stationary_then_fleeing_opponent",
+  "role": "hunter",
+  "start_pose": [0.0, 0.0, 0.0],
+  "maximum_wall_s": 190.0,
+  "opponent": {
+    "id": "scripted_evader",
+    "spawn_at_s": 60.0,
+    "move_at_s": 90.0,
+    "speed_mps": 0.5,
+    "points": [[2.0, 2.0], [-0.3, -0.3]],
+    "parked_yaw": -2.356194490192345,
+    "length_m": 0.4, "width_m": 0.25, "height_m": 0.3
+  }
+}

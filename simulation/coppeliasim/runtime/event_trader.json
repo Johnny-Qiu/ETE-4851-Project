@@ -1,0 +1,7 @@
+{
+  "name": "trader_four_posts_and_exit",
+  "role": "trader",
+  "start_pose": [0.0, 0.0, 0.0],
+  "maximum_wall_s": 450.0,
+  "tag_fixture_range_m": 1.5
+}
