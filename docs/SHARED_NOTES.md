@@ -502,3 +502,11 @@ Environment limit:
   be re-measured. Steer mode "front" = servo S1: which physical end S1 is has NOT been checked since the relabel.
 - Lane detector: heading search now scores the best left + right line peaks (not overall sharpness); overlay
   projection sign fixed (ground_to_pixel).
+- Same day: lanes re-measured exactly 60 in (tape centres, Johnny). With square pixels the lane read 1.33-1.36 m at
+  1.3-1.8 m -> the N60's 1280x720 pixels are not square: focal_x_px 440, focal (vertical) 499 (HFOV ~72 deg).
+  camera_geometry.json has both; Codex: sim cameras HFOV ~72 deg, VFOV from 499 px. Lane detector: heading score =
+  best left+right line PAIR one lane width apart (+-10 cm), search +-15.5 deg. Front J19 frame now: width 1.512 m,
+  conf 0.98, offset +0.05 m, heading -0.2 deg, tape (strip at 1.00 m centre) 0.92 m (~5 cm short of its near edge).
+  Rear camera facing the room: no lane (correct).
+- S1 servo-only check run twice (second time with servo power): S1 1740/1260/1740, S2 1500, motors 0. Which physical
+  end S1 is: Johnny watching (result to add).

@@ -33,8 +33,9 @@
     }
   },
   "focal_length_px": 499,
-  "horizontal_fov_deg_estimate": 65.3,
-  "_focal_notes": "J19 2026-12-02 on the front (LiDAR-end) camera: 499 px (HFOV 65.3 deg). Same camera model both ends; rear J19 still to do. Lateral offsets do not depend on the focal length; tape distance and heading do. Open: the floor mock-up's lane lines measured 1.25-1.32 m apart (du/dv and ground mapping, independent of focal) vs 1.524 m intended -> Johnny to measure the tape spacing.",
+  "horizontal_fov_deg_estimate": 72,
+  "_focal_notes": "J19 2026-12-02 on the front (LiDAR-end) camera, car on the floor, h 0.205: vertical focal 499 px from the 1.00/2.00 m strips; horizontal focal 440 px from the 60 in (1.524 m, tape centres, Johnny) lane at 1.3-1.8 m (width read 1.33-1.36 m with square pixels; slight extra narrowing toward the image edges = mild distortion). -> the N60 1280x720 pixels are not square (fx/fy 0.88), HFOV ~72 deg. The hallway 40 in check (2026-12-01) was approximate and is superseded. Same camera model at both ends; rear J19 still to confirm. Lateral offset scales with fx; tape distance with fy and the tilt.",
   "lane_geometry_rules": "For a ground line parallel to the car: du/dv = X cos(pitch) / camera_height, X = lateral offset (m, + right). Lane width from two lines = (s_right - s_left) x height / cos(pitch). Heading error = atan((u_vp - 320) / focal_length_px).",
-  "_naming": "2026-12-02: FRONT = the LiDAR end (base_link +x, the direction the car drives with drive_setup.json). Camera devices were labelled the other way round before this date: start scripts, dashboard and this file were swapped together."
+  "_naming": "2026-12-02: FRONT = the LiDAR end (base_link +x, the direction the car drives with drive_setup.json). Camera devices were labelled the other way round before this date: start scripts, dashboard and this file were swapped together.",
+  "focal_x_px": 440
 }
