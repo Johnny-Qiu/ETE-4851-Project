@@ -127,11 +127,12 @@ class Monitor(Node):
 
     def parameter_readback(self):
         names=['FollowPath.'+k for k in ('vx_max','vx_min','model_dt','time_steps','batch_size','vx_std','wz_std','az_max','gamma','ackermann.min_turning_r','PathAlignCritic.cost_weight','PathFollowCritic.offset_from_furthest')]
-        names+=['PathHandler.prune_distance','goal_checker.xy_goal_tolerance','goal_checker.yaw_goal_tolerance']
+        names+=['PathHandler.prune_distance']+['goal_checker.'+k for k in ('plugin','stateful','xy_goal_tolerance','yaw_goal_tolerance','trans_stopped_velocity','rot_stopped_velocity')]
         if not self.wait(self.parameters.service_is_ready,5):raise RuntimeError('Controller parameter service unavailable')
         request=GetParameters.Request();request.names=names;future=self.parameters.call_async(request)
         if not self.wait(future.done,5):raise RuntimeError('Controller parameter readback timed out')
-        return {name:(value.double_value if value.type==3 else value.integer_value if value.type==2 else None) for name,value in zip(names,future.result().values)}
+        fields={1:'bool_value',2:'integer_value',3:'double_value',4:'string_value'}
+        return {name:getattr(value,fields[value.type]) if value.type in fields else None for name,value in zip(names,future.result().values)}
 
     def goal(self,pose,timeout=40):
         self.path=[];self.plans=[];self.tracking_errors=[];began=self.sim_time
@@ -147,7 +148,7 @@ class Monitor(Node):
         error=math.dist(self.pose[:2],pose[:2]) if self.pose else math.inf
         yaw_error=abs(math.atan2(math.sin(self.pose[2]-pose[2]),math.cos(self.pose[2]-pose[2]))) if self.pose else math.inf
         errors=sorted(self.tracking_errors)
-        return dict(success=bool(done and result.result().status==4 and error<.12 and yaw_error<.12),status=result.result().status if done else 'timeout',pose=self.pose,error_distance_m=error,yaw_error_rad=yaw_error,completion_sim_s=self.sim_time-began,path_error_p95_m=errors[min(len(errors)-1,int(.95*len(errors)))] if errors else None)
+        return dict(success=bool(done and result.result().status==4),status=result.result().status if done else 'timeout',target_pose=pose,action_completion_pose=self.pose,action_error_distance_m=error,action_yaw_error_rad=yaw_error,action_speed_mps=self.velocity,completion_sim_s=self.sim_time-began,path_error_p95_m=errors[min(len(errors)-1,int(.95*len(errors)))] if errors else None)
 
 
 def main():
@@ -226,6 +227,12 @@ def main():
                           success=abs(coast-expected['coast_stop_distance_m'])<.06 and stopped is not None and abs(stopped-expected['coast_stop_time_s'])<.12)
         result['real_time_factor']=(monitor.sim_time-sim)/(time.monotonic()-wall)
         monitor.velocity_for(0,0,.8)
+        if 'target_pose' in result:
+            target=result['target_pose'];pose=monitor.pose
+            error=math.dist(pose[:2],target[:2]);yaw_error=abs(math.atan2(math.sin(pose[2]-target[2]),math.cos(pose[2]-target[2])))
+            last=monitor.samples[-1]
+            result.update(pose=pose,error_distance_m=error,yaw_error_rad=yaw_error,resting_speed_mps=abs(last['v']),resting_yaw_rate_rps=abs(last['w']),settle_wall_s=.8)
+            result['success']=result['success'] and error<.12 and yaw_error<.12 and abs(last['v'])<.02 and abs(last['w'])<.05
         result['peak_speed_mps']=max((abs(r['v']) for r in monitor.samples),default=0)
         result['peak_forward_speed_mps']=max((r['v'] for r in monitor.samples),default=0)
         result['peak_reverse_speed_mps']=max((-r['v'] for r in monitor.samples),default=0)

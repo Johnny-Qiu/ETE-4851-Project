@@ -101,6 +101,10 @@ SCHEMA['controller_server'].update({
 })
 
 SOURCES['goal_checker']=BASE+'nav2_controller/plugins/simple_goal_checker.cpp'
+SOURCES['stopped_goal_checker']=BASE+'nav2_controller/plugins/stopped_goal_checker.cpp'
+SCHEMA['controller_server']['goal_checker.stateful']=('bool','goal_checker')
+for key in ('rot_stopped_velocity','trans_stopped_velocity'):
+    SCHEMA['controller_server']['goal_checker.'+key]=('float','stopped_goal_checker')
 SOURCES['inflation']=BASE+'nav2_costmap_2d/plugins/inflation_layer.cpp'
 for key in ('ax_max','ax_min','az_max','wz_max'):
     SCHEMA['controller_server']['FollowPath.'+key]=('float','mppi')

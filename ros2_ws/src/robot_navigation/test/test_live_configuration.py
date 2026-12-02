@@ -18,7 +18,7 @@ class LiveConfiguration(unittest.TestCase):
         self.template=(ROOT/'ros2_ws/src/robot_navigation/config/nav2_initial.yaml').read_text()
 
     def test_candidates_preserve_measured_radius_speed_and_no_crab(self):
-        for name in ('responsive','dense','fast','fast_track','reversible'):
+        for name in ('responsive','dense','fast','fast_track','reversible','stopped'):
             spec=json.loads((ROOT/f'simulation/coppeliasim/runtime/candidate_{name}.json').read_text())
             for surface in ('grass','pavement'):
                 params=render(self.template,self.geometry,self.cad,surface,spec)
@@ -35,6 +35,8 @@ class LiveConfiguration(unittest.TestCase):
         for key,value in [('FollowPath.ackermann.min_turning_r',.1),('FollowPath.batch_size',True),('FollowPath.model_dt',.05)]:
             with self.assertRaises(ValueError):apply_tuning(copy.deepcopy(original),{'parameters':{'controller_server':{key:value}}})
         with self.assertRaises(ValueError):apply_tuning(copy.deepcopy(original),{'parameters':{'planner_server':{'GridBased.reverse_penalty':.5}}})
+        for key,value in [('goal_checker.plugin','unreviewed::Checker'),('goal_checker.stateful',0),('goal_checker.trans_stopped_velocity',-.1)]:
+            with self.assertRaises(ValueError):apply_tuning(copy.deepcopy(original),{'parameters':{'controller_server':{key:value}}})
 
     def test_relative_imu_removes_only_initial_world_yaw(self):
         initial=.7;change=.2

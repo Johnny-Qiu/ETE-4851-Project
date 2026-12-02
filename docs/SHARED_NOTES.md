@@ -480,3 +480,11 @@ Environment limit:
 
 - Merged origin/johnny/dev through 5834fcf, preserving both sides of the append-only shared notes and removing leftover merge marker text. Incoming Event 2 lane/steering contracts, j4c no-compass-pull result and new race priorities are retained. No Codex edits to real-car source. Existing In progress controller/event rows continue before the newly ordered Open rows.
 - Uncommitted simulation game-input/opponent prototypes remain explicitly deferred until live integration; stopped-goal validation is next.
+
+## 2026-12-01 — Codex handoff: stopped-goal obstacle PASS; starting repeated matrix
+
+- Nav2 1.5.2 candidate_stopped uses the installed StoppedGoalChecker, stateful=false (continuous position check), 0.10 m/rad goal tolerance and 0.05 m/s / rad/s stopped thresholds. Reviewed declarations in upstream 1.5.2 simple_goal_checker.cpp and stopped_goal_checker.cpp; schema and runtime parameter readback cover these fields. Candidate selection cannot override measured speed/radius or enable crab.
+- Pavement obstacle PASS: resting error 0.0142 m / 0.0197 rad after 0.8 s zero commands, negligible final speed, 12.80 sim s, zero collision steps, 0.379 m minimum clearance, peak 1.684 m/s physical speed with command cap 1.67. RTF 1.0008; arrival/delivery gates PASS. reports/mppi_stopped_obstacle.json. One pass is not repeatability evidence.
+- Harness now records action-completion pose/speed separately and scores final resting pose and speed. External 0.12 m/rad gates are unchanged; this closes the old transient-success measurement gap. All 63 navigation unit tests pass; harness compiles.
+- In progress / next: repeat all seven cases on grass/pavement with candidate_stopped and native pacing, stop on first failure. Then select only with adequate matrix evidence and finish live event integration. Shared J6 0.21 s, stock Ackermann equivalent radius 0.39651 m, no crab. Real-car transfer is unvalidated.
+- Uncommitted runtime prototypes remain sim_game_inputs.py and lua/opponent.lua; not wired or live-tested. Native pacer remains idle/available; no Pi/hardware access.

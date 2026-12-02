@@ -39,6 +39,7 @@ def apply_tuning(parameters, specification):
     controller={'FollowPath.'+key for key in ('time_steps','batch_size','model_dt','ax_max','ax_min','az_max','wz_max')}
     controller|={'FollowPath.'+name+'.cost_weight' for name in ('CostCritic','PathAlignCritic','PathFollowCritic','GoalCritic','GoalAngleCritic','PathAngleCritic','ConstraintCritic')}
     controller|={'goal_checker.xy_goal_tolerance','goal_checker.yaw_goal_tolerance'}
+    controller|={'goal_checker.plugin','goal_checker.stateful','goal_checker.rot_stopped_velocity','goal_checker.trans_stopped_velocity'}
     controller|={'PathHandler.prune_distance','FollowPath.vx_std','FollowPath.wz_std','FollowPath.gamma','FollowPath.PathFollowCritic.offset_from_furthest'}
     costmap={'width','height','inflation_layer.inflation_radius','inflation_layer.cost_scaling_factor'}
     for node,overrides in specification.get('parameters',{}).items():
@@ -49,7 +50,10 @@ def apply_tuning(parameters, specification):
         for key,value in overrides.items():
             if key not in allowed or key not in SCHEMA[node]:raise ValueError('Unreviewed tuning parameter: '+node+'.'+key)
             kind=SCHEMA[node][key][0]
-            if type(value) is not (int if kind=='int' else float) or not math.isfinite(value):raise ValueError('Wrong tuning type: '+key)
+            expected={'int':int,'float':float,'bool':bool,'str':str}[kind]
+            if type(value) is not expected or (kind in ('int','float') and not math.isfinite(value)):raise ValueError('Wrong tuning type: '+key)
+            if key=='goal_checker.plugin' and value not in ('nav2_controller::SimpleGoalChecker','nav2_controller::StoppedGoalChecker'):raise ValueError('Unreviewed goal checker plugin')
+            if key.startswith('goal_checker.') and kind=='float' and value<=0:raise ValueError('Goal thresholds must be positive')
             parent=target;parts=key.split('.')
             for part in parts[:-1]:parent=parent.setdefault(part,{})
             parent[parts[-1]]=value

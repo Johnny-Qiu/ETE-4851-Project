@@ -1,0 +1,146 @@
+{
+  "truth_localization": true,
+  "nav2_version": "1.5.2",
+  "trials": [
+    {
+      "surface": "pavement",
+      "case": "obstacle",
+      "native_pacer": true,
+      "simulation_step_s": 0.02,
+      "truth_localization": true,
+      "steering_center_to_lock_s": 0.21,
+      "imu_heading_mode": "gyro_only",
+      "success": true,
+      "actual_simulation_step_s": 0.02,
+      "newton_dynamics_step_s": 0.005,
+      "controller_parameters": {
+        "FollowPath.vx_max": 1.67,
+        "FollowPath.vx_min": -1.67,
+        "FollowPath.model_dt": 0.04,
+        "FollowPath.time_steps": 60,
+        "FollowPath.batch_size": 1500,
+        "FollowPath.vx_std": 0.5,
+        "FollowPath.wz_std": 0.4,
+        "FollowPath.az_max": 8.0,
+        "FollowPath.gamma": 0.005,
+        "FollowPath.ackermann.min_turning_r": 0.39650978421644145,
+        "FollowPath.PathAlignCritic.cost_weight": 30.0,
+        "FollowPath.PathFollowCritic.offset_from_furthest": 12,
+        "PathHandler.prune_distance": 4.5,
+        "goal_checker.plugin": "nav2_controller::StoppedGoalChecker",
+        "goal_checker.stateful": false,
+        "goal_checker.xy_goal_tolerance": 0.1,
+        "goal_checker.yaw_goal_tolerance": 0.1,
+        "goal_checker.trans_stopped_velocity": 0.05,
+        "goal_checker.rot_stopped_velocity": 0.05
+      },
+      "status": 4,
+      "target_pose": [
+        10.0,
+        0.0,
+        0.0
+      ],
+      "action_completion_pose": [
+        9.99918922115068,
+        -0.013703777174543746,
+        0.020510964472672776
+      ],
+      "action_error_distance_m": 0.013727740935494512,
+      "action_yaw_error_rad": 0.020510964472672776,
+      "action_speed_mps": -0.012447813559457437,
+      "completion_sim_s": 12.799999999999997,
+      "path_error_p95_m": 0.4515854629679375,
+      "real_time_factor": 1.0007941734140395,
+      "pose": [
+        9.996523431144281,
+        -0.013742400469932617,
+        0.01965710612600902
+      ],
+      "error_distance_m": 0.014175334270646305,
+      "yaw_error_rad": 0.01965710612600902,
+      "resting_speed_mps": 5.4917783178944024e-09,
+      "resting_yaw_rate_rps": 0.0,
+      "settle_wall_s": 0.8,
+      "peak_speed_mps": 1.6836628654445631,
+      "peak_forward_speed_mps": 1.6836628654445631,
+      "peak_reverse_speed_mps": 0.5736514048103737,
+      "initial_plan_starts_reverse": false,
+      "initial_plan_length_m": 10.202004178709501,
+      "collision_samples": 0,
+      "collision_scope": "respondable robot vs other respondable shapes excluding FlatGrass; every simulation callback",
+      "contact_messages": 1168,
+      "minimum_clearance_m": 0.3793646901018391,
+      "full_speed_reached": true,
+      "sensor_hz": {
+        "front": 29.9890049477735,
+        "wheel": 25.0,
+        "imu": 25.0,
+        "scan": 10.0,
+        "rear": 29.9890049477735
+      },
+      "samples": 728,
+      "command_count": 340,
+      "command_gap_p95_wall_s": 0.0680585839999992,
+      "controller_deadline_warnings": 2,
+      "overall_real_time_factor": 1.0065048018075304,
+      "arrival_gap_p95_wall_s": {
+        "front": 0.04162127199999688,
+        "wheel": 0.06457455700000025,
+        "imu": 0.06463415700000041,
+        "scan": 0.11325022400000151,
+        "rear": 0.04161868999999996
+      },
+      "timing_passed": true,
+      "delivery_passed": true,
+      "key": "stopped/pavement/obstacle/0",
+      "variant": "stopped",
+      "repeat": 0,
+      "exit_code": 0,
+      "wall_duration_s": 49.543652347999995,
+      "logs": "/opt/agv-lyrical/runs/mppi_stopped_obstacle/stopped/pavement/obstacle/0",
+      "candidate": {
+        "name": "stopped",
+        "status": "candidate: stopped goal, continuous XY check, 0.10 m/rad target; final resting pose acceptance remains 0.12 m/rad",
+        "parameters": {
+          "controller_server": {
+            "PathHandler.prune_distance": 4.5,
+            "FollowPath.time_steps": 60,
+            "FollowPath.batch_size": 1500,
+            "FollowPath.vx_std": 0.5,
+            "FollowPath.wz_std": 0.4,
+            "FollowPath.gamma": 0.005,
+            "FollowPath.ax_max": 3.0,
+            "FollowPath.ax_min": -3.0,
+            "FollowPath.az_max": 8.0,
+            "FollowPath.PathFollowCritic.offset_from_furthest": 12,
+            "FollowPath.CostCritic.cost_weight": 4.5,
+            "FollowPath.PathAlignCritic.cost_weight": 30.0,
+            "FollowPath.PathFollowCritic.cost_weight": 7.5,
+            "FollowPath.GoalCritic.cost_weight": 6.0,
+            "goal_checker.xy_goal_tolerance": 0.1,
+            "goal_checker.yaw_goal_tolerance": 0.1,
+            "goal_checker.plugin": "nav2_controller::StoppedGoalChecker",
+            "goal_checker.stateful": false,
+            "goal_checker.trans_stopped_velocity": 0.05,
+            "goal_checker.rot_stopped_velocity": 0.05
+          },
+          "local_costmap/local_costmap": {
+            "width": 10,
+            "height": 10,
+            "inflation_layer.inflation_radius": 0.45,
+            "inflation_layer.cost_scaling_factor": 4.0
+          },
+          "global_costmap/global_costmap": {
+            "inflation_layer.inflation_radius": 0.45,
+            "inflation_layer.cost_scaling_factor": 4.0
+          },
+          "planner_server": {
+            "GridBased.reverse_penalty": 1.1
+          }
+        }
+      },
+      "scene_sha256": "ee61e313c3678dec13b4cdf7fecbd5bec44ae5a3d24ea3320b39df69c594d6f5",
+      "geometry_sha256": "bf1987910c395c64c632954274519c98d931761bc811f54c5d5d1b8c0a4c848f"
+    }
+  ]
+}
