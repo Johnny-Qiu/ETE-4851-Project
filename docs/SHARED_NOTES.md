@@ -770,6 +770,13 @@ Environment limit:
 - Camera/field rendering implementation is complete with those explicit calibration/appearance limits. Next: move row Done, keep23011 briefly for isolated native forward-only Evader regression/domain119 with its own pacer; shut down temporary processes after tests. Baseline randomized batch has both Hunters/Evader2 PASS, Evader1 reverse-cover collision, Trader1 progressing/finishing with current strict cap expectedFAIL; final two Trader outcomes still inspect before reporting.
 - Uncommitted: this tested validator/report/PNGs/doc/note step included here; none deferred. No Pi/hardware access. Main native pacer1740 remains used by baseline; temporary QA instance26116 currently stopped.
 
+## 2026-12-01 — Codex handoff: full baseline complete; concurrent-load failures retained
+
+- Baseline six outcomes complete: Evader1 cover collision5.98s, Evader2 extraction111.04s, Hunters valid-hit89.26/87.80s, Traders4 valid trades+exit288.66/229.48s, both zero contacts/OOB but strict reverse capFAIL (max6.7201/3.3649m). reports/events_randomized_v1.json includes all losses/source hashes. Small N, no points invented. Trader2 timing alsoFAIL under simultaneous second renderer.
+- Opt-in forward-only Evader1 candidate FAILS: never commands motion, misses55s deployment, zero contacts, actualDUBIN/vx_min0 verified; RTF0.8565 fails too under concurrent native rendering. Preserved event_evader_forward_only_initial.json. Not selected. Concurrent rendering was too expensive for the timing gate; all further live runs serial. Stopped temporary QA pacer17688 and simulator26116 only after stopped-state verification, original21868/1740 retained.
+- Serial Trader2 rerun now /opt/agv-lyrical/runs/event_trader_random_serial (same scenario/profile) to isolate timing; do not change main scene. Next independent source work: guarded initial Evader forward arc + measured stop before planner handoff, because a backwards-facing start is unsafe with front-only LiDAR and a cold forward-only optimizer stalls. Require current free swept map before any arc, then native-test serially. Optional candidate remains unselected pending evidence.
+- Pending user factual clarification reissued: hard course reverse limit versus retunable strategy target; no answer/relaxation inferred. Uncommitted: retained baseline/candidate reports included in this checkpoint; no source deferred.107 tests PASS last full run. No Pi/hardware access.
+
 ## 2026-12-01 — Codex handoff: isolated forward-only regression starting
 
 - Camera/field row moved Done at1c5adb3; all10 latest Done rows retained. Updated obsolete FW10 Open wording: IMU part superseded by j4c decision, conditional servo-only J12/J13 still requires unavailable MATLAB machine. No firmware edit/flash.
