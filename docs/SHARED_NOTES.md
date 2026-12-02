@@ -488,3 +488,9 @@ Environment limit:
 - Harness now records action-completion pose/speed separately and scores final resting pose and speed. External 0.12 m/rad gates are unchanged; this closes the old transient-success measurement gap. All 63 navigation unit tests pass; harness compiles.
 - In progress / next: repeat all seven cases on grass/pavement with candidate_stopped and native pacing, stop on first failure. Then select only with adequate matrix evidence and finish live event integration. Shared J6 0.21 s, stock Ackermann equivalent radius 0.39651 m, no crab. Real-car transfer is unvalidated.
 - Uncommitted runtime prototypes remain sim_game_inputs.py and lua/opponent.lua; not wired or live-tested. Native pacer remains idle/available; no Pi/hardware access.
+
+## 2026-12-01 — Codex: cover classification reaches Evader core
+
+- Evader now excludes explicitly classified grey cover blocks from hunter threats. The ROS adapter rebuilds its core at explicit referee start using that observation's cover centres, in addition to post centres; reset still requires a new start. This prevents a static cover fixture triggering flight during the stationary minute.
+- 17 calibration/event rule tests and five adapter lifecycle tests pass, including cover-versus-hunter behavior. Live event validation remains pending. Repeated stopped-goal MPPI matrix is running independently; its profile/bridge/scene are unchanged by this step.
+- In progress / next: inspect the repeated matrix, then connect and exercise the simulation referee/opponent prototypes and match harness. Uncommitted prototypes remain sim_game_inputs.py and lua/opponent.lua, plus the active matrix JSON as results arrive. No hardware/Pi access.

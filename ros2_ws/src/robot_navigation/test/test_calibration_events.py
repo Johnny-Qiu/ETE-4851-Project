@@ -78,6 +78,14 @@ class EventRules(unittest.TestCase):
         self.assertEqual(out.state,'FLEE')
         self.assertLess(out.goal[0],0) # escape via II, away from hunter below us
 
+    def test_cover_is_not_a_hunter_and_waits_for_the_stationary_minute(self):
+        e=Evader([(3.,3.)]);p=(*e.hide,math.atan2(-e.hide[1],-e.hide[0]))
+        self.assertEqual(e.tick(Observation(10,p)).state,'HIDE')
+        cover=Track('cover',3.,3.,seen=63,grey_block=True)
+        self.assertEqual(e.tick(Observation(63,p,tracks=[cover])).state,'HIDE')
+        hunter=Track('hunter',3.,3.,seen=64)
+        self.assertEqual(e.tick(Observation(64,p,tracks=[cover,hunter])).state,'FLEE')
+
     def test_hunter_requires_fresh_closing_and_clear_sight(self):
         hunter=Hunter()
         def observation(now,x,los=True):

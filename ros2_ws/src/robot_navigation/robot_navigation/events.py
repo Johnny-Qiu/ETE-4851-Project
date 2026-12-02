@@ -98,7 +98,7 @@ class Evader:
         if o.hit_confirmed:return Decision('DONE',velocity=(0.,0.),result='hunter_hit')
         if o.now>=180:return Decision('DONE',velocity=(0.,0.),result='timeout_hunter_wins')
         if not inside(o.pose,0):return Decision('DONE',velocity=(0.,0.),result='out_of_bounds')
-        hunters=[t for t in o.tracks if 0<=o.now-t.seen<.3 and not t.known_post]
+        hunters=[t for t in o.tracks if 0<=o.now-t.seen<.3 and not t.known_post and not t.grey_block]
         hunter=min(hunters,key=lambda t:distance(t.xy,o.pose)) if hunters else None
         if self.state=='DEPLOY':
             goal=(*self.hide,math.atan2(-self.hide[1],-self.hide[0]))

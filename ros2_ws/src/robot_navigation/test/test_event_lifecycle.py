@@ -55,6 +55,7 @@ class EventLifecycle(unittest.TestCase):
         self.assertIsNone(stub.start_time)
         EventNode.observe(stub,String(data='{"start":true}'))
         self.assertAlmostEqual(stub.start_time,30.)
+        self.assertIs(stub.core,new_core)
 
     def test_old_map_reply_does_not_authorize_new_fence_mode(self):
         next_reply=Future();sent=[]

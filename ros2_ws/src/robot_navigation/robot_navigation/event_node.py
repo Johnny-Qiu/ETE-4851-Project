@@ -33,7 +33,7 @@ class EventNode(Node):
         geometry=load_geometry(self.get_parameter('geometry_file').value)
         posts=json.loads(Path(self.get_parameter('posts_file').value).read_text())
         role=self.get_parameter('role').value
-        self.core_factory={'evader':lambda:Evader([p['center'] for p in posts]),
+        self.core_factory={'evader':lambda:Evader([p['center'] for p in posts]+[(t['x'],t['y']) for t in getattr(self,'input',{}).get('tracks',[]) if t.get('grey_block',False)]),
                    'hunter':lambda:Hunter([(.0,.0),(-5.,5.),(.0,.0),(5.,5.),(.0,.0),(-5.,-5.),(.0,.0),(5.,-5.)]),
                    'trader':lambda:TradingPost((0,0),posts,geometry['wheelbase_m'],geometry['track_width_m'])}[role]
         self.core=self.core_factory()
@@ -61,6 +61,7 @@ class EventNode(Node):
             self.input=data;self.input_wall=time.monotonic()
             if data.get('start') is False and self.start_time is not None:self.reset_mission()
             if data.get('start') and self.start_time is None:
+                self.core=self.core_factory()
                 self.start_time=self.get_clock().now().nanoseconds*1e-9
         except (ValueError,TypeError) as exc:self.get_logger().error(str(exc))
 
