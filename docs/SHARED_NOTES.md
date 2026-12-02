@@ -784,6 +784,13 @@ Environment limit:
 - All108 navigation tests PASS, including initially forward arc geometry, no direct velocity, moving-at-goal cannot advance, bounded stopped handoff and55s deadline. Harness now records upstream Nav2 vx/vy/wz as well as final accepted commands to diagnose any future zero-output deadlock; forward authority independently checked. Next: serial native Evader rerun after current Trader2 timing repeat stops, not concurrently.
 - Current live run remains /opt/agv-lyrical/runs/event_trader_random_serial, source profile unchanged. Original simulator21868/main pacer1740 only; temporary26116/17688 stopped. Uncommitted: this tested optional-core/adapter/test/diagnostic/note step included here, none deferred. No hardware/Pi access.
 
+## 2026-12-01 — Codex handoff: randomized evaluation complete; waypoint Evader test active
+
+- N2/role report complete: Hunter2/2 policy-valid hits (89.26/87.80s), Evader1/2 extraction (111.04s; other reverse-cover collision5.98s), Trader4 trades+exit2/2 (288.66/210.00s), but0/2 strict reverse-policy wins. All final-selected runs timing/deliveryPASS/noOOB; only failed Evader collides. reports/events_randomized.json plus EVENT_MATCH_BENCHMARK.md; original concurrent-load failure retained events_randomized_v1.json. Organizer points remain null, achievements/policy separately reported.
+- Repeated only timing-invalid Trader2, identical scenario/tuning/controller readback; serialRTF1.00008, zero contacts, four valid trades/exit, maxreverse2.6303m stillFAIL. event_trader_random_serial.json. First Tradermax6.7201m, policy question unanswered. Full-match report row moved Done, keep last10 Done rows; older Lyrical completion history retained in shared notes.
+- Serial Evader1 optional waypoint candidate is active /opt/agv-lyrical/runs/event_evader_forward_waypoints (original23010/pacer1740 only). It now moves: DEPLOY_ALIGN -> DEPLOY at6.94s, pose(0.456,-0.831,0.332), unlike previous zero-motion stall. Outcome/extraction/contacts/timing pending; do not select yet. Next: inspect it, then second Evader start if it passes. Defaultgeneral/Trader profiles unchanged; no direct arc bypass. All108 tests PASS.
+- Uncommitted: final report/serial result/doc/board/note step included here, none deferred. Temporary simulator26116 and pacer17688 are stopped. No Pi/hardware access.
+
 ## 2026-12-01 — Codex handoff: isolated forward-only regression starting
 
 - Camera/field row moved Done at1c5adb3; all10 latest Done rows retained. Updated obsolete FW10 Open wording: IMU part superseded by j4c decision, conditional servo-only J12/J13 still requires unavailable MATLAB machine. No firmware edit/flash.
