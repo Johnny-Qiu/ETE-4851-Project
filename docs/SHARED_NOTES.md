@@ -523,3 +523,4 @@ Environment limit:
   frame: conf 0.999, width 1.524, offset +0.04 m, heading -1.8 deg, tape 0.92 m. Both cameras read the strip at 1.00 m
   (centre) as 0.92 m: a consistent ~5 cm early on the near edge -> brake slightly early; overshoot target covers it.
   S1 mapping confirmed by Johnny: physical "front" steer mode turns the LiDAR-end wheels.
+- J12 clarified (Johnny): the servo that shifted right at full speed is the physical FRONT (LiDAR end) = board S2.
