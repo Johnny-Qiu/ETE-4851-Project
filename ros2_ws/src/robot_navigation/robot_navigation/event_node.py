@@ -9,6 +9,7 @@ import os
 import signal
 from pathlib import Path
 import time
+from ament_index_python.packages import get_package_share_directory
 
 import rclpy
 from rclpy.node import Node
@@ -24,6 +25,7 @@ from std_msgs.msg import String
 from tf2_ros import Buffer,TransformListener
 from .events import Evader,Hunter,TradingPost,Observation,Track,inside,plan_posts
 from robot_description.geometry import load_geometry
+from .parameters import render
 
 
 class EventNode(Node):
@@ -33,10 +35,14 @@ class EventNode(Node):
         if not self.get_parameter('use_sim_time').value:raise RuntimeError('event_runner requires simulation time')
         for key,value in [('role','evader'),('posts_file',''),('geometry_file',''),('exit_map_file',''),('geofence_map_file','')]:self.declare_parameter(key,value)
         geometry=load_geometry(self.get_parameter('geometry_file').value)
+        share=Path(get_package_share_directory('robot_navigation'));cad=Path(get_package_share_directory('robot_description'))/'meshes/cad_manifest.json'
+        parameters=render((share/'config/nav2_initial.yaml').read_text(),geometry,json.loads(cad.read_text()))
+        footprint=json.loads(parameters['local_costmap']['local_costmap']['ros__parameters']['footprint'])
+        self.own_size=(2*max(abs(p[0]) for p in footprint),2*max(abs(p[1]) for p in footprint))
         posts=json.loads(Path(self.get_parameter('posts_file').value).read_text())
         role=self.get_parameter('role').value
         self.core_factory={'evader':lambda:Evader([p['center'] for p in posts]+[(t['x'],t['y']) for t in getattr(self,'input',{}).get('tracks',[]) if t.get('grey_block',False)]),
-                   'hunter':lambda:Hunter([(.0,.0),(-5.,5.),(.0,.0),(5.,5.),(.0,.0),(-5.,-5.),(.0,.0),(5.,-5.)]),
+                   'hunter':lambda:Hunter([(.0,.0),(-5.,5.),(.0,.0),(5.,5.),(.0,.0),(-5.,-5.),(.0,.0),(5.,-5.)],length=self.own_size[0],width=self.own_size[1],feedback_rate_hz=geometry['telemetry_rate_hz']),
                    'trader':lambda:TradingPost((0,0),posts,geometry['wheelbase_m'],geometry['track_width_m'])}[role]
         self.core=self.core_factory()
         self.role=role;self.tf=Buffer();self.listener=TransformListener(self.tf,self)
@@ -89,7 +95,7 @@ class EventNode(Node):
             # Ignore occupied cells belonging to the two endpoint footprints.
             # Inflation cost alone does not occlude sight; unknown space does.
             target=min(self.input.get('tracks',[]),key=lambda t:math.hypot(t['x']-b[0],t['y']-b[1]),default=None)
-            footprints=[(a[0],a[1],a[2],.4,.3)]
+            footprints=[(a[0],a[1],a[2],*self.own_size)]
             if target:footprints.append((target['x'],target['y'],target.get('yaw',0),target.get('length',.4),target.get('width',.25)))
             endpoint=False
             for px,py,yaw,length,width in footprints:

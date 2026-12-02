@@ -122,6 +122,21 @@ class EventRules(unittest.TestCase):
         h=Hunter();out=h.tick(Observation(64,(0,0,0)))
         self.assertIsNotNone(out.goal);self.assertLess(math.hypot(*out.goal[:2]),1)
 
+    def test_hunter_approaches_a_clear_standoff_not_the_occupied_centre(self):
+        hunter=Hunter(length=.4,width=.3)
+        target=Track('stationary',2.,2.,yaw=-3*math.pi/4,seen=64)
+        goal=hunter.tick(Observation(64,(0,0,0),tracks=[target])).goal
+        gap=exterior_gap(corners(goal,.4,.3),corners((*target.xy,target.yaw),target.length,target.width))
+        self.assertGreater(gap,.2);self.assertLess(gap,.4)
+
+    def test_hunter_stops_through_beep_even_if_target_disappears(self):
+        hunter=Hunter()
+        for now,x in ((63.,.85),(63.1,.75)):
+            out=hunter.tick(Observation(now,(0,0,0),tracks=[Track('evader',x,0.,seen=now)],line_of_sight=lambda a,b:True))
+        self.assertEqual(out.beep_s,.5)
+        waiting=hunter.tick(Observation(63.4,(0,0,0)))
+        self.assertEqual(waiting.velocity,(0.,0.));self.assertIsNone(waiting.goal);self.assertEqual(waiting.beep_s,0.)
+
     def test_all_24_orders_and_outward_post_openings(self):
         from itertools import permutations
         estimate,order=plan_posts((0,0),POSTS)

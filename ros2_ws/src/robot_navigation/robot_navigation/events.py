@@ -155,8 +155,9 @@ class Evader:
 
 
 class Hunter:
-    def __init__(self, search_points=(),speed=1.5,length=.4,width=.3):
+    def __init__(self, search_points=(),speed=1.5,length=.4,width=.3,feedback_rate_hz=25):
         self.search_points=list(search_points);self.speed=speed;self.length=length;self.width=width
+        self.shot_wait_s=.5+2/feedback_rate_hz  # full beep plus two feedback periods
         self.shots=[];self.previous={};self.hidden_zone={};self.search_index=0;self.state='START'
 
     def tick(self,o):
@@ -165,7 +166,9 @@ class Hunter:
         if o.now>=180:return Decision('DONE',velocity=(0.,0.),result='timeout_hunter_wins')
         if o.now<63:return Decision('START',velocity=(0.,0.))
         candidates=[t for t in o.tracks if 0<=o.now-t.seen<.3 and not t.known_post]
+        holding=bool(self.shots and o.now-self.last_shot<self.shot_wait_s)
         if not candidates:
+            if holding:return Decision('SHOT_WAIT',velocity=(0.,0.))
             self.state='SEARCH'
             if o.now<70:
                 return Decision('SEARCH',goal=(.6,.6,math.pi/2),speed_limit=.3)
@@ -184,6 +187,7 @@ class Hunter:
         own=corners(o.pose,self.length,self.width)
         gap=exterior_gap(own,corners((*target.xy,target.yaw),target.length,target.width))
         previous=self.previous.get(target.id);self.previous[target.id]=(o.now,gap)
+        if holding:return Decision('SHOT_WAIT',velocity=(0.,0.))
         closing=previous is not None and o.now>previous[0] and gap<previous[1]-.001
         sx,sy=self.hidden_zone[target.id]
         safe_distance=math.hypot(max(0,target.x*sx),max(0,target.y*sy))
@@ -207,10 +211,16 @@ class Hunter:
             if inside(q) and distance(o.pose,q)/self.speed<=t:
                 intercept=q;break
         if intercept is None:
-            # Stationary/unknown escape direction: approach from the centre side.
-            norm=max(.01,math.hypot(target.x,target.y))
-            intercept=(target.x-.4*target.x/norm,target.y-.4*target.y/norm)
-        return Decision('INTERCEPT',goal=(*intercept,math.atan2(target.y-o.pose[1],target.x-o.pose[0])),speed_limit=self.speed)
+            intercept=target.xy
+        heading=math.atan2(intercept[1]-o.pose[1],intercept[0]-o.pose[0])
+        # A goal at the detected centre is occupied and may never produce a path.
+        # Support along the approach axis plus a 0.25 m strategy gap leaves a
+        # feasible goal inside shot range. Runtime own dimensions come from CAD.
+        relative=heading-target.yaw
+        support=(abs(math.cos(relative))*target.length+abs(math.sin(relative))*target.width)/2
+        stand_off=self.length/2+support+.25
+        goal=(intercept[0]-stand_off*math.cos(heading),intercept[1]-stand_off*math.sin(heading),heading)
+        return Decision('INTERCEPT',goal=goal,speed_limit=self.speed)
 
 
 def nearest_exit(p):
