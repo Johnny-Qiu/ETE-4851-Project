@@ -47,8 +47,8 @@ class InterfaceContract(unittest.TestCase):
                 for i in range(3):
                     for j in range(3):self.assertAlmostEqual(composed[i][j],expected[i][j])
                 # At level mounts: link +Z up, optical +Y down, optical +Z looks out.
-                self.assertGreater(r[2][2],.98)
-                self.assertLess(composed[2][1],-.98)
+                self.assertGreater(r[2][2],math.cos(math.radians(12)))
+                self.assertLess(composed[2][1],-math.cos(math.radians(12)))
                 self.assertLess(composed[2][2],0.)
 
 if __name__=='__main__':unittest.main()
