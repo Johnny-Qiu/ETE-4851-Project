@@ -33,7 +33,6 @@ Rules
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; live timing PASS (548efd8); MPPI selected bc6806c (28/28); event referee/native opponent ready; live Evader PASS 106.9 s and Hunter valid-shot PASS 72.8 s, zero contacts; Trader 4 valid trades + exit 236 s, zero contacts; fails reverse bound, clarification pending | 2026-12-01 |
 | Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; live timing PASS (548efd8); MPPI selected bc6806c (28/28); event referee/native opponent ready; live Evader PASS 106.9 s and Hunter valid-shot PASS 72.8 s, zero contacts; Trader 4 valid trades + exit 236 s, zero contacts; fails reverse bound, clarification pending | 2026-12-01 |
 
-| Codex | Event 2 `race_runner`: LAUNCH/UPHILL/TURN/RETURN/FINISH, J7 braking, lane-loss stop, wall-clock real-car launch, offline/live sim validation | sim/dev | robot_navigation, simulation/coppeliasim; course foundation 5153040; explicit course length required; Trader clarification remains pending | 2026-12-01 |
 
 ## Waiting on Johnny (in-person / Pi)
 
@@ -54,6 +53,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Codex | Event 2 race_runner, wall-clock car launch, J7 tire-edge brake logic and lane-loss stop; 101 unit tests, isolated ROS probe and 7/7 native-paced truth-scored QA races PASS; real image/hardware transfer pending | 35189ac |
 | Codex | Event 2 parameterized graded race course, same-frame ground-truth lane streams, front/rear/4ws plant; native and live ROS validation PASS; real-image tile-joint tape failure explicitly retained | 5153040 |
 | Codex | MPPI simulation tuning: selected profile, 28/28 repeated grass/pavement cases PASS with final resting-pose, timing and zero-contact gates; truth localization, real-car/EKF transfer pending | bc6806c |
 | Codex | Measured camera lens mounts/projection, saved scene/URDF, portable model, and tire-edge brake calculator (race_runner integration remains Open) | 429a5fc |

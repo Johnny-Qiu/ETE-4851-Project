@@ -133,7 +133,33 @@ run PASS: truth finish 8.54 s, max centre deviation 0.0382 m, turnaround resting
 overshoot 0.1795 m, finish zero-request overshoot 0.1017 m, final coast overshoot
 0.6300 m, zero contacts, RTF0.9883. reports/race_full_centre.json. Truth crossing
 time is separate from the controller's estimated 8.62 s and 25 Hz sampling gives
-40 ms time resolution. Fixed-case speed/offset/drift/dropout matrix is next.
+40 ms time resolution.
+
+The complete matrix now passes **7/7** in reports/race_matrix.json. Every case
+passes independent tire-plane crossing, all-wheels containment, zero contacts,
+stopped turnaround, actual steering modes, source sensor rates, wall delivery
+gates and real-time pacing. All 101 unit tests pass. Fixed cases, one repeat
+each; this is robustness evidence within the configured scenarios.
+
+| Case | Truth finish s | Max centre deviation m | Turn stopped overshoot m | Finish request overshoot m | Final coast overshoot m |
+|---|---:|---:|---:|---:|---:|
+| 25% speed | 29.84 | 0.0054 | 0.0229 | 0.0215 | 0.0826 |
+| 50% speed | 15.70 | 0.0088 | 0.1286 | 0.0577 | 0.1931 |
+| 75% speed | 10.86 | 0.0205 | 0.0985 | 0.0418 | 0.3627 |
+| Full, centre | 8.46 | 0.0382 | 0.1661 | 0.0883 | 0.6504 |
+| Full, +0.25 m/+8 degrees/+31 drift | 8.40 | 0.2978 | 0.0720 | 0.1445 | 0.6731 |
+| Full, -0.25 m/-8 degrees/-31 drift | 8.44 | 0.3034 | 0.1931 | 0.0561 | 0.5849 |
+| Full, 0.8 s lane dropout | 9.16 | 0.0386 | 0.1817 | 0.0943 | 0.6216 |
+
+Drift units are degrees per 5 m, from the measured envelope. The dropout keeps
+clock/odometry/images running, suppresses only the runner's lane relay and
+verifies zero/straight after the lease, plus recovery. RTF spans 0.9888–1.0007.
+Worst centre deviation plus conservative full wheel-sweep footprint remains
+inside the 0.762 m lane halfwidth. A retained initial quarter-speed report
+race_matrix_v1.json failed the overly conservative fixed spindle reserve;
+the final bound uses actual CAD offset/inner-knuckle sweep and full 3D axes,
+with a regression against explicit tire disk supports. The controller was
+unchanged by that checker correction; crossing remains a strict requirement.
 
 Reproduce in the isolated Lyrical environment with native pacer already idle:
 
