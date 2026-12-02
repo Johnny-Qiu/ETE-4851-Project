@@ -954,3 +954,14 @@ python3 -m pytest -q ros2_ws/src/robot_navigation/test/test_trader_departure.py
 The existing Events rows are claimed on sim/dev. Johnny clarified that a completed Codex handoff releases the row. Replayed seed 1 post_1 (second trade, northeast) from the saved truth samples aligned to referee_start_s=24.32. Between the post_3 departure and first DOCK, negative speed below -0.015 m/s integrated to 4.29 m. DOCK at 153.54 s returned REALIGN at 156.20 s, then DOCK at 159.34 s returned REALIGN at 162.38 s. Successful DOCK began at 165.60 s. The independent route audit measured 4.945 m overall. At the first rejected pose the heading was 0.154 rad off the post axis while the robot was still well outside the mouth. The old fixed outer yaw cutoff was 0.15 rad, including when steering toward the centreline.
 
 Plan: GO_TO_POST keeps Nav2 for transit. Where the car has already reached a recoverable outer approach with fresh tag/scan agreement, capture it once and command a stop instead of repeatedly reversing to meet a single staging pose. Recheck stopped linear and angular speed and approach geometry before DOCK. DOCK should steer a forward curve that removes lateral error and straightens before pocket entry. A useful corrective heading outside the mouth may exceed the previous fixed outer cutoff. Keep the tight inner alignment gate, missing-perception stop, two-wheel check, continuous beep, and independent 0.85 m departure gate. If geometry becomes unrecoverable return to staging. Test the measured failed inputs, both offset signs, stopped entry and loss of observations. Compare the same short native or ROS post_1 approach before launching serial full matches. Keep existing MPPI bc6806c and measured geometry/J6.
+
+## 2026-12-02 — Codex handoff — first post replay passes, full Trader runs next
+
+Committed def913a. Same recorded 153.54 s post_1 DOCK pose, independent ROS/referee and native plant, fresh controller, at rest. Original core returned REALIGN twice. Candidate recorded one credited trade at 10.80 s and zero REALIGN or contacts. Both runs passed timing/delivery. Ten focused tests passed. No full match result yet. Report: simulation/coppeliasim/reports/trader_seed1_post1_replay.json. No Pi or firmware work. Staging on the incoming leg is still a separate full-match gate.
+
+From the AGV-Lyrical repo root, source /opt/agv-lyrical/environment.bash then /opt/agv-lyrical/install/setup.bash. With the Windows native pacer on 23010, run:
+
+```bash
+python3 simulation/coppeliasim/runtime/event_match.py --sim-host 192.168.86.53 --tuning-file ros2_ws/src/robot_navigation/config/mppi_tuned.json --scenario simulation/coppeliasim/runtime/trader_seed1_post1_approach.json --output "$(mktemp -d /opt/agv-lyrical/runs/post1.XXXXXX)"
+python3 simulation/coppeliasim/runtime/event_benchmark.py --sim-host 192.168.86.53 --roles trader --n 2 --seed 20261201 --output /opt/agv-lyrical/runs/trader_staging_20261202/full
+```
