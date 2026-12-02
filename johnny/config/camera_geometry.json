@@ -2,19 +2,31 @@
   "_notes": "Camera geometry for lane following (Event 2) and any ground-plane use of the cameras. Image = what /camera_wide/<cam>/image_raw publishes: 1280x720 MJPEG decoded at half size -> 640x360, rotated 180 (cameras are mounted upside down), so rows/columns below are in the upright 640x360 image. Source: fov_compare.jpg (Johnny's hallway snapshot, 2026-11-29; not in git) analysed by Claude 2026-12-01.",
   "image_width_px": 640,
   "image_height_px": 360,
-  "camera_height_m": 0.2032,
-  "_height_notes": "8 in above the ground (Johnny).",
+  "camera_height_m": 0.205,
+  "_height_notes": "20.5 cm lens height (Johnny tape measure, 2026-12-02; was 8 in = 0.2032).",
   "rear": {
     "horizon_row_px": 70,
-    "vanishing_point_px": [294.5, 70.1],
-    "_check": "Hallway: railing base du/dv -1.84 (0.37 m left), baseboard-floor edge du/dv 3.06 (0.62 m right) -> 1.00 m = 39.2 in vs Johnny's ~40 in: the 8 in height model holds. Car was ~0.13 m off-centre and ~3 deg right of the hallway."
+    "vanishing_point_px": [
+      294.5,
+      70.1
+    ],
+    "_check": "Hallway: railing base du/dv -1.84 (0.37 m left), baseboard-floor edge du/dv 3.06 (0.62 m right) -> 1.00 m = 39.2 in vs Johnny's ~40 in: the 8 in height model holds. Car was ~0.13 m off-centre and ~3 deg right of the hallway.",
+    "lens_x_m": -0.11,
+    "lens_to_edge_m": 0.22,
+    "_mount_notes": "Lens 11 cm behind the car centre, on the centreline, 22 cm ahead of the rear edge (tire line). Distance to the tape from the car's edge = tape_distance_m - lens_to_edge_m."
   },
   "front": {
     "horizon_row_px": 116,
-    "_check": "Four floorboard seam pairs meet at (308, 116) within ~3 px. The left baseboard runs along a different wall and is not used."
+    "_check": "Four floorboard seam pairs meet at (308, 116) within ~3 px. The left baseboard runs along a different wall and is not used.",
+    "lens_x_m": 0.17,
+    "lens_to_edge_m": 0.0,
+    "_mount_notes": "Lens 17 cm ahead of the car centre, on the centreline, exactly at the front edge (tire line). May move back 1-2 cm in the final hardware change: update lens_x_m / lens_to_edge_m then."
   },
   "focal_length_px": 540,
-  "focal_length_range_px": [360, 900],
+  "focal_length_range_px": [
+    360,
+    900
+  ],
   "horizontal_fov_deg_estimate": 61,
   "_focal_notes": "NOT measured. Parallel lane lines fix only width/height x cos(pitch), not the focal length; 540 px (HFOV ~61 deg, rear tilt ~11.5 deg, front ~6.8 deg) is the value that makes the hallway exactly 40.0 in, but a +-1 in lane-width uncertainty allows ~360-900 px. Pin it with J19 (tape lines on the floor at 1.00 m and 2.00 m ahead of each camera, one frame each). Horizon rows also move with car pitch (load, ballast): the lane follower re-measures the vanishing point live.",
   "lane_geometry_rules": "For a ground line parallel to the car: du/dv = X cos(pitch) / camera_height, X = lateral offset (m, + right). Lane width from two lines = (s_right - s_left) x height / cos(pitch). Heading error = atan((u_vp - 320) / focal_length_px)."

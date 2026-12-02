@@ -477,3 +477,11 @@ Environment limit:
   mode check through base_node (safety off, no LiDAR): front mode front 1180/1820 us, rear 1500; rear mode (reverse)
   rear 1180/1820, front 1500; single-axle steering = 2x the 4ws value for the same yaw rate (0.801 vs 0.405);
   disarm -> 4ws. /drive/status now has `pulses` (S1/S2 readback).
+
+## 2026-12-02 — Camera mounts measured (Johnny)
+
+- camera_geometry.json: height 0.205 m (was 0.2032); front lens x +0.17 m, at the front edge (lens_to_edge 0);
+  rear lens x -0.11 m, 0.22 m inside the rear edge. Both on the centreline. Edges = tire line. Front camera may move
+  back 1-2 cm later. Codex: use these for the sim cameras (replace the +-0.11 m placeholders) and tilt/HFOV from the
+  same file (front ~7 / rear ~11.5 deg down, HFOV ~61 provisional until J19), not build_scene's 10 / 70 deg.
+  Brake point: the car's edge reaches the tape at tape_distance_m - lens_to_edge_m (rear leg: 0.22 m earlier).
