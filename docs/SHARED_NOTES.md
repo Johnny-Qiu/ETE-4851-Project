@@ -518,3 +518,8 @@ Environment limit:
   servo S2 and "rear" to S1 (protocol.servo_mode). 4ws unchanged (yaw sign verified by J16/J1). Board channels
   (S1/E1, probably motor1) follow the old orientation: E1 'front axle' in J5/J15 notes = physical rear, so J5's launch
   slip was the physical rear axle. Dashboard Setup 'front servo' = S1 = physical rear (label not changed).
+- J19 rear (Johnny, same day): rear lens 1.00/2.00 m -> vertical focal 499 px, horizontal 438 px (same as the front),
+  tilt 7.46 deg, horizon row 114 (hallway 116). camera_geometry.json rear updated. Lane detector on the rear mock-lane
+  frame: conf 0.999, width 1.524, offset +0.04 m, heading -1.8 deg, tape 0.92 m. Both cameras read the strip at 1.00 m
+  (centre) as 0.92 m: a consistent ~5 cm early on the near edge -> brake slightly early; overshoot target covers it.
+  S1 mapping confirmed by Johnny: physical "front" steer mode turns the LiDAR-end wheels.
