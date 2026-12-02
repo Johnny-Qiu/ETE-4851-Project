@@ -896,3 +896,40 @@ Environment limit:
 - Recovered and pushed c2bf608 after 10 focused fixture/departure tests passed. Its saved native probe has 12/12 passing physical reverse/turn/pull/align cases. Retained the previous full match (four trades, exit, zero contacts) as a route-gate failure and the stricter replay of that match as a failure. The new candidate still needs live ROS acceptance.
 - Merged origin/johnny/dev through d22994f in 1551151, preserving both append-only notes and the J19 board result. No interface change. Both Events 3/4 rows were already claimed. Next: run the two original seeded Trader starts serially on the dedicated Windows simulator at port 23010. Nav2 1.5.2, MPPI bc6806c, equivalent opposite-phase radius 0.39651 m, steering settle source J6 0.21 s, truth localization and LiDAR-gated oracle tags. J19 source now provides the oracle FOV. Rendered camera calibration is tracked separately from this oracle run.
 - Build in AGV-Lyrical: from repo root, run `bash simulation/coppeliasim/runtime/build.sh`. Windows pacer: `& "$env:USERPROFILE/.codex/tools/agv-python/python.exe" simulation/coppeliasim/runtime/native_pacer.py --port 23010`. In AGV-Lyrical from repo root: `source /opt/agv-lyrical/environment.bash && source /opt/agv-lyrical/install/setup.bash && python3 simulation/coppeliasim/runtime/event_benchmark.py --sim-host 192.168.86.53 --roles trader --n 2 --seed 20261201 --output /opt/agv-lyrical/runs/trader_pullout_20261202`. Use a fresh output name for a new run. No uncommitted files.
+
+## 2026-12-02 — Codex handoff — Trader live acceptance failing
+
+- **Trader is half-done and remains In progress.** Both seeded ROS runs recorded four valid trades, zero contacts, zero out-of-bounds events, and passing sensor timing and delivery. All eight controlled departures passed the independent 0.85 m bound (0.795–0.800 m; unrounded values in the report). Seed 1 timed out before exit after entering EXIT at 433.64 s. Seed 2 exited at 377.04 s. Both failed the 1.60 m cumulative route-reverse limit. Seed 1 accumulated 4.95 m approaching post 1 and 6.27 m approaching post 4. Seed 2 accumulated 5.14 m approaching post 1. Moving reverse on those legs stayed within 0.61 m of staging. Nav2 progress failures and repeated dock realignments are visible in the logs.
+- Result and board update are in e511787. The report is `simulation/coppeliasim/reports/trader_pullout_20261202.json`. The two runs have identical scene and recorded source hashes. Per-seed `scenario.json`, `trace.json`, `events.log`, `bridge.log` and `match.log` are retained at `/opt/agv-lyrical/runs/trader_pullout_20261202/trader_0{1,2}_seed20261201/`. Next Trader step is a short post-1 staging/realignment reproduction from the recorded approach. Keep the stopped docking entry and 0.85 m departure check, and test reduced staging retries before rerunning full matches.
+- **Evader next:** The selected sensor-facing alignment and REEDS_SHEPP/MPPI approach passed both oracle seeds (`reports/event_evader_align_1.json` and `event_evader_align_2.json`). Keep that baseline and check whether fresh tracked cover/opponent inputs preserve clean hide, discovery and opposite-zone extraction when the perception inputs are available. The opt-in forward-only variant remains unselected.
+- **Hunter next:** Both seeded oracle matches passed, with the stationary-target stand-off and valid-beep hold already tested. Use a moving-target fixture before shot confirmation to exercise intercept, closing-gap and occlusion handling. Run the tracker comparison when the ROS tracker is available. Neither state machine was run or changed in this session.
+- **Camera and test scope:** The regression now checks the J19 0.205 m height, 499 px vertical focal length, 85/114 px horizon rows, and front/rear pitch near 10.7°/7.5°. The saved scene and bridge still need the J19 mount and horizontal projection update. The Trader runs used the merged oracle FOV, truth localization and scan-gated oracle tags. The test did not validate rendered camera calibration, real tag detection, localization or low-duty transfer. AGV-Lyrical built `robot_navigation` successfully. Full navigation suite: 116 passed and 47 subtests passed. MPPI remains the bc6806c candidate (prior 28/28), Nav2 1.5.2 Ackermann with 0.39651 m equivalent opposite-phase radius, J6 0.21 s, and 25 Hz command/feedback.
+- **State at stop:** All work committed and pushed. Dedicated CoppeliaSim at 23010 remains available. This session's pacer stopped after the batch. No Pi access or firmware flashing.
+
+In AGV-Lyrical from the repo root, build and run the navigation tests:
+
+```bash
+source /opt/agv-lyrical/environment.bash
+(cd ros2_ws && colcon --log-base /opt/agv-lyrical/colcon-log build --build-base /opt/agv-lyrical/build --install-base /opt/agv-lyrical/install --packages-select robot_navigation --symlink-install --event-handlers console_direct+)
+source /opt/agv-lyrical/install/setup.bash
+python3 -m pytest -q ros2_ws/src/robot_navigation/test
+python3 -m pytest -q ros2_ws/src/robot_navigation/test/test_camera_geometry.py ros2_ws/src/robot_navigation/test/test_simulation_fixtures.py ros2_ws/src/robot_navigation/test/test_trader_departure.py
+```
+
+For live runs, open the dedicated Windows CoppeliaSim at port 23010 and leave it stopped. From the repo root in Windows PowerShell, start the pacer:
+
+```powershell
+& "$env:USERPROFILE/.codex/tools/agv-python/python.exe" simulation/coppeliasim/runtime/native_pacer.py --port 23010
+```
+
+From the sourced AGV-Lyrical shell, reproduce the Trader acceptance batch with a fresh output directory:
+
+```bash
+python3 simulation/coppeliasim/runtime/event_benchmark.py --sim-host 192.168.86.53 --roles trader --n 2 --seed 20261201 --output "$(mktemp -d /opt/agv-lyrical/runs/trader_pullout_recheck.XXXXXX)"
+```
+
+When resuming Evader and Hunter, replay their seeded oracle baselines with:
+
+```bash
+python3 simulation/coppeliasim/runtime/event_benchmark.py --sim-host 192.168.86.53 --roles evader hunter --n 2 --seed 20261201 --output "$(mktemp -d /opt/agv-lyrical/runs/evader_hunter_recheck.XXXXXX)"
+```
