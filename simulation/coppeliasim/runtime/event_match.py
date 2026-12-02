@@ -43,6 +43,23 @@ class MatchMonitor(Monitor):
             print(json.dumps(self.transitions[-1]),flush=True)
 
 
+def approach_reverse(samples, start, end, staging):
+    """Truth-path reverse before the first trade, using the full-match thresholds."""
+    travel=0.
+    farthest=0.
+    for a,b in zip(samples,samples[1:]):
+        dt=b['t']-a['t']
+        overlap=min(b['t'],end)-max(a['t'],start)
+        if dt<=0 or overlap<=0:continue
+        dx=b['x']-a['x'];dy=b['y']-a['y']
+        heading=a['yaw']+math.remainder(b['yaw']-a['yaw'],2*math.pi)/2
+        if (dx*math.cos(heading)+dy*math.sin(heading))*overlap/dt < -1e-5:
+            travel+=math.hypot(dx,dy)*overlap/dt
+            if b['v']<-.03:
+                farthest=max(farthest,math.hypot(b['x']-staging[0],b['y']-staging[1]))
+    return travel,farthest
+
+
 def fixtures(sim,scenario):
     """Ephemeral fixtures; never save them into the production scene."""
     body=sim.getObject('/AGV');pose=sim.getObjectPose(body,-1)
@@ -161,7 +178,13 @@ def main():
             states=[t['state'] for t in monitor.transitions]
             verified=ref.get('referee_visited')==[approach_post] and core.get('visited')==[approach_post]
             result['approach_test']=dict(post=approach_post,credited=verified,realign_count=states.count('REALIGN'))
-            result['success']=bool(done and verified and 'REALIGN' not in states and not ref.get('out_of_bounds',True)
+            start=ref['referee_start_s']
+            end=next((start+b['elapsed_s'] for b in ref['beeps'] if b.get('post')==approach_post and b.get('completed') and b.get('valid')),monitor.sim_time)
+            staging=next(p['staging'] for p in geometry['posts'] if p['id']==approach_post)
+            reverse,farthest=approach_reverse(monitor.samples,start,end,staging)
+            route_ok=reverse<=policy['route_reverse_limit_m'] and farthest<=policy['staging_reverse_zone_m']
+            result['approach_test'].update(route_reverse_m=reverse,reverse_max_stage_distance_m=farthest,route_passed=route_ok)
+            result['success']=bool(done and verified and route_ok and 'REALIGN' not in states and not ref.get('out_of_bounds',True)
                                    and monitor.collisions==0 and monitor.contact_messages>0 and result['timing_passed'] and result['delivery_passed'])
         elif role=='trader':result['success']=result['success'] and result['undock_passed'] and result['route_reverse_passed']
         if a.forward_only:

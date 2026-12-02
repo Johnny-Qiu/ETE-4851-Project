@@ -1,0 +1,13 @@
+{
+  "name": "seed1_post4_transit",
+  "role": "trader",
+  "start_pose": [
+    -8.447153692405,
+    -4.719885432621759,
+    -1.481734262953955
+  ],
+  "maximum_wall_s": 60,
+  "tag_fixture_range_m": 1.5,
+  "approach_test_post": "post_4",
+  "source": "trader_staging_20261202/full/trader_01_seed20261201, 205 s on post_4 transit. Restarts from recorded pose at rest with fresh Nav2 and sensor state."
+}
