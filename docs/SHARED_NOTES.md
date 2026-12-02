@@ -472,3 +472,8 @@ Environment limit:
 - base_node: `/drive/steer_mode` "4ws" | "front" | "rear" (String, reliable). Single-axle yaw rate = v tan(d)/L, so
   the same angular.z gives the same turn in every mode; single-axle min radius ~0.79 m. Resets to 4ws on disarm.
   `/drive/status` has steer_mode. Codex: race_runner should re-send the mode >= 1 Hz while racing.
+- Pi (same day, evening): lane_node live on both cameras: 28.7-29.9 Hz each, frame age 22 ms, ~80 % of one core
+  (first version was 10 Hz / 212 ms: real frames have far more dark pixels than synthetic ones). Wheels-up steer
+  mode check through base_node (safety off, no LiDAR): front mode front 1180/1820 us, rear 1500; rear mode (reverse)
+  rear 1180/1820, front 1500; single-axle steering = 2x the 4ws value for the same yaw rate (0.801 vs 0.405);
+  disarm -> 4ws. /drive/status now has `pulses` (S1/S2 readback).
