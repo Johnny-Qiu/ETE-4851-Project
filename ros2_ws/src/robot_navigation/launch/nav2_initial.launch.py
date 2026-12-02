@@ -40,4 +40,5 @@ def start(context):
 
 
 def generate_launch_description():
-    return LaunchDescription([DeclareLaunchArgument('geometry_file'),DeclareLaunchArgument('surface',default_value='grass'),DeclareLaunchArgument('tuning_file',default_value=''),DeclareLaunchArgument('map_file'),DeclareLaunchArgument('game_control',default_value='false'),DeclareLaunchArgument('use_sim_time',default_value='true'),OpaqueFunction(function=start)])
+    profile=str(Path(get_package_share_directory('robot_navigation'))/'config/mppi_tuned.json')
+    return LaunchDescription([DeclareLaunchArgument('geometry_file'),DeclareLaunchArgument('surface',default_value='grass'),DeclareLaunchArgument('tuning_file',default_value=profile),DeclareLaunchArgument('map_file'),DeclareLaunchArgument('game_control',default_value='false'),DeclareLaunchArgument('use_sim_time',default_value='true'),OpaqueFunction(function=start)])

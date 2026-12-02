@@ -16,7 +16,7 @@ def generate_launch_description():
     share=Path(get_package_share_directory('robot_navigation'))
     args=[DeclareLaunchArgument('geometry_file'),DeclareLaunchArgument('geofence_map_file'),
           DeclareLaunchArgument('exit_map_file'),DeclareLaunchArgument('role',default_value='evader'),
-          DeclareLaunchArgument('surface',default_value='grass'),DeclareLaunchArgument('tuning_file',default_value='')]
+          DeclareLaunchArgument('surface',default_value='grass'),DeclareLaunchArgument('tuning_file',default_value=str(share/'config/mppi_tuned.json'))]
     return LaunchDescription(args+[
         IncludeLaunchDescription(PythonLaunchDescriptionSource(str(share/'launch/nav2_initial.launch.py')),
                                  launch_arguments={'geometry_file':LaunchConfiguration('geometry_file'),
