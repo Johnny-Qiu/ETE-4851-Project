@@ -108,7 +108,10 @@ def main():
         monitor.spin(.8);result['terminal_reached']=done;result['referee']=monitor.referee;result['transitions']=monitor.transitions
         core=monitor.referee.get('core',{}) if monitor.referee else {};outcome=core.get('result','')
         role=scenario['role'];ref=monitor.referee or {}
-        won=(outcome=='extracted' and not ref.get('valid_hit')) if role=='evader' else (outcome=='valid_hit' and ref.get('valid_hit')) if role=='hunter' else (outcome.startswith('exited;') and len(ref.get('referee_visited',[]))==4 and set(core.get('visited',[]))==set(ref.get('referee_visited',[])))
+        hide=next((t['pose'] for t in monitor.transitions if t['state']=='HIDE'),None)
+        extraction=bool(hide and monitor.pose[0]*hide[0]<0 and monitor.pose[1]*hide[1]<0)
+        result['extraction_verified_from_truth_pose']=extraction
+        won=(outcome=='extracted' and extraction and not ref.get('valid_hit')) if role=='evader' else (outcome=='valid_hit' and ref.get('valid_hit')) if role=='hunter' else (outcome.startswith('exited;') and len(ref.get('referee_visited',[]))==4 and set(core.get('visited',[]))==set(ref.get('referee_visited',[])))
         result.update(outcome=outcome,won=won,collision_steps=monitor.collisions,final_pose=monitor.pose)
         result['sensor_hz']={key:(len(stamps)-1)/(max(stamps)-min(stamps)) if len(stamps)>1 and max(stamps)>min(stamps) else 0 for key,stamps in monitor.stamps.items()}
         gaps={key:sorted(b-a for a,b in zip(values,values[1:])) for key,values in monitor.arrivals.items()}
