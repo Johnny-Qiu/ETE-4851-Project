@@ -528,3 +528,9 @@ Environment limit:
 - Follow-up for Claude (camera helper only): lane.py ground_to_pixel appears to use the opposite pitch sign from ground_points. For positive down pitch, an exact inverse uses zc=X*cos(pitch)+height*sin(pitch), yc=height*cos(pitch)-X*sin(pitch); current helper uses minus/plus respectively. Native rendered markers support the former. Detector ground_points was not changed; please add an inverse round-trip test before relying on synthetic projection fixtures.
 - In progress / next: finish saving portable file copies and source checkpoint, then mark only this narrow camera-correction row Done. Existing camera field-rendering/Event 2/full-game tasks remain unchanged.
 - Uncommitted: camera loader/config/builder/patch helper, generated AGV scene/manifest/URDF, race_braking helper, tests, camera reports, CAMERAS.md and this note.
+
+## 2026-12-01 — Codex: cover also occludes referee shots; merge checks PASS
+
+- Simulation referee shot line of sight now includes explicit scenario cover polygons as well as U-post walls. A within-range target behind a cover cannot receive a valid hit through that cover. Seven simulation geometry/referee tests PASS. This changes the fixture referee, not the controller/plant or the running matrix.
+- Read-only verification of merged real-car code: all 26 robot_hardware tests and all 14 robot_perception tests PASS in AGV-Lyrical, including new steering modes/lane detection. No edits in those packages, no hardware access.
+- Matrix continues: 19 passing trials so far (all grass repeats, both pavement straight/reverse and first pavement offset). Remaining pavement repeats and live event validation are pending. Uncommitted opponent/match preparation and active matrix report remain as listed above.

@@ -44,7 +44,7 @@ class SimulationReferee(unittest.TestCase):
     def test_shot_needs_rule_range_and_full_duration(self):
         for distance,duration,valid in [(1.,.5,False),(.8,.49,False),(.8,.5,True)]:
             stub=SimpleNamespace(ref_start=100.,pose=(0.,0.,0.),pose_wall=time.monotonic(),now=lambda:110.,role='hunter',
-                                 own_size=(.4,.3),posts=[],opponent=lambda:Track('opponent',distance,0.,length=.4,width=.25),
+                                 own_size=(.4,.3),posts=[],occluders=[],opponent=lambda:Track('opponent',distance,0.,length=.4,width=.25),
                                  beep_records=[],pending=[],hit=False)
             SimulationGameInputs.beep(stub,String(data=json.dumps(dict(duration_s=duration))))
             self.assertFalse(stub.hit)

@@ -83,7 +83,8 @@ def segment_hits_polygon(a,b,polygon):
     return hi>=0 and lo<=1
 
 
-def shot_geometry(own_pose,other_pose,own_size,other_size,posts):
+def shot_geometry(own_pose,other_pose,own_size,other_size,posts,occluders=()):
     gap=exterior_gap(corners(own_pose,*own_size),corners(other_pose,*other_size))
-    clear=not any(segment_hits_polygon(own_pose,other_pose,p) for post in posts for p in post_rectangles(post))
+    polygons=[p for post in posts for p in post_rectangles(post)]+list(occluders)
+    clear=not any(segment_hits_polygon(own_pose,other_pose,p) for p in polygons)
     return dict(gap_m=gap,line_of_sight=clear,within_rule_range=gap<=.4572)

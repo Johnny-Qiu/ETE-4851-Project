@@ -31,6 +31,7 @@ class SimulationGameInputs(Node):
         for key,value in [('scenario_file',''),('geometry_file',''),('lidar_mount_file',''),('posts_file',''),('camera_geometry_file',''),('perception_mode','oracle')]:self.declare_parameter(key,value)
         get=lambda name:self.get_parameter(name).value
         self.scenario=json.loads(Path(get('scenario_file')).read_text());self.role=self.scenario['role']
+        self.occluders=[corners((c['x'],c['y'],c['yaw']),c['length_m'],c['width_m']) for c in self.scenario.get('covers',[])]
         self.geometry=load_geometry(get('geometry_file'));self.mount=load_mount(get('lidar_mount_file'))
         self.posts=json.loads(Path(get('posts_file')).read_text());camera=json.loads(Path(get('camera_geometry_file')).read_text())
         self.fov=math.radians(camera['horizontal_fov_deg_estimate'])
@@ -101,7 +102,7 @@ class SimulationGameInputs(Node):
         if self.role=='hunter':
             target=self.opponent()
             if target:
-                record.update(shot_geometry(self.pose,(*target.xy,target.yaw),self.own_size,(target.length,target.width),self.posts))
+                record.update(shot_geometry(self.pose,(*target.xy,target.yaw),self.own_size,(target.length,target.width),self.posts,self.occluders))
                 record['valid']=duration>=.5 and record['within_rule_range'] and record['line_of_sight']
                 if record['valid']:self.pending.append(dict(kind='hit',until=self.now()+duration))
         elif self.role=='trader':
@@ -138,7 +139,7 @@ class SimulationGameInputs(Node):
             data['tags']=oracle_tags(self.pose,elapsed,self.posts,nose_offset=self.own_size[0]/2,lidar_x=self.mount['x_m'],hfov_rad=self.fov,max_range_m=self.scenario.get('tag_fixture_range_m',1.5),front_range=scan)
             self.resolve_beeps(now)
             if self.role=='evader' and target and not self.opponent_shot and elapsed>=63:
-                geometry=shot_geometry(self.pose,(*target.xy,target.yaw),self.own_size,(target.length,target.width),self.posts)
+                geometry=shot_geometry(self.pose,(*target.xy,target.yaw),self.own_size,(target.length,target.width),self.posts,self.occluders)
                 if geometry['within_rule_range'] and geometry['line_of_sight']:
                     self.pending.append(dict(kind='hit',until=now+.5));self.opponent_shot=True
             wheel_centers=corners(self.pose,self.geometry['wheelbase_m'],self.geometry['track_width_m'])
