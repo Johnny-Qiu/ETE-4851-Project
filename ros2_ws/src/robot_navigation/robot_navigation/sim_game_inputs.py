@@ -1,0 +1,160 @@
+"""Explicit simulation fixtures and independent geometry referee.
+
+Only launched by the simulation match harness. Oracle tags are labelled fixtures,
+not camera detections. Tracker mode consumes the real robot_perception contract.
+"""
+from dataclasses import asdict
+import json
+import math
+from pathlib import Path
+import time
+
+import rclpy
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from std_msgs.msg import String
+from std_srvs.srv import Trigger
+from nav_msgs.msg import Odometry
+from sensor_msgs.msg import LaserScan
+from ament_index_python.packages import get_package_share_directory
+from robot_description.geometry import load_geometry,load_mount
+from .events import TradingPost,corners,wrap,BOUND
+from .parameters import render
+from .game_inputs import tracker_tracks
+from .simulation_fixtures import oracle_track,oracle_tags,shot_geometry
+
+
+class SimulationGameInputs(Node):
+    def __init__(self):
+        super().__init__('simulation_game_inputs')
+        if not self.get_parameter('use_sim_time').value:raise RuntimeError('Simulation fixtures require use_sim_time=true')
+        for key,value in [('scenario_file',''),('geometry_file',''),('lidar_mount_file',''),('posts_file',''),('camera_geometry_file',''),('perception_mode','oracle')]:self.declare_parameter(key,value)
+        get=lambda name:self.get_parameter(name).value
+        self.scenario=json.loads(Path(get('scenario_file')).read_text());self.role=self.scenario['role']
+        self.geometry=load_geometry(get('geometry_file'));self.mount=load_mount(get('lidar_mount_file'))
+        self.posts=json.loads(Path(get('posts_file')).read_text());camera=json.loads(Path(get('camera_geometry_file')).read_text())
+        self.fov=math.radians(camera['horizontal_fov_deg_estimate'])
+        share=Path(get_package_share_directory('robot_navigation'));cad=Path(get_package_share_directory('robot_description'))/'meshes/cad_manifest.json'
+        parameters=render((share/'config/nav2_initial.yaml').read_text(),self.geometry,json.loads(cad.read_text()))
+        footprint=json.loads(parameters['local_costmap']['local_costmap']['ros__parameters']['footprint'])
+        self.own_size=(2*max(abs(p[0]) for p in footprint),2*max(abs(p[1]) for p in footprint))
+        self.trade_rule=TradingPost((0,0),self.posts,self.geometry['wheelbase_m'],self.geometry['track_width_m'])
+        self.mode=get('perception_mode')
+        if self.mode not in ('oracle','tracker'):raise ValueError('perception_mode must be oracle or tracker')
+        self.pose=None;self.pose_time=0.;self.pose_wall=-math.inf;self.front_range=None;self.scan_time=-math.inf
+        self.tracker=None;self.tracker_wall=-math.inf;self.ref_start=None;self.hit=False;self.beep_records=[];self.pending=[]
+        self.visited=set();self.contacts=0;self.status={};self.exit_authorized=False;self.out_of_bounds=False;self.opponent_shot=False
+        self.observations=self.create_publisher(String,'/simulation/game_observations',10)
+        self.referee=self.create_publisher(String,'/simulation/referee',10)
+        self.report=self.create_publisher(String,'/simulation/referee_status',10)
+        self.create_subscription(Odometry,'/odometry/filtered',self.odom,10)
+        self.create_subscription(LaserScan,'/scan',self.scan,qos_profile_sensor_data)
+        self.create_subscription(String,'/perception/tracks',self.tracks,10)
+        self.create_subscription(String,'/simulation/game_status',self.game_status,10)
+        self.create_subscription(String,'/simulation/beep',self.beep,10)
+        self.create_subscription(String,'/simulation/contacts',lambda m:setattr(self,'contacts',json.loads(m.data)['collision_steps']),10)
+        self.create_service(Trigger,'/game/start',self.start)
+        self.create_service(Trigger,'/game/reset',self.reset)
+        self.create_timer(.04,self.tick)
+
+    def now(self):return self.get_clock().now().nanoseconds*1e-9
+
+    def odom(self,msg):
+        q=msg.pose.pose.orientation;p=msg.pose.pose.position
+        self.pose=(p.x,p.y,math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z)))
+        self.pose_time=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9;self.pose_wall=time.monotonic()
+
+    def scan(self,msg):
+        values=[]
+        for i,value in enumerate(msg.ranges):
+            angle=msg.angle_min+i*msg.angle_increment
+            bearing=self.mount['resolved_yaw_rad']+(-angle if self.mount['upside_down'] else angle)
+            if abs(wrap(bearing))<.03 and math.isfinite(value) and value>=msg.range_min:values.append(value)
+        self.front_range=min(values) if values else None
+        self.scan_time=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9
+
+    def tracks(self,msg):self.tracker=json.loads(msg.data);self.tracker_wall=time.monotonic()
+
+    def game_status(self,msg):
+        self.status=json.loads(msg.data)
+        if self.role=='trader' and self.status.get('state')=='EXIT':self.exit_authorized=True
+
+    def start(self,request,response):
+        if self.pose is None or time.monotonic()-self.pose_wall>.3:
+            response.success=False;response.message='Waiting for fresh simulation pose';return response
+        if self.ref_start is None:self.ref_start=self.now()
+        response.success=True;response.message='Explicit simulation referee start';return response
+
+    def reset(self,request,response):
+        self.ref_start=None;self.hit=False;self.pending=[];self.beep_records=[];self.visited=set();self.exit_authorized=False;self.out_of_bounds=False;self.opponent_shot=False
+        self.referee.publish(String(data=json.dumps(dict(active=False))))
+        response.success=True;response.message='Simulation referee reset';return response
+
+    def opponent(self):
+        cfg=self.scenario.get('opponent')
+        return oracle_track(self.pose_time-self.ref_start,cfg) if cfg and self.ref_start is not None else None
+
+    def beep(self,msg):
+        if self.ref_start is None or self.pose is None or time.monotonic()-self.pose_wall>.3:return
+        duration=float(json.loads(msg.data)['duration_s']);elapsed=self.now()-self.ref_start
+        record=dict(elapsed_s=elapsed,duration_s=duration,role=self.role,valid=False)
+        if self.role=='hunter':
+            target=self.opponent()
+            if target:
+                record.update(shot_geometry(self.pose,(*target.xy,target.yaw),self.own_size,(target.length,target.width),self.posts))
+                record['valid']=duration>=.5 and record['within_rule_range'] and record['line_of_sight']
+                if record['valid']:self.pending.append(dict(kind='hit',until=self.now()+duration))
+        elif self.role=='trader':
+            inside=[p for p in self.posts if self.trade_rule.wheels_inside(self.pose,p)]
+            if len(inside)==1 and duration>=.5:
+                record['post']=inside[0]['id'];record['valid']=True
+                self.pending.append(dict(kind='trade',until=self.now()+duration,post=inside[0],valid=True,contacts=self.contacts,record=record))
+        self.beep_records.append(record)
+
+    def resolve_beeps(self,now):
+        for pending in self.pending[:]:
+            if pending['kind']=='trade':pending['valid'] &= self.trade_rule.wheels_inside(self.pose,pending['post']) and self.contacts==pending['contacts']
+            if now>=pending['until']:
+                if pending['kind']=='hit':self.hit=True
+                elif pending['valid']:self.visited.add(pending['post']['id'])
+                if pending['kind']=='trade':pending['record'].update(valid=pending['valid'],completed=True)
+                self.pending.remove(pending)
+
+    def tick(self):
+        now=self.now();started=self.ref_start is not None
+        self.referee.publish(String(data=json.dumps(dict(active=started,start_s=self.ref_start or 0.))))
+        data=dict(start=started,tracks=[],tags={},occupied_posts=[],blocked_for=0.,hit_confirmed=self.hit)
+        target=self.opponent()
+        if started and self.pose is not None and time.monotonic()-self.pose_wall<.3:
+            elapsed=now-self.ref_start
+            if self.mode=='oracle':
+                if target:data['tracks'].append(asdict(target))
+                for i,cover in enumerate(self.scenario.get('covers',[])):
+                    data['tracks'].append(dict(id='cover_'+str(i),x=cover['x'],y=cover['y'],yaw=cover['yaw'],length=cover['length_m'],width=cover['width_m'],seen=elapsed,grey_block=True))
+            elif self.tracker and self.tracker.get('frame')=='map' and time.monotonic()-self.tracker_wall<.3:
+                data['tracks']=tracker_tracks(self.tracker,self.ref_start)
+            data['occupied_posts']=[p['id'] for p in self.posts if any(not t.get('known_post',False) and math.hypot(t['x']-p['opening'][0],t['y']-p['opening'][1])<.45 for t in data['tracks'])]
+            scan=self.front_range if 0<=now-self.scan_time<.2 else None
+            data['tags']=oracle_tags(self.pose,elapsed,self.posts,nose_offset=self.own_size[0]/2,lidar_x=self.mount['x_m'],hfov_rad=self.fov,max_range_m=self.scenario.get('tag_fixture_range_m',1.5),front_range=scan)
+            self.resolve_beeps(now)
+            if self.role=='evader' and target and not self.opponent_shot and elapsed>=63:
+                geometry=shot_geometry(self.pose,(*target.xy,target.yaw),self.own_size,(target.length,target.width),self.posts)
+                if geometry['within_rule_range'] and geometry['line_of_sight']:
+                    self.pending.append(dict(kind='hit',until=now+.5));self.opponent_shot=True
+            wheel_centers=corners(self.pose,self.geometry['wheelbase_m'],self.geometry['track_width_m'])
+            crossed=any(max(abs(x),abs(y))>BOUND+self.geometry['wheel_radius_m'] for x,y in wheel_centers)
+            if crossed and not self.exit_authorized:self.out_of_bounds=True
+            data['hit_confirmed']=self.hit
+        self.observations.publish(String(data=json.dumps(data)))
+        self.report.publish(String(data=json.dumps(dict(elapsed_s=now-self.ref_start if started else 0.,perception_mode=self.mode,tag_source='geometry fixture gated by front LiDAR, not image detection',
+                           valid_hit=self.hit,referee_visited=sorted(self.visited),beeps=self.beep_records,collision_steps=self.contacts,out_of_bounds=self.out_of_bounds,core=self.status))))
+
+
+def main():
+    rclpy.init();node=SimulationGameInputs()
+    try:rclpy.spin(node)
+    except KeyboardInterrupt:pass
+    finally:node.destroy_node();rclpy.shutdown()
+
+
+if __name__=='__main__':main()
