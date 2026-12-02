@@ -39,6 +39,8 @@ Sim must use the same frame names and the same `base_link → laser` transform (
 | `/camera_wide/front/image_raw` | `sensor_msgs/Image` (bgr8) | sensor → perception | 30 Hz | 640×360, upright (already rotated) |
 | `/camera_wide/rear/image_raw` | `sensor_msgs/Image` (bgr8) | sensor → perception | 30 Hz | same; `/compressed` variants also exist |
 | `/drive/status` | `std_msgs/String` | base → anyone | — | human-readable state |
+| `/race/lane` | `std_msgs/String` (JSON) | lane detector → race_runner | camera rate (~30 Hz) | Event 2; fields below. Real car: Claude's detector. Sim: Codex publishes it from ground truth |
+| `/drive/steer_mode` | `std_msgs/String` | race_runner → base | on change (latched) | `"4ws"` (default), `"front"`, `"rear"`; see below |
 
 ### `/cmd_vel` meaning (dual Ackermann, 4-wheel steering)
 
@@ -48,6 +50,22 @@ Sim must use the same frame names and the same `base_link → laser` transform (
 - `twist.linear.y` — sideways speed for **same-phase (crab)** steering. Reserved: 0 unless a crab mode
   is explicitly enabled. Nav2 MPPI's built-in Ackermann model never sets it.
 - No fresh command for 0.5 s → base releases throttle; physical coast-down follows (this is not instantaneous zero velocity).
+
+### `/race/lane` (Event 2 lane follower, agreed 2026-12-01)
+
+JSON: `{"stamp": float (ROS time, s), "camera": "front"|"rear", "lateral_offset_m": float, "heading_err_rad": float,
+"lane_width_m": float, "confidence": 0-1, "tape_distance_m": float|null}`.
+- `lateral_offset_m`: + = car LEFT of the lane centre. `heading_err_rad`: + = car pointing LEFT of the lane direction.
+  Both in the car's direction of travel: on the reverse leg the rear camera reports them as seen driving backwards.
+- `tape_distance_m`: ground distance from the camera to the black turnaround/start tape, null when not seen.
+- `confidence` < 0.5 = treat as lane lost. Lane width is 1.524 m (60 in concrete tiles).
+
+### `/drive/steer_mode`
+
+- `"4ws"` (default, Nav2): opposite-phase front/rear as above.
+- `"front"`: `angular.z` steers the front axle only, rear held centred (minimum radius doubles to L/tan(lock)).
+- `"rear"`: rear axle only, front held centred (Event 2 reverse leg).
+- Base keeps the last mode; resets to `"4ws"` on restart and on disarm.
 
 ## Timing the sim must reproduce
 

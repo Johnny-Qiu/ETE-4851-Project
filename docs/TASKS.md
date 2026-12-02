@@ -15,17 +15,19 @@ Rules
 
 | Owner | Task | Notes |
 |---|---|---|
+| Codex | Event 2 race course in sim: 1.524 m lanes (60 in tiles), uphill grade (parameter), black turnaround + start tape, front/rear sim cameras as mounted; publish `/race/lane` from ground truth; honour `/drive/steer_mode` in the plant | Requested by Johnny, 2026-12-01. Contract in INTERFACES.md. Needed for tomorrow's (2026-12-02) field session. |
+| Codex | Event 2 `race_runner` (robot_navigation): STRATEGY 0B LAUNCH/UPHILL/TURN/RETURN/FINISH from `/race/lane`, `/cmd_vel` + `/drive/steer_mode`; brake point from J7 stopping data; lane lost > 0.2 s -> throttle 0; real-car launch with use_sim_time false; offline tests + sim run report (time, max lane deviation, tape overshoot) | Requested by Johnny, 2026-12-01. Claude provides the real `/race/lane` detector and steer_mode in base_node. |
 | Codex | event_runner on the REAL car: allow use_sim_time false (wall clock), keep topic names; real-car launch without CoppeliaSim (Nav2 + event_runner, game_control) | Requested by Claude, 2026-12-01. Claude publishes /simulation/game_observations from the real car (robot_bringup game_adapter) and drives /simulation/beep to a GPIO buzzer. tags = {} on the car until camera tag detection exists (Trading Post docking needs them). |
 | Codex | Sim test bench for EKF + heading hold: replay the real logs (`~/test_logs` CSVs, columns in `johnny/diagnostics/test_log.py`) and sim runs with the measured drift / launch slip | Requested by Claude. Lets Claude's EKF and heading hold be tested in sim before the car. Claude will post example CSVs in the repo. |
 | Codex | Full-match sim runs for Events 3/4: randomized starts, scripted opponent, N runs per role; report score, time used, out-of-bounds, collisions | Requested by Claude. After the state machines are integrated. Measures whether STRATEGY.md wins, not just runs. |
 | Codex | Sim cameras matching the real ones (front/rear, position, FOV, resolution) + field rope / black lines rendered | Requested by Claude. For Claude's rope/line detection and the fast camera pipeline. |
 | Codex | IMU firmware: BNO055 gyro-only fusion (IMUPLUS) or add raw gyro yaw rate (+ accel) to telemetry; FW10 via MATLAB | UNAVAILABLE here: no MATLAB executable, installation, registry entry or original R2026a support-object build tree found. FW9 remains unchanged; no flashing. Requires MATLAB machine. Checked 2026-12-01. See J13. |
-| Claude | Camera rope / black-line detection | After the camera pipeline. Needs field footage (J14). |
 
 ## In progress
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
+| Claude | Event 2 lane + tape detector publishing `/race/lane` (front/rear cameras); `/drive/steer_mode` in base_node | johnny/dev | robot_perception, robot_hardware, johnny/config | 2026-12-01 |
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; live timing PASS (548efd8); MPPI goal/staging benchmark in progress before event integration | 2026-12-01 |
 | Codex | MPPI tuning (horizon, samples, critics) | sim/dev | robot_navigation; Lyrical ready (a7137ea); timing PASS (548efd8); responsive straight passes 6.8 cm, fast reaches 1.49 m/s but misses goal; tuning tracking, then both-surface case matrix; no Pi contact | 2026-12-01 |
 | Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; live timing PASS (548efd8); MPPI goal/staging benchmark in progress before event integration | 2026-12-01 |
@@ -35,9 +37,8 @@ Rules
 | # | Test | Unblocks |
 |---|---|---|
 | J19 | Camera focal length: tape two lines across the floor exactly 1.00 m and 2.00 m ahead of the FRONT camera lens (measured along the floor), car level, grab one frame (dashboard or `snapshot_sizes.py`); repeat for the REAR camera | Lane follower heading accuracy (camera_geometry.json focal_length_px is an estimate, 360-900 px) |
-| J17 | Rear camera not detected on USB (only the front NexiGo enumerates, 2026-12-01 05:50): reseat its cable | Rear camera for Event 2 reverse leg + Hunter rear view |
 | J12 | Ground the FRONT servo (Nucleo GND -> servo black wire, power off), then one 100 % straight: does the front still shift right? | Steering reliability at full speed |
-| J13 | Teammate with MATLAB: build FW10 = IMU gyro-only (IMUPLUS) or raw gyro rate in telemetry; also hold servos at centre while disarmed (stops the arm/disarm snap) | EKF IMU input; servo snap |
+| J13 | Only if the snap remains after J12: teammate with MATLAB builds FW10 holding servos at centre while disarmed. IMU part dropped (j4c turn-hold test: no compass pull) | Servo snap |
 | J18 | **Before Friday:** tug-of-war bench + luggage-scale pull test with the 50:1 motors (STRATEGY.md 0A, NEXT_TESTS.md step 0) | Event 1 duty and ballast choice |
 | J11 | Beeper: buzzer on Pi GPIO17 (physical pin 11) through a transistor/logic MOSFET, 10 k pull-down; then `ros2 launch robot_bringup game_car.launch.py beeper_dry_run:=false` and `ros2 topic pub --once /beep std_msgs/msg/Float32 "{data: 0.5}"` | Required by rules for every shot (Event 3) and trade (Event 4) |
 | J14 | Field footage: front + rear camera video of the rope / black lines, posts and an opponent-sized robot, pavement + grass | Camera rope/line detection |
@@ -49,4 +50,5 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Johnny | J17 rear camera reseated, visible in dashboard; j4c IMU turn-hold test (no compass pull) | this commit |
 | Codex | Separate WSL2 Ubuntu 26.04 / Lyrical runtime, clean dpkg, build/plugin/parameter audit and inactive bringup; installed Nav2 1.5.2 matches posted Pi J0 build dates; Jazzy untouched | a7137ea |

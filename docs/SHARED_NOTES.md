@@ -445,3 +445,14 @@ Environment limit:
 - Live grass coast PASS: physical 0.2192 m / 0.420 s (J7 reference 0.23 m / 0.45 s); command-to-stop 0.3676 m includes 0.080 s actuator-release latency plus pose sampling. Timing/delivery gates pass, zero collision steps. reports/coast_actuator_reference.json. No physical calibration constants changed; new Lua fields are diagnostic only.
 - All 60 unit tests and 14 contract/AST checks pass. The six earlier fixed-scene grass cases remain PASS; the old coast failure is retained in reports/mppi_fixed_matrix.json. Next: a fresh native-paced matrix on both surfaces with the corrected measurement, then repeats/selection and full event integration. Keep strict staging precision and selector wiring on the event integration checklist.
 - Uncommitted files: coast diagnostic/harness, scene hash, reports and this note included in this commit; none deferred. Native pacer remains idle, no hardware/Pi access.
+
+## 2026-12-01 — j4c IMU turn-hold test; Event 2 race contract (Johnny, Claude Code)
+
+- `johnny/test_logs/j4c_turn_hold.csv`, disarmed, indoors, FW9: hold 137 s, then three 90 deg hand turns with ~2 min
+  holds (the 4th turn was after the logger stopped). Turns read 91.8 / 89.7 / 90.5 deg. Drift per hold 0.00 / -0.49 /
+  +0.07 / 0.00 deg, wobble <= +-0.9 deg, no direction. -> NDOF does not pull the heading toward the distorted compass
+  when stopped at a new heading. CAL 0/3/0/0 throughout (mag uncalibrated = normal state; avoid the figure-8 before
+  runs). Decision: FW10 IMU part dropped; J13 only for the servo snap if it remains after J12.
+- J17 done: rear camera visible in the dashboard.
+- Event 2: `/race/lane` and `/drive/steer_mode` contracts added to INTERFACES.md. Codex (sim/dev): race course in sim +
+  `race_runner` (new Open rows). Claude (johnny/dev): real lane/tape detector + steer_mode in base_node.
