@@ -42,5 +42,5 @@ class HeadingHold:
         err = angle_diff(self.target, yaw)
         self.integral = max(-self.integral_limit, min(self.integral_limit, self.integral + err * dt))
         wz = self.kp * err + self.ki * self.integral
-        delta = math.atan(wz * model.wheelbase / (2 * v_cmd))
+        delta = math.atan(wz * model.wheelbase / (model.axle_factor * v_cmd))
         return max(-self.max_delta, min(self.max_delta, delta))

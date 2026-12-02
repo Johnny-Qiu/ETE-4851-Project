@@ -82,6 +82,47 @@ class Drive(unittest.TestCase):
         self.assertAlmostEqual(self.m.yaw_rate(v, self.m.lock), v / self.m.min_radius)
 
 
+class SteerMode(unittest.TestCase):
+    """Event 2: /drive/steer_mode front (uphill) / rear (reverse leg)."""
+    def setUp(self):
+        self.m = DriveModel(GEOMETRY, SETUP, 'pavement')
+
+    def test_single_axle_kinematics(self):
+        v, wz = 1.0, 0.8
+        d4 = self.m.delta_for(v, wz)
+        for mode in ('front', 'rear'):
+            self.m.set_mode(mode)
+            d1 = self.m.delta_for(v, wz)
+            self.assertAlmostEqual(math.tan(d1), 2 * math.tan(d4))         # one axle needs twice the tan
+            self.assertAlmostEqual(self.m.yaw_rate(v, d1), wz)               # and gives back the same yaw rate
+            self.assertAlmostEqual(self.m.radius(), 2 * self.m.min_radius)
+            self.assertGreater(self.m.delta_for(-v, -wz), 0)                  # reverse, turning right: same sign rule
+        self.assertRaises(ValueError, self.m.set_mode, 'crab')
+
+    def test_pulses_hold_other_axle_centred(self):
+        c = protocol.Control(session=1)
+        c.settings.update(travel=200, front=1, rear=-1)
+        c.steering = 0.5
+        self.assertEqual(c.pulses(), [1600, 1400])
+        c.set_steer_mode('front')
+        self.assertEqual(c.pulses(), [1600, 1500])
+        c.set_steer_mode('rear')
+        self.assertEqual(c.pulses(), [1500, 1400])
+        c.stop()                                                               # disarm -> both axles again
+        c.steering = 0.5
+        self.assertEqual(c.pulses(), [1600, 1400])
+        self.assertRaises(ValueError, c.set_steer_mode, 'x')
+
+    def test_readback_single_axle(self):
+        t = SETUP['travel_us']
+        fc, rc = SETUP['front_center_us'], SETUP['rear_center_us']
+        s1 = round(fc + 0.5 * t * SETUP['front'])
+        s2 = round(rc + 0.5 * t * SETUP['rear'])
+        self.assertAlmostEqual(steering_from_pulses(s1, rc, SETUP, 'front'), 0.5, delta=0.01)
+        self.assertAlmostEqual(steering_from_pulses(fc, s2, SETUP, 'rear'), 0.5, delta=0.01)
+        self.assertAlmostEqual(steering_from_pulses(s1, rc, SETUP), 0.25, delta=0.01)  # 4ws would read half
+
+
 class Odometry(unittest.TestCase):
     def setUp(self):
         self.m = DriveModel(GEOMETRY, SETUP)

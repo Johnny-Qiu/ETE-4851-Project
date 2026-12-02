@@ -308,14 +308,12 @@ Environment limit:
 - `johnny/tug_of_war/tug.py` (+ test_tug.py, 5 tests against a simulated FW9 board; also pass on the Pi).
   `--check` run on the car: FW9, CMDERR 000, IMU valid. Not yet run armed.
 
-<<<<<<< HEAD
 ## 2026-12-01 — Codex handoff: recovered prior-session work
 
 - In progress: on sim/dev, recovered the previous session's uncommitted packaging/remote-client/acceptance/version-comparison fixes and tracker time/frame adapter. 52 unit tests and 14 offline contracts pass in AGV-Lyrical; acceptance and versions modules compile. Live harness behavior is still pending validation.
 - AGV-Lyrical is now WSL2 with installed ROS Lyrical/Nav2; dpkg audit is clean. The saved installed-version report is included; prior runtime README/blocker text is stale and will be reconciled after live build/audit. AGV-Nav2 remains stopped and unchanged.
 - Next step: merge origin/johnny/dev (includes updated AGENTS rules, J6 0.21 s, J16 PASS, drivetrain/tug notes), then resume the existing In progress rows before Open rows. No Pi/hardware commands.
 - Uncommitted files: the recovered files are included in this commit; none intentionally deferred. New work starts after merge.
-=======
 ## 2026-12-01 — J16 PASS (first ROS drive, wheels up) and J15 (Johnny, Claude Code)
 
 - car.launch.py safety:=false, Pi on battery. Arm via /drive/enable OK; /cmd_vel 0.3 m/s -> throttle 0.192 (measured
@@ -359,7 +357,6 @@ Environment limit:
   front 64 px above centre): cameras tilted differently and/or the car sits slightly nose-up.
 - Focal length is NOT measurable from parallel lines; 540 px (HFOV ~61 deg) is the best fit, range ~360-900 px -> J19
   tape test. Codex: use 640x360, HFOV ~61 deg (provisional), height 0.203 m, tilt rear ~11.5 / front ~7 deg down in sim.
->>>>>>> origin/johnny/dev
 
 ## 2026-12-01 — Codex: measured J6 rebuilt; Lyrical environment verified
 
@@ -452,3 +449,34 @@ Environment limit:
 - Finished pure simulation referee geometry helpers: explicit scripted trajectory/time, labelled oracle tag geometry gated by actual front scan agreement, exterior-gap shot range and U-wall line of sight. Three targeted unit tests pass. These helpers do not claim camera detection or a completed game integration.
 - In progress / next: test Nav2 1.5.2 StoppedGoalChecker and score final resting pose after zero-command settling; preserve the external 0.12 m/rad gate. Then finish both-surface matrix/repeats and live Event integration before Open rows. Shared measured J6 remains 0.21 s.
 - Uncommitted runtime prototypes intentionally remain: robot_navigation/sim_game_inputs.py and lua/opponent.lua. They are not wired into launch or the bridge referee protocol and have not been live-tested. Native pacer remains idle/available; no Pi or hardware access.
+## 2026-12-01 — j4c IMU turn-hold test; Event 2 race contract (Johnny, Claude Code)
+
+- `johnny/test_logs/j4c_turn_hold.csv`, disarmed, indoors, FW9: hold 137 s, then three 90 deg hand turns with ~2 min
+  holds (the 4th turn was after the logger stopped). Turns read 91.8 / 89.7 / 90.5 deg. Drift per hold 0.00 / -0.49 /
+  +0.07 / 0.00 deg, wobble <= +-0.9 deg, no direction. -> NDOF does not pull the heading toward the distorted compass
+  when stopped at a new heading. CAL 0/3/0/0 throughout (mag uncalibrated = normal state; avoid the figure-8 before
+  runs). Decision: FW10 IMU part dropped; J13 only for the servo snap if it remains after J12.
+- J17 done: rear camera visible in the dashboard.
+- Event 2: `/race/lane` and `/drive/steer_mode` contracts added to INTERFACES.md. Codex (sim/dev): race course in sim +
+  `race_runner` (new Open rows). Claude (johnny/dev): real lane/tape detector + steer_mode in base_node.
+
+## 2026-12-01 — Event 2 lane detector + steer modes (Claude Code)
+
+- `robot_perception/lane.py` + `lane_node` (`ros2 launch robot_perception lane.launch.py debug:=true`): front and
+  rear cameras -> `/race/lane` per frame (INTERFACES.md fields). Dark pixels (vs a +-30-row 75th-percentile
+  background) mapped to the ground with camera_geometry.json; lane direction = the angle that makes them form sharp
+  lateral peaks; strongest peak each side = lines; dark band across the lane interior = tape. One line only ->
+  confidence 0.55 using the known 1.524 m width; best fit at the +-26 deg search limit -> lost (indoor frames).
+  Debug overlays on /race/lane_debug/<cam>/compressed. Offline: `johnny/cameras/lane_check.py --camera front x.jpg`.
+- Synthetic tests (8): offset +-0.4 m within 4 cm, heading within 1.2 deg, tape 0.6-3 m within ~5-14 cm, one-line
+  mode, rear camera; 6-7 ms/frame on the laptop. NOT yet run on the Pi (Pi unreachable after commit) or real lanes.
+- Focal length matters for Codex's brake point: lateral offset is independent of it, but tape distance and heading
+  scale with it (true 900 px vs config 540 -> tape at 1.5 m reads 0.86 m). J19 before trusting tape_distance_m.
+- base_node: `/drive/steer_mode` "4ws" | "front" | "rear" (String, reliable). Single-axle yaw rate = v tan(d)/L, so
+  the same angular.z gives the same turn in every mode; single-axle min radius ~0.79 m. Resets to 4ws on disarm.
+  `/drive/status` has steer_mode. Codex: race_runner should re-send the mode >= 1 Hz while racing.
+
+## 2026-12-01 — Codex: merged latest real-car results
+
+- Merged origin/johnny/dev through 5834fcf, preserving both sides of the append-only shared notes and removing leftover merge marker text. Incoming Event 2 lane/steering contracts, j4c no-compass-pull result and new race priorities are retained. No Codex edits to real-car source. Existing In progress controller/event rows continue before the newly ordered Open rows.
+- Uncommitted simulation game-input/opponent prototypes remain explicitly deferred until live integration; stopped-goal validation is next.

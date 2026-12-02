@@ -5,8 +5,14 @@ Numbers come from johnny/config/robot_geometry.json (J1, J5) and drive_setup.jso
 - steering: dashboard units -1..1 (+1 = what the D key sends). ROS left turn (+angular.z) maps through
   steer_left_sign. Wheel angle is assumed linear in servo pulse up to full lock (not measured per knuckle).
 - delta: equivalent opposite-phase axle angle, rad, + = left. Yaw rate = 2 v tan(delta) / wheelbase.
+- steer mode (INTERFACES.md /drive/steer_mode): '4ws' (default) = both axles, opposite phase; 'front' / 'rear' =
+  that axle only, the other held centred -> yaw rate = v tan(delta) / wheelbase (half), min radius doubles.
+  The turn direction for a given steering value is the same in every mode (the rear servo already points the
+  rear wheels opposite to the front), forward and reverse.
 """
 import math
+
+AXLE_FACTOR = {'4ws': 2, 'front': 1, 'rear': 1}
 
 
 def interp(table, x):
@@ -40,6 +46,7 @@ class DriveModel:
         self.min_throttle = float(setup['min_moving_throttle'])
         self.ramp_s = float(setup['throttle_ramp_s'])
         self.min_speed = 0.05  # m/s; below this a command means stop
+        self.mode = '4ws'
 
     # --- speed ---------------------------------------------------------------------------------
     def throttle_for(self, v):
@@ -72,7 +79,7 @@ class DriveModel:
             return 0.0
         if abs(v) < self.min_speed:
             return 0.0 if wz == 0 else previous_delta
-        delta = math.atan(wz * self.wheelbase / (2 * v))
+        delta = math.atan(wz * self.wheelbase / (self.axle_factor * v))
         return max(-self.lock, min(self.lock, delta))
 
     def steering_for(self, delta):
@@ -82,4 +89,18 @@ class DriveModel:
         return self.steer_left_sign * max(-1.0, min(1.0, steering)) * self.lock
 
     def yaw_rate(self, v, delta):
-        return 2 * v * math.tan(delta) / self.wheelbase
+        return self.axle_factor * v * math.tan(delta) / self.wheelbase
+
+    # --- steer mode ----------------------------------------------------------------------------
+    @property
+    def axle_factor(self):
+        return AXLE_FACTOR[self.mode]
+
+    def set_mode(self, mode):
+        if mode not in AXLE_FACTOR:
+            raise ValueError(f'steer mode must be one of {sorted(AXLE_FACTOR)}')
+        self.mode = mode
+
+    def radius(self):
+        """Minimum turning radius (m) in the current mode."""
+        return self.wheelbase / (self.axle_factor * math.tan(self.lock))
