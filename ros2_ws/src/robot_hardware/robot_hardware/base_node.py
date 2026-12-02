@@ -29,7 +29,7 @@ from std_srvs.srv import SetBool
 from .drive_model import DriveModel
 from .heading_hold import HeadingHold
 from .odometry import WheelOdometry, compass_to_yaw, steering_from_pulses
-from .protocol import Control
+from .protocol import Control, servo_mode
 from .safety import SafetyReflex
 
 CMD_TIMEOUT = 0.5
@@ -124,7 +124,7 @@ class BaseNode(Node):
         except ValueError as exc:
             self.get_logger().warn(str(exc), throttle_duration_sec=2)
             return
-        self.control.set_steer_mode(mode)
+        self.control.set_steer_mode(servo_mode(mode, self.setup.get('s1_axle', 'front')))
         if self.hold:
             self.hold.reset()
         self.get_logger().info(f'steer mode {mode} (min radius {self.model.radius():.2f} m)')
@@ -208,7 +208,8 @@ class BaseNode(Node):
     def telemetry(self, f, now):
         self.fields = f
         stamp = self.get_clock().now().to_msg()
-        steering = steering_from_pulses(int(f['S1']), int(f['S2']), self.setup, self.model.mode)
+        steering = steering_from_pulses(int(f['S1']), int(f['S2']), self.setup,
+                                        servo_mode(self.model.mode, self.setup.get('s1_axle', 'front')))
         delta = self.model.delta_from_steering(steering) if steering is not None else 0.0
         if self.odom.update(now, int(f['E1']), int(f['E2']), delta, self.model):
             self.publish_odom(stamp)
@@ -253,7 +254,7 @@ class BaseNode(Node):
                       clear_ahead=round(self.safety.clear_distance, 2) if self.safety and
                       math.isfinite(self.safety.clear_distance) else None,
                       cal=f.get('CAL'), cmderr=f.get('CMDERR'), fw=f.get('FW'),
-                      pulses=[f.get('S1'), f.get('S2')])  # servo readback (front, rear), us
+                      pulses=[f.get('S1'), f.get('S2')])  # servo readback S1, S2 (us); see drive_setup s1_axle
         self.status_pub.publish(String(data=json.dumps(status)))
 
     def shutdown(self):

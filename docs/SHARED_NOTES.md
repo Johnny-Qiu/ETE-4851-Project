@@ -508,9 +508,13 @@ Environment limit:
   best left+right line PAIR one lane width apart (+-10 cm), search +-15.5 deg. Front J19 frame now: width 1.512 m,
   conf 0.98, offset +0.05 m, heading -0.2 deg, tape (strip at 1.00 m centre) 0.92 m (~5 cm short of its near edge).
   Rear camera facing the room: no lane (correct).
-- S1 servo-only check run twice (second time with servo power): S1 1740/1260/1740, S2 1500, motors 0. Which physical
-  end S1 is: Johnny watching (result to add).
+- S1 servo-only check run twice (second time with servo power): S1 1740/1260/1740, S2 1500, motors 0. Result (Johnny
+  watching): S1 turns the PHYSICAL REAR (non-LiDAR) axle.
 - Decision (Johnny, 2026-12-02): Event 2 must cross BOTH lines (turnaround and return); overshoot is preferred to
   stopping short. Codex race_runner: aim for ~0.2 m past the line's far edge (not "just cross"); the detector reads
   the tape ~5 cm early, and the tape leaves the front camera's view ~0.35 m ahead of the lens, so the last part is
   encoder dead-reckoning. Camera stays 1280x720 wide: the non-square pixels are calibrated (fx 440 / fy 499), nothing lost.
+- S1 = physical rear -> drive_setup.json `s1_axle: "rear"`; base_node maps /drive/steer_mode "front" (LiDAR end) to
+  servo S2 and "rear" to S1 (protocol.servo_mode). 4ws unchanged (yaw sign verified by J16/J1). Board channels
+  (S1/E1, probably motor1) follow the old orientation: E1 'front axle' in J5/J15 notes = physical rear, so J5's launch
+  slip was the physical rear axle. Dashboard Setup 'front servo' = S1 = physical rear (label not changed).

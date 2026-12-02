@@ -172,6 +172,16 @@ class BaseControl:
 DAMAGED_LINE_LIMIT = 5
 
 
+def servo_mode(mode, s1_axle='front'):
+    """Physical steer mode ('4ws' | 'front' | 'rear', front = LiDAR end) -> board servo mode, where 'front' = S1.
+    S1 is on the physical rear when s1_axle == 'rear' (drive_setup.json, checked 2026-12-02)."""
+    if s1_axle not in ('front', 'rear'):
+        raise ValueError('s1_axle must be front or rear')
+    if mode == '4ws' or s1_axle == 'front':
+        return mode
+    return {'front': 'rear', 'rear': 'front'}[mode]
+
+
 def frame(session, sequence, op, duties=(0, 0), pulses=(0, 0)):
     if not 0 < session <= 0xffffffff or not 0 <= sequence <= 0xffffffff or op not in (0, 1, 2):
         raise ValueError('Invalid command envelope')
