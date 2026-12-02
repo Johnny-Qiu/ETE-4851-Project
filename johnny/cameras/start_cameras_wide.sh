@@ -17,8 +17,8 @@ if [ "$EXPOSURE" != auto ] && [ "$EXPOSURE" -gt 330 ] 2>/dev/null; then
   echo "EXPOSURE=$EXPOSURE is longer than one 30 fps frame; capping at 330 (33 ms)"; EXPOSURE=330
 fi
 case "$FPS" in *.*) FPS_F=$FPS ;; *) FPS_F=$FPS.0 ;; esac
-FRONT=/dev/v4l/by-id/usb-webcamvendor_NexiGo_N60_FHD_Webcam_Audio_Sep_8_2023-18:48:27-N60-video-index0
-REAR=/dev/v4l/by-id/usb-webcamvendor_NexiGo_N60_FHD_Webcam_Audio_Apr_21_2023-20:00:20-N60-video-index0
+FRONT=/dev/v4l/by-id/usb-webcamvendor_NexiGo_N60_FHD_Webcam_Audio_Apr_21_2023-20:00:20-N60-video-index0
+REAR=/dev/v4l/by-id/usb-webcamvendor_NexiGo_N60_FHD_Webcam_Audio_Sep_8_2023-18:48:27-N60-video-index0
 
 source /opt/ros/lyrical/setup.bash
 

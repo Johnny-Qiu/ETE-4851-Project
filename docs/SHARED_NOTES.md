@@ -485,3 +485,20 @@ Environment limit:
   back 1-2 cm later. Codex: use these for the sim cameras (replace the +-0.11 m placeholders) and tilt/HFOV from the
   same file (front ~7 / rear ~11.5 deg down, HFOV ~61 provisional until J19), not build_scene's 10 / 70 deg.
   Brake point: the car's edge reaches the tape at tape_distance_m - lens_to_edge_m (rear leg: 0.055 m earlier).
+
+## 2026-12-02 — FRONT = LiDAR end; cameras relabelled; dashboard uses drive_setup.json; J19 front (Johnny, Claude Code)
+
+- Johnny: the car's front is the LiDAR end (base_link +x). The dashboard default motors (+1/-1) drove toward the
+  other end, so Johnny flipped them by hand every session and used the "rear" camera as the front view. ROS
+  (drive_setup.json motor1 -1 / motor2 +1) already drives toward the LiDAR.
+- Fixed: camera devices swapped in start_cameras_wide.sh, start_cameras_fast.sh, drive_dashboard.py, snapshot_sizes.py:
+  /camera_wide/front = Apr_21_2023 device (LiDAR end), /camera_wide/rear = Sep_8_2023. camera_geometry.json front/rear
+  blocks swapped with their devices. Dashboard now starts from johnny/config/drive_setup.json (motors, servo signs,
+  travel 400, centres) instead of the wasd_demo defaults; Setup panel still overrides per session.
+- J19 front camera (car on the floor, h 0.205, tape centres 1.00/2.00 m from the lens): focal 499 px (HFOV 65.3),
+  tilt 10.7 deg down, horizon row 85 (lane vanishing point ~82 agrees; hallway's 70 superseded). Rear J19 pending.
+  Codex: sim front camera tilt 10.7 deg / HFOV 65.3; rear ~7 deg (horizon row 116) until its J19.
+- Open: the mock lane lines measured 1.25-1.32 m apart vs 1.524 intended (independent of focal) -> tape spacing to
+  be re-measured. Steer mode "front" = servo S1: which physical end S1 is has NOT been checked since the relabel.
+- Lane detector: heading search now scores the best left + right line peaks (not overall sharpness); overlay
+  projection sign fixed (ground_to_pixel).

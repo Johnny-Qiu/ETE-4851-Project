@@ -57,8 +57,8 @@ class CameraModel:
         """Inverse map (for tests and drawing). X, Y arrays in m -> u, v pixels."""
         cp, sp = math.cos(self.pitch), math.sin(self.pitch)
         # camera frame: z along the optical axis, y down
-        zc = X * cp - self.cam_h * sp
-        yc = X * sp + self.cam_h * cp
+        zc = X * cp + self.cam_h * sp
+        yc = self.cam_h * cp - X * sp
         return self.w / 2.0 + self.f * Y / zc - 0.5, self.h / 2.0 + self.f * yc / zc - 0.5
 
 
@@ -103,11 +103,23 @@ class LaneDetector:
         h = h.reshape(len(psis), nb)
         return (h[:, :-2] + h[:, 1:-1] + h[:, 2:]) / 3.0  # 6 cm smoothing; bin k+1 centre
 
+    def _score(self, h):
+        """Lane evidence per direction: strongest line peak left + right of the car (within 1.25 lane widths),
+        each above its side's median. Dark things that are not lane-parallel lines (cross tape, clutter) spread
+        over many bins and barely count; plain sharpness (sum of squares) let them win on the J19 floor mock-up."""
+        c = self.edges[1:-2] + self.bin / 2
+        W = self.lane_w / self.scale
+        total = 0.0
+        for lo, hi in ((-1.25 * W, -0.04), (0.04, 1.25 * W)):
+            side = h[:, (c > lo) & (c < hi)]
+            total = total + side.max(axis=1) - np.median(side, axis=1)
+        return total
+
     def find_heading(self, X, Y, wt):
         coarse = np.arange(-self.max_psi, self.max_psi + 1e-9, 0.03)
-        best = coarse[np.argmax((self._hists(X, Y, wt, coarse) ** 2).sum(axis=1))]
+        best = coarse[np.argmax(self._score(self._hists(X, Y, wt, coarse)))]
         fine = np.arange(best - 0.03, best + 0.03 + 1e-9, 0.005)
-        sc = (self._hists(X, Y, wt, fine) ** 2).sum(axis=1)
+        sc = self._score(self._hists(X, Y, wt, fine))
         k = int(np.argmax(sc))
         psi = fine[k]
         if 0 < k < len(fine) - 1:  # parabolic refinement
