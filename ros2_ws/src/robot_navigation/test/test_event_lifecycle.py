@@ -70,6 +70,19 @@ class EventLifecycle(unittest.TestCase):
         next_reply.set_result(SimpleNamespace(result=0))
         self.assertTrue(EventNode.load_fence(stub,True))
 
+    def test_source_referee_time_keeps_fresh_track_ages_in_the_same_domain(self):
+        factory=Mock(return_value=object())
+        stub=SimpleNamespace(start_time=None,core_factory=factory,get_logger=logger,
+                             get_clock=lambda:SimpleNamespace(now=lambda:SimpleNamespace(nanoseconds=30_000_000_000)))
+        for stamp in ('future',True,-1,30.2):
+            import json
+            EventNode.observe(stub,String(data=json.dumps(dict(start=True,referee_start_s=stamp))))
+            self.assertIsNone(stub.start_time)
+        EventNode.observe(stub,String(data='{"start":true,"referee_start_s":29.98}'))
+        self.assertAlmostEqual(stub.start_time,29.98);factory.assert_called_once()
+        # A track at source elapsed .02 is current, rather than appearing future.
+        self.assertAlmostEqual(30.-stub.start_time-.02,0.)
+
     def test_cached_mode_does_not_bypass_inflight_opposite_map(self):
         stub=SimpleNamespace(geofence=True,map_future=Future(),pending_fence=False)
         self.assertFalse(EventNode.load_fence(stub,True))

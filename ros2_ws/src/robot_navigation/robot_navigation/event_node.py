@@ -72,8 +72,11 @@ class EventNode(Node):
             self.input=data;self.input_wall=time.monotonic()
             if data.get('start') is False and self.start_time is not None:self.reset_mission()
             if data.get('start') and self.start_time is None:
+                clock=self.get_clock().now().nanoseconds*1e-9
+                start=data.get('referee_start_s',clock)
+                if type(start) not in (int,float) or not math.isfinite(start) or not 0<=start<=clock+.05:raise ValueError('invalid source referee timestamp')
                 self.core=self.core_factory()
-                self.start_time=self.get_clock().now().nanoseconds*1e-9
+                self.start_time=float(start)
         except (ValueError,TypeError) as exc:self.get_logger().error(str(exc))
 
     def nav(self,msg):self.nav_command=(time.monotonic(),msg)

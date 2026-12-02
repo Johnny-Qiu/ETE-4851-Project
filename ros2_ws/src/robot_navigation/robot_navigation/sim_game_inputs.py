@@ -127,7 +127,7 @@ class SimulationGameInputs(Node):
 
     def tick(self):
         now=self.now();started=self.ref_start is not None
-        data=dict(start=started,tracks=[],tags={},occupied_posts=[],blocked_for=0.,hit_confirmed=self.hit)
+        data=dict(start=started,referee_start_s=self.ref_start,tracks=[],tags={},occupied_posts=[],blocked_for=0.,hit_confirmed=self.hit)
         target=self.opponent()
         if started and self.pose is not None and time.monotonic()-self.pose_wall<.3:
             elapsed=now-self.ref_start

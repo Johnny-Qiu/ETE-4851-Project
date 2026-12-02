@@ -30,6 +30,7 @@ All `seen` timestamps below are seconds since the referee start, not Unix time.
 | Field | Meaning |
 |---|---|
 | `start` | Boolean referee start, latched once by the adapter |
+| `referee_start_s` | Optional source ROS-clock seconds at explicit start; keeps all relative seen times aligned across nodes. Missing uses receipt time for compatibility. Must be finite, nonnegative and not >0.05 s in the future. |
 | `tracks` | List of objects with `id`, `x`, `y`, `vx`, `vy`, `seen`, optional `yaw`, `length`, `width`, `moving_for`, `known_post`, `grey_block` |
 | `occupied_posts` | List of post IDs occupied by tracked robots |
 | `tags` | Object keyed by post ID; each observation has `seen`, `back_wall_distance_m`, `lateral_m`, `yaw_error_rad`, `lidar_clear` |

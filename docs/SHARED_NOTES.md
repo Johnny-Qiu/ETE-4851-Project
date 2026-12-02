@@ -616,3 +616,10 @@ Environment limit:
 - All 83 navigation unit tests PASS. Scene still combined camera/referee version, geometry/J6 unchanged. These are one Evader and one Hunter oracle scenario, not randomized win-rate or real perception evidence.
 - Trace exposes brief SEARCH blips while oracle tracks are otherwise fresh: adapter starts its relative clock on receipt, later than the referee's source start, so newly received seen timestamps can appear slightly in the future. Next: carry the optional source referee start timestamp, keep backward-compatible fallback, add regression, then run full Trader (precise staging/tag/LiDAR, continuous trade, reverse cap and exit map). Event rows remain In progress.
 - Uncommitted: this report/board/note checkpoint included here; none deferred. Native pacer idle/available, no Pi/hardware access.
+
+## 2026-12-01 — Codex handoff: source referee timestamp aligned; starting full Trader
+
+- Observation contract adds optional referee_start_s (absolute ROS-clock seconds at explicit start). Event adapter uses it to compute relative game time, so tracks/tags with seen relative to the source referee no longer appear a frame in the future due to receipt delay. Missing field retains backward compatibility. Non-finite/boolean/negative or >0.05 s future stamps cannot start the mission; explicit reset remains required.
+- Simulation fixture publishes the exact source stamp. Seven adapter lifecycle/time/LOS and four referee tests PASS. Added a Claude Open request to include this optional field in the real game_adapter; no edits to hardware-owned packages.
+- Next: full event_trader.json run, verify precise checker readback, actual LiDAR-gated oracle tag approach, wheels-in-pocket continuous beep, contact-free short undock and exit map transition. Analyze physical reverse distance from recorded truth trace before accepting the 0.25 m cap. Evader/Hunter success reports remain preserved; randomized/real perception work remains separate.
+- Uncommitted: this timestamp/docs/test step included here, none deferred. Native pacer idle/available; no Pi/hardware access.
