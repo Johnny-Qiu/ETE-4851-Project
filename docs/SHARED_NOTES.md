@@ -933,3 +933,18 @@ When resuming Evader and Hunter, replay their seeded oracle baselines with:
 ```bash
 python3 simulation/coppeliasim/runtime/event_benchmark.py --sim-host 192.168.86.53 --roles evader hunter --n 2 --seed 20261201 --output "$(mktemp -d /opt/agv-lyrical/runs/evader_hunter_recheck.XXXXXX)"
 ```
+
+## 2026-12-02 — Codex handoff — sync and task availability, 07:52 Pacific
+
+- **Done.** Verified the clean `sim/dev` checkout at `4a7c352` against both remote branches. The merge and push were already current. The prior session updated both claimed Events rows in `e511787` at 07:47 Pacific. This session skipped those rows under the recent-push rule. No code, configuration, or board edits. No tests or matches run this session.
+- **Half-done.** The Trader results in the preceding handoff still apply. Both seeds completed four trades with zero contacts. Eight departures met the 0.85 m bound. Both seeds failed the 1.60 m staging reverse limit and seed 1 also missed the exit deadline. The Open FW10/J13 task depends on a persistent servo snap after J12. The board still lists J12 as waiting on Johnny. MATLAB R2026a was unavailable in the checked Windows installation path and MATLAB was absent from PATH.
+- **Next.** Resume Trader from the saved seed-1 post-1 approach. Record the staging, stopped docking and realignment transitions before changing them. First reproduce the repeated reverse near staging, then check the fix against the same approach. Keep the selected MPPI candidate `bc6806c` and the departure bound. The preceding handoff contains the trace locations, live pacer command, and full-match command for later acceptance.
+
+Build and run the existing focused Trader regression from the repo root in AGV-Lyrical:
+
+```bash
+source /opt/agv-lyrical/environment.bash
+(cd ros2_ws && colcon --log-base /opt/agv-lyrical/colcon-log build --build-base /opt/agv-lyrical/build --install-base /opt/agv-lyrical/install --packages-select robot_navigation --symlink-install --event-handlers console_direct+)
+source /opt/agv-lyrical/install/setup.bash
+python3 -m pytest -q ros2_ws/src/robot_navigation/test/test_trader_departure.py
+```
