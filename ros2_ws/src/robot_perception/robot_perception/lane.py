@@ -17,19 +17,27 @@ from pathlib import Path
 
 import numpy as np
 
+try:
+    import cv2
+except ImportError:  # offline tests without OpenCV
+    cv2 = None
+
 LANE_WIDTH_M = 1.524
 
 
 class CameraModel:
     """Pixel -> ground lookup for one camera (upright image)."""
 
-    def __init__(self, width, height, focal_px, horizon_row, camera_height_m, margin_px=12):
+    def __init__(self, width, height, focal_px, horizon_row, camera_height_m, margin_px=12, col_step=2):
+        # every row is kept (the tape is only ~1-2 px tall at 2 m); every col_step-th column (lines are >= 7 px wide)
+        self.col_step = col_step
+        self.horizon_row = horizon_row
         self.w, self.h, self.f = width, height, float(focal_px)
         self.cam_h = camera_height_m
         cx, cy = width / 2.0, height / 2.0
         self.pitch = math.atan2(cy - horizon_row, self.f)        # + = looking down
         self.v0 = int(max(0, math.ceil(horizon_row + margin_px)))  # first row used
-        v, u = np.mgrid[self.v0:height, 0:width].astype(np.float64)
+        v, u = np.mgrid[self.v0:height, 0:width:col_step].astype(np.float64)
         xr = (u + 0.5 - cx) / self.f
         yr = (v + 0.5 - cy) / self.f
         cp, sp = math.cos(self.pitch), math.sin(self.pitch)
@@ -55,7 +63,7 @@ class CameraModel:
 
 
 class LaneDetector:
-    def __init__(self, cam, lane_width=LANE_WIDTH_M, max_range=4.0, max_points=8000, dark_ratio=0.7,
+    def __init__(self, cam, lane_width=LANE_WIDTH_M, max_range=4.0, max_points=3000, dark_ratio=0.7,
                  dark_delta=20, max_psi=0.45, seed=0):
         self.cam, self.lane_w, self.max_range = cam, lane_width, max_range
         self.max_points, self.dark_ratio, self.dark_delta, self.max_psi = max_points, dark_ratio, dark_delta, max_psi
@@ -67,7 +75,7 @@ class LaneDetector:
 
     # ---- steps -------------------------------------------------------------------------------------------------
     def ground_points(self, gray):
-        roi = gray[self.cam.v0:, :].astype(np.int16)
+        roi = gray[self.cam.v0:, ::self.cam.col_step].astype(np.int16)
         # background brightness per row: 75th percentile, then the max over +-30 rows, so a tape band that fills
         # whole rows (near the camera) is still darker than its background
         p75 = np.percentile(roi, 75, axis=1)
@@ -110,7 +118,12 @@ class LaneDetector:
 
     def detect(self, img):
         """img: upright HxW (gray) or HxWx3 (BGR) uint8. Returns the /race/lane fields (without stamp/camera)."""
-        gray = img if img.ndim == 2 else (0.114 * img[..., 0] + 0.587 * img[..., 1] + 0.299 * img[..., 2])
+        if img.ndim == 2:
+            gray = img
+        elif cv2 is not None:
+            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        else:
+            gray = (0.114 * img[..., 0] + 0.587 * img[..., 1] + 0.299 * img[..., 2]).astype(np.uint8)
         X, Y, wt = self.ground_points(gray)
         out = {'lateral_offset_m': 0.0, 'heading_err_rad': 0.0, 'lane_width_m': self.lane_w, 'confidence': 0.0,
                'tape_distance_m': None}
