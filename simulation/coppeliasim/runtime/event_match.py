@@ -92,7 +92,11 @@ def main():
         monitor.spin(1.)
         if any(abs(row['v'])>.01 or abs(row['w'])>.01 for row in monitor.commands):raise RuntimeError('Motion commanded before explicit start')
         if any(math.dist((row['x'],row['y']),scenario['start_pose'][:2])>.05 for row in monitor.samples):raise RuntimeError('Car moved before explicit start')
-        result['prestart_motion_passed']=True;result['controller_parameters']=monitor.parameter_readback()
+        staged=['staging_goal_checker.'+k for k in ('plugin','stateful','xy_goal_tolerance','yaw_goal_tolerance','trans_stopped_velocity','rot_stopped_velocity')]
+        result['prestart_motion_passed']=True;result['controller_parameters']=monitor.parameter_readback(['goal_checker_plugins']+staged)
+        if scenario['role']=='trader':
+            actual=result['controller_parameters']
+            if actual['staging_goal_checker.plugin']!='nav2_controller::StoppedGoalChecker' or actual['staging_goal_checker.stateful'] is not False or actual['staging_goal_checker.xy_goal_tolerance']>.03:raise RuntimeError('Precise staging checker not configured')
         future=monitor.start.call_async(Trigger.Request())
         if not monitor.wait(future.done,5) or not future.result().success:raise RuntimeError('Referee start refused')
         wall=time.monotonic();began=monitor.sim_time

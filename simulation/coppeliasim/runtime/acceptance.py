@@ -125,13 +125,14 @@ class Monitor(Node):
             msg=TwistStamped();msg.header.frame_id='base_link';msg.header.stamp=self.get_clock().now().to_msg()
             msg.twist.linear.x=float(v);msg.twist.angular.z=float(w);self.publisher.publish(msg);self.spin(.04)
 
-    def parameter_readback(self):
+    def parameter_readback(self,extra=()):
         names=['FollowPath.'+k for k in ('vx_max','vx_min','model_dt','time_steps','batch_size','vx_std','wz_std','az_max','gamma','ackermann.min_turning_r','PathAlignCritic.cost_weight','PathFollowCritic.offset_from_furthest')]
         names+=['PathHandler.prune_distance']+['goal_checker.'+k for k in ('plugin','stateful','xy_goal_tolerance','yaw_goal_tolerance','trans_stopped_velocity','rot_stopped_velocity')]
+        names+=list(extra)
         if not self.wait(self.parameters.service_is_ready,5):raise RuntimeError('Controller parameter service unavailable')
         request=GetParameters.Request();request.names=names;future=self.parameters.call_async(request)
         if not self.wait(future.done,5):raise RuntimeError('Controller parameter readback timed out')
-        fields={1:'bool_value',2:'integer_value',3:'double_value',4:'string_value'}
+        fields={1:'bool_value',2:'integer_value',3:'double_value',4:'string_value',9:'string_array_value'}
         return {name:getattr(value,fields[value.type]) if value.type in fields else None for name,value in zip(names,future.result().values)}
 
     def goal(self,pose,timeout=40):

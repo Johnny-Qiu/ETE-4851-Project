@@ -18,6 +18,9 @@ class InterfaceContract(unittest.TestCase):
                             (9.,dict(active=True,start_s=1.)),(10.,dict(active=True,start_s=3.)),
                             (10.,dict(active=True,start_s=float('nan'))),(10.,dict(active=True,start_s=True))):
             self.assertFalse(referee_state(observation,2.,10.1)['active'])
+        frozen=referee_state((10.,dict(active=True,start_s=1.,stop_s=1.8)),2.,10.1)
+        self.assertEqual(frozen['stop_s'],1.8)
+        for stop in (float('nan'),True,.5,3.):self.assertFalse(referee_state((10.,dict(active=True,start_s=1.,stop_s=stop)),2.,10.1)['active'])
     def test_old_header_does_not_get_a_new_half_second(self):
         self.assertTrue(command_is_fresh(10.,1.,1.49,10.01))
         self.assertFalse(command_is_fresh(10.,1.,1.51,10.02))

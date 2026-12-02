@@ -49,4 +49,9 @@ def referee_state(observation,sim_time,wall_time):
     if type(start) not in (int,float) or not math.isfinite(start) or start<0:return inactive
     if not all(math.isfinite(v) for v in (received,sim_time,wall_time)):return inactive
     if not 0<=wall_time-received<=.3 or start>sim_time+.05:return inactive
-    return dict(active=True,start_s=float(start))
+    result=dict(active=True,start_s=float(start))
+    stop=payload.get('stop_s')
+    if stop is not None:
+        if type(stop) not in (int,float) or not math.isfinite(stop) or not start<=stop<=sim_time+.05:return inactive
+        result['stop_s']=float(stop)
+    return result

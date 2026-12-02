@@ -44,7 +44,7 @@ class SimulationGameInputs(Node):
         self.mode=get('perception_mode')
         if self.mode not in ('oracle','tracker'):raise ValueError('perception_mode must be oracle or tracker')
         self.pose=None;self.pose_time=0.;self.pose_wall=-math.inf;self.front_range=None;self.scan_time=-math.inf
-        self.tracker=None;self.tracker_wall=-math.inf;self.ref_start=None;self.hit=False;self.beep_records=[];self.pending=[]
+        self.tracker=None;self.tracker_wall=-math.inf;self.ref_start=None;self.freeze_time=None;self.hit=False;self.beep_records=[];self.pending=[]
         self.visited=set();self.contacts=0;self.status={};self.exit_authorized=False;self.out_of_bounds=False;self.opponent_shot=False
         self.observations=self.create_publisher(String,'/simulation/game_observations',10)
         self.referee=self.create_publisher(String,'/simulation/referee',10)
@@ -88,13 +88,16 @@ class SimulationGameInputs(Node):
         response.success=True;response.message='Explicit simulation referee start';return response
 
     def reset(self,request,response):
-        self.ref_start=None;self.hit=False;self.pending=[];self.beep_records=[];self.visited=set();self.exit_authorized=False;self.out_of_bounds=False;self.opponent_shot=False
+        self.ref_start=None;self.freeze_time=None;self.hit=False;self.pending=[];self.beep_records=[];self.visited=set();self.exit_authorized=False;self.out_of_bounds=False;self.opponent_shot=False
         self.referee.publish(String(data=json.dumps(dict(active=False))))
         response.success=True;response.message='Simulation referee reset';return response
 
     def opponent(self):
         cfg=self.scenario.get('opponent')
-        return oracle_track(self.pose_time-self.ref_start,cfg) if cfg and self.ref_start is not None else None
+        stamp=min(self.pose_time,self.freeze_time) if self.freeze_time is not None else self.pose_time
+        target=oracle_track(stamp-self.ref_start,cfg) if cfg and self.ref_start is not None else None
+        if target and self.freeze_time is not None and self.pose_time>=self.freeze_time:target.vx=0.;target.vy=0.;target.moving_for=0.
+        return target
 
     def beep(self,msg):
         if self.ref_start is None or self.pose is None or time.monotonic()-self.pose_wall>.3:return
@@ -124,7 +127,6 @@ class SimulationGameInputs(Node):
 
     def tick(self):
         now=self.now();started=self.ref_start is not None
-        self.referee.publish(String(data=json.dumps(dict(active=started,start_s=self.ref_start or 0.))))
         data=dict(start=started,tracks=[],tags={},occupied_posts=[],blocked_for=0.,hit_confirmed=self.hit)
         target=self.opponent()
         if started and self.pose is not None and time.monotonic()-self.pose_wall<.3:
@@ -147,6 +149,10 @@ class SimulationGameInputs(Node):
             crossed=any(max(abs(x),abs(y))>BOUND+self.geometry['wheel_radius_m'] for x,y in wheel_centers)
             if crossed and not self.exit_authorized:self.out_of_bounds=True
             data['hit_confirmed']=self.hit
+        if started and (self.hit or self.status.get('state')=='DONE') and self.freeze_time is None:self.freeze_time=now
+        authority=dict(active=started,start_s=self.ref_start or 0.)
+        if self.freeze_time is not None:authority['stop_s']=self.freeze_time
+        self.referee.publish(String(data=json.dumps(authority)))
         self.observations.publish(String(data=json.dumps(data)))
         self.report.publish(String(data=json.dumps(dict(elapsed_s=now-self.ref_start if started else 0.,perception_mode=self.mode,tag_source='geometry fixture gated by front LiDAR, not image detection',
                            valid_hit=self.hit,referee_visited=sorted(self.visited),beeps=self.beep_records,collision_steps=self.contacts,out_of_bounds=self.out_of_bounds,core=self.status))))

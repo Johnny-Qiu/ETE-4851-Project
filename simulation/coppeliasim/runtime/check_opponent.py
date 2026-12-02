@@ -37,6 +37,13 @@ def main():
                 passed &= all(abs(state[key]-value)<1e-8 for key,value in [('x',expected.x),('y',expected.y),('vx',expected.vx),('vy',expected.vy),('yaw',expected.yaw)])
                 position=sim.getObjectPosition(opponent,-1);passed &= math.dist(position[:2],expected.xy)<1e-8
             rows.append(dict(name='trajectory '+str(i),passed=passed,state=state))
+        start=sim.getSimulationTime();sim.writeCustomDataBlock(body,'SIM_REFEREE',sim.packTable(dict(active=True,start_s=start)))
+        for _ in range(16):sim.step()
+        stop=sim.getSimulationTime();sim.writeCustomDataBlock(body,'SIM_REFEREE',sim.packTable(dict(active=True,start_s=start,stop_s=stop)))
+        expected=oracle_track(stop-start,cfg)
+        for i in range(10):
+            sim.step();state=sim.unpackTable(sim.readCustomDataBlock(opponent,'SIM_OPPONENT_STATE'))
+            rows.append(dict(name='round end freezes in place '+str(i),passed=state['active'] and math.dist((state['x'],state['y']),expected.xy)<1e-8 and state['vx']==0 and state['vy']==0))
         sim.writeCustomDataBlock(body,'SIM_REFEREE',sim.packTable(dict(active=False)));sim.step()
         state=sim.unpackTable(sim.readCustomDataBlock(opponent,'SIM_OPPONENT_STATE'))
         rows.append(dict(name='reset hides opponent',passed=not state['active'] and sim.getObjectPosition(opponent,-1)[2]<-1))

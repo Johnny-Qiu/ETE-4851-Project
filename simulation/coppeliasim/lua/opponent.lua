@@ -7,7 +7,7 @@ end
 function sysCall_actuation()
     local raw=sim.readCustomDataBlock(vehicle,'SIM_REFEREE')
     local referee=raw and sim.unpackTable(raw) or {};local elapsed=-1
-    if referee.active then elapsed=sim.getSimulationTime()-referee.start_s end
+    if referee.active then elapsed=math.min(sim.getSimulationTime(),referee.stop_s or math.huge)-referee.start_s end
     local active=elapsed>=cfg.spawn_at_s
     local x,y=cfg.points[1][1],cfg.points[1][2];local vx,vy=0,0;local yaw=cfg.parked_yaw
     if active then
@@ -22,6 +22,7 @@ function sysCall_actuation()
             remaining=remaining-length;x=b[1];y=b[2]
         end
     end
+    if referee.stop_s and sim.getSimulationTime()>=referee.stop_s then vx=0;vy=0 end
     sim.setObjectPosition(body,-1,{x,y,active and cfg.height_m/2 or -2})
     sim.setObjectOrientation(body,-1,{0,0,yaw})
     sim.writeCustomDataBlock(body,'SIM_OPPONENT_STATE',sim.packTable({time=sim.getSimulationTime(),active=active,x=x,y=y,yaw=yaw,vx=vx,vy=vy}))
