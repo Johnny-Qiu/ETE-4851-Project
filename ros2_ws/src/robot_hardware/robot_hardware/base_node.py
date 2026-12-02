@@ -252,7 +252,8 @@ class BaseNode(Node):
                       if math.isfinite(self.cmd_time) else None,
                       clear_ahead=round(self.safety.clear_distance, 2) if self.safety and
                       math.isfinite(self.safety.clear_distance) else None,
-                      cal=f.get('CAL'), cmderr=f.get('CMDERR'), fw=f.get('FW'))
+                      cal=f.get('CAL'), cmderr=f.get('CMDERR'), fw=f.get('FW'),
+                      pulses=[f.get('S1'), f.get('S2')])  # servo readback (front, rear), us
         self.status_pub.publish(String(data=json.dumps(status)))
 
     def shutdown(self):

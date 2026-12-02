@@ -557,3 +557,10 @@ Environment limit:
 - First live Evader integration completed honestly as timeout_hunter_wins at 180 s. Prestart stop PASS, DEPLOY -> HIDE at 32.46 s -> FLEE at 66.12 s; zero collisions, no out-of-bounds, no confirmed hit, RTF 0.9917 and sensor/delivery gates PASS. Scripted hunter parks on fixed extraction endpoint (-0.3,-0.3); strategy remains at the side-zone crossing instead of selecting a clear point farther along the opposite-zone boundary. This is a strategy failure, not a transport failure. Local logs /opt/agv-lyrical/runs/event_evader_initial; report/harness will be checkpointed with the next step.
 - In progress / next: preserve this failed result; add alternative opposite-zone escape targets and a regression for a hunter blocking the origin; require measured stop before Evader's stationary timer starts. Then rerun Evader, Hunter and Trading Post live matches with the combined scene. No completed event claim.
 - Uncommitted: runtime/{event_match.py,event_*.json} and reports/event_evader_initial.json. Native pacer is idle/available; no Pi/hardware access.
+## 2026-12-01 — Latest real-car runtime verification (Claude Code)
+
+- Pi (same day, evening): lane_node live on both cameras: 28.7-29.9 Hz each, frame age 22 ms, ~80 % of one core
+  (first version was 10 Hz / 212 ms: real frames have far more dark pixels than synthetic ones). Wheels-up steer
+  mode check through base_node (safety off, no LiDAR): front mode front 1180/1820 us, rear 1500; rear mode (reverse)
+  rear 1180/1820, front 1500; single-axle steering = 2x the 4ws value for the same yaw rate (0.801 vs 0.405);
+  disarm -> 4ws. /drive/status now has `pulses` (S1/S2 readback).
