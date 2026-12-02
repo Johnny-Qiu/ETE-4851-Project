@@ -669,3 +669,9 @@ Environment limit:
 - Read-only real LaneDetector on rendered PNGs: front falsely reports tile joint at 0.95 m versus actual tape 3.83 m; rear error ~0.09 m. Lane offset/heading checks pass; perception tape test explicitly FAILS in race_camera_detector.json. Thin seams retained, no edits to Claude's perception package. Added Claude Open request with concrete fixture.
 - Next: mark course row Done at this commit and claim next Open race_runner row. Implement camera-contract state machine plus wheel-feedback tape tracking through near-camera blind range; wall-clock launch with no simulator, simulation truth benchmark, lane-loss stop. Trader all-four-trades/exit is measured but reverse-bound policy remains unresolved; keep its strict failure visible. No Pi/hardware access.
 - Uncommitted: course builder/scene/reports/probe/validation/docs and truth-frame correction included in this step; none intentionally deferred. Native pacer idle/available.
+
+## 2026-12-01 — Codex handoff: race runner claimed
+
+- Course foundation pushed as 5153040 and marked Done. Merged johnny/dev through 1d67fb9, retaining Claude's fallback takeover request and all newer Codex requests. sim/dev clean before this claim.
+- Claimed next Open race_runner: source-derived J6/J7, explicit start/reset, lane/odometry leases, near-camera tape tracking, full-speed front uphill/rear reverse, offline tests and independent truth-scored simulator report. Real-car launch uses wall clock and no simulator; hardware testing remains Johnny's task.
+- Next: pure state machine and regression tests, ROS adapter/launch, live QA course run and lane-loss injection. Trader reverse-cap clarification remains unanswered; strict 0.25 m failure retained. Uncommitted: only this claim/note, included here. Native pacer idle/available, no Pi access.

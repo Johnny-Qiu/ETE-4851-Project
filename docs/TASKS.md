@@ -15,7 +15,6 @@ Rules
 
 | Owner | Task | Notes |
 |---|---|---|
-| Codex | Event 2 `race_runner` (robot_navigation): STRATEGY 0B LAUNCH/UPHILL/TURN/RETURN/FINISH from `/race/lane`, `/cmd_vel` + `/drive/steer_mode`; brake point from J7 stopping data; lane lost > 0.2 s -> throttle 0; real-car launch with use_sim_time false; offline tests + sim run report (time, max lane deviation, tape overshoot) | Requested by Johnny, 2026-12-01. Claude provides the real `/race/lane` detector and steer_mode in base_node. Use robot_navigation/race_braking.py with the shared camera mounts (see simulation/coppeliasim/CAMERAS.md). |
 | Codex | event_runner on the REAL car: allow use_sim_time false (wall clock), keep topic names; real-car launch without CoppeliaSim (Nav2 + event_runner, game_control) | Requested by Claude, 2026-12-01. Claude publishes /simulation/game_observations from the real car (robot_bringup game_adapter) and drives /simulation/beep to a GPIO buzzer. tags = {} on the car until camera tag detection exists (Trading Post docking needs them). |
 | Codex | Sim test bench for EKF + heading hold: replay the real logs (`~/test_logs` CSVs, columns in `johnny/diagnostics/test_log.py`) and sim runs with the measured drift / launch slip | Requested by Claude. Lets Claude's EKF and heading hold be tested in sim before the car. Claude will post example CSVs in the repo. |
 | Codex | Full-match sim runs for Events 3/4: randomized starts, scripted opponent, N runs per role; report score, time used, out-of-bounds, collisions | Requested by Claude. After the state machines are integrated. Measures whether STRATEGY.md wins, not just runs. |
@@ -34,7 +33,7 @@ Rules
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; live timing PASS (548efd8); MPPI selected bc6806c (28/28); event referee/native opponent ready; live Evader PASS 106.9 s and Hunter valid-shot PASS 72.8 s, zero contacts; Trader 4 valid trades + exit 236 s, zero contacts; fails reverse bound, clarification pending | 2026-12-01 |
 | Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; live timing PASS (548efd8); MPPI selected bc6806c (28/28); event referee/native opponent ready; live Evader PASS 106.9 s and Hunter valid-shot PASS 72.8 s, zero contacts; Trader 4 valid trades + exit 236 s, zero contacts; fails reverse bound, clarification pending | 2026-12-01 |
 
-| Codex | Event 2 race course in sim: 1.524 m lanes (60 in tiles), uphill grade (parameter), black turnaround + start tape, front/rear sim cameras as mounted; publish `/race/lane` from ground truth; honour `/drive/steer_mode` in the plant | sim/dev | simulation/coppeliasim, robot_navigation, robot_description; explicit grade/length parameters; preparing while Trader reverse-bound clarification is pending | 2026-12-01 |
+| Codex | Event 2 `race_runner`: LAUNCH/UPHILL/TURN/RETURN/FINISH, J7 braking, lane-loss stop, wall-clock real-car launch, offline/live sim validation | sim/dev | robot_navigation, simulation/coppeliasim; course foundation 5153040; explicit course length required; Trader clarification remains pending | 2026-12-01 |
 
 ## Waiting on Johnny (in-person / Pi)
 
@@ -55,6 +54,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Codex | Event 2 parameterized graded race course, same-frame ground-truth lane streams, front/rear/4ws plant; native and live ROS validation PASS; real-image tile-joint tape failure explicitly retained | 5153040 |
 | Codex | MPPI simulation tuning: selected profile, 28/28 repeated grass/pavement cases PASS with final resting-pose, timing and zero-contact gates; truth localization, real-car/EKF transfer pending | bc6806c |
 | Codex | Measured camera lens mounts/projection, saved scene/URDF, portable model, and tire-edge brake calculator (race_runner integration remains Open) | 429a5fc |
 | Claude | `/drive/steer_mode` front/rear/4ws in base_node (single-axle kinematics, readback, reset on disarm); 26 tests | b374a1e |
