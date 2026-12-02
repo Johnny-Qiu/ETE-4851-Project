@@ -809,6 +809,12 @@ Environment limit:
 - Narrower align_deployment option now uses planner-checked initial arc goals to face the front LiDAR toward cover, then returns to the validated REEDS_SHEPP/MPPI profile with reverse available for final pose adjustment. No extra far approach stage unless forward_only is explicitly selected. Initial alignment goals stay near the clear central start; normal Nav2 observes/maps cover before continuing. Deployment limit0.4m/s; no direct blind velocity bypass.
 - Four candidate regressions PASS. Current serial native test: event_evader_align_baseline with --align-deployment, same failed Evader1, output /opt/agv-lyrical/runs/event_evader_align_baseline, original23010/1740 only. Harness verifies actual REEDS_SHEPP and negative vx_min retained. If it passes, test second randomized start before selecting. Defaults unchanged until native evidence. Uncommitted: this optional-source/test/retained-report/note step included here, none deferred. No Pi/hardware access.
 
+## 2026-12-01 — Codex handoff: aligned baseline reaches HIDE; normal cruise restored for next test
+
+- All109 navigation tests PASS. Alignment-only native test reaches HIDE at50.94s with original strict pose/stopped checks, FLEE65.58s, no contacts so far; final extraction pending. It used the0.4m/s final limit inherited from the forward-only experiment, leaving little deployment margin.
+- Corrected scope:0.4m/s final approach is now only for straight_approach/forward-only QA. Alignment-only returns to the original validated navigation cruise after its0.4m/s initial arc goals. Baseline without alignment still unchanged. Regression asserts normal cruise is not overridden. This is the next probe version, not silently relabelled as the active run.
+- Next: save current outcome then serially run Evader1/2 with --align-deployment at normal cruise, fresh output directories. Select only after complete contact-free extraction/timing passes. Current domain/default23010/main pacer1740 only; no Pi/hardware access. Code/test/note included here, no other deferred source.
+
 ## 2026-12-01 — Codex handoff: isolated forward-only regression starting
 
 - Camera/field row moved Done at1c5adb3; all10 latest Done rows retained. Updated obsolete FW10 Open wording: IMU part superseded by j4c decision, conditional servo-only J12/J13 still requires unavailable MATLAB machine. No firmware edit/flash.

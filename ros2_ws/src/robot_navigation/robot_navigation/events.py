@@ -98,6 +98,7 @@ class Evader:
         self.last_route=-math.inf;self.route=[];self.discovery_since=None
         self.align_radius=align_radius;self.align_goal=None;self.align_active=False;self.align_done=align_radius is None
         self.approach_done=align_radius is None or not straight_approach
+        self.deploy_speed_limit=.4 if straight_approach else None
 
     def deployment_alignment(self,o):
         """Short forward arc goals warm-start a backwards-facing deployment.
@@ -147,7 +148,7 @@ class Evader:
                 if align is not None:return Decision('DEPLOY_ALIGN',goal=align,speed_limit=.4)
                 approach=self.deployment_approach(o)
                 if approach is not None:return Decision('DEPLOY_APPROACH',goal=approach,speed_limit=.6)
-                return Decision(self.state,goal=goal,speed_limit=.4 if self.align_radius is not None else None)
+                return Decision(self.state,goal=goal,speed_limit=self.deploy_speed_limit)
         if self.state=='HIDE':
             threat=False
             if hunter and o.now>=60:

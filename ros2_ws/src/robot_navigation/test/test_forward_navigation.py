@@ -40,6 +40,7 @@ class ForwardNavigation(unittest.TestCase):
             if decision.state=='DEPLOY':break
         self.assertEqual(decision.state,'DEPLOY');self.assertEqual(decision.goal[:2],core.hide)
         self.assertTrue(core.approach_done)
+        self.assertIsNone(decision.speed_limit)  # original validated cruise after alignment
 
     def test_forward_candidate_preserves_measured_caps_radius_and_baseline(self):
         g=json.loads((ROOT/'johnny/config/robot_geometry.json').read_text());cad=json.loads((ROOT/'ros2_ws/src/robot_description/meshes/cad_manifest.json').read_text())
