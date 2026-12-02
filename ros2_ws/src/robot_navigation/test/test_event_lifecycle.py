@@ -2,6 +2,7 @@
 from concurrent.futures import Future
 from types import SimpleNamespace
 import unittest
+import time
 from unittest.mock import Mock
 
 try:
@@ -72,3 +73,12 @@ class EventLifecycle(unittest.TestCase):
     def test_cached_mode_does_not_bypass_inflight_opposite_map(self):
         stub=SimpleNamespace(geofence=True,map_future=Future(),pending_fence=False)
         self.assertFalse(EventNode.load_fence(stub,True))
+
+    def test_optical_line_of_sight_ignores_inflation_but_blocks_wall_and_unknown(self):
+        from nav_msgs.msg import OccupancyGrid
+        grid=OccupancyGrid();grid.header.frame_id='map';grid.info.resolution=.05
+        grid.info.width=20;grid.info.height=1;grid.info.origin.orientation.w=1.
+        stub=SimpleNamespace(map=grid,map_wall=time.monotonic(),own_size=(.4,.3),input={'tracks':[dict(x=.975,y=.025)]})
+        for cost,expected in ((0,True),(99,True),(100,False),(-1,False)):
+            data=[0]*20;data[10]=cost;grid.data=data
+            self.assertEqual(EventNode.los(stub,(.025,.025,0.),(.975,.025)),expected)

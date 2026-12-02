@@ -598,3 +598,9 @@ Environment limit:
 - After requesting a shot, Hunter holds zero through the full 0.5 s beep plus two source feedback periods, including if the target temporarily disappears. Gap history continues updating while holding; shot-count/closing/spacing regressions stay valid.
 - All 22 calibration/event rule tests and five adapter lifecycle tests PASS. Next: rerun event_hunter.json with stand-off/hold and the round-end opponent freeze, require valid referee shot and zero contacts including settling; then full Trader. Live Hunter success is not yet claimed.
 - Uncommitted: this core/adapter/test/note step included here, none deferred. Native pacer idle/available; no hardware/Pi access.
+
+## 2026-12-01 — Codex: line-of-sight inflation classification fixed
+
+- Adapter comment intended inflation not to occlude optical LOS, but cost>=99 rejected Nav2's inscribed inflation band. Reviewed upstream Nav2 1.5.2 costmap_2d_publisher.cpp: cost 253 maps to OccupancyGrid 99 (inscribed), 254 maps to 100 (lethal). LOS now rejects unknown/lethal cells outside endpoint footprints and permits the inflation-only band. Physical U walls still occlude.
+- Six adapter lifecycle/LOS regressions PASS, including an otherwise clear ray through 99 and blocked rays through 100/-1. This does not change planner/controller obstacle costs or collision avoidance.
+- Hunter stand-off run is already active using its initially loaded adapter (before this LOS-only correction). Inspect/save it honestly, then validate the final adapter in the subsequent live scenario/repeat. Trader remains pending. No uncommitted files deferred by this step; no Pi/hardware access.

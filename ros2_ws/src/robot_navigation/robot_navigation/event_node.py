@@ -101,7 +101,8 @@ class EventNode(Node):
             for px,py,yaw,length,width in footprints:
                 dx,dy=x-px,y-py;c,s=math.cos(yaw),math.sin(yaw)
                 if abs(c*dx+s*dy)<=length/2 and abs(-s*dx+c*dy)<=width/2:endpoint=True
-            if not endpoint and (cost<0 or cost>=99):return False
+            # Nav2 1.5.2 publishes inscribed inflation as 99 and lethal as 100.
+            if not endpoint and (cost<0 or cost>=100):return False
         return True
 
     def zero(self):
