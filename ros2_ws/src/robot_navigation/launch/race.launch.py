@@ -13,6 +13,7 @@ def generate_launch_description():
     for name in ['course_length_m', 'start_edge_gap_m', 'speed_fraction']:
         parameters[name] = ParameterValue(LaunchConfiguration(name), value_type=float)
     parameters['use_sim_time'] = ParameterValue(LaunchConfiguration('use_sim_time'), value_type=bool)
-    return LaunchDescription([DeclareLaunchArgument(name) for name in required]+
+    return LaunchDescription([DeclareLaunchArgument('lane_topic', default_value='/race/lane')]+[DeclareLaunchArgument(name) for name in required]+
         [DeclareLaunchArgument(name, default_value=value) for name, value in defaults.items()]+
-        [Node(package='robot_navigation', executable='race_runner', output='screen', parameters=[parameters])])
+        [Node(package='robot_navigation', executable='race_runner', output='screen', parameters=[parameters],
+              remappings=[('/race/lane', LaunchConfiguration('lane_topic'))])])

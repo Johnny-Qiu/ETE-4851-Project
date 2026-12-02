@@ -1,0 +1,211 @@
+{
+  "success": false,
+  "course": {
+    "lanes": 3,
+    "minimum_s": -3.0,
+    "tape_width_m": 0.05,
+    "maximum_s": 9.0,
+    "source": "Lane width: STRATEGY 0B; grade/length/lanes/margins/tape width are explicit simulation scenario values, not field measurements",
+    "normal": [
+      -0.08715574274765817,
+      0.0,
+      0.9961946980917455
+    ],
+    "tangent": [
+      0.9961946980917455,
+      0.0,
+      0.08715574274765817
+    ],
+    "start_base_s": -0.1865,
+    "length_m": 6.0,
+    "grade_deg": 5.0,
+    "max_perception_range_m": 4.0,
+    "origin": [
+      0.0,
+      0.0,
+      0.3614672282429745
+    ],
+    "margin_m": 3.0,
+    "lane_width_m": 1.524
+  },
+  "drift_deg_per_5m": 19.0,
+  "start_offset_m": 0.0,
+  "start_yaw_deg": 0.0,
+  "lane_source": "same-frame ground_truth; real image detector not used",
+  "speed_fraction": 1.0,
+  "git_revision": "9fd8ab0388032dce913de3256d3b90d22f08bcc9",
+  "scene_sha256": "e230fdbc9b06e8eff14a724278269622449fc680e6975c18c453d5b3dcef8b26",
+  "drop_lane_requested": false,
+  "source_sha256": {
+    "simulation/coppeliasim/runtime/race_match.py": "b32038eed98fa09880d878bc572e18fb31904541c7e8ac87654b6bb818d93d83",
+    "ros2_ws/src/robot_navigation/robot_navigation/race.py": "c6d6b855afa51fe2f6086501190b5033e11adc8380ad9e7c315f5315dd8cf61a",
+    "ros2_ws/src/robot_navigation/robot_navigation/race_node.py": "6b75e458049e5aaf195eea990ce4f80c52c354b6e56370805335eae8bd464fb0"
+  },
+  "prestart_zero_commands": true,
+  "real_time_factor": 0.9970529523733254,
+  "checks": {
+    "explicit_prestart_zero": true,
+    "done": true,
+    "zero_contacts": true,
+    "all_wheels_inside": true,
+    "turn_plane_independent": true,
+    "finish_plane_independent": false,
+    "bounded_turn_overshoot": true,
+    "stopped_before_reverse": true,
+    "real_time": true,
+    "front_uphill_commands": true,
+    "rear_return_commands": true,
+    "wheel_rate": true,
+    "imu_rate": true,
+    "scan_rate": true,
+    "front_rate": true,
+    "rear_rate": true
+  },
+  "finish_time_s": 8.419999999,
+  "maximum_lane_centre_deviation_m": 0.03821447658048746,
+  "maximum_swept_footprint_edge_m": 0.18177391832189266,
+  "turnaround_rest_overshoot_m": 0.12459060878074357,
+  "finish_command_overshoot_m": -0.04299288111973623,
+  "final_stop_rear_overshoot_m": 0.4852118317375348,
+  "collision_steps": 0,
+  "transitions": [
+    {
+      "state": "IDLE",
+      "elapsed_s": null,
+      "truth": {
+        "t": 1.76,
+        "s": -0.18667790258525266,
+        "y": -3.586184492493372e-06,
+        "yaw": 3.163036624390746e-05,
+        "vx": -2.0299462238611726e-05,
+        "wz": 0.0
+      },
+      "reason": ""
+    },
+    {
+      "state": "LAUNCH",
+      "elapsed_s": 0.020000000000000018,
+      "truth": {
+        "t": 2.8600000000000003,
+        "s": -0.1867003737160462,
+        "y": -3.5804701372821325e-06,
+        "yaw": 3.163036624390746e-05,
+        "vx": -2.3268350753872746e-05,
+        "wz": 0.0
+      },
+      "reason": ""
+    },
+    {
+      "state": "UPHILL",
+      "elapsed_s": 0.5,
+      "truth": {
+        "t": 3.36,
+        "s": 0.09775071240704322,
+        "y": 0.004123280858408134,
+        "yaw": 0.01725705660117816,
+        "vx": 1.3051058711417631,
+        "wz": 0.06339549186032492
+      },
+      "reason": ""
+    },
+    {
+      "state": "TURN",
+      "elapsed_s": 3.7799999989999997,
+      "truth": {
+        "t": 6.6,
+        "s": 5.39990813640551,
+        "y": 0.03328981633837655,
+        "yaw": 0.0001336578130861345,
+        "vx": 1.656127882836476,
+        "wz": -0.0005387519572160327
+      },
+      "reason": "J7 brake trigger"
+    },
+    {
+      "state": "RETURN",
+      "elapsed_s": 4.619999999000001,
+      "truth": {
+        "t": 7.46,
+        "s": 5.9580906087807435,
+        "y": 0.038174591133464636,
+        "yaw": 0.01872291275628694,
+        "vx": -5.14337748154335e-06,
+        "wz": 0.0
+      },
+      "reason": "turn stopped; select rear before reverse"
+    },
+    {
+      "state": "FINISH",
+      "elapsed_s": 8.419999999,
+      "truth": {
+        "t": 11.26,
+        "s": 0.20949288111973624,
+        "y": 0.03327300840499689,
+        "yaw": -8.196561265088207e-05,
+        "vx": -1.666551047727056,
+        "wz": 0.00026007664905034497
+      },
+      "reason": "start plane crossed"
+    },
+    {
+      "state": "DONE",
+      "elapsed_s": 9.279999999,
+      "truth": {
+        "t": 12.1,
+        "s": -0.31868870146933703,
+        "y": 0.03821401464449045,
+        "yaw": -0.0188264399782679,
+        "vx": -1.1113598620240398e-05,
+        "wz": 0.0
+      },
+      "reason": "finished and stopped"
+    }
+  ],
+  "mode_readbacks": [
+    {
+      "state": "LAUNCH",
+      "mode": "4ws",
+      "sim_s": 2.92
+    },
+    {
+      "state": "UPHILL",
+      "mode": "front",
+      "sim_s": 3.4
+    },
+    {
+      "state": "TURN",
+      "mode": "front",
+      "sim_s": 6.699999999
+    },
+    {
+      "state": "RETURN",
+      "mode": "front",
+      "sim_s": 7.519999999
+    },
+    {
+      "state": "FINISH",
+      "mode": "rear",
+      "sim_s": 11.319999999
+    },
+    {
+      "state": "DONE",
+      "mode": "rear",
+      "sim_s": 12.199999999
+    }
+  ],
+  "last_status": {
+    "state": "DONE",
+    "mode": "4ws",
+    "reason": "finished and stopped",
+    "elapsed_s": 9.879999999,
+    "finish_s": 8.419999999,
+    "estimated_s_m": -0.2797862029234631,
+    "front_tape_m": 6.170444410202183,
+    "rear_tape_m": -0.44354384658220763,
+    "turn_crossed": true,
+    "rejected_tapes": 0,
+    "use_sim_time": true,
+    "wall": 248.88546814
+  },
+  "independent_plane_check": "Conservative tire reach lower bound from truth pose, shared wheelbase/radius/track/lock and full 25 mm spindle reserve; nominal overshoot separately uses straight wheel envelope"
+}

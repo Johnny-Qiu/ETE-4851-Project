@@ -42,6 +42,7 @@ class Race:
         self.length = course_length_m
         self.initial_s = -geometry['wheelbase_m']/2-geometry['wheel_radius_m']-start_edge_gap_m
         self.wheelbase = geometry['wheelbase_m']
+        self.geometry_rate = geometry['telemetry_rate_hz']
         self.lock = math.radians(geometry['steering_lock_angle_deg'])
         self.maximum = self.p['max_speed_mps']*speed_fraction
         self.reset()
@@ -58,10 +59,11 @@ class Race:
         self.finish_s = None
         self.rejected_tapes = 0
         self.last_reason = ''
+        self.return_since = None
 
     @property
     def mode(self):
-        if self.state in ('LAUNCH', 'UPHILL', 'TURN'): return 'front'
+        if self.state in ('IDLE', 'LAUNCH', 'UPHILL', 'TURN'): return 'front'
         if self.state in ('RETURN', 'FINISH'): return 'rear'
         return '4ws'
 
@@ -160,6 +162,7 @@ class Race:
                     if self.turn_crossed:
                         if not self.fresh(self.lanes.get('rear'), now, wall): return command(reason='waiting for rear lane')
                         self.state = 'RETURN'
+                        self.return_since = now
                         self.stopped_since = None
                         return command(reason='turn stopped; select rear before reverse')
                     # Conservative early stop: creep across the observed plane.
@@ -181,9 +184,13 @@ class Race:
             if distance is not None and distance <= trigger:
                 self.state = 'TURN'; self.stopped_since = None
                 return command(reason='J7 brake trigger')
-        elif self.state == 'RETURN' and edge is not None and edge <= 0.:
+        # Two feedback periods of travel reserve cover tape/wheel interpolation
+        # at the timing boundary; this is a controller margin, not a measurement.
+        elif self.state == 'RETURN' and edge is not None and edge <= -2*self.maximum/self.geometry_rate:
             self.state = 'FINISH'; self.finish_s = now-self.started; self.stopped_since = None
             return command(reason='start plane crossed')
+        if self.state == 'RETURN' and self.return_since is not None and now-self.return_since < .08:
+            return command(reason='rear steering selection lead')
         vx = self.maximum * (-1 if self.state == 'RETURN' else 1)
         look = max(.4, abs(self.wheel['vx'])*.6)
         curvature = -2*(lane['lateral_offset_m']+look*math.sin(lane['heading_err_rad']))/(look*look)

@@ -102,7 +102,7 @@ class RaceTests(unittest.TestCase):
         self.race.s = 6.
         self.feed(1.24, .15)
         self.assertEqual(self.race.tick(1.24, 1.24).vx, 0.)
-        for i in range(1, 7):
+        for i in range(1, 10):
             t = 1.24+i*.04
             self.feed(t, camera='rear')
             cmd = self.race.tick(t, t)
@@ -111,7 +111,7 @@ class RaceTests(unittest.TestCase):
 
     def test_finish_crossing_recorded_then_coast_to_done(self):
         self.start()
-        self.race.state = 'RETURN'; self.race.planes['rear'] = 0.; self.race.s = .10
+        self.race.state = 'RETURN'; self.race.planes['rear'] = 0.; self.race.s = -.06
         self.feed(1.04, -.8, camera='rear')
         cmd = self.race.tick(1.04, 1.04)
         self.assertEqual((cmd.state, cmd.vx), ('FINISH', 0.))

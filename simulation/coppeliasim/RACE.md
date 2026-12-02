@@ -79,4 +79,71 @@ and its synthetic inverse projection are owned by Claude.
 No real-car race or measured hill stopping result is implied. The empirical
 drive/J7 coast profile comes from the shared flat-surface calibration; actual
 incline load, camera exposure latency and field grade/length remain unmeasured.
-Race-runner integration is the next task. No Pi or hardware commands were issued.
+No Pi or hardware commands were issued.
+
+## Race runner
+
+Standalone launch (wall clock by default, explicit measured/configured course
+length required). Supply absolute paths on the machine running ROS:
+
+```bash
+ros2 launch robot_navigation race.launch.py \
+  geometry_file:=/path/to/repo/johnny/config/robot_geometry.json \
+  camera_geometry_file:=/path/to/repo/johnny/config/camera_geometry.json \
+  camera_mounts_file:=/path/to/repo/simulation/coppeliasim/config/camera_mounts.json \
+  course_length_m:=MEASURED_LENGTH start_edge_gap_m:=MEASURED_GAP speed_fraction:=0.25
+ros2 service call /race/start std_srvs/srv/Trigger '{}'
+ros2 service call /race/reset std_srvs/srv/Trigger '{}'
+```
+
+This starts only race_runner; normal base/lane bringup and manual arming remain
+separate. Use one /cmd_vel controller. J12/J8/J19/J20 and the strategy's real-car
+staged-speed checks remain pending; this document does not authorize hardware
+testing. Set use_sim_time:=true only for simulation, with sim.launch.py
+race_lane_truth:=true. The default lane source is /race/lane; lane_topic can
+remap it for an isolated dropout relay. /race/status carries state and estimates.
+
+Stage stationary with the leading front tire edge the configured gap behind
+start, facing uphill. No automatic start. Reset invalidates all observations,
+tape planes and start authority; restage before restarting. IDLE preselects the
+front axle without throttle. TURN stops before selecting rear, then waits two
+feedback periods before reversing. Modes refresh at 25 Hz. DONE centres in 4ws.
+
+The pure core implements LAUNCH/UPHILL/TURN/RETURN/FINISH, with a 120 s fault
+timeout. It uses shared J6=0.21 s and surface J7 coast data; lower-speed stopping
+distance scales with speed squared under the same empirical coast law. Steering
+lookahead is 0.6 s; launch uses 20% lock, high-speed steering 35%. These are
+controller choices. Wheel OR valid-lane source/receipt age >0.2 s commands zero
+and straight; wheel feedback gaps >0.2 s require reset because travel is lost.
+
+Camera tape is latched as a fixed plane and tracked with wheel velocity through
+the near blind region. Explicit course length rejects candidate planes >0.75 m
+from the expected line; absent expected tape causes an early stop. This gate
+can reject distant tile joints but does not repair image detection or tolerate
+unlimited encoder drift. Lane confidence <0.5 does not refresh its lease.
+Turnaround targets 0.10 m overshoot with a one-command-period delay reserve;
+if it stops short, a 0.15 m/s creep crosses before another measured stop. Finish
+uses a two-feedback-period travel margin, then coasts; there is no separate
+active-brake channel in the shared interface.
+
+All 100 unit tests and installed-launch wall-clock/no-/clock probe pass.
+First live attempt completed but declared the finish ~4 cm early; retained in
+reports/race_initial.json. The corrected centred full-speed 6 m/5 degree oracle
+run PASS: truth finish 8.54 s, max centre deviation 0.0382 m, turnaround resting
+overshoot 0.1795 m, finish zero-request overshoot 0.1017 m, final coast overshoot
+0.6300 m, zero contacts, RTF0.9883. reports/race_full_centre.json. Truth crossing
+time is separate from the controller's estimated 8.62 s and 25 Hz sampling gives
+40 ms time resolution. Fixed-case speed/offset/drift/dropout matrix is next.
+
+Reproduce in the isolated Lyrical environment with native pacer already idle:
+
+```bash
+python3 simulation/coppeliasim/runtime/race_benchmark.py \
+  --sim-host WINDOWS_HOST --scene simulation/coppeliasim/scenes/AGV_Race_QA.ttt \
+  --output /opt/agv-lyrical/runs/race_matrix_NEW
+```
+
+The harness uses full 3D truth poses, a conservative swept CAD footprint for
+lane containment and an independent tire-plane reach lower bound, not the
+controller's own tape estimate. Source hashes and prior failures are retained.
+These are QA scenario results, not real image, slope-load or field validation.
