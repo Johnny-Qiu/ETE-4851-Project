@@ -1,0 +1,13 @@
+{
+  "name": "seed1_post1_first_dock",
+  "role": "trader",
+  "start_pose": [
+    8.53073360297169,
+    8.405403317018028,
+    -2.3589577017413124
+  ],
+  "maximum_wall_s": 23,
+  "tag_fixture_range_m": 1.5,
+  "approach_test_post": "post_1",
+  "source": "trader_pullout_20261202/trader_01_seed20261201, first DOCK at post_1 (153.54 s). Restarts from the recorded pose at rest with fresh Nav2 and sensor state."
+}

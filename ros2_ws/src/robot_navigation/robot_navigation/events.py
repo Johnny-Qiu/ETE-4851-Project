@@ -325,31 +325,52 @@ class TradingPost:
             return Decision('EXIT',goal=nearest_exit(o.pose),geofence=False,speed_limit=self.speed)
         pid=self.order[0];post=self.posts[pid];nx,ny=post['outward'];ox,oy=post['opening']
         occupied=pid in o.occupied_posts
-        if self.state=='GO_TO_POST':
+        tag=o.tags.get(pid)
+        tag_ready=bool(tag and 0<=o.now-tag['seen']<.3 and tag.get('lidar_clear',False))
+        stopped=abs(o.linear_speed_mps)<.03 and abs(o.angular_speed_rps)<.05
+        at_stage=distance(o.pose,post['staging'])
+        # Tunable capture corridor. Leave enough forward travel to remove the
+        # measured offset before the original, tighter pocket-entry gate.
+        capture=(tag_ready and at_stage<.4 and .74<=tag['back_wall_distance_m']<=1.25
+                 and abs(tag['lateral_m'])<=min(.16,.32*(tag['back_wall_distance_m']-.35))
+                 and abs(tag['yaw_error_rad'])<=.18)
+        if self.state in ('GO_TO_POST','STAGE_STOP'):
             if (occupied or o.blocked_for>5) and len(self.order)>1:
-                self.order.append(self.order.pop(0));return Decision('REORDER',velocity=(0.,0.))
+                self.state='GO_TO_POST';self.order.append(self.order.pop(0));return Decision('REORDER',velocity=(0.,0.))
             if occupied:
                 # Keep a 0.3 m gap to the observed robot (adapter supplies tracks).
                 near=min((exterior_gap(corners(o.pose,.4,.3),corners((*t.xy,t.yaw),t.length,t.width)) for t in o.tracks),default=math.inf)
                 if near<=.35:
                     self.attempted.add(pid);self.order.pop(0)
                     return Decision('ATTEMPTED',velocity=(0.,0.),beep_s=.5,result='blocked_attempt_not_trade')
-            if distance(o.pose,post['staging'])<.12 and abs(wrap(o.pose[2]-post['yaw']))<.06 and abs(o.linear_speed_mps)<.03 and abs(o.angular_speed_rps)<.05:
+            if not occupied and capture and abs(o.linear_speed_mps)<=.23 and abs(o.angular_speed_rps)<=.4:
+                if self.state!='STAGE_STOP' or not stopped:
+                    self.state='STAGE_STOP'
+                    return Decision('STAGE_STOP',velocity=(0.,0.))
                 self.state='DOCK'
-            else:return Decision('GO_TO_POST',goal=tuple(post['staging']),speed_limit=.2 if occupied or distance(o.pose,post['staging'])<.5 else self.speed,goal_checker='staging_goal_checker')
+            elif self.state=='STAGE_STOP' and not tag_ready and not occupied:
+                return Decision('STAGE_STOP',velocity=(0.,0.))
+            elif not occupied and at_stage<.12 and abs(wrap(o.pose[2]-post['yaw']))<.06 and stopped:
+                self.state='DOCK'
+            else:
+                self.state='GO_TO_POST'
+                return Decision(self.state,goal=tuple(post['staging']),speed_limit=.2 if occupied or at_stage<.5 else self.speed,goal_checker='staging_goal_checker')
         if self.state=='DOCK':
-            tag=o.tags.get(pid)
-            if not tag or not 0<=o.now-tag['seen']<.3 or not tag.get('lidar_clear',False):
+            if not tag_ready:
                 return Decision('DOCK_WAIT_PERCEPTION',velocity=(0.,0.))
             if self.wheels_inside(o.pose,post) and .03<=tag['back_wall_distance_m']<=.07:
                 self.trade_until=o.now+.5;self.state='BEEP'
                 return Decision('BEEP',velocity=(0.,0.),beep_s=.5)
             outer=tag['back_wall_distance_m']>.35
-            if abs(tag['lateral_m'])>(.12 if outer else .04) or abs(tag['yaw_error_rad'])>(.15 if outer else .12):
+            if abs(tag['lateral_m'])>(.17 if outer else .04) or abs(tag['yaw_error_rad'])>(.60 if outer else .12):
                 # Re-stage via Nav2 instead of trying an impossible stationary turn.
                 self.state='GO_TO_POST';return Decision('REALIGN',goal=tuple(post['staging']),goal_checker='staging_goal_checker')
             if tag['back_wall_distance_m']<=.03:return Decision('DOCK_TOO_CLOSE',velocity=(0.,0.))
-            return Decision('DOCK',velocity=(.08,max(-.15,min(.15,tag['lateral_m']*1.2+tag['yaw_error_rad']*.4))))
+            # Initial curvature of a cubic that meets the centreline tangentially.
+            # The lookahead floor keeps steering finite near the back wall.
+            lookahead=max(.16,tag['back_wall_distance_m']-.30)
+            curvature=6*tag['lateral_m']/lookahead**2+4*math.sin(tag['yaw_error_rad'])/lookahead
+            return Decision('DOCK',velocity=(.08,max(-.19,min(.19,.08*curvature))))
         if self.state=='BEEP':
             if not self.wheels_inside(o.pose,post):
                 self.state='DOCK';return Decision('TRADE_INVALID',velocity=(0.,0.))

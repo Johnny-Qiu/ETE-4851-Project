@@ -159,11 +159,31 @@ class EventRules(unittest.TestCase):
 
     def test_staging_handoff_requires_bounded_pose_and_a_stopped_car(self):
         p=POSTS[0];pose=tuple(p['staging']);tags={p['id']:dict(seen=10,back_wall_distance_m=.8,lateral_m=0,yaw_error_rad=0,lidar_clear=True)}
-        for position,v,w in [((pose[0]+.14,pose[1],pose[2]),0.,0.),(pose,.1,0.),(pose,0.,.1)]:
+        for position,v,w in [((pose[0]+.45,pose[1],pose[2]),0.,0.),(pose,.25,0.),(pose,0.,.5)]:
             t=TradingPost((0,0),[p]);decision=t.tick(Observation(10,position,tags=tags,linear_speed_mps=v,angular_speed_rps=w))
             self.assertEqual(decision.state,'GO_TO_POST')
             self.assertEqual(decision.goal_checker,'staging_goal_checker')
-        t=TradingPost((0,0),[p]);self.assertEqual(t.tick(Observation(10,pose,tags=tags)).state,'DOCK')
+        for v,w in ((.1,0.),(0.,.1)):
+            t=TradingPost((0,0),[p])
+            moving=Observation(10,pose,tags=tags,linear_speed_mps=v,angular_speed_rps=w)
+            for obs in (moving,moving,Observation(10,pose)):
+                decision=t.tick(obs)
+                self.assertEqual(decision.state,'STAGE_STOP')
+                self.assertEqual(decision.velocity,(0.,0.))
+            self.assertEqual(t.tick(Observation(10,pose,tags=tags)).state,'DOCK')
+
+    def test_outer_corrective_heading_and_inner_guard_on_both_sides(self):
+        post=POSTS[0]
+        for sign in (-1,1):
+            core=TradingPost((0,0),[post])
+            core.state='DOCK'
+            # Rounded from seed 1's first REALIGN at post_1, plus the mirror case.
+            tag=dict(seen=10,back_wall_distance_m=.64,lateral_m=sign*.07,
+                     yaw_error_rad=-sign*.154,lidar_clear=True)
+            observation=Observation(10,tuple(post['staging']),tags={post['id']:tag})
+            self.assertEqual(core.tick(observation).state,'DOCK')
+            tag['back_wall_distance_m']=.34
+            self.assertEqual(core.tick(observation).state,'REALIGN')
 
     def test_tag_servo_accepts_outer_offset_but_requires_alignment_before_entry(self):
         p=POSTS[0];pose=tuple(p['staging'])

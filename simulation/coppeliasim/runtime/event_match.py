@@ -74,6 +74,8 @@ def main():
     a=p.parse_args()
     if os.environ.get('WSL_DISTRO_NAME')!='AGV-Lyrical' or os.environ.get('ROS_DISTRO')!='lyrical':raise RuntimeError('AGV-Lyrical required')
     scenario_file=Path(a.scenario).resolve();scenario=json.loads(scenario_file.read_text())
+    approach_post=scenario.get('approach_test_post')
+    if approach_post and scenario['role']!='trader':raise ValueError('Approach test requires Trader')
     if a.align_deployment is None:a.align_deployment=scenario['role']=='evader'
     if a.forward_only and scenario['role']=='trader':raise ValueError('Trader forward-only departure is unvalidated')
     output=Path(a.output);output.mkdir(parents=True,exist_ok=True)
@@ -125,6 +127,7 @@ def main():
         if not monitor.wait(lambda:monitor.referee and monitor.referee.get('core'),10):raise RuntimeError('Event adapter published no status after start; inspect events.log')
         def terminal():
             if any(child.poll() is not None for child in children):raise RuntimeError('A runtime process exited; inspect logs')
+            if approach_post and monitor.referee and approach_post in monitor.referee.get('referee_visited',[]) and approach_post in monitor.referee.get('core',{}).get('visited',[]):return True
             if monitor.referee and monitor.referee.get('core',{}).get('state')=='DONE':return True
             if monitor.referee and monitor.referee.get('out_of_bounds'):return True
             if monitor.collisions:return True
@@ -154,7 +157,13 @@ def main():
         result['timing_passed']=all(abs(result['sensor_hz'].get(k,0)-v)<=max(.5,.05*v) for k,v in dict(wheel=25,imu=25,scan=10,front=30,rear=30).items()) and .95<=result['real_time_factor']<=1.05
         result['delivery_passed']=all(result['arrival_gap_p95_wall_s'].get(k) is not None and result['arrival_gap_p95_wall_s'][k]<=limit for k,limit in limits.items())
         result['success']=bool(done and won and not ref.get('out_of_bounds',True) and monitor.collisions==0 and monitor.contact_messages>0 and time.monotonic()-monitor.referee_wall<.3 and result['timing_passed'] and result['delivery_passed'])
-        if role=='trader':result['success']=result['success'] and result['undock_passed'] and result['route_reverse_passed']
+        if approach_post:
+            states=[t['state'] for t in monitor.transitions]
+            verified=ref.get('referee_visited')==[approach_post] and core.get('visited')==[approach_post]
+            result['approach_test']=dict(post=approach_post,credited=verified,realign_count=states.count('REALIGN'))
+            result['success']=bool(done and verified and 'REALIGN' not in states and not ref.get('out_of_bounds',True)
+                                   and monitor.collisions==0 and monitor.contact_messages>0 and result['timing_passed'] and result['delivery_passed'])
+        elif role=='trader':result['success']=result['success'] and result['undock_passed'] and result['route_reverse_passed']
         if a.forward_only:
             result['forward_authority_passed']=all(row['v']>=-1e-8 for row in monitor.commands)
             result['success']=result['success'] and result['forward_authority_passed']

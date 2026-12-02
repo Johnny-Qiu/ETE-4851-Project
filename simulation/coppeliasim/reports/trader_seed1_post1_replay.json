@@ -1,0 +1,196 @@
+{
+  "baseline": {
+    "success": false,
+    "approach_test": {
+      "post": "post_1",
+      "credited": true,
+      "realign_count": 2
+    },
+    "collision_steps": 0,
+    "timing_passed": true,
+    "delivery_passed": true,
+    "scene_sha256": "3973346375d4a4c03df9cc7fabb353854dca0531315ea9f641891f44d97e4743",
+    "source_sha256": {
+      "simulation/coppeliasim/runtime/event_match.py": "be0819c97fdfa8382a7c81e77ee623c57d62f16fb64a95df9854bf3eb6a8785d",
+      "simulation/coppeliasim/lua/opponent.lua": "d67ac1bc5dbd0a8c5493740c1c19345641229394f73717d3cc8335fbfd97a8a4",
+      "ros2_ws/src/robot_navigation/robot_navigation/events.py": "8a473e0d1893854030f1fd4471c47f5e856656335cfaeaab0ca5f122936153e6",
+      "ros2_ws/src/robot_navigation/robot_navigation/event_node.py": "ff4e214b6c0955650a55b31481fe7d21c869dea4e61374696cd1c51342371512",
+      "ros2_ws/src/robot_navigation/robot_navigation/sim_game_inputs.py": "0383bddb4ad2f81e61535c63fb3852a7c31870563060f8ecb98fcafb1b77f920",
+      "ros2_ws/src/robot_navigation/robot_navigation/parameters.py": "a2823d369061f7041fde91173b1d9428549b1f0d180af56c20f5867e6bc28215",
+      "ros2_ws/src/robot_navigation/robot_navigation/simulation_fixtures.py": "6c7b2788b6c26bac08c4967cac5bff48b4b6dee86efd045899083d8a5bf47df8",
+      "ros2_ws/src/robot_navigation/robot_navigation/bridge.py": "e193fa35907e37ba2a9253f6519fd5b062464ade7496457209b5aff24cd80728"
+    },
+    "transitions": [
+      {
+        "elapsed_s": 0.120000000000001,
+        "state": "DOCK",
+        "pose": [
+          8.530729873987134,
+          8.405408345772772,
+          -2.3589539474694097
+        ],
+        "result": ""
+      },
+      {
+        "elapsed_s": 2.7600000000000016,
+        "state": "REALIGN",
+        "pose": [
+          8.390244135213708,
+          8.290076514334784,
+          -2.508199736947387
+        ],
+        "result": ""
+      },
+      {
+        "elapsed_s": 2.8000000000000007,
+        "state": "GO_TO_POST",
+        "pose": [
+          8.38645325855463,
+          8.287295471312563,
+          -2.509630634620902
+        ],
+        "result": ""
+      },
+      {
+        "elapsed_s": 4.460000000000001,
+        "state": "DOCK",
+        "pose": [
+          8.538535489204877,
+          8.424215180178148,
+          -2.3668462866112012
+        ],
+        "result": ""
+      },
+      {
+        "elapsed_s": 8.16,
+        "state": "REALIGN",
+        "pose": [
+          8.338887792440438,
+          8.262715849142165,
+          -2.506334305196665
+        ],
+        "result": ""
+      },
+      {
+        "elapsed_s": 8.2,
+        "state": "GO_TO_POST",
+        "pose": [
+          8.33511214408585,
+          8.259934980434448,
+          -2.5064819105848226
+        ],
+        "result": ""
+      },
+      {
+        "elapsed_s": 11.460000000000004,
+        "state": "DOCK",
+        "pose": [
+          8.548642915071005,
+          8.463470064479806,
+          -2.3461973938192684
+        ],
+        "result": ""
+      },
+      {
+        "elapsed_s": 22.260000000999998,
+        "state": "BEEP",
+        "pose": [
+          7.931745558036195,
+          7.929159008385537,
+          -2.3771130782453853
+        ],
+        "result": ""
+      },
+      {
+        "elapsed_s": 22.760000000999998,
+        "state": "UNDOCK",
+        "pose": [
+          7.925782525046454,
+          7.923442805815077,
+          -2.375793113967139
+        ],
+        "result": ""
+      }
+    ],
+    "scenario": {
+      "name": "seed1_post1_first_dock",
+      "role": "trader",
+      "start_pose": [
+        8.53073360297169,
+        8.405403317018028,
+        -2.3589577017413124
+      ],
+      "maximum_wall_s": 23,
+      "tag_fixture_range_m": 1.5,
+      "approach_test_post": "post_1",
+      "source": "trader_pullout_20261202/trader_01_seed20261201, first DOCK at post_1 (153.54 s). Restarts from the recorded pose at rest with fresh Nav2 and sensor state."
+    }
+  },
+  "candidate": {
+    "success": true,
+    "approach_test": {
+      "post": "post_1",
+      "credited": true,
+      "realign_count": 0
+    },
+    "collision_steps": 0,
+    "timing_passed": true,
+    "delivery_passed": true,
+    "scene_sha256": "3973346375d4a4c03df9cc7fabb353854dca0531315ea9f641891f44d97e4743",
+    "source_sha256": {
+      "simulation/coppeliasim/runtime/event_match.py": "be0819c97fdfa8382a7c81e77ee623c57d62f16fb64a95df9854bf3eb6a8785d",
+      "simulation/coppeliasim/lua/opponent.lua": "d67ac1bc5dbd0a8c5493740c1c19345641229394f73717d3cc8335fbfd97a8a4",
+      "ros2_ws/src/robot_navigation/robot_navigation/events.py": "2b4b9d9a965d404003f8602e7fd3e8b0cef7c4122ec64e662a20e0ca162b24d3",
+      "ros2_ws/src/robot_navigation/robot_navigation/event_node.py": "ff4e214b6c0955650a55b31481fe7d21c869dea4e61374696cd1c51342371512",
+      "ros2_ws/src/robot_navigation/robot_navigation/sim_game_inputs.py": "0383bddb4ad2f81e61535c63fb3852a7c31870563060f8ecb98fcafb1b77f920",
+      "ros2_ws/src/robot_navigation/robot_navigation/parameters.py": "a2823d369061f7041fde91173b1d9428549b1f0d180af56c20f5867e6bc28215",
+      "ros2_ws/src/robot_navigation/robot_navigation/simulation_fixtures.py": "6c7b2788b6c26bac08c4967cac5bff48b4b6dee86efd045899083d8a5bf47df8",
+      "ros2_ws/src/robot_navigation/robot_navigation/bridge.py": "e193fa35907e37ba2a9253f6519fd5b062464ade7496457209b5aff24cd80728"
+    },
+    "transitions": [
+      {
+        "elapsed_s": 0.120000000000001,
+        "state": "DOCK",
+        "pose": [
+          8.530729873987134,
+          8.405408345772772,
+          -2.3589539474694097
+        ],
+        "result": ""
+      },
+      {
+        "elapsed_s": 10.300000000000004,
+        "state": "BEEP",
+        "pose": [
+          7.926449222187301,
+          7.926048483195676,
+          -2.3565617145904962
+        ],
+        "result": ""
+      },
+      {
+        "elapsed_s": 10.800000000000004,
+        "state": "UNDOCK",
+        "pose": [
+          7.922814370409262,
+          7.922414066376263,
+          -2.3565682016089
+        ],
+        "result": ""
+      }
+    ],
+    "scenario": {
+      "name": "seed1_post1_first_dock",
+      "role": "trader",
+      "start_pose": [
+        8.53073360297169,
+        8.405403317018028,
+        -2.3589577017413124
+      ],
+      "maximum_wall_s": 23,
+      "tag_fixture_range_m": 1.5,
+      "approach_test_post": "post_1",
+      "source": "trader_pullout_20261202/trader_01_seed20261201, first DOCK at post_1 (153.54 s). Restarts from the recorded pose at rest with fresh Nav2 and sensor state."
+    }
+  }
+}
