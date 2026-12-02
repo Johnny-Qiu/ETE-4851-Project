@@ -28,7 +28,6 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
-| Codex | Camera mount correction requested by Johnny: measured lens poses, shared horizon/focal geometry, portable model and lens-to-tire brake-distance helper; actual tire edge confirmed; validation complete, checkpointing | sim/dev | simulation/coppeliasim, robot_description, robot_navigation | 2026-12-01 |
 | Claude | Event 2 lane + tape detector: code + offline tests done (b374a1e); pending Pi build/rate check, J19 focal, J20 real-lane tuning | johnny/dev | robot_perception, johnny/cameras | 2026-12-01 |
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; live timing PASS (548efd8); MPPI goal/staging benchmark in progress before event integration | 2026-12-01 |
 | Codex | MPPI tuning (horizon, samples, critics) | sim/dev | robot_navigation; Lyrical ready (a7137ea); timing PASS (548efd8); candidate_stopped repeated grass matrix 14/14 PASS (final resting pose); pavement repeats running; selection pending full matrix; no Pi contact | 2026-12-01 |
@@ -53,6 +52,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Codex | Measured camera lens mounts/projection, saved scene/URDF, portable model, and tire-edge brake calculator (race_runner integration remains Open) | 429a5fc |
 | Claude | `/drive/steer_mode` front/rear/4ws in base_node (single-axle kinematics, readback, reset on disarm); 26 tests | b374a1e |
 | Johnny | J17 rear camera reseated, visible in dashboard; j4c IMU turn-hold test (no compass pull) | this commit |
 | Codex | Separate WSL2 Ubuntu 26.04 / Lyrical runtime, clean dpkg, build/plugin/parameter audit and inactive bringup; installed Nav2 1.5.2 matches posted Pi J0 build dates; Jazzy untouched | a7137ea |
