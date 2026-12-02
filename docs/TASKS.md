@@ -27,7 +27,7 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
-| Claude | Event 2 lane + tape detector publishing `/race/lane` (front/rear cameras); `/drive/steer_mode` in base_node | johnny/dev | robot_perception, robot_hardware, johnny/config | 2026-12-01 |
+| Claude | Event 2 lane + tape detector: code + offline tests done (b374a1e); pending Pi build/rate check, J19 focal, J20 real-lane tuning | johnny/dev | robot_perception, johnny/cameras | 2026-12-01 |
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; live timing PASS (548efd8); MPPI goal/staging benchmark in progress before event integration | 2026-12-01 |
 | Codex | MPPI tuning (horizon, samples, critics) | sim/dev | robot_navigation; Lyrical ready (a7137ea); timing PASS (548efd8); responsive straight passes 6.8 cm, fast reaches 1.49 m/s but misses goal; tuning tracking, then both-surface case matrix; no Pi contact | 2026-12-01 |
 | Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; live timing PASS (548efd8); MPPI goal/staging benchmark in progress before event integration | 2026-12-01 |
@@ -36,6 +36,7 @@ Rules
 
 | # | Test | Unblocks |
 |---|---|---|
+| J20 | Lane footage: on the race tiles (or two black tape lines 1.524 m apart on a floor), `ros2 launch robot_perception lane.launch.py debug:=true`, push the car slowly centred, then 0.3 m off-centre, then angled ~10 deg; save a few front + rear frames | Lane detector tuning (dark threshold, false-lane rejection) |
 | J19 | Camera focal length: tape two lines across the floor exactly 1.00 m and 2.00 m ahead of the FRONT camera lens (measured along the floor), car level, grab one frame (dashboard or `snapshot_sizes.py`); repeat for the REAR camera | Lane follower heading accuracy (camera_geometry.json focal_length_px is an estimate, 360-900 px) |
 | J12 | Ground the FRONT servo (Nucleo GND -> servo black wire, power off), then one 100 % straight: does the front still shift right? | Steering reliability at full speed |
 | J13 | Only if the snap remains after J12: teammate with MATLAB builds FW10 holding servos at centre while disarmed. IMU part dropped (j4c turn-hold test: no compass pull) | Servo snap |
@@ -50,5 +51,6 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Claude | `/drive/steer_mode` front/rear/4ws in base_node (single-axle kinematics, readback, reset on disarm); 26 tests | b374a1e |
 | Johnny | J17 rear camera reseated, visible in dashboard; j4c IMU turn-hold test (no compass pull) | this commit |
 | Codex | Separate WSL2 Ubuntu 26.04 / Lyrical runtime, clean dpkg, build/plugin/parameter audit and inactive bringup; installed Nav2 1.5.2 matches posted Pi J0 build dates; Jazzy untouched | a7137ea |

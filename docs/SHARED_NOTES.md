@@ -456,3 +456,19 @@ Environment limit:
 - J17 done: rear camera visible in the dashboard.
 - Event 2: `/race/lane` and `/drive/steer_mode` contracts added to INTERFACES.md. Codex (sim/dev): race course in sim +
   `race_runner` (new Open rows). Claude (johnny/dev): real lane/tape detector + steer_mode in base_node.
+
+## 2026-12-01 — Event 2 lane detector + steer modes (Claude Code)
+
+- `robot_perception/lane.py` + `lane_node` (`ros2 launch robot_perception lane.launch.py debug:=true`): front and
+  rear cameras -> `/race/lane` per frame (INTERFACES.md fields). Dark pixels (vs a +-30-row 75th-percentile
+  background) mapped to the ground with camera_geometry.json; lane direction = the angle that makes them form sharp
+  lateral peaks; strongest peak each side = lines; dark band across the lane interior = tape. One line only ->
+  confidence 0.55 using the known 1.524 m width; best fit at the +-26 deg search limit -> lost (indoor frames).
+  Debug overlays on /race/lane_debug/<cam>/compressed. Offline: `johnny/cameras/lane_check.py --camera front x.jpg`.
+- Synthetic tests (8): offset +-0.4 m within 4 cm, heading within 1.2 deg, tape 0.6-3 m within ~5-14 cm, one-line
+  mode, rear camera; 6-7 ms/frame on the laptop. NOT yet run on the Pi (Pi unreachable after commit) or real lanes.
+- Focal length matters for Codex's brake point: lateral offset is independent of it, but tape distance and heading
+  scale with it (true 900 px vs config 540 -> tape at 1.5 m reads 0.86 m). J19 before trusting tape_distance_m.
+- base_node: `/drive/steer_mode` "4ws" | "front" | "rear" (String, reliable). Single-axle yaw rate = v tan(d)/L, so
+  the same angular.z gives the same turn in every mode; single-axle min radius ~0.79 m. Resets to 4ws on disarm.
+  `/drive/status` has steer_mode. Codex: race_runner should re-send the mode >= 1 Hz while racing.
