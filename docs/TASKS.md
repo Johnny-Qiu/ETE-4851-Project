@@ -15,7 +15,6 @@ Rules
 
 | Owner | Task | Notes |
 |---|---|---|
-| Codex | event_runner on the REAL car: allow use_sim_time false (wall clock), keep topic names; real-car launch without CoppeliaSim (Nav2 + event_runner, game_control) | Requested by Claude, 2026-12-01. Claude publishes /simulation/game_observations from the real car (robot_bringup game_adapter) and drives /simulation/beep to a GPIO buzzer. tags = {} on the car until camera tag detection exists (Trading Post docking needs them). |
 | Codex | Sim test bench for EKF + heading hold: replay the real logs (`~/test_logs` CSVs, columns in `johnny/diagnostics/test_log.py`) and sim runs with the measured drift / launch slip | Requested by Claude. Lets Claude's EKF and heading hold be tested in sim before the car. Claude will post example CSVs in the repo. |
 | Codex | Full-match sim runs for Events 3/4: randomized starts, scripted opponent, N runs per role; report score, time used, out-of-bounds, collisions | Requested by Claude. After the state machines are integrated. Measures whether STRATEGY.md wins, not just runs. |
 | Codex | Sim cameras matching the real ones (front/rear, position, FOV, resolution) + field rope / black lines rendered | Requested by Claude. For Claude's rope/line detection and the fast camera pipeline. |
@@ -29,6 +28,7 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
+| Codex | event_runner wall clock and real-car launch: Nav2 + event_runner, game_control, same topics, no CoppeliaSim | sim/dev | robot_navigation, simulation/coppeliasim; independent launch validation while native race matrix runs; no Pi/hardware access | 2026-12-01 |
 | Claude | Event 2 lane + tape detector: code + offline tests done (b374a1e); pending Pi build/rate check, J19 focal, J20 real-lane tuning | johnny/dev | robot_perception, johnny/cameras | 2026-12-01 |
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; live timing PASS (548efd8); MPPI selected bc6806c (28/28); event referee/native opponent ready; live Evader PASS 106.9 s and Hunter valid-shot PASS 72.8 s, zero contacts; Trader 4 valid trades + exit 236 s, zero contacts; fails reverse bound, clarification pending | 2026-12-01 |
 | Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; live timing PASS (548efd8); MPPI selected bc6806c (28/28); event referee/native opponent ready; live Evader PASS 106.9 s and Hunter valid-shot PASS 72.8 s, zero contacts; Trader 4 valid trades + exit 236 s, zero contacts; fails reverse bound, clarification pending | 2026-12-01 |

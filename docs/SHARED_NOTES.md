@@ -695,3 +695,9 @@ Environment limit:
 - First matrix quarter-speed case reached DONE, zero contacts/in lane, physical nominal finish crossing 13 mm; fixed 25 mm worst-spindle subtraction rejected its independent bound. Preserved race_matrix_v1.json as FAIL. This is an overly conservative checker bound, not evidence that the tire failed to cross.
 - Replaced guessed fixed spindle reserve with actual source track/kingpin offset, derived inner-knuckle limit and full 3D body-axis projections. Pure bound is independently checked against explicit disk supports at 101 steering angles x two sides x three headings. Four race geometry tests PASS. Gate still requires guaranteed tire-plane crossing; no physical tolerance relaxed and controller unchanged.
 - Repeating all cases under race_matrix_v2 (new output, old failure retained); native pacer actively used. Next: inspect matrix and finish race row only with passing independent/timing/dropout checks. Uncommitted: this helper/test/harness/retained-report/note step included here; active v2 results remain in WSL. No Pi/hardware access.
+
+## 2026-12-01 — Codex handoff: real-car event launch claimed during race matrix
+
+- Race matrix v2 quarter-speed PASS, half-speed active; controller/plant untouched while it runs. All 101 navigation tests PASS after CAD-plane checker regression.
+- Claimed next Open event_runner wall-clock/real-car launch. Work is independent of active race processes: remove simulation-time-only adapter guard, propagate clock choice through event/Nav2 launch, add no-Coppelia real-car launcher and localhost no-/clock integration checks. Existing topic names/game_control authority remain.
+- Next: validate parameter readback and zero prestart command authority without hardware; continue race matrix checkpoints. Trader cap remains unresolved/strict. Uncommitted: only this claim/note, included here; no other deferred files. No Pi/hardware access.
