@@ -1,4 +1,4 @@
-"""Simulation game authority; run alongside sim.launch.py/localization.
+"""Game command authority; run alongside base/localization or sim.launch.py.
 
 The map paths are deliberately required: the exit map must omit the geofence.
 No referee start is synthesized by this launch.
@@ -10,22 +10,24 @@ from launch.actions import DeclareLaunchArgument,IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
     share=Path(get_package_share_directory('robot_navigation'))
     args=[DeclareLaunchArgument('geometry_file'),DeclareLaunchArgument('geofence_map_file'),
           DeclareLaunchArgument('exit_map_file'),DeclareLaunchArgument('role',default_value='evader'),
-          DeclareLaunchArgument('surface',default_value='grass'),DeclareLaunchArgument('tuning_file',default_value=str(share/'config/mppi_tuned.json'))]
+          DeclareLaunchArgument('surface',default_value='grass'),DeclareLaunchArgument('tuning_file',default_value=str(share/'config/mppi_tuned.json')),
+          DeclareLaunchArgument('use_sim_time',default_value='true')]
     return LaunchDescription(args+[
         IncludeLaunchDescription(PythonLaunchDescriptionSource(str(share/'launch/nav2_initial.launch.py')),
                                  launch_arguments={'geometry_file':LaunchConfiguration('geometry_file'),
                                                    'map_file':LaunchConfiguration('geofence_map_file'),
                                                    'surface':LaunchConfiguration('surface'),
                                                    'tuning_file':LaunchConfiguration('tuning_file'),
-                                                   'game_control':'true','use_sim_time':'true'}.items()),
+                                                   'game_control':'true','use_sim_time':LaunchConfiguration('use_sim_time')}.items()),
         Node(package='robot_navigation',executable='event_runner',output='screen',parameters=[{
-            'use_sim_time':True,'role':LaunchConfiguration('role'),
+            'use_sim_time':ParameterValue(LaunchConfiguration('use_sim_time'),value_type=bool),'role':LaunchConfiguration('role'),
             'geometry_file':LaunchConfiguration('geometry_file'),
             'posts_file':str(share/'config/event_posts.json'),
             'geofence_map_file':LaunchConfiguration('geofence_map_file'),

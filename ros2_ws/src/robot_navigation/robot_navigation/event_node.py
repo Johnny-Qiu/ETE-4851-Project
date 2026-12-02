@@ -1,7 +1,7 @@
-"""Simulation-only game/Nav2 adapter with single command authority at 25 Hz.
+"""Game/Nav2 adapter with single command authority at 25 Hz.
 
 Nav2 commands MUST be remapped to /nav2/cmd_vel (game_control:=true).
-Perception/referee observations are explicit simulation inputs, never auto-start.
+Perception/referee observations use the same contract on car and simulation.
 """
 import json
 import math
@@ -13,6 +13,7 @@ from ament_index_python.packages import get_package_share_directory
 
 import rclpy
 from rclpy.node import Node
+from rclpy.clock import Clock,ClockType
 from rclpy.action import ActionClient
 from rclpy.time import Time
 from rclpy.qos import QoSProfile,DurabilityPolicy
@@ -32,7 +33,6 @@ class EventNode(Node):
     def __init__(self):
         super().__init__('event_runner')
         if not self.has_parameter('use_sim_time'):self.declare_parameter('use_sim_time',False)
-        if not self.get_parameter('use_sim_time').value:raise RuntimeError('event_runner requires simulation time')
         for key,value in [('role','evader'),('posts_file',''),('geometry_file',''),('exit_map_file',''),('geofence_map_file','')]:self.declare_parameter(key,value)
         geometry=load_geometry(self.get_parameter('geometry_file').value)
         share=Path(get_package_share_directory('robot_navigation'));cad=Path(get_package_share_directory('robot_description'))/'meshes/cad_manifest.json'
@@ -62,7 +62,8 @@ class EventNode(Node):
         self.create_subscription(TwistStamped,'/nav2/cmd_vel',self.nav,10)
         self.create_subscription(OccupancyGrid,'/global_costmap/costmap',self.costmap,10)
         self.create_subscription(Odometry,'/odometry/filtered',self.odometry,10)
-        self.create_timer(1/25,self.tick)
+        # Wall leases must release throttle even when a simulation clock stalls.
+        self.create_timer(1/25,self.tick,clock=Clock(clock_type=ClockType.STEADY_TIME))
 
     def observe(self,msg):
         try:

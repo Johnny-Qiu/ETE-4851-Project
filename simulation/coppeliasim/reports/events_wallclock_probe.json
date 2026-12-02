@@ -1,0 +1,36 @@
+{
+  "success": true,
+  "clock_publisher": false,
+  "fixture": "stationary TF/odom/clear scan only; no hardware node",
+  "checks": {
+    "nav2_all_active": true,
+    "prestart_zero": true,
+    "all_nodes_wall_clock": true,
+    "single_command_authority": true,
+    "nav2_remapped": true,
+    "no_simulator_or_hardware_node": true,
+    "explicit_start_forwards_fresh_nav2": true,
+    "heartbeat_loss_zero_straight": true,
+    "reset_revokes_start": true
+  },
+  "use_sim_time_readback": {
+    "map_server": false,
+    "controller_server": false,
+    "planner_server": false,
+    "behavior_server": false,
+    "bt_navigator": false,
+    "navigation_lifecycle": false,
+    "event_runner": false,
+    "local_costmap/local_costmap": false,
+    "global_costmap/global_costmap": false
+  },
+  "cmd_vel_publishers": [
+    "event_runner"
+  ],
+  "command_count": 440,
+  "nav2_command_count": 11,
+  "states": [
+    "DEPLOY"
+  ],
+  "launch_exit_code": 0
+}

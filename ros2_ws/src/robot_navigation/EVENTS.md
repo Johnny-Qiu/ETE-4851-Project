@@ -2,13 +2,14 @@
 
 Branch: `sim/dev`. Target: ROS 2 Lyrical, Nav2 1.5.2 in the separate AGV-Lyrical
 WSL2 runtime. Controller selection passed all 28 repeated grass/pavement cases
-with truth localization and native pacing. Full autonomous event runs remain
-pending; no real-car or EKF transfer result is implied. No hardware access.
+with truth localization and native pacing. Live oracle Evader/Hunter pass;
+Trader completes trades/exit but fails its reverse cap. No real-car or EKF
+transfer result is implied. No hardware access.
 
 `events.py` contains ROS-independent Evader, Hunter and Trading Post strategy
 cores. `event_node.py` adapts observations into NavigateToPose goals and short
-direct docking/undocking commands. The node requires simulation time and an
-explicit referee start. `events.launch.py` launches Nav2 with its output remapped
+direct docking/undocking commands. The node accepts wall or simulation time and
+requires explicit referee start. `events.launch.py` launches Nav2 with its output remapped
 to `/nav2/cmd_vel`; the event node is then the single `/cmd_vel` publisher at
 25 Hz. Run `sim.launch.py` and localization separately. Truth localization is
 only a bringup option and must not run beside an EKF.
@@ -22,8 +23,8 @@ hosts differ.
 
 ## Inputs and outputs
 
-`/simulation/game_observations` is `std_msgs/String` containing JSON. It is a
-simulation adapter contract, not an implemented perception pipeline. Publish a
+`/simulation/game_observations` is `std_msgs/String` containing JSON. Simulation
+fixtures and the real robot_bringup game_adapter use this same contract. Publish a
 heartbeat at 25 Hz; loss for 0.3 s stops forwarding commands and cancels the goal.
 All `seen` timestamps below are seconds since the referee start, not Unix time.
 
@@ -41,7 +42,8 @@ Pose comes from fresh `map -> base_link` TF. Hunter line-of-sight comes from the
 fresh global costmap, excluding the two endpoint footprints and treating unknown
 space as occluding. `/simulation/game_status` reports state, result, visited and
 attempted posts, shots and elapsed time. `/simulation/beep` emits one duration
-request per shot/trade. It controls no physical beeper. `/speed_limit` requests
+request per shot/trade. The real robot_hardware beeper adapter consumes these;
+event_runner itself controls no GPIO. `/speed_limit` requests
 the appropriate Nav2 cruise/approach limit.
 
 `/simulation/encoders` is a diagnostic JSON String from the bridge with time,
@@ -99,8 +101,10 @@ The 28-case report is simulation/coppeliasim/reports/MPPI_TUNING.md. An explicit
 empty tuning_file selects the untuned template for comparisons. Names are audited
 against the [1.5.2 optimizer declarations](https://github.com/ros-navigation/navigation2/blob/1.5.2/nav2_mppi_controller/src/optimizer.cpp).
 
-Next runtime work: connect and test scripted opponents and all three complete
-event scenarios, including stopped staging and tag/LiDAR docking. Event
+Live oracle results: Evader extraction 106.9 s and Hunter shot 72.8 s PASS,
+zero contacts. Trader four valid trades plus exit 236 s, zero contacts, but
+strict whole-departure 0.25 m reverse-cap validation FAILS (0.77–3.13 m).
+See event_* reports and SHARED_NOTES; the cap is not silently relaxed. Event
 mode uses a 0.10 m / 0.06 rad stopped staging checker; tag servo accepts bounded
 outer offsets while enforcing tighter alignment before entry. It publishes full global grids
 at 5 Hz for fresh line of sight. Real EKF and loaded steering remain unvalidated.
@@ -114,4 +118,40 @@ other respondable shapes except FlatGrass, overriding geometric query flags.
 It is diagnostic collision evidence, not a hardware sensor. Native clear-space
 and deliberately overlapping-box tests verify zero and positive counts.
 The goal benchmark requires fresh contact telemetry and no collision steps.
-Full autonomous event and real perception validation remain pending.
+Randomized complete-match and real perception validation remain pending.
+
+## Real-car wall-clock launch
+
+Build robot_navigation and source the same Lyrical/Nav2 1.5.2 environment as the
+car. Supply absolute map/geometry paths readable on that host:
+
+```bash
+ros2 launch robot_navigation events_car.launch.py \
+  geometry_file:=/path/to/repo/johnny/config/robot_geometry.json \
+  geofence_map_file:=/path/to/repo/simulation/coppeliasim/maps/events34_geofence.yaml \
+  exit_map_file:=/path/to/repo/simulation/coppeliasim/maps/events34.yaml role:=evader
+```
+
+This launches Nav2 plus event_runner with use_sim_time=false everywhere and
+game_control=true. No simulator, synthetic observations, base, beeper, arming,
+localization or start signal is launched. Run the real car/localization and
+robot_bringup game_car.launch.py separately, with the car at its known start.
+The real /game/start and /game/reset services belong to that game adapter.
+Keep one command authority: Nav2 publishes /nav2/cmd_vel, event_runner alone
+publishes /cmd_vel after explicit start and fresh observations/pose/odometry.
+All existing /simulation/game_* and /simulation/beep names are retained.
+
+events.launch.py retains use_sim_time=true by default for existing simulation
+commands, with a typed use_sim_time argument propagated to every nested Nav2
+and costmap node. The car wrapper fixes it to false. Safety ticks use a steady
+25 Hz timer in both clock modes; mission timestamps remain in the selected ROS
+clock. Thus wall receipt leases still stop commands if /clock stalls.
+
+Isolated localhost ROS domain117 installed-launch probe PASS without /clock or
+simulator: all five Nav2 nodes activate with synthetic stationary TF/odom/scan,
+all nine node/costmap clock parameters false, only event_runner publishes final
+/cmd_vel, explicit start forwards fresh Nav2 commands, heartbeat loss stops
+straight, reset revokes start, clean SIGINT. reports/events_wallclock_probe.json.
+This validates host integration only. No Pi/base/physical movement occurred.
+Trading Post still needs real tag detections (car tags={} currently), and its
+reverse-cap policy remains unresolved; this launch does not remove those limits.
