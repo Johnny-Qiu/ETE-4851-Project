@@ -965,3 +965,9 @@ From the AGV-Lyrical repo root, source /opt/agv-lyrical/environment.bash then /o
 python3 simulation/coppeliasim/runtime/event_match.py --sim-host 192.168.86.53 --tuning-file ros2_ws/src/robot_navigation/config/mppi_tuned.json --scenario simulation/coppeliasim/runtime/trader_seed1_post1_approach.json --output "$(mktemp -d /opt/agv-lyrical/runs/post1.XXXXXX)"
 python3 simulation/coppeliasim/runtime/event_benchmark.py --sim-host 192.168.86.53 --roles trader --n 2 --seed 20261201 --output /opt/agv-lyrical/runs/trader_staging_20261202/full
 ```
+
+## 2026-12-02 — Trader post_4 staging follow-up plan
+
+The first full seed with def913a credited all four trades, exited in 291.72 s, and passed all controlled departures. Approach reverse into post_1 fell to 0.623 m. The approach into post_4 still used 1.824 m against 1.60 m, with zero REALIGN decisions. From the recorded post_4 approach at 220.90 s, the centre was laterally displaced by -0.168 m with +0.311 rad heading error, already moving toward the centreline. GO_TO_POST continued reversing because the capture gate treated an inward heading like an outward heading.
+
+Transition refinement: allow STAGE_STOP for a larger heading error only when it closes the observed offset. Estimate the residual offset over the remaining outer approach while unwinding the heading. Keep the original stopped handoff, tag/scan requirement and inner pocket gates. Restart from the observed post_4 pose in a short ROS run and require a credited first trade without restaging. A fresh full seed is necessary to assess the incoming route. Do not change the reverse budgets.
