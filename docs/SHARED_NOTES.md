@@ -777,6 +777,13 @@ Environment limit:
 - Serial Trader2 rerun now /opt/agv-lyrical/runs/event_trader_random_serial (same scenario/profile) to isolate timing; do not change main scene. Next independent source work: guarded initial Evader forward arc + measured stop before planner handoff, because a backwards-facing start is unsafe with front-only LiDAR and a cold forward-only optimizer stalls. Require current free swept map before any arc, then native-test serially. Optional candidate remains unselected pending evidence.
 - Pending user factual clarification reissued: hard course reverse limit versus retunable strategy target; no answer/relaxation inferred. Uncommitted: retained baseline/candidate reports included in this checkpoint; no source deferred.107 tests PASS last full run. No Pi/hardware access.
 
+## 2026-12-01 — Codex handoff: forward-only deployment waypoint preparation tested
+
+- Optional Evader forward-only candidate now inserts short forward-arc Nav2 goals when the starting nose points more than90deg away from the hide. Radius1.5x source turning radius, at most90deg per waypoint,0.4m/s limit; measured position/yaw AND stopped feedback required before next goal/hide handoff. Goal direction becomes within45deg before normal deployment. These are controller choices; no new measured robot values.
+- Arc motion stays inside Nav2 global/local planning and footprint collision checks; no direct blind velocity bypass or spin. This refines the earlier planned swept-map guard by using the existing planner/controller rather than creating a second motion authority. Feature only enabled with explicit forward_only; validated baseline/Trader remain unchanged.
+- All108 navigation tests PASS, including initially forward arc geometry, no direct velocity, moving-at-goal cannot advance, bounded stopped handoff and55s deadline. Harness now records upstream Nav2 vx/vy/wz as well as final accepted commands to diagnose any future zero-output deadlock; forward authority independently checked. Next: serial native Evader rerun after current Trader2 timing repeat stops, not concurrently.
+- Current live run remains /opt/agv-lyrical/runs/event_trader_random_serial, source profile unchanged. Original simulator21868/main pacer1740 only; temporary26116/17688 stopped. Uncommitted: this tested optional-core/adapter/test/diagnostic/note step included here, none deferred. No hardware/Pi access.
+
 ## 2026-12-01 — Codex handoff: isolated forward-only regression starting
 
 - Camera/field row moved Done at1c5adb3; all10 latest Done rows retained. Updated obsolete FW10 Open wording: IMU part superseded by j4c decision, conditional servo-only J12/J13 still requires unavailable MATLAB machine. No firmware edit/flash.

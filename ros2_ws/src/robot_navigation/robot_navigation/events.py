@@ -85,7 +85,7 @@ def exterior_gap(a,b):
 
 
 class Evader:
-    def __init__(self, covers=(), speed=1.5):
+    def __init__(self, covers=(), speed=1.5, align_radius=None):
         candidates=[]
         for c in covers:
             norm=math.hypot(*c)
@@ -96,6 +96,28 @@ class Evader:
         self.hide=min(candidates,key=lambda p:abs(p[0])+abs(p[1])) if candidates else (3.5,3.5)
         self.home=zone(self.hide);self.speed=speed;self.state='DEPLOY';self.arrive=None
         self.last_route=-math.inf;self.route=[];self.discovery_since=None
+        self.align_radius=align_radius;self.align_goal=None;self.align_active=False;self.align_done=align_radius is None
+
+    def deployment_alignment(self,o):
+        """Short forward arc goals warm-start a backwards-facing deployment.
+
+        Nav2 plans/collision-checks every waypoint; no direct blind arc command.
+        Complete each at measured rest before handing off the next goal.
+        """
+        if self.align_done:return None
+        if self.align_goal is not None:
+            if not (distance(o.pose,self.align_goal)<.15 and abs(wrap(o.pose[2]-self.align_goal[2]))<.15
+                    and abs(o.linear_speed_mps)<.03 and abs(o.angular_speed_rps)<.05):return self.align_goal
+            self.align_goal=None
+        bearing=math.atan2(self.hide[1]-o.pose[1],self.hide[0]-o.pose[0]);error=wrap(bearing-o.pose[2])
+        if abs(error)<=(math.pi/4 if self.align_active else math.pi/2):
+            self.align_done=True;return None
+        self.align_active=True;sign=1 if error>0 else -1
+        sweep=sign*min(math.pi/2,abs(error)-math.pi/6);radius=1.5*self.align_radius
+        yaw=wrap(o.pose[2]+sweep)
+        self.align_goal=(o.pose[0]+sign*radius*(math.sin(yaw)-math.sin(o.pose[2])),
+                         o.pose[1]-sign*radius*(math.cos(yaw)-math.cos(o.pose[2])),yaw)
+        return self.align_goal
 
     def tick(self,o):
         if o.hit_confirmed:return Decision('DONE',velocity=(0.,0.),result='hunter_hit')
@@ -109,7 +131,10 @@ class Evader:
                 self.arrive=o.now;self.state='HIDE'
             elif o.now>=55:
                 return Decision('DONE',velocity=(0.,0.),result='deployment_deadline_missed')
-            else:return Decision(self.state,goal=goal)
+            else:
+                align=self.deployment_alignment(o)
+                if align is not None:return Decision('DEPLOY_ALIGN',goal=align,speed_limit=.4)
+                return Decision(self.state,goal=goal)
         if self.state=='HIDE':
             threat=False
             if hunter and o.now>=60:

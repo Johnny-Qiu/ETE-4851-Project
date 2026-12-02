@@ -18,6 +18,7 @@ import time
 import rclpy
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
+from geometry_msgs.msg import TwistStamped
 from coppeliasim_zmqremoteapi_client import RemoteAPIClient
 from acceptance import Monitor,ROOT,windows_path
 from robot_navigation.simulation_fixtures import undock_travel
@@ -27,6 +28,9 @@ class MatchMonitor(Monitor):
     def __init__(self):
         super().__init__()
         self.referee=None;self.referee_wall=-math.inf;self.history=[];self.transitions=[]
+        self.nav_commands=[]
+        self.create_subscription(TwistStamped,'/nav2/cmd_vel',lambda msg:self.nav_commands.append(dict(t=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9,
+            vx=msg.twist.linear.x,vy=msg.twist.linear.y,wz=msg.twist.angular.z)),10)
         self.create_subscription(String,'/simulation/referee_status',self.report,10)
         self.start=self.create_client(Trigger,'/game/start')
 
@@ -143,6 +147,11 @@ def main():
         result['delivery_passed']=all(result['arrival_gap_p95_wall_s'].get(k) is not None and result['arrival_gap_p95_wall_s'][k]<=limit for k,limit in limits.items())
         result['success']=bool(done and won and not ref.get('out_of_bounds',True) and monitor.collisions==0 and monitor.contact_messages>0 and time.monotonic()-monitor.referee_wall<.3 and result['timing_passed'] and result['delivery_passed'])
         if role=='trader':result['success']=result['success'] and result['undock_passed']
+        if a.forward_only:
+            result['forward_authority_passed']=all(row['v']>=-1e-8 for row in monitor.commands)
+            result['success']=result['success'] and result['forward_authority_passed']
+        if monitor.nav_commands:
+            result['nav_command_range']={key:[min(row[key] for row in monitor.nav_commands),max(row[key] for row in monitor.nav_commands)] for key in ('vx','vy','wz')}
     except Exception as exc:result['error']=str(exc)
     finally:
         # Keep clock/bridge alive while Nav2 shuts down; then stop the bridge.
@@ -154,7 +163,7 @@ def main():
         if sim.getSimulationState()!=sim.simulation_stopped:sim.stopSimulation();sim.setStepping(False)
         monitor.destroy_node();rclpy.shutdown()
         (output/'result.json').write_text(json.dumps(result,indent=2))
-        (output/'trace.json').write_text(json.dumps(dict(samples=monitor.samples,commands=monitor.commands,plans=monitor.plans,referee=monitor.history)))
+        (output/'trace.json').write_text(json.dumps(dict(samples=monitor.samples,commands=monitor.commands,nav_commands=monitor.nav_commands,plans=monitor.plans,referee=monitor.history)))
         print(json.dumps(result,indent=2),flush=True)
     if not result['success']:raise SystemExit(1)
 

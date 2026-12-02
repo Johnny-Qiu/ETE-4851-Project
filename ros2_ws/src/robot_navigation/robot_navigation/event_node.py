@@ -25,7 +25,7 @@ from nav2_msgs.srv import LoadMap
 from std_msgs.msg import String
 from tf2_ros import Buffer,TransformListener
 from .events import Evader,Hunter,TradingPost,Observation,Track,inside,plan_posts
-from robot_description.geometry import load_geometry
+from robot_description.geometry import load_geometry,turning_radius
 from .parameters import render
 
 
@@ -44,7 +44,7 @@ class EventNode(Node):
         posts=json.loads(Path(self.get_parameter('posts_file').value).read_text())
         role=self.get_parameter('role').value
         if role=='trader' and self.forward_only:raise ValueError('Forward-only QA is not a validated Trading Post departure policy')
-        self.core_factory={'evader':lambda:Evader([p['center'] for p in posts]+[(t['x'],t['y']) for t in getattr(self,'input',{}).get('tracks',[]) if t.get('grey_block',False)]),
+        self.core_factory={'evader':lambda:Evader([p['center'] for p in posts]+[(t['x'],t['y']) for t in getattr(self,'input',{}).get('tracks',[]) if t.get('grey_block',False)],align_radius=turning_radius(geometry) if self.forward_only else None),
                    'hunter':lambda:Hunter([(.0,.0),(-5.,5.),(.0,.0),(5.,5.),(.0,.0),(-5.,-5.),(.0,.0),(5.,-5.)],length=self.own_size[0],width=self.own_size[1],feedback_rate_hz=geometry['telemetry_rate_hz']),
                    'trader':lambda:TradingPost((0,0),posts,geometry['wheelbase_m'],geometry['track_width_m'])}[role]
         self.core=self.core_factory()
