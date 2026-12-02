@@ -1,0 +1,880 @@
+{
+  "success": true,
+  "completed": 13,
+  "required": 13,
+  "runs": [
+    {
+      "case": {
+        "name": "j2_tape_1",
+        "file": "/mnt/c/Users/johnn/Projects/ETE-4851-Project/johnny/test_logs/2026-11-30_outdoor/j2_distance.csv.gz",
+        "t0": 1705.0,
+        "t1": 1725.0,
+        "tape_m": 4.616
+      },
+      "success": true,
+      "source_rows": 500,
+      "source_duration_s": 19.960000000000036,
+      "checks": {
+        "all_rows_replayed": true,
+        "finite": true,
+        "positive_covariance": true,
+        "differential_imu": true,
+        "output_covers_recording": true,
+        "imu_turn_consistency": true,
+        "tape_distance": true
+      },
+      "parameter_readback": {
+        "use_sim_time": true,
+        "imu0_differential": true,
+        "imu0_relative": false,
+        "frequency": 25.0,
+        "two_d_mode": true
+      },
+      "filtered_samples": 502,
+      "final_ekf": {
+        "t": 120.56,
+        "x": 4.562993356560449,
+        "y": 0.618845666833592,
+        "yaw": 0.12674160011089297,
+        "vx": -0.015483235725224267,
+        "wz": -5.802869065134726e-260,
+        "covariance_diagonal": [
+          1.2397424868069888,
+          10.607926155426037,
+          0.037621238973972904,
+          0.018400679587979564,
+          0.018400679587979564,
+          1.2714153842765317
+        ]
+      },
+      "ekf_turn_deg": 7.261758775088974,
+      "imu_turn_deg": 7.499999999999999,
+      "wheel_turn_deg": 0.0,
+      "wheel_only_xy": [
+        4.609977520318175,
+        0.0
+      ],
+      "shadow_heading_hold": {
+        "active_samples": 301,
+        "peak_correction_deg": 5.0,
+        "slip_rejected_samples": 5
+      },
+      "truth": null,
+      "replay_speed_requested": 10.0,
+      "wall_duration_s": 2.2656878999999996,
+      "note": "Real CSV: no pose truth except stated tape/manual turns; shadow corrections are counterfactual, not closed-loop field results. Synthetic CSV: independent native truth.",
+      "input_sha256": "c268bae57c07ffb698e641b297f3ea96b366ee6afa338fd7ba8b75d50b2cc502"
+    },
+    {
+      "case": {
+        "name": "j2_tape_2",
+        "file": "/mnt/c/Users/johnn/Projects/ETE-4851-Project/johnny/test_logs/2026-11-30_outdoor/j2_distance.csv.gz",
+        "t0": 1854.0,
+        "t1": 1873.0,
+        "tape_m": 4.394
+      },
+      "success": true,
+      "source_rows": 475,
+      "source_duration_s": 18.957999999999856,
+      "checks": {
+        "all_rows_replayed": true,
+        "finite": true,
+        "positive_covariance": true,
+        "differential_imu": true,
+        "output_covers_recording": true,
+        "imu_turn_consistency": true,
+        "tape_distance": true
+      },
+      "parameter_readback": {
+        "use_sim_time": true,
+        "imu0_differential": true,
+        "imu0_relative": false,
+        "frequency": 25.0,
+        "two_d_mode": true
+      },
+      "filtered_samples": 475,
+      "final_ekf": {
+        "t": 119.36,
+        "x": 4.3239692900302416,
+        "y": 0.703661936738352,
+        "yaw": 0.16262483150803408,
+        "vx": -0.010691302812216905,
+        "wz": -8.525749919710436e-252,
+        "covariance_diagonal": [
+          1.2126412496307066,
+          9.219357457717019,
+          0.02444501159403764,
+          0.012141380493097792,
+          0.012141380493097792,
+          1.1674119402614378
+        ]
+      },
+      "ekf_turn_deg": 9.317716489436483,
+      "imu_turn_deg": 9.5,
+      "wheel_turn_deg": 0.0,
+      "wheel_only_xy": [
+        4.387255749610924,
+        0.0
+      ],
+      "shadow_heading_hold": {
+        "active_samples": 286,
+        "peak_correction_deg": 5.0,
+        "slip_rejected_samples": 5
+      },
+      "truth": null,
+      "replay_speed_requested": 10.0,
+      "wall_duration_s": 2.1621035000000006,
+      "note": "Real CSV: no pose truth except stated tape/manual turns; shadow corrections are counterfactual, not closed-loop field results. Synthetic CSV: independent native truth.",
+      "input_sha256": "c268bae57c07ffb698e641b297f3ea96b366ee6afa338fd7ba8b75d50b2cc502"
+    },
+    {
+      "case": {
+        "name": "j2_tape_3",
+        "file": "/mnt/c/Users/johnn/Projects/ETE-4851-Project/johnny/test_logs/2026-11-30_outdoor/j2_distance.csv.gz",
+        "t0": 1941.0,
+        "t1": 1962.0,
+        "tape_m": 4.877
+      },
+      "success": true,
+      "source_rows": 525,
+      "source_duration_s": 20.96199999999999,
+      "checks": {
+        "all_rows_replayed": true,
+        "finite": true,
+        "positive_covariance": true,
+        "differential_imu": true,
+        "output_covers_recording": true,
+        "imu_turn_consistency": true,
+        "tape_distance": true
+      },
+      "parameter_readback": {
+        "use_sim_time": true,
+        "imu0_differential": true,
+        "imu0_relative": false,
+        "frequency": 25.0,
+        "two_d_mode": true
+      },
+      "filtered_samples": 526,
+      "final_ekf": {
+        "t": 121.4,
+        "x": 4.791153238091331,
+        "y": 0.8627220021941099,
+        "yaw": 0.1243218589950561,
+        "vx": -0.011142552509291626,
+        "wz": -2.11773591901685e-170,
+        "covariance_diagonal": [
+          1.4622037368170924,
+          12.111380731836851,
+          0.02666284953266573,
+          0.01323579560983162,
+          0.01323579560983162,
+          1.29121005928226
+        ]
+      },
+      "ekf_turn_deg": 7.123117821637245,
+      "imu_turn_deg": 6.899999999999977,
+      "wheel_turn_deg": 0.0,
+      "wheel_only_xy": [
+        4.874200242088879,
+        0.0
+      ],
+      "shadow_heading_hold": {
+        "active_samples": 317,
+        "peak_correction_deg": 5.0,
+        "slip_rejected_samples": 3
+      },
+      "truth": null,
+      "replay_speed_requested": 10.0,
+      "wall_duration_s": 2.3655480000000004,
+      "note": "Real CSV: no pose truth except stated tape/manual turns; shadow corrections are counterfactual, not closed-loop field results. Synthetic CSV: independent native truth.",
+      "input_sha256": "c268bae57c07ffb698e641b297f3ea96b366ee6afa338fd7ba8b75d50b2cc502"
+    },
+    {
+      "case": {
+        "name": "j1_circles",
+        "file": "/mnt/c/Users/johnn/Projects/ETE-4851-Project/johnny/test_logs/2026-11-30_outdoor/j1_circles.csv.gz",
+        "t0": 454.0,
+        "t1": 490.0
+      },
+      "success": true,
+      "source_rows": 900,
+      "source_duration_s": 35.95999999999998,
+      "checks": {
+        "all_rows_replayed": true,
+        "finite": true,
+        "positive_covariance": true,
+        "differential_imu": true,
+        "output_covers_recording": true,
+        "imu_turn_consistency": true
+      },
+      "parameter_readback": {
+        "use_sim_time": true,
+        "imu0_differential": true,
+        "imu0_relative": false,
+        "frequency": 25.0,
+        "two_d_mode": true
+      },
+      "filtered_samples": 901,
+      "final_ekf": {
+        "t": 136.36,
+        "x": 5.513664857955084,
+        "y": 3.187045552633467,
+        "yaw": -2.5497581813207537,
+        "vx": -0.01645973955570164,
+        "wz": 1.5660903652193315e-121,
+        "covariance_diagonal": [
+          14.02632836762953,
+          39.491779136739225,
+          0.024321819696149383,
+          0.012080579692097752,
+          0.012080579692097752,
+          2.187332987031608
+        ]
+      },
+      "ekf_turn_deg": 933.9096174313685,
+      "imu_turn_deg": 933.9999999999999,
+      "wheel_turn_deg": 908.9925409883111,
+      "wheel_only_xy": [
+        5.869437823772615,
+        -0.14374926419784126
+      ],
+      "shadow_heading_hold": {
+        "active_samples": 256,
+        "peak_correction_deg": 5.0,
+        "slip_rejected_samples": 417
+      },
+      "truth": null,
+      "replay_speed_requested": 10.0,
+      "wall_duration_s": 3.8617050999999982,
+      "note": "Real CSV: no pose truth except stated tape/manual turns; shadow corrections are counterfactual, not closed-loop field results. Synthetic CSV: independent native truth.",
+      "input_sha256": "aa430da5d451dde6be33b1f280733da7ba3155ffd85e2a8440ee93c0fc2bb388"
+    },
+    {
+      "case": {
+        "name": "j4c_hand_turns",
+        "file": "/mnt/c/Users/johnn/Projects/ETE-4851-Project/johnny/test_logs/j4c_turn_hold.csv"
+      },
+      "success": true,
+      "source_rows": 13502,
+      "source_duration_s": 540.0840000000001,
+      "checks": {
+        "all_rows_replayed": true,
+        "finite": true,
+        "positive_covariance": true,
+        "differential_imu": true,
+        "output_covers_recording": true,
+        "imu_turn_consistency": true,
+        "stationary_position": true,
+        "three_manual_quarter_turns": true
+      },
+      "parameter_readback": {
+        "use_sim_time": true,
+        "imu0_differential": true,
+        "imu0_relative": false,
+        "frequency": 25.0,
+        "two_d_mode": true
+      },
+      "filtered_samples": 13503,
+      "final_ekf": {
+        "t": 640.52,
+        "x": -8.488975201009995e-06,
+        "y": 8.181339034612963e-05,
+        "yaw": 1.684262573739322,
+        "vx": -1.6497414679344214e-14,
+        "wz": 0.0,
+        "covariance_diagonal": [
+          27.085335940522846,
+          27.09523113367646,
+          0.026539615427497585,
+          0.013174994721335377,
+          0.013174994721335377,
+          32.44002498995813
+        ]
+      },
+      "ekf_turn_deg": -263.49886293289524,
+      "imu_turn_deg": -272.0,
+      "wheel_turn_deg": 0.0,
+      "wheel_only_xy": [
+        8.646031471554558e-05,
+        0.0
+      ],
+      "shadow_heading_hold": {
+        "active_samples": 0,
+        "peak_correction_deg": 0.0,
+        "slip_rejected_samples": 0
+      },
+      "truth": null,
+      "replay_speed_requested": 10.0,
+      "wall_duration_s": 54.298646041,
+      "note": "Real CSV: no pose truth except stated tape/manual turns; shadow corrections are counterfactual, not closed-loop field results. Synthetic CSV: independent native truth.",
+      "input_sha256": "1d74d1f485ff3feab0cacf9e228e94e1cf5e9f9851511273673b574dc2553f9b"
+    },
+    {
+      "case": {
+        "name": "native_forward_negative_baseline",
+        "file": "/mnt/c/Users/johnn/.codex/tools/agv-heading-bench-v2/forward_negative_baseline/telemetry.csv",
+        "truth_file": "/mnt/c/Users/johnn/.codex/tools/agv-heading-bench-v2/forward_negative_baseline/truth.json"
+      },
+      "success": true,
+      "source_rows": 118,
+      "source_duration_s": 4.679999999999988,
+      "final_position_error_m": 0.019175668162857235,
+      "checks": {
+        "all_rows_replayed": true,
+        "finite": true,
+        "positive_covariance": true,
+        "differential_imu": true,
+        "output_covers_recording": true,
+        "imu_turn_consistency": true,
+        "simulation_final_position": true,
+        "simulation_final_heading": true
+      },
+      "parameter_readback": {
+        "use_sim_time": true,
+        "imu0_differential": true,
+        "imu0_relative": false,
+        "frequency": 25.0,
+        "two_d_mode": true
+      },
+      "filtered_samples": 120,
+      "final_ekf": {
+        "t": 105.28,
+        "x": 5.112715332230429,
+        "y": -1.5656900238688032,
+        "yaw": -0.603434943263033,
+        "vx": -0.05685840753548528,
+        "wz": -1.384582106109792e-28,
+        "covariance_diagonal": [
+          0.6262452098408788,
+          2.870332534463484,
+          0.03762302363014185,
+          0.018400679567413425,
+          0.018400679567413425,
+          0.35444258724198086
+        ]
+      },
+      "ekf_turn_deg": -34.57427545968808,
+      "imu_turn_deg": -34.574592578899825,
+      "wheel_turn_deg": -34.5168302382472,
+      "wheel_only_xy": [
+        5.127728298382964,
+        -1.5919516600351251
+      ],
+      "shadow_heading_hold": {
+        "active_samples": 1,
+        "peak_correction_deg": 0.0,
+        "slip_rejected_samples": 5
+      },
+      "truth": {
+        "t": 4.679999999999988,
+        "x": 5.129289492794032,
+        "y": -1.5753338535595383,
+        "yaw": -0.603440478037399,
+        "vx": 0.0,
+        "front_extra_m": 0.07000000000000002
+      },
+      "replay_speed_requested": 10.0,
+      "wall_duration_s": 0.755190792999997,
+      "note": "Real CSV: no pose truth except stated tape/manual turns; shadow corrections are counterfactual, not closed-loop field results. Synthetic CSV: independent native truth.",
+      "input_sha256": "b1692403cbc78c08e1f8d92312cdb31ee2b15a1cd2c9c0502144d6c9bca38754",
+      "truth_sha256": "03c3e4ef798b26776ee1cf9492b7396d465e8609d268ba42c6c9751b489a8924"
+    },
+    {
+      "case": {
+        "name": "native_forward_negative_hold",
+        "file": "/mnt/c/Users/johnn/.codex/tools/agv-heading-bench-v2/forward_negative_hold/telemetry.csv",
+        "truth_file": "/mnt/c/Users/johnn/.codex/tools/agv-heading-bench-v2/forward_negative_hold/truth.json"
+      },
+      "success": true,
+      "source_rows": 118,
+      "source_duration_s": 4.679999999999988,
+      "final_position_error_m": 0.00027449457572671084,
+      "checks": {
+        "all_rows_replayed": true,
+        "finite": true,
+        "positive_covariance": true,
+        "differential_imu": true,
+        "output_covers_recording": true,
+        "imu_turn_consistency": true,
+        "simulation_final_position": true,
+        "simulation_final_heading": true
+      },
+      "parameter_readback": {
+        "use_sim_time": true,
+        "imu0_differential": true,
+        "imu0_relative": false,
+        "frequency": 25.0,
+        "two_d_mode": true
+      },
+      "filtered_samples": 120,
+      "final_ekf": {
+        "t": 105.28,
+        "x": 5.4245668865930625,
+        "y": -0.181417285921629,
+        "yaw": -0.04251276417111827,
+        "vx": -0.056858407871588516,
+        "wz": -1.3223474587186291e-28,
+        "covariance_diagonal": [
+          0.28737836929823224,
+          3.2751764531366008,
+          0.037623023630164634,
+          0.018400679567413425,
+          0.018400679567413425,
+          0.35444258724198746
+        ]
+      },
+      "ekf_turn_deg": -2.435801962440058,
+      "imu_turn_deg": -2.435602360159976,
+      "wheel_turn_deg": -2.493731487194864,
+      "wheel_only_xy": [
+        5.448433987525998,
+        -0.1544668108611281
+      ],
+      "shadow_heading_hold": {
+        "active_samples": 25,
+        "peak_correction_deg": 0.08396549629509709,
+        "slip_rejected_samples": 5
+      },
+      "truth": {
+        "t": 4.679999999999988,
+        "x": 5.424353720753342,
+        "y": -0.1815902240518368,
+        "yaw": -0.042509280454136496,
+        "vx": 0.0,
+        "front_extra_m": 0.07000000000000002
+      },
+      "replay_speed_requested": 10.0,
+      "wall_duration_s": 0.749606399000001,
+      "note": "Real CSV: no pose truth except stated tape/manual turns; shadow corrections are counterfactual, not closed-loop field results. Synthetic CSV: independent native truth.",
+      "input_sha256": "f924062b116fa1fe68839b74fb40a0ee1cd0b296d7434a9c424efa99ab9f6c5c",
+      "truth_sha256": "ad4d19d69425f9d0499e858bd57f786fa89b9398d677e6d634dcc879b7424471"
+    },
+    {
+      "case": {
+        "name": "native_forward_positive_baseline",
+        "file": "/mnt/c/Users/johnn/.codex/tools/agv-heading-bench-v2/forward_positive_baseline/telemetry.csv",
+        "truth_file": "/mnt/c/Users/johnn/.codex/tools/agv-heading-bench-v2/forward_positive_baseline/truth.json"
+      },
+      "success": true,
+      "source_rows": 118,
+      "source_duration_s": 4.679999999999988,
+      "final_position_error_m": 0.025940946913860057,
+      "checks": {
+        "all_rows_replayed": true,
+        "finite": true,
+        "positive_covariance": true,
+        "differential_imu": true,
+        "output_covers_recording": true,
+        "imu_turn_consistency": true,
+        "simulation_final_position": true,
+        "simulation_final_heading": true
+      },
+      "parameter_readback": {
+        "use_sim_time": true,
+        "imu0_differential": true,
+        "imu0_relative": false,
+        "frequency": 25.0,
+        "two_d_mode": true
+      },
+      "filtered_samples": 120,
+      "final_ekf": {
+        "t": 105.28,
+        "x": 5.1184706108409275,
+        "y": 1.5566415400318392,
+        "yaw": 0.5934546950935076,
+        "vx": -0.0568584164281076,
+        "wz": 1.3686345222593846e-28,
+        "covariance_diagonal": [
+          0.6213652754541769,
+          2.877927121186813,
+          0.037623023630744795,
+          0.018400679567413425,
+          0.018400679567413425,
+          0.35444258724658806
+        ]
+      },
+      "ekf_turn_deg": 34.002449361081105,
+      "imu_turn_deg": 34.001394240244366,
+      "wheel_turn_deg": 34.556066802302816,
+      "wheel_only_xy": [
+        5.126038514150303,
+        1.5981663414958882
+      ],
+      "shadow_heading_hold": {
+        "active_samples": 1,
+        "peak_correction_deg": 0.0,
+        "slip_rejected_samples": 5
+      },
+      "truth": {
+        "t": 4.679999999999988,
+        "x": 5.141156342371542,
+        "y": 1.569222887801795,
+        "yaw": 0.5934362797609,
+        "vx": 0.0,
+        "front_extra_m": 0.07000000000000002
+      },
+      "replay_speed_requested": 10.0,
+      "wall_duration_s": 0.7576521959999951,
+      "note": "Real CSV: no pose truth except stated tape/manual turns; shadow corrections are counterfactual, not closed-loop field results. Synthetic CSV: independent native truth.",
+      "input_sha256": "9f05e0d76fd2d2da29558e18c5629968c4753d60863de34787ab038190740746",
+      "truth_sha256": "29fbc168474b101992b25604bac00c76107f497df77df857eb8ddec851dc28b6"
+    },
+    {
+      "case": {
+        "name": "native_forward_positive_hold",
+        "file": "/mnt/c/Users/johnn/.codex/tools/agv-heading-bench-v2/forward_positive_hold/telemetry.csv",
+        "truth_file": "/mnt/c/Users/johnn/.codex/tools/agv-heading-bench-v2/forward_positive_hold/truth.json"
+      },
+      "success": true,
+      "source_rows": 118,
+      "source_duration_s": 4.679999999999988,
+      "final_position_error_m": 0.0036132459248289315,
+      "checks": {
+        "all_rows_replayed": true,
+        "finite": true,
+        "positive_covariance": true,
+        "differential_imu": true,
+        "output_covers_recording": true,
+        "imu_turn_consistency": true,
+        "simulation_final_position": true,
+        "simulation_final_heading": true
+      },
+      "parameter_readback": {
+        "use_sim_time": true,
+        "imu0_differential": true,
+        "imu0_relative": false,
+        "frequency": 25.0,
+        "two_d_mode": true
+      },
+      "filtered_samples": 120,
+      "final_ekf": {
+        "t": 105.28,
+        "x": 5.424578215218378,
+        "y": 0.18117959072725162,
+        "yaw": 0.04213205406077325,
+        "vx": -0.05685841755466352,
+        "wz": 1.3261108436227322e-28,
+        "covariance_diagonal": [
+          0.2873691824379525,
+          3.275196038345681,
+          0.037623023630821185,
+          0.018400679567413425,
+          0.018400679567413425,
+          0.3544425872419741
+        ]
+      },
+      "ekf_turn_deg": 2.4139888798993288,
+      "imu_turn_deg": 2.413468144946251,
+      "wheel_turn_deg": 2.566503206588769,
+      "wheel_only_xy": [
+        5.448235477953592,
+        0.1623221727141621
+      ],
+      "shadow_heading_hold": {
+        "active_samples": 26,
+        "peak_correction_deg": 0.09176049092525365,
+        "slip_rejected_samples": 5
+      },
+      "truth": {
+        "t": 4.679999999999988,
+        "x": 5.428185924258522,
+        "y": 0.1813795447093386,
+        "yaw": 0.04212296552131159,
+        "vx": 0.0,
+        "front_extra_m": 0.07000000000000002
+      },
+      "replay_speed_requested": 10.0,
+      "wall_duration_s": 0.7541205980000001,
+      "note": "Real CSV: no pose truth except stated tape/manual turns; shadow corrections are counterfactual, not closed-loop field results. Synthetic CSV: independent native truth.",
+      "input_sha256": "c143f590f8610eeb0f78f1a6935a0a0cbc1455f558b8fa9627d6d9b18cd167e5",
+      "truth_sha256": "e62ca32c882555f1948de6d397b7ae7e7f5a5fecc43ed52730130eacaa98f207"
+    },
+    {
+      "case": {
+        "name": "native_reverse_negative_baseline",
+        "file": "/mnt/c/Users/johnn/.codex/tools/agv-heading-bench-v2/reverse_negative_baseline/telemetry.csv",
+        "truth_file": "/mnt/c/Users/johnn/.codex/tools/agv-heading-bench-v2/reverse_negative_baseline/truth.json"
+      },
+      "success": true,
+      "source_rows": 118,
+      "source_duration_s": 4.679999999999988,
+      "final_position_error_m": 0.02036189453536617,
+      "checks": {
+        "all_rows_replayed": true,
+        "finite": true,
+        "positive_covariance": true,
+        "differential_imu": true,
+        "output_covers_recording": true,
+        "imu_turn_consistency": true,
+        "simulation_final_position": true,
+        "simulation_final_heading": true
+      },
+      "parameter_readback": {
+        "use_sim_time": true,
+        "imu0_differential": true,
+        "imu0_relative": false,
+        "frequency": 25.0,
+        "two_d_mode": true
+      },
+      "filtered_samples": 120,
+      "final_ekf": {
+        "t": 105.28,
+        "x": -5.114667395862251,
+        "y": -1.561508781897746,
+        "yaw": 0.6012394189777944,
+        "vx": 0.0568584049722298,
+        "wz": 1.4051583552676144e-28,
+        "covariance_diagonal": [
+          0.6243247449132207,
+          2.8727974138082955,
+          0.03762302362996805,
+          0.018400679567413425,
+          0.018400679567413425,
+          0.3544425872419797
+        ]
+      },
+      "ekf_turn_deg": 34.44848118432543,
+      "imu_turn_deg": 34.44859056454558,
+      "wheel_turn_deg": 34.50325467407639,
+      "wheel_only_xy": [
+        -5.12810521156743,
+        -1.5907612220746654
+      ],
+      "shadow_heading_hold": {
+        "active_samples": 1,
+        "peak_correction_deg": 0.0,
+        "slip_rejected_samples": 5
+      },
+      "truth": {
+        "t": 4.679999999999988,
+        "x": -5.132349146419456,
+        "y": -1.5716064274798693,
+        "yaw": 0.6012413280227723,
+        "vx": -0.0,
+        "front_extra_m": -0.07000000000000002
+      },
+      "replay_speed_requested": 10.0,
+      "wall_duration_s": 0.752301198000012,
+      "note": "Real CSV: no pose truth except stated tape/manual turns; shadow corrections are counterfactual, not closed-loop field results. Synthetic CSV: independent native truth.",
+      "input_sha256": "0672e500320e8f653a884f5cf5345e9b416f834e4b2e9e20f7c441349d7cd893",
+      "truth_sha256": "d118481dcfec87f6867ed50fc8be1af9282ca323db7056beddf44a696ababab9"
+    },
+    {
+      "case": {
+        "name": "native_reverse_negative_hold",
+        "file": "/mnt/c/Users/johnn/.codex/tools/agv-heading-bench-v2/reverse_negative_hold/telemetry.csv",
+        "truth_file": "/mnt/c/Users/johnn/.codex/tools/agv-heading-bench-v2/reverse_negative_hold/truth.json"
+      },
+      "success": true,
+      "source_rows": 118,
+      "source_duration_s": 4.679999999999988,
+      "final_position_error_m": 0.00027930826471718684,
+      "checks": {
+        "all_rows_replayed": true,
+        "finite": true,
+        "positive_covariance": true,
+        "differential_imu": true,
+        "output_covers_recording": true,
+        "imu_turn_consistency": true,
+        "simulation_final_position": true,
+        "simulation_final_heading": true
+      },
+      "parameter_readback": {
+        "use_sim_time": true,
+        "imu0_differential": true,
+        "imu0_relative": false,
+        "frequency": 25.0,
+        "two_d_mode": true
+      },
+      "filtered_samples": 120,
+      "final_ekf": {
+        "t": 105.28,
+        "x": -5.42456705522081,
+        "y": -0.18141346479084397,
+        "yaw": 0.042494189286155226,
+        "vx": 0.05685840610383569,
+        "wz": 1.3263844373832953e-28,
+        "covariance_diagonal": [
+          0.2873779202713684,
+          3.275171769221409,
+          0.03762302363004477,
+          0.018400679567413425,
+          0.018400679567413425,
+          0.3544425872367821
+        ]
+      },
+      "ekf_turn_deg": 2.434737699926735,
+      "imu_turn_deg": 2.434534980348616,
+      "wheel_turn_deg": 2.4934575775595125,
+      "wheel_only_xy": [
+        -5.4484339647327875,
+        -0.15446723624917383
+      ],
+      "shadow_heading_hold": {
+        "active_samples": 25,
+        "peak_correction_deg": 0.08380226468755925,
+        "slip_rejected_samples": 5
+      },
+      "truth": {
+        "t": 4.679999999999988,
+        "x": -5.424346098831094,
+        "y": -0.1815843196432281,
+        "yaw": 0.04249065116205903,
+        "vx": -0.0,
+        "front_extra_m": -0.07000000000000002
+      },
+      "replay_speed_requested": 10.0,
+      "wall_duration_s": 0.7596032350000002,
+      "note": "Real CSV: no pose truth except stated tape/manual turns; shadow corrections are counterfactual, not closed-loop field results. Synthetic CSV: independent native truth.",
+      "input_sha256": "6cc9bbcb62fd027627ca16d08c7be1bc445bedb36327ea2b6e2e323b2ecbdff6",
+      "truth_sha256": "86a608aeac69b2972ba375f788545f85c73d143af9edfb5e9c455d5736982241"
+    },
+    {
+      "case": {
+        "name": "native_reverse_positive_baseline",
+        "file": "/mnt/c/Users/johnn/.codex/tools/agv-heading-bench-v2/reverse_positive_baseline/telemetry.csv",
+        "truth_file": "/mnt/c/Users/johnn/.codex/tools/agv-heading-bench-v2/reverse_positive_baseline/truth.json"
+      },
+      "success": true,
+      "source_rows": 118,
+      "source_duration_s": 4.679999999999988,
+      "final_position_error_m": 0.022846576833618983,
+      "checks": {
+        "all_rows_replayed": true,
+        "finite": true,
+        "positive_covariance": true,
+        "differential_imu": true,
+        "output_covers_recording": true,
+        "imu_turn_consistency": true,
+        "simulation_final_position": true,
+        "simulation_final_heading": true
+      },
+      "parameter_readback": {
+        "use_sim_time": true,
+        "imu0_differential": true,
+        "imu0_relative": false,
+        "frequency": 25.0,
+        "two_d_mode": true
+      },
+      "filtered_samples": 120,
+      "final_ekf": {
+        "t": 105.28,
+        "x": -5.116723672669234,
+        "y": 1.5604687379986777,
+        "yaw": -0.592766041994711,
+        "vx": 0.0568584049722298,
+        "wz": -1.472742042219275e-28,
+        "covariance_diagonal": [
+          0.6231917819151587,
+          2.875678484534164,
+          0.03762302362996805,
+          0.018400679567413425,
+          0.018400679567413425,
+          0.35444258724197963
+        ]
+      },
+      "ekf_turn_deg": -33.962992444971455,
+      "imu_turn_deg": -33.96192342135251,
+      "wheel_turn_deg": -34.444752338897295,
+      "wheel_only_xy": [
+        -5.1267169079640285,
+        1.5957251313459437
+      ],
+      "shadow_heading_hold": {
+        "active_samples": 1,
+        "peak_correction_deg": 0.0,
+        "slip_rejected_samples": 5
+      },
+      "truth": {
+        "t": 4.679999999999988,
+        "x": -5.136196018789047,
+        "y": 1.5724183743782774,
+        "yaw": -0.5927473840127785,
+        "vx": -0.0,
+        "front_extra_m": -0.07000000000000002
+      },
+      "replay_speed_requested": 10.0,
+      "wall_duration_s": 0.7564162350000032,
+      "note": "Real CSV: no pose truth except stated tape/manual turns; shadow corrections are counterfactual, not closed-loop field results. Synthetic CSV: independent native truth.",
+      "input_sha256": "48474a68bcf2f52e0323b73013b9f85cdfc9ef54d55d971ebc5a76b14b3d168a",
+      "truth_sha256": "7942900d7134a24673d142bddd567386e07eba354ebe3fc9635f2fd8526b629a"
+    },
+    {
+      "case": {
+        "name": "native_reverse_positive_hold",
+        "file": "/mnt/c/Users/johnn/.codex/tools/agv-heading-bench-v2/reverse_positive_hold/telemetry.csv",
+        "truth_file": "/mnt/c/Users/johnn/.codex/tools/agv-heading-bench-v2/reverse_positive_hold/truth.json"
+      },
+      "success": true,
+      "source_rows": 118,
+      "source_duration_s": 4.679999999999988,
+      "final_position_error_m": 0.0058740800218497246,
+      "checks": {
+        "all_rows_replayed": true,
+        "finite": true,
+        "positive_covariance": true,
+        "differential_imu": true,
+        "output_covers_recording": true,
+        "imu_turn_consistency": true,
+        "simulation_final_position": true,
+        "simulation_final_heading": true
+      },
+      "parameter_readback": {
+        "use_sim_time": true,
+        "imu0_differential": true,
+        "imu0_relative": false,
+        "frequency": 25.0,
+        "two_d_mode": true
+      },
+      "filtered_samples": 120,
+      "final_ekf": {
+        "t": 105.28,
+        "x": -5.4245838821893795,
+        "y": 0.1811181006876849,
+        "yaw": -0.04213641466546747,
+        "vx": 0.05685840290148356,
+        "wz": -1.3111977464932752e-28,
+        "covariance_diagonal": [
+          0.2873653703495933,
+          3.275190693582479,
+          0.03762302362982764,
+          0.018400679567413425,
+          0.018400679567413425,
+          0.3544425872368076
+        ]
+      },
+      "ekf_turn_deg": -2.4142387241444325,
+      "imu_turn_deg": -2.413803482096398,
+      "wheel_turn_deg": -2.5519555194929016,
+      "wheel_only_xy": [
+        -5.448290890068992,
+        0.1605009617694809
+      ],
+      "shadow_heading_hold": {
+        "active_samples": 26,
+        "peak_correction_deg": 0.09170579106841296,
+        "slip_rejected_samples": 5
+      },
+      "truth": {
+        "t": 4.679999999999988,
+        "x": -5.430451125407803,
+        "y": 0.1814014257994521,
+        "yaw": -0.042128818258686127,
+        "vx": -0.0,
+        "front_extra_m": -0.07000000000000002
+      },
+      "replay_speed_requested": 10.0,
+      "wall_duration_s": 0.7543733349999968,
+      "note": "Real CSV: no pose truth except stated tape/manual turns; shadow corrections are counterfactual, not closed-loop field results. Synthetic CSV: independent native truth.",
+      "input_sha256": "a0836f7a3e7ab71966a9f2a95990ed87234685bf16975754fac6a26536f58d4b",
+      "truth_sha256": "61f643d15e23c50fd62065c17c444f7bf8a844cf816077b19e96b28ce1713dbf"
+    }
+  ],
+  "source_sha256": {
+    "ros2_ws/src/robot_bringup/robot_bringup/replay_log.py": "786cbf6731bf1df1c142adb25e3165abb80de192a4e1a55a785280cee7cfbc35",
+    "ros2_ws/src/robot_bringup/config/ekf.yaml": "464ad49e74a11839bd67ca98ff0077e633d2b848ebed0397cd7fc203145c4829",
+    "ros2_ws/src/robot_hardware/robot_hardware/heading_hold.py": "e1e66c4eabb68ec2852625e1371f56911d4225c08ce9f43c7ddc99fe795824dc",
+    "johnny/config/robot_geometry.json": "bf1987910c395c64c632954274519c98d931761bc811f54c5d5d1b8c0a4c848f",
+    "johnny/config/drive_setup.json": "0169383dc9faff6b72429589e6813da07dea72d170f773ff052d8bcc2be6dc2b"
+  }
+}
