@@ -89,8 +89,9 @@ end
 
 -- One RPC drains every generated sample, including catch-up steps. Byte buffers
 -- stay binary over ZMQ; no per-sample remote pack/unpack/image/pose round trips.
-function bridgeExchange(command)
+function bridgeExchange(command,referee)
     if command then sim.writeCustomDataBlock(body,'TWIST_COMMAND',sim.packTable(command)) end
+    if referee then sim.writeCustomDataBlock(body,'SIM_REFEREE',sim.packTable(referee)) end
     local result={time=sim.getSimulationTime(),frames=bridgeFrames,dropped=bridgeDropped,collision_steps=collisionSteps,last_collision_time=lastCollisionTime}
     bridgeFrames={}
     return result

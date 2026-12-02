@@ -25,7 +25,7 @@ from std_msgs.msg import String
 from rosgraph_msgs.msg import Clock
 from tf2_ros import TransformBroadcaster
 from coppeliasim_zmqremoteapi_client import RemoteAPIClient
-from .bridge_math import image_bgr,finite_command,ranges_front_only,command_is_fresh,relative_imu_quaternion
+from .bridge_math import image_bgr,finite_command,ranges_front_only,command_is_fresh,relative_imu_quaternion,referee_state
 from robot_description.geometry import sha256,load_mount
 from .calibration import steps_due,profile
 
@@ -64,6 +64,8 @@ class Bridge(Node):
             self.pubs['filtered']=self.create_publisher(Odometry,'/odometry/filtered',10);self.tf=TransformBroadcaster(self)
             self.get_logger().warning('TRUTH MODE: ideal /odometry/filtered and map/odom/base TF; do not launch hardware EKF/localization simultaneously')
         self.create_subscription(TwistStamped,'/cmd_vel',self.command,10)
+        self.last_referee=None
+        self.create_subscription(String,'/simulation/referee',self.referee,10)
         self.last_command=None;self.last_scan=-1.;self.last_state=-1.;self.last_image=-1.;self.next_truth=0.;self.last_feedback_time=None;self.encoder_pose=[0.,0.,0.];self.t=0.
         self.write('SENSOR_OPTIONS',dict(cameraHz=self.get_parameter('camera_hz').value,images=True,bridgeStreaming=True,visualize=False))
         self.native_pacer=self.get_parameter('native_pacer').value
@@ -105,6 +107,10 @@ class Bridge(Node):
         # Header time must use this simulation's /clock. Arrival lease is also bounded.
         if stamp>self.t+.05 or self.t-stamp>.5:return
         self.last_command=(time.monotonic(),stamp,float(v.linear.x),float(v.linear.y),float(v.angular.z))
+
+    def referee(self,msg):
+        try:self.last_referee=(time.monotonic(),json.loads(msg.data))
+        except (ValueError,TypeError):self.last_referee=None
     def run_simulation(self):
         try:
             while not self.worker_stop.is_set():
@@ -136,7 +142,8 @@ class Bridge(Node):
         if not self.native_pacer:
             for _ in range(due):s.step()
         stepped=time.monotonic()
-        batch=s.callScriptFunction('bridgeExchange',self.sensor_script,command if self.native_pacer else None)
+        referee=referee_state(self.last_referee,self.t,time.monotonic())
+        batch=s.callScriptFunction('bridgeExchange',self.sensor_script,command if self.native_pacer else None,referee)
         exchanged=time.monotonic()
         if batch['dropped']:raise RuntimeError('Simulator sensor queue overflow; bridge cannot keep up')
         self.t=float(batch['time'])

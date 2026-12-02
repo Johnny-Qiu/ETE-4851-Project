@@ -1,0 +1,533 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "name": "no explicit start stays hidden",
+      "passed": true
+    },
+    {
+      "name": "trajectory 0",
+      "passed": true,
+      "state": {
+        "x": 2.0,
+        "y": 2.0,
+        "vy": 0,
+        "active": false,
+        "yaw": -0.4,
+        "time": 0.04,
+        "vx": 0
+      }
+    },
+    {
+      "name": "trajectory 1",
+      "passed": true,
+      "state": {
+        "x": 2.0,
+        "y": 2.0,
+        "vy": 0,
+        "active": false,
+        "yaw": -0.4,
+        "time": 0.06,
+        "vx": 0
+      }
+    },
+    {
+      "name": "trajectory 2",
+      "passed": true,
+      "state": {
+        "x": 2.0,
+        "y": 2.0,
+        "vy": 0,
+        "active": false,
+        "yaw": -0.4,
+        "time": 0.08,
+        "vx": 0
+      }
+    },
+    {
+      "name": "trajectory 3",
+      "passed": true,
+      "state": {
+        "x": 2.0,
+        "y": 2.0,
+        "vy": 0,
+        "active": false,
+        "yaw": -0.4,
+        "time": 0.1,
+        "vx": 0
+      }
+    },
+    {
+      "name": "trajectory 4",
+      "passed": true,
+      "state": {
+        "x": 2.0,
+        "y": 2.0,
+        "vy": 0,
+        "active": true,
+        "yaw": -0.4,
+        "time": 0.12000000000000001,
+        "vx": 0
+      }
+    },
+    {
+      "name": "trajectory 5",
+      "passed": true,
+      "state": {
+        "x": 2.0,
+        "y": 2.0,
+        "vy": 0,
+        "active": true,
+        "yaw": -0.4,
+        "time": 0.14,
+        "vx": 0
+      }
+    },
+    {
+      "name": "trajectory 6",
+      "passed": true,
+      "state": {
+        "x": 2.0,
+        "y": 2.0,
+        "vy": 0,
+        "active": true,
+        "yaw": -0.4,
+        "time": 0.16,
+        "vx": 0
+      }
+    },
+    {
+      "name": "trajectory 7",
+      "passed": true,
+      "state": {
+        "x": 2.0,
+        "y": 2.0,
+        "vy": 0,
+        "active": true,
+        "yaw": -0.4,
+        "time": 0.18,
+        "vx": 0
+      }
+    },
+    {
+      "name": "trajectory 8",
+      "passed": true,
+      "state": {
+        "x": 2.0,
+        "y": 2.0,
+        "vy": 0,
+        "active": true,
+        "yaw": -0.4,
+        "time": 0.19999999999999998,
+        "vx": 0
+      }
+    },
+    {
+      "name": "trajectory 9",
+      "passed": true,
+      "state": {
+        "x": 2.0,
+        "y": 2.0,
+        "vy": 0,
+        "active": true,
+        "yaw": -0.4,
+        "time": 0.21999999999999997,
+        "vx": 0
+      }
+    },
+    {
+      "name": "trajectory 10",
+      "passed": true,
+      "state": {
+        "x": 2.01,
+        "y": 2.0,
+        "vy": 0.0,
+        "active": true,
+        "yaw": 0.0,
+        "time": 0.23999999999999996,
+        "vx": 0.5
+      }
+    },
+    {
+      "name": "trajectory 11",
+      "passed": true,
+      "state": {
+        "x": 2.02,
+        "y": 2.0,
+        "vy": 0.0,
+        "active": true,
+        "yaw": 0.0,
+        "time": 0.25999999999999995,
+        "vx": 0.5
+      }
+    },
+    {
+      "name": "trajectory 12",
+      "passed": true,
+      "state": {
+        "x": 2.03,
+        "y": 2.0,
+        "vy": 0.0,
+        "active": true,
+        "yaw": 0.0,
+        "time": 0.27999999999999997,
+        "vx": 0.5
+      }
+    },
+    {
+      "name": "trajectory 13",
+      "passed": true,
+      "state": {
+        "x": 2.04,
+        "y": 2.0,
+        "vy": 0.0,
+        "active": true,
+        "yaw": 0.0,
+        "time": 0.3,
+        "vx": 0.5
+      }
+    },
+    {
+      "name": "trajectory 14",
+      "passed": true,
+      "state": {
+        "x": 2.05,
+        "y": 2.0,
+        "vy": 0.0,
+        "active": true,
+        "yaw": 0.0,
+        "time": 0.32,
+        "vx": 0.5
+      }
+    },
+    {
+      "name": "trajectory 15",
+      "passed": true,
+      "state": {
+        "x": 2.06,
+        "y": 2.0,
+        "vy": 0.0,
+        "active": true,
+        "yaw": 0.0,
+        "time": 0.34,
+        "vx": 0.5
+      }
+    },
+    {
+      "name": "trajectory 16",
+      "passed": true,
+      "state": {
+        "x": 2.07,
+        "y": 2.0,
+        "vy": 0.0,
+        "active": true,
+        "yaw": 0.0,
+        "time": 0.36000000000000004,
+        "vx": 0.5
+      }
+    },
+    {
+      "name": "trajectory 17",
+      "passed": true,
+      "state": {
+        "x": 2.08,
+        "y": 2.0,
+        "vy": 0.0,
+        "active": true,
+        "yaw": 0.0,
+        "time": 0.38000000000000006,
+        "vx": 0.5
+      }
+    },
+    {
+      "name": "trajectory 18",
+      "passed": true,
+      "state": {
+        "x": 2.09,
+        "y": 2.0,
+        "vy": 0.0,
+        "active": true,
+        "yaw": 0.0,
+        "time": 0.4000000000000001,
+        "vx": 0.5
+      }
+    },
+    {
+      "name": "trajectory 19",
+      "passed": true,
+      "state": {
+        "x": 2.1,
+        "y": 2.0,
+        "vy": 0.0,
+        "active": true,
+        "yaw": 0.0,
+        "time": 0.4200000000000001,
+        "vx": 0.5
+      }
+    },
+    {
+      "name": "trajectory 20",
+      "passed": true,
+      "state": {
+        "x": 2.1,
+        "y": 2.01,
+        "vy": 0.5,
+        "active": true,
+        "yaw": 1.5707963267948966,
+        "time": 0.4400000000000001,
+        "vx": 0.0
+      }
+    },
+    {
+      "name": "trajectory 21",
+      "passed": true,
+      "state": {
+        "x": 2.1,
+        "y": 2.02,
+        "vy": 0.5,
+        "active": true,
+        "yaw": 1.5707963267948966,
+        "time": 0.46000000000000013,
+        "vx": 0.0
+      }
+    },
+    {
+      "name": "trajectory 22",
+      "passed": true,
+      "state": {
+        "x": 2.1,
+        "y": 2.03,
+        "vy": 0.5,
+        "active": true,
+        "yaw": 1.5707963267948966,
+        "time": 0.48000000000000015,
+        "vx": 0.0
+      }
+    },
+    {
+      "name": "trajectory 23",
+      "passed": true,
+      "state": {
+        "x": 2.1,
+        "y": 2.04,
+        "vy": 0.5,
+        "active": true,
+        "yaw": 1.5707963267948966,
+        "time": 0.5000000000000001,
+        "vx": 0.0
+      }
+    },
+    {
+      "name": "trajectory 24",
+      "passed": true,
+      "state": {
+        "x": 2.1,
+        "y": 2.05,
+        "vy": 0.5,
+        "active": true,
+        "yaw": 1.5707963267948966,
+        "time": 0.5200000000000001,
+        "vx": 0.0
+      }
+    },
+    {
+      "name": "trajectory 25",
+      "passed": true,
+      "state": {
+        "x": 2.1,
+        "y": 2.06,
+        "vy": 0.5,
+        "active": true,
+        "yaw": 1.5707963267948966,
+        "time": 0.5400000000000001,
+        "vx": 0.0
+      }
+    },
+    {
+      "name": "trajectory 26",
+      "passed": true,
+      "state": {
+        "x": 2.1,
+        "y": 2.07,
+        "vy": 0.5,
+        "active": true,
+        "yaw": 1.5707963267948966,
+        "time": 0.5600000000000002,
+        "vx": 0.0
+      }
+    },
+    {
+      "name": "trajectory 27",
+      "passed": true,
+      "state": {
+        "x": 2.1,
+        "y": 2.08,
+        "vy": 0.5,
+        "active": true,
+        "yaw": 1.5707963267948966,
+        "time": 0.5800000000000002,
+        "vx": 0.0
+      }
+    },
+    {
+      "name": "trajectory 28",
+      "passed": true,
+      "state": {
+        "x": 2.1,
+        "y": 2.09,
+        "vy": 0.5,
+        "active": true,
+        "yaw": 1.5707963267948966,
+        "time": 0.6000000000000002,
+        "vx": 0.0
+      }
+    },
+    {
+      "name": "trajectory 29",
+      "passed": true,
+      "state": {
+        "x": 2.1,
+        "y": 2.1,
+        "vy": 0.5,
+        "active": true,
+        "yaw": 1.5707963267948966,
+        "time": 0.6200000000000002,
+        "vx": 0.0
+      }
+    },
+    {
+      "name": "trajectory 30",
+      "passed": true,
+      "state": {
+        "x": 2.1,
+        "y": 2.1,
+        "vy": 0,
+        "active": true,
+        "yaw": -0.4,
+        "time": 0.6400000000000002,
+        "vx": 0
+      }
+    },
+    {
+      "name": "trajectory 31",
+      "passed": true,
+      "state": {
+        "x": 2.1,
+        "y": 2.1,
+        "vy": 0,
+        "active": true,
+        "yaw": -0.4,
+        "time": 0.6600000000000003,
+        "vx": 0
+      }
+    },
+    {
+      "name": "trajectory 32",
+      "passed": true,
+      "state": {
+        "x": 2.1,
+        "y": 2.1,
+        "vy": 0,
+        "active": true,
+        "yaw": -0.4,
+        "time": 0.6800000000000003,
+        "vx": 0
+      }
+    },
+    {
+      "name": "trajectory 33",
+      "passed": true,
+      "state": {
+        "x": 2.1,
+        "y": 2.1,
+        "vy": 0,
+        "active": true,
+        "yaw": -0.4,
+        "time": 0.7000000000000003,
+        "vx": 0
+      }
+    },
+    {
+      "name": "trajectory 34",
+      "passed": true,
+      "state": {
+        "x": 2.1,
+        "y": 2.1,
+        "vy": 0,
+        "active": true,
+        "yaw": -0.4,
+        "time": 0.7200000000000003,
+        "vx": 0
+      }
+    },
+    {
+      "name": "trajectory 35",
+      "passed": true,
+      "state": {
+        "x": 2.1,
+        "y": 2.1,
+        "vy": 0,
+        "active": true,
+        "yaw": -0.4,
+        "time": 0.7400000000000003,
+        "vx": 0
+      }
+    },
+    {
+      "name": "trajectory 36",
+      "passed": true,
+      "state": {
+        "x": 2.1,
+        "y": 2.1,
+        "vy": 0,
+        "active": true,
+        "yaw": -0.4,
+        "time": 0.7600000000000003,
+        "vx": 0
+      }
+    },
+    {
+      "name": "trajectory 37",
+      "passed": true,
+      "state": {
+        "x": 2.1,
+        "y": 2.1,
+        "vy": 0,
+        "active": true,
+        "yaw": -0.4,
+        "time": 0.7800000000000004,
+        "vx": 0
+      }
+    },
+    {
+      "name": "trajectory 38",
+      "passed": true,
+      "state": {
+        "x": 2.1,
+        "y": 2.1,
+        "vy": 0,
+        "active": true,
+        "yaw": -0.4,
+        "time": 0.8000000000000004,
+        "vx": 0
+      }
+    },
+    {
+      "name": "trajectory 39",
+      "passed": true,
+      "state": {
+        "x": 2.1,
+        "y": 2.1,
+        "vy": 0,
+        "active": true,
+        "yaw": -0.4,
+        "time": 0.8200000000000004,
+        "vx": 0
+      }
+    },
+    {
+      "name": "reset hides opponent",
+      "passed": true
+    }
+  ]
+}
