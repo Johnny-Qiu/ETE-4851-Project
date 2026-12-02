@@ -28,12 +28,13 @@ from coppeliasim_zmqremoteapi_client import RemoteAPIClient
 from .bridge_math import image_bgr,finite_command,ranges_front_only,command_is_fresh,relative_imu_quaternion,referee_state
 from robot_description.geometry import sha256,load_mount
 from .calibration import steps_due,profile
+from .race_geometry import lane_from_truth
 
 
 class Bridge(Node):
     def __init__(self):
         super().__init__('coppelia_bridge')
-        for name,value in [('sim_host','127.0.0.1'),('sim_port',23000),('native_pacer',False),('truth_localization',False),('camera_hz',30.),('surface','grass'),('steering_center_to_lock_s',0.),('drift_deg_per_5m',19.),('imu_heading_mode','gyro_only'),('geometry_file',''),('lidar_mount_file',''),('calibration_file','')]:self.declare_parameter(name,value)
+        for name,value in [('sim_host','127.0.0.1'),('sim_port',23000),('native_pacer',False),('truth_localization',False),('race_lane_truth',False),('camera_hz',30.),('surface','grass'),('steering_center_to_lock_s',0.),('drift_deg_per_5m',19.),('imu_heading_mode','gyro_only'),('geometry_file',''),('lidar_mount_file',''),('calibration_file','')]:self.declare_parameter(name,value)
         host=self.get_parameter('sim_host').value;port=self.get_parameter('sim_port').value
         with socket.create_connection((host,port),timeout=5):pass
         self.client=RemoteAPIClient(host=host,port=port);self.client.timeout=10
@@ -41,6 +42,7 @@ class Bridge(Node):
         if s.getSimulationState()!=s.simulation_stopped:raise RuntimeError('Load and stop AGV_Events34_Lyrical.ttt before launching')
         self.body=s.getObject('/AGV');self.cfg=self.read('LYRICAL_CONFIG')
         if not self.cfg:raise RuntimeError('Legacy scene: rebuild the geometry-driven Lyrical scene')
+        if self.get_parameter('race_lane_truth').value and not self.cfg.get('race'):raise RuntimeError('Load a built race-course scene before enabling ground-truth lane output')
         for key,tag in [('geometry_file','source_geometry_sha256'),('lidar_mount_file','source_lidar_sha256')]:
             if sha256(self.get_parameter(key).value)!=self.cfg[tag]:raise RuntimeError(key+' differs from the built scene; rebuild before launching')
         mount=load_mount(self.get_parameter('lidar_mount_file').value,self.get_parameter('calibration_file').value)
@@ -55,7 +57,7 @@ class Bridge(Node):
         self.sensor_script=s.getObject('/AGV/LyricalSensors')
         self.truth=self.get_parameter('truth_localization').value
         self.pubs={key:self.create_publisher(typ,topic,qos_profile_sensor_data if key in ['scan','imu'] else 10) for key,topic,typ in [
-            ('encoders','/simulation/encoders',String),('contacts','/simulation/contacts',String),('clock','/clock',Clock),('wheel','/wheel/odometry',Odometry),('imu','/imu/data',Imu),('scan','/scan',LaserScan),('status','/drive/status',String),('joints','/joint_states',JointState)]}
+            ('encoders','/simulation/encoders',String),('contacts','/simulation/contacts',String),('clock','/clock',Clock),('wheel','/wheel/odometry',Odometry),('imu','/imu/data',Imu),('scan','/scan',LaserScan),('status','/drive/status',String),('joints','/joint_states',JointState),('race_lane','/race/lane',String)]}
         self.cameras={}
         for name in ('front','rear'):
             topic='/camera_wide/'+name
@@ -64,10 +66,12 @@ class Bridge(Node):
             self.pubs['filtered']=self.create_publisher(Odometry,'/odometry/filtered',10);self.tf=TransformBroadcaster(self)
             self.get_logger().warning('TRUTH MODE: ideal /odometry/filtered and map/odom/base TF; do not launch hardware EKF/localization simultaneously')
         self.create_subscription(TwistStamped,'/cmd_vel',self.command,10)
+        self.steer_mode='4ws'
+        self.create_subscription(String,'/drive/steer_mode',self.steering_mode,10)
         self.last_referee=None
         self.create_subscription(String,'/simulation/referee',self.referee,10)
         self.last_command=None;self.last_scan=-1.;self.last_state=-1.;self.last_image=-1.;self.next_truth=0.;self.last_feedback_time=None;self.encoder_pose=[0.,0.,0.];self.t=0.
-        self.write('SENSOR_OPTIONS',dict(cameraHz=self.get_parameter('camera_hz').value,images=True,bridgeStreaming=True,visualize=False))
+        self.write('SENSOR_OPTIONS',dict(cameraHz=self.get_parameter('camera_hz').value,images=True,bridgeStreaming=True,visualize=False,raceLaneTruth=self.get_parameter('race_lane_truth').value))
         self.native_pacer=self.get_parameter('native_pacer').value
         self.native_run_id=uuid.uuid4().hex
         if self.native_pacer:
@@ -111,6 +115,10 @@ class Bridge(Node):
     def referee(self,msg):
         try:self.last_referee=(time.monotonic(),json.loads(msg.data))
         except (ValueError,TypeError):self.last_referee=None
+
+    def steering_mode(self,msg):
+        if msg.data in ('4ws','front','rear'):self.steer_mode=msg.data
+        else:self.get_logger().warning('Ignoring unknown steering mode: '+msg.data)
     def run_simulation(self):
         try:
             while not self.worker_stop.is_set():
@@ -134,7 +142,7 @@ class Bridge(Node):
         else:vx,vy,wz=0.,0.,0.
         command=None
         if self.t-self.last_write>=1/self.cfg['geometry']['command_rate_hz']-1e-6 or (vx==0 and self.sent_vx!=0):
-            command=dict(time=self.t,vx=vx,vy=vy,wz=wz);self.last_write=self.t;self.sent_vx=vx
+            command=dict(time=self.t,vx=vx,vy=vy,wz=wz,steer_mode=self.steer_mode);self.last_write=self.t;self.sent_vx=vx
         due=1 if self.native_pacer else steps_due(time.monotonic()-self.wall_start,self.t,self.physics_dt,max_steps=1)
         if not due:return
         if command is not None and not self.native_pacer:self.write('TWIST_COMMAND',command)
@@ -158,6 +166,9 @@ class Bridge(Node):
             self.profile_times=[0.,0.,0.,0];self.profile_wall=time.monotonic()
 
     def publish_frame(self,frame):
+        if frame.get('race_truth'):
+            for observation in lane_from_truth(self.cfg['race'],self.cfg['cameraModels'],frame['race_truth'],frame['time']):
+                self.pubs['race_lane'].publish(String(data=json.dumps(observation)))
         state=frame.get('state')
         if state and state['time']!=self.last_state:
             dt=0. if self.last_feedback_time is None else state['time']-self.last_feedback_time;self.last_feedback_time=state['time']

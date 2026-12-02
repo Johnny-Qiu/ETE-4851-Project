@@ -1,0 +1,100 @@
+{
+  "passed": false,
+  "steering_center_to_lock_s": 0.21,
+  "crab_enabled": false,
+  "note": "Single-axle centre path radius includes L/2 lateral-offset component; raw wheel odometry retains real-car vy=0 approximation; truth reports actual lateral motion.",
+  "runs": [
+    {
+      "mode": "4ws",
+      "direction": 1,
+      "expected_center_radius_m": 0.39650978421644145,
+      "actual_center_radius_m": 0.39989618515942194,
+      "actual_vx_mps": 0.4054042113666955,
+      "actual_vy_mps": -0.00736659331664244,
+      "steering_angles_rad": {
+        "front_left_steer": 0.3235290050506592,
+        "front_right_steer": 0.24055048823356628,
+        "rear_left_steer": -0.323615163564682,
+        "rear_right_steer": -0.24111276865005493
+      },
+      "checks": {
+        "radius": true,
+        "signed_speed": true,
+        "mode": true,
+        "locked_axle": true,
+        "yaw_feedback": false,
+        "zero_contacts": true
+      },
+      "passed": false
+    },
+    {
+      "mode": "front",
+      "direction": 1,
+      "expected_center_radius_m": 0.8009596031745145,
+      "actual_center_radius_m": 0.8142172040858728,
+      "actual_vx_mps": 0.40671180655603284,
+      "actual_vy_mps": 0.054219871119731124,
+      "steering_angles_rad": {
+        "front_left_steer": 0.29820358753204346,
+        "front_right_steer": 0.2576048672199249,
+        "rear_left_steer": -0.0025992169976234436,
+        "rear_right_steer": -9.089249033422675e-07
+      },
+      "checks": {
+        "radius": true,
+        "signed_speed": true,
+        "mode": true,
+        "locked_axle": true,
+        "yaw_feedback": false,
+        "zero_contacts": true
+      },
+      "passed": false
+    },
+    {
+      "mode": "rear",
+      "direction": 1,
+      "expected_center_radius_m": 0.8009596031745145,
+      "actual_center_radius_m": 0.8039945841447425,
+      "actual_vx_mps": 0.4028839123839257,
+      "actual_vy_mps": -0.060316646320698934,
+      "steering_angles_rad": {
+        "front_left_steer": -7.908663519629044e-07,
+        "front_right_steer": -7.904687322479731e-07,
+        "rear_left_steer": -0.2982039451599121,
+        "rear_right_steer": -0.2576063573360443
+      },
+      "checks": {
+        "radius": true,
+        "signed_speed": true,
+        "mode": true,
+        "locked_axle": true,
+        "yaw_feedback": true,
+        "zero_contacts": true
+      },
+      "passed": true
+    },
+    {
+      "mode": "rear",
+      "direction": -1,
+      "expected_center_radius_m": 0.8009596031745145,
+      "actual_center_radius_m": 0.8055975852991373,
+      "actual_vx_mps": -0.40903002148135925,
+      "actual_vy_mps": 0.05516739294581671,
+      "steering_angles_rad": {
+        "front_left_steer": -1.4535686432282091e-08,
+        "front_right_steer": -1.4339406106955721e-08,
+        "rear_left_steer": -0.29820355772972107,
+        "rear_right_steer": -0.2576066553592682
+      },
+      "checks": {
+        "radius": true,
+        "signed_speed": true,
+        "mode": true,
+        "locked_axle": true,
+        "yaw_feedback": true,
+        "zero_contacts": true
+      },
+      "passed": true
+    }
+  ]
+}

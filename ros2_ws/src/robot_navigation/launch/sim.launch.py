@@ -19,6 +19,7 @@ def generate_launch_description():
     args.append(DeclareLaunchArgument('calibration_file',default_value=str(Path.home()/'robot_nav_calibration.json')))
     args += [DeclareLaunchArgument('sim_host',default_value='127.0.0.1'),DeclareLaunchArgument('sim_port',default_value='23000'),DeclareLaunchArgument('truth_localization',default_value='false'),DeclareLaunchArgument('camera_hz',default_value='30.0')]
     args.append(DeclareLaunchArgument('native_pacer',default_value='false'))
+    args.append(DeclareLaunchArgument('race_lane_truth',default_value='false',description='Explicit oracle lane source for race scenes; disable when the real image detector publishes /race/lane'))
     args += [DeclareLaunchArgument('surface',default_value='grass'),DeclareLaunchArgument('steering_center_to_lock_s',default_value='0.0',description='Fallback only if shared J6 is null; zero requires a measurement'),DeclareLaunchArgument('drift_deg_per_5m',default_value='19.0'),DeclareLaunchArgument('imu_heading_mode',default_value='gyro_only')]
     description=Path(get_package_share_directory('robot_description'))/'launch/description.launch.py'
     return LaunchDescription(args+[OpaqueFunction(function=check_target),
@@ -28,6 +29,7 @@ def generate_launch_description():
             'geometry_file':LaunchConfiguration('geometry_file'),'lidar_mount_file':LaunchConfiguration('lidar_mount_file'),'calibration_file':LaunchConfiguration('calibration_file'),
             'truth_localization':ParameterValue(LaunchConfiguration('truth_localization'),value_type=bool),
             'native_pacer':ParameterValue(LaunchConfiguration('native_pacer'),value_type=bool),
+            'race_lane_truth':ParameterValue(LaunchConfiguration('race_lane_truth'),value_type=bool),
             'surface':LaunchConfiguration('surface'),'imu_heading_mode':LaunchConfiguration('imu_heading_mode'),
             'steering_center_to_lock_s':ParameterValue(LaunchConfiguration('steering_center_to_lock_s'),value_type=float),
             'drift_deg_per_5m':ParameterValue(LaunchConfiguration('drift_deg_per_5m'),value_type=float),

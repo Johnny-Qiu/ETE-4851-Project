@@ -11,6 +11,13 @@ except ImportError:
 
 @unittest.skipIf(Bridge is None,'requires the Lyrical ROS bridge dependencies')
 class BridgeStream(unittest.TestCase):
+    def test_only_supported_steering_modes_change_the_plant_mode(self):
+        from std_msgs.msg import String
+        stub=SimpleNamespace(steer_mode='4ws',get_logger=lambda:SimpleNamespace(warning=lambda message:None))
+        for mode in ('front','rear','4ws'):
+            Bridge.steering_mode(stub,String(data=mode));self.assertEqual(stub.steer_mode,mode)
+        Bridge.steering_mode(stub,String(data='crab'));self.assertEqual(stub.steer_mode,'4ws')
+
     def test_drains_every_frame_in_order_and_keeps_contact_counts(self):
         frames=[];contacts=[];pending=queue.Queue()
         pending.put(dict(time=.08,collision_steps=0,last_collision_time=-1,frames=[dict(time=0.,state='first'),dict(time=.04,state='second')]))

@@ -5,12 +5,13 @@ function sysCall_init()
     bridgeFrames={};bridgeDropped=0;bridgeLastState=-1;bridgeLastScan=-1;bridgeLastImu=-1;bridgeNextTruth=0
     collisionSteps=0;lastCollisionTime=-1;robotContacts=sim.createCollection(1);worldContacts=sim.createCollection(1)
     targets=sim.createCollection(0);local own={};for _,h in ipairs(sim.getObjectsInTree(body,sim.sceneobject_shape,0)) do own[h]=true end
+    local groundNames={FlatGrass=true};for _,name in ipairs(cfg.simulationOnly.groundAliases or {}) do groundNames[name]=true end
     for _,h in ipairs(sim.getObjectsInTree(sim.handle_scene,sim.sceneobject_shape,0)) do
         if sim.getObjectInt32Param(h,sim.shapeintparam_respondable)~=0 then
             if own[h] then sim.addItemToCollection(robotContacts,sim.handle_single,h,0)
             else
                 sim.addItemToCollection(targets,sim.handle_single,h,0)
-                if sim.getObjectAlias(h)~='FlatGrass' then sim.addItemToCollection(worldContacts,sim.handle_single,h,0) end
+                if not groundNames[sim.getObjectAlias(h)] then sim.addItemToCollection(worldContacts,sim.handle_single,h,0) end
             end
         end
     end
@@ -56,17 +57,23 @@ function sysCall_sensing()
         local inv=sim.getMatrixInverse(sim.multiplyMatrices(mm,flip));inv[4]=0;inv[8]=0;inv[12]=0
         sim.writeCustomDataBlock(body,'IMU',sim.packTable({time=t,quaternion={sensor[4],sensor[5],sensor[6],sensor[7]},angularVelocity=sim.multiplyVector(inv,w)}))
     end
-    if opt.images~=false and t>=nextImage-.001 then
-        sim.handleVisionSensor(front);sim.handleVisionSensor(rear);nextImage=nextImage+1/(opt.cameraHz or cfg.cameraHz)
-        sim.writeCustomDataBlock(body,'IMAGES',sim.packTable({time=t,encoding='bgr8',width=640,height=360}))
-        if opt.bridgeStreaming then
-            local f={time=t,images={}}
-            for name,h in pairs({front=front,rear=rear}) do
-                local raw,res=sim.getVisionSensorImg(h)
-                f.images[name]={jpeg=sim.saveImage(raw,res,0,'.jpg',90),res=res}
+    if (opt.images~=false or (opt.raceLaneTruth and cfg.race)) and t>=nextImage-.001 then
+        nextImage=nextImage+1/(opt.cameraHz or cfg.cameraHz);local f={time=t}
+        if opt.images~=false then
+            sim.handleVisionSensor(front);sim.handleVisionSensor(rear)
+            sim.writeCustomDataBlock(body,'IMAGES',sim.packTable({time=t,encoding='bgr8',width=640,height=360}))
+            if opt.bridgeStreaming then
+                f.images={}
+                for name,h in pairs({front=front,rear=rear}) do
+                    local raw,res=sim.getVisionSensorImg(h)
+                    f.images[name]={jpeg=sim.saveImage(raw,res,0,'.jpg',90),res=res}
+                end
             end
-            bridgeFrames[#bridgeFrames+1]=f
         end
+        if opt.raceLaneTruth and cfg.race and opt.bridgeStreaming then
+            f.race_truth={base_matrix=sim.getObjectMatrix(base,-1),camera_matrices={front=sim.getObjectMatrix(front,-1),rear=sim.getObjectMatrix(rear,-1)}}
+        end
+        if opt.bridgeStreaming and (f.images or f.race_truth) then bridgeFrames[#bridgeFrames+1]=f end
     end
     if opt.bridgeStreaming then
         local f={time=t};local changed=false
