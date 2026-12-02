@@ -510,3 +510,7 @@ Environment limit:
   Rear camera facing the room: no lane (correct).
 - S1 servo-only check run twice (second time with servo power): S1 1740/1260/1740, S2 1500, motors 0. Which physical
   end S1 is: Johnny watching (result to add).
+- Decision (Johnny, 2026-12-02): Event 2 must cross BOTH lines (turnaround and return); overshoot is preferred to
+  stopping short. Codex race_runner: aim for ~0.2 m past the line's far edge (not "just cross"); the detector reads
+  the tape ~5 cm early, and the tape leaves the front camera's view ~0.35 m ahead of the lens, so the last part is
+  encoder dead-reckoning. Camera stays 1280x720 wide: the non-square pixels are calibrated (fx 440 / fy 499), nothing lost.
