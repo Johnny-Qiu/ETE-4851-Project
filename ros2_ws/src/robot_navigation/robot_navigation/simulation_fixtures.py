@@ -104,11 +104,11 @@ def undock_travel(samples,beeps,referee_start_s,limit_m=.25,minimum_turn_rad=0.)
     result=[];accepted=[b for b in beeps if b.get('role')=='trader' and b.get('valid') and b.get('completed')]
     for index,beep in enumerate(accepted):
         begin=referee_start_s+beep['elapsed_s'];end=referee_start_s+accepted[index+1]['elapsed_s'] if index+1<len(accepted) else math.inf
-        reverse=0.;total_reverse=0.;forward=0.;backed=False;complete=False;turn_ready=minimum_turn_rad<=0.;initial_yaw=None
+        reverse=0.;total_reverse=0.;forward=0.;backed=False;complete=False;turn_ready=minimum_turn_rad<=0.
+        turn_initial_yaw=None;forward_began=False;observed_turn=None
         for a,b in zip(samples,samples[1:]):
             if b['t']<=begin or b['t']<=a['t']:continue
             if a['t']>=end:break
-            if initial_yaw is None:initial_yaw=a['yaw']
             fraction=max(0.,(min(b['t'],end)-max(a['t'],begin))/(b['t']-a['t']))
             dx=b['x']-a['x'];dy=b['y']-a['y'];travel=math.hypot(dx,dy)*fraction
             heading=a['yaw']+wrap(b['yaw']-a['yaw'])/2
@@ -118,7 +118,11 @@ def undock_travel(samples,beeps,referee_start_s,limit_m=.25,minimum_turn_rad=0.)
             if longitudinal < -1e-5:
                 reverse+=travel;backed=True;forward=0.
             if not turn_ready:
-                if abs(wrap(b['yaw']-initial_yaw))>=minimum_turn_rad and abs(b.get('v',math.inf))<.03 and abs(b.get('w',math.inf))<.05:
+                stopped=abs(b.get('v',math.inf))<.03 and abs(b.get('w',math.inf))<.05
+                if backed and stopped and not forward_began:turn_initial_yaw=b['yaw']
+                if backed and longitudinal>1e-5:forward_began=True
+                if turn_initial_yaw is not None and forward_began and abs(wrap(b['yaw']-turn_initial_yaw))>=minimum_turn_rad and stopped:
+                    observed_turn=abs(wrap(b['yaw']-turn_initial_yaw))
                     turn_ready=True;forward=0.
                 continue
             if longitudinal>1e-5 and backed:
@@ -126,6 +130,7 @@ def undock_travel(samples,beeps,referee_start_s,limit_m=.25,minimum_turn_rad=0.)
                 if forward>=.05:complete=True
         result.append(dict(post=beep['post'],reverse_distance_m=reverse,forward_departure_verified=complete,
                            stopped_turn_verified=turn_ready,minimum_turn_rad=minimum_turn_rad,
+                           observed_stopped_turn_rad=observed_turn,
                            total_reverse_until_next_trade_or_end_m=total_reverse,additional_route_reverse_m=max(0.,total_reverse-reverse),
                            limit_m=limit_m,passed=complete and reverse<=limit_m))
     return result

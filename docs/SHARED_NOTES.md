@@ -830,6 +830,14 @@ Environment limit:
 - Audit now waits for actual quarter-turn+measured stop, then5cm forward handoff; catches added Nav2 reverse after the turn and separately reports all later route reverse until next trade/end. Initial additional-route strategy target0.30m is evaluated explicitly. Old0.25m failures remain historical, not reclassified. Asked Claude via board to update STRATEGY "never more" wording after validation.
 - Next long step: complete event_trader_controlled match with actual oracle tags/LiDAR/trade/pocket/contact/0.85m+route audit, then repeat a randomized Trader start if it passes. Source/native proof/report/Evader selection/board/note included in this checkpoint, nothing deferred. Original simulator21868 stopped, main pacer1740 idle/available; temporary helpers stopped. No Pi/hardware access.
 
+## 2026-12-02 — Codex handoff: controlled Trader nearing exit; audit reference corrected
+
+- Controlled full match has four valid beeps and completed all reverse/stop/turn/stop departures without a latched contact so far; EXIT at251.40s. Final independent path/route/timing result pending. Active output /opt/agv-lyrical/runs/event_trader_controlled; original23010/1740 only, no scene mutation.
+- Strengthened turn audit: reference the measured stopped reverse-end heading rather than dock/beep heading, because legitimate reverse drift must not count against the quarter-turn angle. Regression applies0.12rad reverse yaw drift then true90deg turn; all6 fixture tests PASS. Current running harness loaded the earlier conservative audit; its source hash/results remain labelled, next run uses corrected reference.
+- Added role-subset batch support while preserving identical fixed-seed scenarios, so the two original randomized Trader cases can repeat with controlled departure without rerunning unchanged Hunter/Evader. Scoring still distinguishes route-reverse target failure from objective completion. Next: inspect first result then run --roles trader --n2 serially in fresh output.
+- Real transfer finding from read-only actual DriveModel: request0.08 ->15% minimum duty ->table-predicted0.216m/s grass/0.234 pavement. Native low-speed velocity realization is not that hardware feed-forward floor; no low-duty measurement invented. Added Claude request and TRADER_DEPARTURE note. Real closed-loop speed/calibration needed before using these slow maneuvers on car.
+- Uncommitted: audit/test/subset/request/doc/note step included here; no unrelated files deferred. No hardware/Pi access. Latest full112 suite PASS before new audit/subset tests, targeted fixture6 PASS.
+
 ## 2026-12-01 — Codex handoff: isolated forward-only regression starting
 
 - Camera/field row moved Done at1c5adb3; all10 latest Done rows retained. Updated obsolete FW10 Open wording: IMU part superseded by j4c decision, conditional servo-only J12/J13 still requires unavailable MATLAB machine. No firmware edit/flash.

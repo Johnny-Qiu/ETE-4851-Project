@@ -30,3 +30,9 @@ class MatchBenchmark(unittest.TestCase):
         self.assertFalse(metrics(result)['policy_valid_win'])
         summary=aggregate([result],2);self.assertFalse(summary['complete']);self.assertEqual(summary['completed'],1)
         self.assertEqual(summary['roles']['hunter']['policy_valid_wins'],0)
+
+    def test_role_subset_completes_only_its_requested_trials(self):
+        results=[dict(scenario=dict(name=f'trader{i}',role='trader'),won=True,success=True,undock_passed=True,route_reverse_passed=True,
+                      collision_steps=0,referee=dict(out_of_bounds=False,referee_visited=['a','b','c','d'],core=dict(elapsed_s=200.))) for i in range(2)]
+        report=aggregate(results,2,('trader',));self.assertTrue(report['complete']);self.assertEqual(report['required'],2)
+        self.assertEqual(set(report['roles']),{'trader'});self.assertEqual(report['roles']['trader']['policy_valid_wins'],2)

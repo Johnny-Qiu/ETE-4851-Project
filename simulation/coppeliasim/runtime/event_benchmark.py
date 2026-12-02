@@ -12,10 +12,11 @@ ROOT=Path(__file__).resolve().parents[3]
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--sim-host',required=True);p.add_argument('--output',required=True)
-    p.add_argument('--n',type=int,default=2);p.add_argument('--seed',type=int,default=20261201);a=p.parse_args()
+    p.add_argument('--n',type=int,default=2);p.add_argument('--seed',type=int,default=20261201)
+    p.add_argument('--roles',nargs='+',choices=['evader','hunter','trader'],default=['evader','hunter','trader']);a=p.parse_args()
     out=Path(a.output);out.mkdir(parents=True,exist_ok=True)
     templates={role:json.loads(Path(__file__).with_name(f'event_{role}.json').read_text()) for role in ('evader','hunter','trader')}
-    values=scenarios(templates,a.n,a.seed);(out/'scenarios.json').write_text(json.dumps(values,indent=2)+'\n');results=[]
+    values=[s for s in scenarios(templates,a.n,a.seed) if s['role'] in a.roles];(out/'scenarios.json').write_text(json.dumps(values,indent=2)+'\n');results=[]
     for scenario in values:
         directory=out/scenario['name'];directory.mkdir(parents=True,exist_ok=True);source=directory/'scenario.json'
         source.write_text(json.dumps(scenario,indent=2)+'\n')
@@ -24,7 +25,7 @@ def main():
                 subprocess.run([sys.executable,str(Path(__file__).with_name('event_match.py')),'--sim-host',a.sim_host,
                     '--scenario',str(source),'--output',str(directory),'--tuning-file',str(ROOT/'ros2_ws/src/robot_navigation/config/mppi_tuned.json')],stdout=log,stderr=subprocess.STDOUT,check=False)
         result=json.loads((directory/'result.json').read_text());results.append(result)
-        summary=aggregate(results,a.n);summary['seed']=a.seed
+        summary=aggregate(results,a.n,tuple(dict.fromkeys(a.roles)));summary['seed']=a.seed
         summary['full_results']=results
         (out/'result.json').write_text(json.dumps(summary,indent=2)+'\n')
         print(json.dumps(summary['runs'][-1]),flush=True)

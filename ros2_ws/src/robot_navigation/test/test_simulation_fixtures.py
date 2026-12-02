@@ -8,6 +8,17 @@ POST=dict(id='fixture',opening=(0.,0.),outward=(1.,0.),yaw=math.pi,
 
 
 class SimulationFixtures(unittest.TestCase):
+    def test_turn_audit_starts_at_measured_reverse_stop_not_drifted_dock_yaw(self):
+        beep=dict(role='trader',valid=True,completed=True,post='fixture',elapsed_s=1.)
+        rows=[dict(t=11.,x=0.,y=0.,yaw=0.,v=0.,w=0.),dict(t=12.,x=-.8,y=0.,yaw=-.12,v=0.,w=0.)]
+        for i in range(1,11):
+            angle=-.12+math.pi/2*i/10
+            rows.append(dict(t=12.+i,x=-.8+.4*(math.sin(angle)-math.sin(-.12)),y=-.4*(math.cos(angle)-math.cos(-.12)),yaw=angle,v=.08,w=.2))
+        final=rows[-1];rows.append(dict(final,t=23.,v=0.,w=0.))
+        rows.append(dict(final,t=24.,x=final['x']+.07*math.cos(final['yaw']),y=final['y']+.07*math.sin(final['yaw']),v=.07,w=0.))
+        check=undock_travel(rows,[beep],10.,limit_m=.85,minimum_turn_rad=1.47)[0]
+        self.assertTrue(check['passed']);self.assertAlmostEqual(check['observed_stopped_turn_rad'],math.pi/2)
+
     def test_retuned_departure_requires_stopped_quarter_turn_and_audits_handoff_reverse(self):
         beep=dict(role='trader',valid=True,completed=True,post='fixture',elapsed_s=1.)
         rows=[dict(t=11.,x=0.,y=0.,yaw=0.,v=0.,w=0.),dict(t=12.,x=-.8,y=0.,yaw=0.,v=0.,w=0.)]

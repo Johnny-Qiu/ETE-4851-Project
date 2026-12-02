@@ -44,14 +44,14 @@ def metrics(result):
         outcome=result.get('outcome'),error=result.get('error'),timing_passed=result.get('timing_passed'),delivery_passed=result.get('delivery_passed'))
 
 
-def aggregate(results,required_per_role):
+def aggregate(results,required_per_role,selected_roles=('evader','hunter','trader')):
     rows=[metrics(result) for result in results];roles={}
-    for role in ('evader','hunter','trader'):
+    for role in selected_roles:
         group=[row for row in rows if row['role']==role]
         roles[role]=dict(completed=len(group),required=required_per_role,
             acceptance_passes=sum(row['acceptance_passed'] for row in group),objective_completions=sum(row['objective_complete'] for row in group),
             policy_valid_wins=sum(row['policy_valid_win'] for row in group),
             out_of_bounds=sum(row['out_of_bounds'] is True for row in group),collision_runs=sum(bool(row['collision_steps']) for row in group),
             time_used_s=[row['time_used_s'] for row in group],valid_trades=[row['score']['valid_trades'] for row in group])
-    return dict(completed=len(rows),required=3*required_per_role,complete=all(v['completed']==required_per_role for v in roles.values()),roles=roles,runs=rows,
+    return dict(completed=len(rows),required=len(selected_roles)*required_per_role,complete=all(v['completed']==required_per_role for v in roles.values()),roles=roles,runs=rows,
         scope='Fixed-seed QA variations, oracle observations/truth localization, native real-time plant. Small N cannot establish win probability. Failed scenarios retained. Points unconfirmed.')

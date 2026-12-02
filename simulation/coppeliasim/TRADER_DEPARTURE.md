@@ -67,3 +67,9 @@ python3 simulation/coppeliasim/runtime/event_match.py --sim-host 192.168.86.53 \
 Use fresh output after source changes; one renderer/live acceptance at a time.
 Truth localization and LiDAR-gated oracle tags isolate control/strategy. Real
 tags, field localization and hardware transfer remain separate validation.
+
+The actual real-car DriveModel currently floors throttle at15%: a0.08m/s
+request maps to15%, whose table interpolation predicts0.216m/s grass or0.234m/s
+pavement. These are model calculations, not low-duty measurements. Native
+simulation realizes the requested0.08m/s; real minimum-duty speed/feedback
+control must be confirmed before transfer. Claude follow-up is on TASKS.md.
