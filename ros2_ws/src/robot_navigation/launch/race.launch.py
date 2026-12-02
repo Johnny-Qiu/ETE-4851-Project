@@ -1,0 +1,18 @@
+"""Standalone race runner. Default wall clock; no base arming or simulator."""
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
+
+
+def generate_launch_description():
+    required = ['geometry_file', 'camera_geometry_file', 'camera_mounts_file', 'course_length_m']
+    defaults = {'use_sim_time': 'false', 'surface': 'pavement', 'start_edge_gap_m': '0.0', 'speed_fraction': '1.0'}
+    parameters = {name: LaunchConfiguration(name) for name in required+list(defaults)}
+    for name in ['course_length_m', 'start_edge_gap_m', 'speed_fraction']:
+        parameters[name] = ParameterValue(LaunchConfiguration(name), value_type=float)
+    parameters['use_sim_time'] = ParameterValue(LaunchConfiguration('use_sim_time'), value_type=bool)
+    return LaunchDescription([DeclareLaunchArgument(name) for name in required]+
+        [DeclareLaunchArgument(name, default_value=value) for name, value in defaults.items()]+
+        [Node(package='robot_navigation', executable='race_runner', output='screen', parameters=[parameters])])

@@ -1,0 +1,23 @@
+{
+  "success": true,
+  "checks": {
+    "idle_no_motion": true,
+    "missing_lane_rejects_start": true,
+    "explicit_start": true,
+    "wall_clock_drives_without_clock": true,
+    "lane_loss_zero_straight": true,
+    "fresh_lane_resumes": true,
+    "wheel_loss_zero_straight": true,
+    "explicit_reset": true,
+    "reset_revokes_start": true,
+    "default_wall_clock_parameter": true
+  },
+  "clock_publisher": false,
+  "statuses": [
+    "IDLE",
+    "LAUNCH",
+    "UPHILL"
+  ],
+  "command_count": 109,
+  "launch_exit_code": 0
+}
