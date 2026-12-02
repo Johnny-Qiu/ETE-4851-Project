@@ -7,6 +7,7 @@ from dataclasses import asdict
 import json
 import math
 from pathlib import Path
+import signal
 import time
 
 import rclpy
@@ -152,10 +153,15 @@ class SimulationGameInputs(Node):
 
 
 def main():
-    rclpy.init();node=SimulationGameInputs()
-    try:rclpy.spin(node)
-    except KeyboardInterrupt:pass
-    finally:node.destroy_node();rclpy.shutdown()
+    from rclpy.signals import SignalHandlerOptions
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO);node=SimulationGameInputs();node.shutdown_requested=False
+    for sig in (signal.SIGINT,signal.SIGTERM):signal.signal(sig,lambda *_:setattr(node,'shutdown_requested',True))
+    try:
+        while rclpy.ok() and not node.shutdown_requested:rclpy.spin_once(node,timeout_sec=.05)
+    finally:
+        if rclpy.ok():node.referee.publish(String(data='{"active":false}'))
+        node.destroy_node()
+        if rclpy.ok():rclpy.shutdown()
 
 
 if __name__=='__main__':main()

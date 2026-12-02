@@ -6,6 +6,7 @@ Perception/referee observations are explicit simulation inputs, never auto-start
 import json
 import math
 import os
+import signal
 from pathlib import Path
 import time
 
@@ -207,7 +208,12 @@ class EventNode(Node):
 
 def main():
     if os.environ.get('ROS_DISTRO')!='lyrical':raise RuntimeError('Lyrical required; no Jazzy fallback')
-    rclpy.init();node=EventNode()
-    try:rclpy.spin(node)
-    except KeyboardInterrupt:pass
-    finally:node.cancel();node.zero();node.destroy_node();rclpy.shutdown()
+    from rclpy.signals import SignalHandlerOptions
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO);node=EventNode();node.shutdown_requested=False
+    for sig in (signal.SIGINT,signal.SIGTERM):signal.signal(sig,lambda *_:setattr(node,'shutdown_requested',True))
+    try:
+        while rclpy.ok() and not node.shutdown_requested:rclpy.spin_once(node,timeout_sec=.05)
+    finally:
+        if rclpy.ok():node.finished=True;node.cancel();node.zero()
+        node.destroy_node()
+        if rclpy.ok():rclpy.shutdown()

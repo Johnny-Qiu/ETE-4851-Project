@@ -571,3 +571,9 @@ Environment limit:
 - Evader's stationary timer now starts only with low measured linear/angular speed, matching the rule rather than counting coast as stationary time. All 20 calibration/event rule tests PASS, including these two regressions. Live rerun is pending; no successful extraction claim yet.
 - Latest origin/johnny/dev through 9beaebd merged: Pi lane delivery 28.7–29.9 Hz, 22 ms frame age and wheels-up axle-mode readback noted. All 26 hardware and 14 perception tests PASS after merge; no Codex edits or hardware access.
 - In progress / next: rerun event_evader.json with the combined measured-camera/referee scene, then Hunter and full four-post Trader. Uncommitted: only this strategy/test/board/note step, included here. Native pacer idle/available.
+
+## 2026-12-01 — Codex: event shutdown keeps ROS context alive for final stop
+
+- First match cleanup exposed event_runner publishing its final stop after the default SIGINT handler invalidated its ROS context. Event runner and simulation inputs now use bounded spin loops and explicit signal flags; final stop/cancel or referee inactive is published before node/context destruction. Watchdog/referee leases remain separate protections.
+- Actual installed event_runner and simulation input processes both PASS SIGINT/exit-zero tests in isolated ROS domain 117 (no simulator or hardware command connection). The initial test invocation used python -m on event_node, which only defines its entry point; corrected to the installed executable before judging cleanup.
+- Evader clear-crossing rerun is active on the combined scene, HIDE at 32.90 s after measured stop, FLEE at 66.12 s. Outcome remains pending. Next: inspect result, then Hunter and Trader live matches. No uncommitted files intentionally deferred by this cleanup step; live rerun result will be exported after completion.
