@@ -13,8 +13,9 @@ import rclpy
 from rclpy.node import Node
 from rclpy.action import ActionClient
 from rclpy.time import Time
+from rclpy.qos import QoSProfile,DurabilityPolicy
 from geometry_msgs.msg import TwistStamped,PoseStamped
-from nav_msgs.msg import OccupancyGrid
+from nav_msgs.msg import OccupancyGrid,Odometry
 from nav2_msgs.action import NavigateToPose
 from nav2_msgs.msg import SpeedLimit
 from nav2_msgs.srv import LoadMap
@@ -44,6 +45,8 @@ class EventNode(Node):
         self.status=self.create_publisher(String,'/simulation/game_status',10)
         self.beep=self.create_publisher(String,'/simulation/beep',10)
         self.limits=self.create_publisher(SpeedLimit,'/speed_limit',10)
+        self.checker=self.create_publisher(String,'/goal_checker_selector',QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL))
+        self.motion=None
         self.nav_command=None;self.input={};self.input_wall=-math.inf;self.start_time=None
         self.map=None;self.map_wall=-math.inf;self.geofence=None;self.map_future=None;self.pending_fence=None
         self.goal_handle=None;self.goal_future=None;self.goal_result_future=None;self.goal_key=None;self.cancel_future=None
@@ -51,6 +54,7 @@ class EventNode(Node):
         self.create_subscription(String,'/simulation/game_observations',self.observe,10)
         self.create_subscription(TwistStamped,'/nav2/cmd_vel',self.nav,10)
         self.create_subscription(OccupancyGrid,'/global_costmap/costmap',self.costmap,10)
+        self.create_subscription(Odometry,'/odometry/filtered',self.odometry,10)
         self.create_timer(1/25,self.tick)
 
     def observe(self,msg):
@@ -67,6 +71,7 @@ class EventNode(Node):
 
     def nav(self,msg):self.nav_command=(time.monotonic(),msg)
     def costmap(self,msg):self.map=msg;self.map_wall=time.monotonic()
+    def odometry(self,msg):self.motion=(time.monotonic(),msg.twist.twist.linear.x,msg.twist.twist.angular.z)
 
     def los(self,a,b):
         grid=self.map
@@ -146,6 +151,7 @@ class EventNode(Node):
         if self.start_time is None:self.cancel();self.zero();return
         # Referee/perception heartbeat loss stops both Nav2 forwarding and docking.
         if time.monotonic()-self.input_wall>.3:self.cancel();self.zero();return
+        if self.motion is None or time.monotonic()-self.motion[0]>.3:self.cancel();self.zero();return
         try:
             transform=self.tf.lookup_transform('map','base_link',Time())
             if abs(self.get_clock().now().nanoseconds*1e-9-(transform.header.stamp.sec+transform.header.stamp.nanosec*1e-9))>.3:raise ValueError('stale pose')
@@ -161,7 +167,7 @@ class EventNode(Node):
             for track in tracks:
                 if not all(math.isfinite(v) for v in (track.x,track.y,track.vx,track.vy,track.seen)):raise ValueError('invalid track')
             obs=Observation(now,pose,tracks,set(self.input.get('occupied_posts',[])),self.input.get('tags',{}),
-                            float(self.input.get('blocked_for',0)),bool(self.input.get('hit_confirmed',False)),self.los)
+                            float(self.input.get('blocked_for',0)),bool(self.input.get('hit_confirmed',False)),self.los,self.motion[1],self.motion[2])
             decision=self.core.tick(obs)
             if decision is None:raise ValueError('event state produced no decision')
         except Exception as exc:
@@ -174,6 +180,7 @@ class EventNode(Node):
         if decision.beep_s:self.beep.publish(String(data=json.dumps(dict(duration_s=decision.beep_s,event_time=now))))
         speed=decision.speed_limit or 1.0
         self.limits.publish(SpeedLimit(percentage=False,speed_limit=speed))
+        self.checker.publish(String(data=decision.goal_checker))
         if decision.goal:
             if decision.geofence and not inside(decision.goal):self.cancel();self.zero();return
             key=tuple(round(v,2) for v in decision.goal)

@@ -126,6 +126,14 @@ class EventRules(unittest.TestCase):
         self.assertEqual(t.tick(Observation(10.2,tuple(p['staging']),tags=tags)).state,'TRADE_INVALID')
         self.assertFalse(t.visited)
 
+    def test_staging_handoff_requires_precise_pose_and_a_stopped_car(self):
+        p=POSTS[0];pose=tuple(p['staging']);tags={p['id']:dict(seen=10,back_wall_distance_m=.8,lateral_m=0,yaw_error_rad=0,lidar_clear=True)}
+        for position,v,w in [((pose[0]+.06,pose[1],pose[2]),0.,0.),(pose,.1,0.),(pose,0.,.1)]:
+            t=TradingPost((0,0),[p]);decision=t.tick(Observation(10,position,tags=tags,linear_speed_mps=v,angular_speed_rps=w))
+            self.assertEqual(decision.state,'GO_TO_POST')
+            self.assertEqual(decision.goal_checker,'staging_goal_checker')
+        t=TradingPost((0,0),[p]);self.assertEqual(t.tick(Observation(10,pose,tags=tags)).state,'DOCK')
+
     def test_successful_trade_and_short_undock_then_exit(self):
         p=POSTS[0];t=TradingPost((0,0),[p]);t.state='DOCK'
         nx,ny=p['outward'];ox,oy=p['opening'];pose=(ox+nx*.01,oy+ny*.01,p['yaw'])

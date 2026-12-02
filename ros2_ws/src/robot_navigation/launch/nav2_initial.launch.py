@@ -7,7 +7,7 @@ from launch.actions import DeclareLaunchArgument,OpaqueFunction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from robot_description.geometry import load_geometry
-from robot_navigation.parameters import render
+from robot_navigation.parameters import render,event_parameters
 from robot_navigation.bt_defaults import NAVIGATION_NODES, ackermann_replanning_tree
 
 
@@ -18,7 +18,9 @@ def start(context):
     # Refuse unknown lock before creating nodes or allowing Nav2's default radius.
     tuning=json.loads(Path(get('tuning_file')).read_text()) if get('tuning_file') else None
     params=render((share/'config/nav2_initial.yaml').read_text(),load_geometry(get('geometry_file')),json.loads(cad.read_text()),get('surface'),tuning)
-    bt_xml=ackermann_replanning_tree(get_package_share_directory('nav2_bt_navigator'),share)
+    game=get('game_control').lower()=='true'
+    if game:params=event_parameters(params)
+    bt_xml=ackermann_replanning_tree(get_package_share_directory('nav2_bt_navigator'),share,event_selectors=game)
     sim_time=get('use_sim_time').lower()=='true'
     for key,value in params.items():
         if 'ros__parameters' in value:value['ros__parameters']['use_sim_time']=sim_time

@@ -16,12 +16,13 @@ def generate_launch_description():
     share=Path(get_package_share_directory('robot_navigation'))
     args=[DeclareLaunchArgument('geometry_file'),DeclareLaunchArgument('geofence_map_file'),
           DeclareLaunchArgument('exit_map_file'),DeclareLaunchArgument('role',default_value='evader'),
-          DeclareLaunchArgument('surface',default_value='grass')]
+          DeclareLaunchArgument('surface',default_value='grass'),DeclareLaunchArgument('tuning_file',default_value='')]
     return LaunchDescription(args+[
         IncludeLaunchDescription(PythonLaunchDescriptionSource(str(share/'launch/nav2_initial.launch.py')),
                                  launch_arguments={'geometry_file':LaunchConfiguration('geometry_file'),
                                                    'map_file':LaunchConfiguration('geofence_map_file'),
                                                    'surface':LaunchConfiguration('surface'),
+                                                   'tuning_file':LaunchConfiguration('tuning_file'),
                                                    'game_control':'true','use_sim_time':'true'}.items()),
         Node(package='robot_navigation',executable='event_runner',output='screen',parameters=[{
             'use_sim_time':True,'role':LaunchConfiguration('role'),

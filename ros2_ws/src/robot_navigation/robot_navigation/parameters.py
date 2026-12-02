@@ -64,6 +64,21 @@ def apply_tuning(parameters, specification):
     if parameters['planner_server']['ros__parameters']['GridBased'].get('reverse_penalty',2.)<1:raise ValueError('Reverse penalty must remain at least one')
 
 
+def event_parameters(parameters):
+    """Event-only handoff precision and fresh line-of-sight map delivery.
+
+    Ordinary navigation candidates keep their benchmark configuration.
+    Thresholds here are controller tolerances, not new physical measurements.
+    """
+    controller=parameters['controller_server']['ros__parameters']
+    controller['goal_checker_plugins']=['goal_checker','staging_goal_checker']
+    controller['staging_goal_checker']=dict(plugin='nav2_controller::StoppedGoalChecker',stateful=False,
+        xy_goal_tolerance=.025,yaw_goal_tolerance=.04,trans_stopped_velocity=.02,rot_stopped_velocity=.04)
+    parameters['global_costmap']['global_costmap']['ros__parameters'].update(
+        publish_frequency=5.,always_send_full_costmap=True)
+    return parameters
+
+
 def main():
     p=argparse.ArgumentParser()
     for key in ('geometry','template','cad-manifest','output'):p.add_argument('--'+key,required=True)

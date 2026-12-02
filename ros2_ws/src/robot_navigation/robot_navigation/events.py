@@ -45,6 +45,8 @@ class Observation:
     blocked_for: float=0.
     hit_confirmed: bool=False
     line_of_sight: object=lambda a,b:False
+    linear_speed_mps: float=0.
+    angular_speed_rps: float=0.
 
 
 @dataclass
@@ -56,6 +58,7 @@ class Decision:
     geofence: bool=True
     speed_limit: float|None=None
     result: str=''
+    goal_checker: str='goal_checker'
 
 
 def corners(pose,length,width):
@@ -275,9 +278,9 @@ class TradingPost:
                 if near<=.35:
                     self.attempted.add(pid);self.order.pop(0)
                     return Decision('ATTEMPTED',velocity=(0.,0.),beep_s=.5,result='blocked_attempt_not_trade')
-            if distance(o.pose,post['staging'])<.12 and abs(wrap(o.pose[2]-post['yaw']))<.12:
+            if distance(o.pose,post['staging'])<.04 and abs(wrap(o.pose[2]-post['yaw']))<.05 and abs(o.linear_speed_mps)<.03 and abs(o.angular_speed_rps)<.05:
                 self.state='DOCK'
-            else:return Decision('GO_TO_POST',goal=tuple(post['staging']),speed_limit=.2 if occupied else self.speed)
+            else:return Decision('GO_TO_POST',goal=tuple(post['staging']),speed_limit=.2 if occupied or distance(o.pose,post['staging'])<.5 else self.speed,goal_checker='staging_goal_checker')
         if self.state=='DOCK':
             tag=o.tags.get(pid)
             if not tag or not 0<=o.now-tag['seen']<.3 or not tag.get('lidar_clear',False):
@@ -287,7 +290,7 @@ class TradingPost:
                 return Decision('BEEP',velocity=(0.,0.),beep_s=.5)
             if abs(tag['lateral_m'])>.04 or abs(tag['yaw_error_rad'])>.12:
                 # Re-stage via Nav2 instead of trying an impossible stationary turn.
-                self.state='GO_TO_POST';return Decision('REALIGN',goal=tuple(post['staging']))
+                self.state='GO_TO_POST';return Decision('REALIGN',goal=tuple(post['staging']),goal_checker='staging_goal_checker')
             if tag['back_wall_distance_m']<=.03:return Decision('DOCK_TOO_CLOSE',velocity=(0.,0.))
             return Decision('DOCK',velocity=(.08,max(-.15,min(.15,tag['lateral_m']*1.2+tag['yaw_error_rad']*.4))))
         if self.state=='BEEP':

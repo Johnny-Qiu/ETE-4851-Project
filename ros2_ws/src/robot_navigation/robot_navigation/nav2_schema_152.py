@@ -105,6 +105,11 @@ SOURCES['stopped_goal_checker']=BASE+'nav2_controller/plugins/stopped_goal_check
 SCHEMA['controller_server']['goal_checker.stateful']=('bool','goal_checker')
 for key in ('rot_stopped_velocity','trans_stopped_velocity'):
     SCHEMA['controller_server']['goal_checker.'+key]=('float','stopped_goal_checker')
+for key in ('plugin','stateful','xy_goal_tolerance','yaw_goal_tolerance','rot_stopped_velocity','trans_stopped_velocity'):
+    # Both plugin instances use the same versioned declarations.
+    if key in ('xy_goal_tolerance','yaw_goal_tolerance'):continue
+    SCHEMA['controller_server']['staging_goal_checker.'+key]=SCHEMA['controller_server']['goal_checker.'+key]
+COSTMAP.update({'publish_frequency':('float','costmap'),'always_send_full_costmap':('bool','costmap')})
 SOURCES['inflation']=BASE+'nav2_costmap_2d/plugins/inflation_layer.cpp'
 for key in ('ax_max','ax_min','az_max','wz_max'):
     SCHEMA['controller_server']['FollowPath.'+key]=('float','mppi')
@@ -114,6 +119,7 @@ for critic,source in [('CostCritic','cost'),('PathAlignCritic','align'),('PathFo
     SCHEMA['controller_server']['FollowPath.'+critic+'.cost_weight']=('float',source)
 for key in ('xy_goal_tolerance','yaw_goal_tolerance'):
     SCHEMA['controller_server']['goal_checker.'+key]=('float','goal_checker')
+    SCHEMA['controller_server']['staging_goal_checker.'+key]=('float','goal_checker')
 for key in ('inflation_radius','cost_scaling_factor'):
     COSTMAP['inflation_layer.'+key]=('float','inflation')
 SCHEMA['controller_server']['PathHandler.prune_distance']=('float','path')

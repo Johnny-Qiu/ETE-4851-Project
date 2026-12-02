@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 
 from robot_navigation.bridge_math import relative_imu_quaternion
-from robot_navigation.parameters import render,apply_tuning
+from robot_navigation.parameters import render,apply_tuning,event_parameters
 from robot_navigation.pi_smoke import audit_document
 
 ROOT=Path(__file__).resolve().parents[4]
@@ -47,6 +47,15 @@ class LiveConfiguration(unittest.TestCase):
         self.assertAlmostEqual(yaw,change)
         self.assertAlmostEqual(sum(x*x for x in transformed),1.)
         self.assertAlmostEqual(transformed[2],0.)
+
+    def test_event_precision_does_not_replace_measured_motion_limits(self):
+        original=render(self.template,self.geometry,self.cad,'grass')
+        params=event_parameters(copy.deepcopy(original))
+        controller=params['controller_server']['ros__parameters']
+        self.assertEqual(controller['FollowPath'],original['controller_server']['ros__parameters']['FollowPath'])
+        self.assertLess(controller['staging_goal_checker']['xy_goal_tolerance'],.04)
+        self.assertFalse(controller['staging_goal_checker']['stateful'])
+        self.assertTrue(all(row['passed'] for row in audit_document(params)))
 
 
 if __name__=='__main__':unittest.main()
