@@ -1,0 +1,74 @@
+{
+  "success": false,
+  "completed": 2,
+  "required": 8,
+  "runs": [
+    {
+      "case": "forward_negative_baseline",
+      "enabled": false,
+      "direction": 1,
+      "drift_deg_per_5m": -31.0,
+      "checks": {
+        "five_meters": true,
+        "finite": true,
+        "zero_contacts": true,
+        "stopped": true,
+        "source_j6": true,
+        "full_launch_slip": true,
+        "measured_drift_exercised": true
+      },
+      "success": true,
+      "path_m": 5.448427026041386,
+      "final_truth": {
+        "t": 4.679999999999988,
+        "x": 5.1287969441743115,
+        "y": -1.5789494171017162,
+        "yaw": -0.6039700264167469,
+        "vx": 0.0,
+        "front_extra_m": 0.07000000000000002
+      },
+      "maximum_abs_y_m": 1.5789494171017162,
+      "peak_correction_deg": 0.0,
+      "slipping_samples": 5,
+      "mean_encoder_distance_m": -5.486339270274935,
+      "rear_encoder_distance_m": -5.451322842815143,
+      "slip_rejected_distance_m": -5.451322842815139,
+      "collision_steps": 0
+    },
+    {
+      "case": "forward_negative_hold",
+      "enabled": true,
+      "direction": 1,
+      "drift_deg_per_5m": -31.0,
+      "checks": {
+        "five_meters": true,
+        "finite": true,
+        "zero_contacts": true,
+        "stopped": true,
+        "source_j6": true,
+        "full_launch_slip": true,
+        "heading": false,
+        "lateral": false
+      },
+      "success": false,
+      "path_m": 5.433907609117493,
+      "final_truth": {
+        "t": 4.679999999999988,
+        "x": 5.4301691719923,
+        "y": -0.18144558686551926,
+        "yaw": -0.04239699342498257,
+        "vx": 0.0,
+        "front_extra_m": 0.07000000000000002
+      },
+      "maximum_abs_y_m": 0.18145148772535202,
+      "peak_correction_deg": 0.8089964015437955,
+      "slipping_samples": 5,
+      "mean_encoder_distance_m": -5.486339270274935,
+      "rear_encoder_distance_m": -5.451322842815143,
+      "slip_rejected_distance_m": -5.451322842815139,
+      "collision_steps": 0
+    }
+  ],
+  "source_heading_hold_sha256": "e1e66c4eabb68ec2852625e1371f56911d4225c08ce9f43c7ddc99fe795824dc",
+  "imu_model": "Ideal heading plus constant218.6deg offset; no calibrated noise, no magnetic correction; physical native plant enforces source J6 and slip"
+}

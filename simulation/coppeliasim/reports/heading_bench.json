@@ -1,0 +1,323 @@
+{
+  "success": false,
+  "completed": 8,
+  "required": 8,
+  "runs": [
+    {
+      "case": "forward_negative_baseline",
+      "enabled": false,
+      "direction": 1,
+      "drift_deg_per_5m": -31.0,
+      "checks": {
+        "five_meters": true,
+        "finite": true,
+        "zero_contacts": true,
+        "stopped": true,
+        "source_j6": true,
+        "full_launch_slip": true,
+        "measured_drift_exercised": true
+      },
+      "success": true,
+      "path_m": 5.447716192672217,
+      "final_truth": {
+        "t": 4.679999999999988,
+        "x": 5.129289492794032,
+        "y": -1.5753338535595383,
+        "yaw": -0.603440478037399,
+        "vx": 0.0,
+        "front_extra_m": 0.07000000000000002
+      },
+      "release_truth": {
+        "t": 3.640000000000003,
+        "x": 4.770092928972992,
+        "y": -1.3408657146927292,
+        "yaw": -0.554692693312506
+      },
+      "maximum_abs_y_m": 1.5753338535595383,
+      "peak_correction_deg": 0.0,
+      "slipping_samples": 5,
+      "mean_encoder_distance_m": 5.486339270274935,
+      "rear_encoder_distance_m": 5.451322842815143,
+      "slip_rejected_distance_m": 5.451322842815139,
+      "collision_steps": 0
+    },
+    {
+      "case": "forward_negative_hold",
+      "enabled": true,
+      "direction": 1,
+      "drift_deg_per_5m": -31.0,
+      "checks": {
+        "five_meters": true,
+        "finite": true,
+        "zero_contacts": true,
+        "stopped": true,
+        "source_j6": true,
+        "full_launch_slip": true,
+        "heading": false,
+        "lateral": false
+      },
+      "success": false,
+      "path_m": 5.428110032885966,
+      "final_truth": {
+        "t": 4.679999999999988,
+        "x": 5.424353720753342,
+        "y": -0.1815902240518368,
+        "yaw": -0.042509280454136496,
+        "vx": 0.0,
+        "front_extra_m": 0.07000000000000002
+      },
+      "release_truth": {
+        "t": 3.640000000000003,
+        "x": 4.997335590924556,
+        "y": -0.1722596540488866,
+        "yaw": -0.011473641563491807
+      },
+      "maximum_abs_y_m": 0.18159600570238002,
+      "peak_correction_deg": 0.8115289867804425,
+      "slipping_samples": 5,
+      "mean_encoder_distance_m": 5.486339270274935,
+      "rear_encoder_distance_m": 5.451322842815143,
+      "slip_rejected_distance_m": 5.451322842815139,
+      "collision_steps": 0
+    },
+    {
+      "case": "forward_positive_baseline",
+      "enabled": false,
+      "direction": 1,
+      "drift_deg_per_5m": 31.0,
+      "checks": {
+        "five_meters": true,
+        "finite": true,
+        "zero_contacts": true,
+        "stopped": true,
+        "source_j6": true,
+        "full_launch_slip": true,
+        "measured_drift_exercised": true
+      },
+      "success": true,
+      "path_m": 5.454610001126748,
+      "final_truth": {
+        "t": 4.679999999999988,
+        "x": 5.141156342371542,
+        "y": 1.569222887801795,
+        "yaw": 0.5934362797609,
+        "vx": 0.0,
+        "front_extra_m": 0.07000000000000002
+      },
+      "release_truth": {
+        "t": 3.640000000000003,
+        "x": 4.779591978317801,
+        "y": 1.3377130426254964,
+        "yaw": 0.5464196515405443
+      },
+      "maximum_abs_y_m": 1.569222887801795,
+      "peak_correction_deg": 0.0,
+      "slipping_samples": 5,
+      "mean_encoder_distance_m": 5.486339270274936,
+      "rear_encoder_distance_m": 5.451322842815143,
+      "slip_rejected_distance_m": 5.4513228428151415,
+      "collision_steps": 0
+    },
+    {
+      "case": "forward_positive_hold",
+      "enabled": true,
+      "direction": 1,
+      "drift_deg_per_5m": 31.0,
+      "checks": {
+        "five_meters": true,
+        "finite": true,
+        "zero_contacts": true,
+        "stopped": true,
+        "source_j6": true,
+        "full_launch_slip": true,
+        "heading": false,
+        "lateral": false
+      },
+      "success": false,
+      "path_m": 5.431932432900259,
+      "final_truth": {
+        "t": 4.679999999999988,
+        "x": 5.428185924258522,
+        "y": 0.1813795447093386,
+        "yaw": 0.04212296552131159,
+        "vx": 0.0,
+        "front_extra_m": 0.07000000000000002
+      },
+      "release_truth": {
+        "t": 3.640000000000003,
+        "x": 5.000831237895354,
+        "y": 0.17210844008063148,
+        "yaw": 0.011497623217895648
+      },
+      "maximum_abs_y_m": 0.18138563928426688,
+      "peak_correction_deg": 0.8098172665750976,
+      "slipping_samples": 5,
+      "mean_encoder_distance_m": 5.486339270274937,
+      "rear_encoder_distance_m": 5.451322842815143,
+      "slip_rejected_distance_m": 5.451322842815141,
+      "collision_steps": 0
+    },
+    {
+      "case": "reverse_negative_baseline",
+      "enabled": false,
+      "direction": -1,
+      "drift_deg_per_5m": -31.0,
+      "checks": {
+        "five_meters": true,
+        "finite": true,
+        "zero_contacts": true,
+        "stopped": true,
+        "source_j6": true,
+        "full_launch_slip": true,
+        "measured_drift_exercised": true
+      },
+      "success": true,
+      "path_m": 5.448931891813601,
+      "final_truth": {
+        "t": 4.679999999999988,
+        "x": -5.132349146419456,
+        "y": -1.5716064274798693,
+        "yaw": 0.6012413280227723,
+        "vx": -0.0,
+        "front_extra_m": -0.07000000000000002
+      },
+      "release_truth": {
+        "t": 3.640000000000003,
+        "x": -4.77255636332389,
+        "y": -1.3378150363620465,
+        "yaw": 0.5524741850599884
+      },
+      "maximum_abs_y_m": 1.5716064274798693,
+      "peak_correction_deg": 0.0,
+      "slipping_samples": 5,
+      "mean_encoder_distance_m": -5.486339270274935,
+      "rear_encoder_distance_m": -5.451322842815143,
+      "slip_rejected_distance_m": -5.451322842815139,
+      "collision_steps": 0
+    },
+    {
+      "case": "reverse_negative_hold",
+      "enabled": true,
+      "direction": -1,
+      "drift_deg_per_5m": -31.0,
+      "checks": {
+        "five_meters": true,
+        "finite": true,
+        "zero_contacts": true,
+        "stopped": true,
+        "source_j6": true,
+        "full_launch_slip": true,
+        "heading": false,
+        "lateral": false
+      },
+      "success": false,
+      "path_m": 5.428102970919173,
+      "final_truth": {
+        "t": 4.679999999999988,
+        "x": -5.424346098831094,
+        "y": -0.1815843196432281,
+        "yaw": 0.04249065116205903,
+        "vx": -0.0,
+        "front_extra_m": -0.07000000000000002
+      },
+      "release_truth": {
+        "t": 3.640000000000003,
+        "x": -4.9973340837813005,
+        "y": -0.17226088285215313,
+        "yaw": 0.01147124371729947
+      },
+      "maximum_abs_y_m": 0.18159007149144893,
+      "peak_correction_deg": 0.8115012539151809,
+      "slipping_samples": 5,
+      "mean_encoder_distance_m": -5.486339270274935,
+      "rear_encoder_distance_m": -5.451322842815143,
+      "slip_rejected_distance_m": -5.451322842815139,
+      "collision_steps": 0
+    },
+    {
+      "case": "reverse_positive_baseline",
+      "enabled": false,
+      "direction": -1,
+      "drift_deg_per_5m": 31.0,
+      "checks": {
+        "five_meters": true,
+        "finite": true,
+        "zero_contacts": true,
+        "stopped": true,
+        "source_j6": true,
+        "full_launch_slip": true,
+        "measured_drift_exercised": true
+      },
+      "success": true,
+      "path_m": 5.451282070071201,
+      "final_truth": {
+        "t": 4.679999999999988,
+        "x": -5.136196018789047,
+        "y": 1.5724183743782774,
+        "yaw": -0.5927473840127785,
+        "vx": -0.0,
+        "front_extra_m": -0.07000000000000002
+      },
+      "release_truth": {
+        "t": 3.640000000000003,
+        "x": -4.774764021147539,
+        "y": 1.3409653863479716,
+        "yaw": -0.5475381662263661
+      },
+      "maximum_abs_y_m": 1.5724183743782774,
+      "peak_correction_deg": 0.0,
+      "slipping_samples": 5,
+      "mean_encoder_distance_m": -5.486339270274935,
+      "rear_encoder_distance_m": -5.451322842815143,
+      "slip_rejected_distance_m": -5.451322842815139,
+      "collision_steps": 0
+    },
+    {
+      "case": "reverse_positive_hold",
+      "enabled": true,
+      "direction": -1,
+      "drift_deg_per_5m": 31.0,
+      "checks": {
+        "five_meters": true,
+        "finite": true,
+        "zero_contacts": true,
+        "stopped": true,
+        "source_j6": true,
+        "full_launch_slip": true,
+        "heading": false,
+        "lateral": false
+      },
+      "success": false,
+      "path_m": 5.434195554512263,
+      "final_truth": {
+        "t": 4.679999999999988,
+        "x": -5.430451125407803,
+        "y": 0.1814014257994521,
+        "yaw": -0.042128818258686127,
+        "vx": -0.0,
+        "front_extra_m": -0.07000000000000002
+      },
+      "release_truth": {
+        "t": 3.640000000000003,
+        "x": -5.0029178980422,
+        "y": 0.17213042460052394,
+        "yaw": -0.011491458065936214
+      },
+      "maximum_abs_y_m": 0.18140753527554157,
+      "peak_correction_deg": 0.809698036469239,
+      "slipping_samples": 5,
+      "mean_encoder_distance_m": -5.486339270274935,
+      "rear_encoder_distance_m": -5.451322842815143,
+      "slip_rejected_distance_m": -5.451322842815139,
+      "collision_steps": 0
+    }
+  ],
+  "source_heading_hold_sha256": "e1e66c4eabb68ec2852625e1371f56911d4225c08ce9f43c7ddc99fe795824dc",
+  "imu_model": "Ideal heading plus first j4c H offset; no calibrated noise, no magnetic correction; physical native plant enforces source J6 and slip",
+  "launch_policy": "Full speed step to exercise measured slip; base_node optional 0.3s throttle ramp is not included",
+  "quality_targets": {
+    "stopped_heading_deg": 2.0,
+    "maximum_lateral_m": 0.12
+  },
+  "execution_success": true
+}
