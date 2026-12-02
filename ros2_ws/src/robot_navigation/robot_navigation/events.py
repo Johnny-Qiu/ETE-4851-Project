@@ -97,6 +97,7 @@ class Evader:
         self.home=zone(self.hide);self.speed=speed;self.state='DEPLOY';self.arrive=None
         self.last_route=-math.inf;self.route=[];self.discovery_since=None
         self.align_radius=align_radius;self.align_goal=None;self.align_active=False;self.align_done=align_radius is None
+        self.approach_done=align_radius is None
 
     def deployment_alignment(self,o):
         """Short forward arc goals warm-start a backwards-facing deployment.
@@ -119,6 +120,16 @@ class Evader:
                          o.pose[1]-sign*radius*(math.cos(yaw)-math.cos(o.pose[2])),yaw)
         return self.align_goal
 
+    def deployment_approach(self,o):
+        if self.approach_done:return None
+        yaw=math.atan2(-self.hide[1],-self.hide[0])
+        # Approach the hide in its final forward direction. Intermediate heading
+        # capture is broader; the original final hide tolerances stay unchanged.
+        goal=(self.hide[0]-2*self.align_radius*math.cos(yaw),self.hide[1]-2*self.align_radius*math.sin(yaw),yaw)
+        if distance(o.pose,goal)<.15 and abs(wrap(o.pose[2]-yaw))<.6 and abs(o.linear_speed_mps)<.03 and abs(o.angular_speed_rps)<.05:
+            self.approach_done=True;return None
+        return goal
+
     def tick(self,o):
         if o.hit_confirmed:return Decision('DONE',velocity=(0.,0.),result='hunter_hit')
         if o.now>=180:return Decision('DONE',velocity=(0.,0.),result='timeout_hunter_wins')
@@ -134,6 +145,8 @@ class Evader:
             else:
                 align=self.deployment_alignment(o)
                 if align is not None:return Decision('DEPLOY_ALIGN',goal=align,speed_limit=.4)
+                approach=self.deployment_approach(o)
+                if approach is not None:return Decision('DEPLOY_APPROACH',goal=approach,speed_limit=.6)
                 return Decision(self.state,goal=goal)
         if self.state=='HIDE':
             threat=False

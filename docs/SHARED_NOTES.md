@@ -791,6 +791,12 @@ Environment limit:
 - Serial Evader1 optional waypoint candidate is active /opt/agv-lyrical/runs/event_evader_forward_waypoints (original23010/pacer1740 only). It now moves: DEPLOY_ALIGN -> DEPLOY at6.94s, pose(0.456,-0.831,0.332), unlike previous zero-motion stall. Outcome/extraction/contacts/timing pending; do not select yet. Next: inspect it, then second Evader start if it passes. Defaultgeneral/Trader profiles unchanged; no direct arc bypass. All108 tests PASS.
 - Uncommitted: final report/serial result/doc/board/note step included here, none deferred. Temporary simulator26116 and pacer17688 are stopped. No Pi/hardware access.
 
+## 2026-12-01 — Codex handoff: forward waypoint motion works; straight final approach under test
+
+- Serial forward waypoint candidate moves, actual upstream/final vx0..1m/s, vy0, negative final commands blocked; timing/deliveryPASS (RTF1.00005), zero contacts. It reaches hide position but stalls with~25deg heading error, misses55s deployment. Preserved event_evader_waypoints_initial.json; no selection/arrival tolerance relaxation.
+- Optional core now stages2x source turning-radius beyond the hide, then drives the final leg in the required facing direction. Broader0.6rad intermediate heading capture is allowed only at measured rest; original final0.15m/0.15rad/low-speed HIDE gate unchanged. All motion remains Nav2 planned/footprint-checked; no direct arc command. Defaultbaseline/Trader remain unchanged.
+- Three candidate regressions PASS, full108 suite running/expected unchanged; native serial candidate currently /opt/agv-lyrical/runs/event_evader_forward_approach, original23010/1740 only. Next: inspect native result, then test second randomized Evader start only if it passes. Code/report/note included in this checkpoint; no other uncommitted work deferred. No Pi/hardware access; Trader policy clarification pending.
+
 ## 2026-12-01 — Codex handoff: isolated forward-only regression starting
 
 - Camera/field row moved Done at1c5adb3; all10 latest Done rows retained. Updated obsolete FW10 Open wording: IMU part superseded by j4c decision, conditional servo-only J12/J13 still requires unavailable MATLAB machine. No firmware edit/flash.

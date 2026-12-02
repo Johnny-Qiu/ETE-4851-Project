@@ -21,7 +21,10 @@ class ForwardNavigation(unittest.TestCase):
         self.assertEqual(core.tick(Observation(1.,decision.goal,linear_speed_mps=.2)).goal,decision.goal)
         for i in range(4):
             decision=core.tick(Observation(2.+i,decision.goal))
-            if decision.state=='DEPLOY':break
+            if decision.state=='DEPLOY_APPROACH':break
+        self.assertEqual(decision.state,'DEPLOY_APPROACH')
+        self.assertEqual(core.tick(Observation(7.,decision.goal,linear_speed_mps=.2)).goal,decision.goal)
+        decision=core.tick(Observation(8.,(*decision.goal[:2],decision.goal[2]+.4)))
         self.assertEqual(decision.state,'DEPLOY');self.assertEqual(decision.goal[:2],core.hide)
         self.assertTrue(core.align_done)
         stuck=Evader([(3.,3.)],align_radius=turning_radius(g))
