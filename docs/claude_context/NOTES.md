@@ -521,7 +521,7 @@ Caveats / follow-ups:
 ## 2026-12-01 — IMU pull test, race contract
 - j4c turn-hold: no compass pull (drift <= 0.5 deg per 2 min hold, mag CAL 0). FW10 IMU part dropped.
 - Event 2 split: Codex = sim course + race_runner; Claude = /race/lane detector + /drive/steer_mode. Contract in INTERFACES.md.
-- Pi SSH from Claude: `ssh swerve` alias (Git Bash HOME is SPB_Data, alias uses ~\.ssh\id_ed25519).
+- Pi SSH from Claude: `ssh swerve` alias (Git Bash HOME differs from the Windows home; alias uses the Windows key).
 - Lane detector (b374a1e): ground-mapped dark pixels + direction search; tests synthetic only. Finding: focal length
   scales tape distance/heading but not lateral offset -> J19 needed for the brake point. Steer modes in base_node:
   single axle = half the yaw rate per angle; reset to 4ws on disarm. Pi went unreachable (SSH timeout) right after.
