@@ -8,6 +8,23 @@ POST=dict(id='fixture',opening=(0.,0.),outward=(1.,0.),yaw=math.pi,
 
 
 class SimulationFixtures(unittest.TestCase):
+    def test_retuned_departure_requires_stopped_quarter_turn_and_audits_handoff_reverse(self):
+        beep=dict(role='trader',valid=True,completed=True,post='fixture',elapsed_s=1.)
+        rows=[dict(t=11.,x=0.,y=0.,yaw=0.,v=0.,w=0.),dict(t=12.,x=-.8,y=0.,yaw=0.,v=0.,w=0.)]
+        for i in range(1,11):
+            angle=math.pi/2*i/10
+            rows.append(dict(t=12.+i,x=-.8+.4*math.sin(angle),y=.4*(1-math.cos(angle)),yaw=angle,v=.08,w=.2))
+        rows += [dict(t=23.,x=-.4,y=.4,yaw=math.pi/2,v=0.,w=0.),
+                 dict(t=24.,x=-.4,y=.34,yaw=math.pi/2,v=-.06,w=0.),
+                 dict(t=25.,x=-.4,y=.41,yaw=math.pi/2,v=.07,w=0.)]
+        check=undock_travel(rows,[beep],10.,limit_m=.85,minimum_turn_rad=1.47)[0]
+        self.assertTrue(check['forward_departure_verified']);self.assertTrue(check['stopped_turn_verified'])
+        self.assertAlmostEqual(check['reverse_distance_m'],.86);self.assertFalse(check['passed'])
+        # Reverse later in the route remains visible even after a valid handoff.
+        rows.append(dict(t=26.,x=-.4,y=.2,yaw=math.pi/2,v=-.2,w=0.))
+        check=undock_travel(rows,[beep],10.,limit_m=.9,minimum_turn_rad=1.47)[0]
+        self.assertTrue(check['passed']);self.assertAlmostEqual(check['additional_route_reverse_m'],.21)
+
     def test_undock_cap_uses_physical_path_including_coast_and_lateral_motion(self):
         beep=dict(role='trader',valid=True,completed=True,post='fixture',elapsed_s=1.)
         for reverse,lateral,passed in ((.24,0.,True),(.252,0.,False),(.24,.10,False)):

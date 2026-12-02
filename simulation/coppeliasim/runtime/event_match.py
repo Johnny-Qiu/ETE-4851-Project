@@ -70,10 +70,11 @@ def main():
     p.add_argument('--surface',choices=['grass','pavement'],default='grass');p.add_argument('--perception-mode',choices=['oracle','tracker'],default='oracle')
     p.add_argument('--tuning-file',required=True)
     p.add_argument('--forward-only',action='store_true',help='Explicit QA candidate, not yet selected; forbidden for Trader')
-    p.add_argument('--align-deployment',action='store_true',help='Explicit Evader sensor-facing start preparation, baseline Nav2 retained')
+    p.add_argument('--align-deployment',action=argparse.BooleanOptionalAction,default=None,help='Selected for Evader; --no-align-deployment replays old baseline')
     a=p.parse_args()
     if os.environ.get('WSL_DISTRO_NAME')!='AGV-Lyrical' or os.environ.get('ROS_DISTRO')!='lyrical':raise RuntimeError('AGV-Lyrical required')
     scenario_file=Path(a.scenario).resolve();scenario=json.loads(scenario_file.read_text())
+    if a.align_deployment is None:a.align_deployment=scenario['role']=='evader'
     if a.forward_only and scenario['role']=='trader':raise ValueError('Trader forward-only departure is unvalidated')
     output=Path(a.output);output.mkdir(parents=True,exist_ok=True)
     client=RemoteAPIClient(host=a.sim_host,port=a.port);client.timeout=10
@@ -139,8 +140,11 @@ def main():
         won=(outcome=='extracted' and extraction and not ref.get('valid_hit')) if role=='evader' else (outcome=='valid_hit' and ref.get('valid_hit')) if role=='hunter' else (outcome.startswith('exited;') and len(ref.get('referee_visited',[]))==4 and set(core.get('visited',[]))==set(ref.get('referee_visited',[])))
         result.update(outcome=outcome,won=won,collision_steps=monitor.collisions,final_pose=monitor.pose)
         if role=='trader':
-            checks=undock_travel(monitor.samples,ref.get('beeps',[]),ref.get('referee_start_s'))
+            policy=core.get('departure_policy');result['departure_policy']=policy
+            checks=undock_travel(monitor.samples,ref.get('beeps',[]),ref.get('referee_start_s'),
+                limit_m=policy['reverse_limit_m'] if policy else .25,minimum_turn_rad=policy['minimum_audited_turn_rad'] if policy else 0.)
             result['undock_checks']=checks;result['undock_passed']=len(checks)==4 and all(c['passed'] for c in checks)
+            result['route_reverse_passed']=not policy or all(c['additional_route_reverse_m']<=policy['route_reverse_limit_m'] for c in checks)
         result['sensor_hz']={key:(len(stamps)-1)/(max(stamps)-min(stamps)) if len(stamps)>1 and max(stamps)>min(stamps) else 0 for key,stamps in monitor.stamps.items()}
         gaps={key:sorted(b-a for a,b in zip(values,values[1:])) for key,values in monitor.arrivals.items()}
         result['arrival_gap_p95_wall_s']={key:values[min(len(values)-1,int(.95*len(values)))] if values else None for key,values in gaps.items()}
@@ -148,7 +152,7 @@ def main():
         result['timing_passed']=all(abs(result['sensor_hz'].get(k,0)-v)<=max(.5,.05*v) for k,v in dict(wheel=25,imu=25,scan=10,front=30,rear=30).items()) and .95<=result['real_time_factor']<=1.05
         result['delivery_passed']=all(result['arrival_gap_p95_wall_s'].get(k) is not None and result['arrival_gap_p95_wall_s'][k]<=limit for k,limit in limits.items())
         result['success']=bool(done and won and not ref.get('out_of_bounds',True) and monitor.collisions==0 and monitor.contact_messages>0 and time.monotonic()-monitor.referee_wall<.3 and result['timing_passed'] and result['delivery_passed'])
-        if role=='trader':result['success']=result['success'] and result['undock_passed']
+        if role=='trader':result['success']=result['success'] and result['undock_passed'] and result['route_reverse_passed']
         if a.forward_only:
             result['forward_authority_passed']=all(row['v']>=-1e-8 for row in monitor.commands)
             result['success']=result['success'] and result['forward_authority_passed']

@@ -90,29 +90,42 @@ def shot_geometry(own_pose,other_pose,own_size,other_size,posts,occluders=()):
     return dict(gap_m=gap,line_of_sight=clear,within_rule_range=gap<=.4572)
 
 
-def undock_travel(samples,beeps,referee_start_s):
+def undock_travel(samples,beeps,referee_start_s,limit_m=.25,minimum_turn_rad=0.):
     """Measure actual reverse path after each accepted trade, including coast.
 
     Uses stamped truth poses, not commands or the strategy's projected cutoff.
-    The window ends after 5 cm continuous physical forward travel; this avoids
-    treating a tiny Nav2 direction correction as completion of the departure.
+    With a controlled turn, require its measured stopped completion before the
+    final 5 cm continuous forward/Nav2 handoff. Also report all reverse travel
+    until the next accepted trade/end, so late route reversal cannot disappear.
     """
     if referee_start_s is None or not math.isfinite(referee_start_s):raise ValueError('Missing referee time for undock validation')
-    result=[]
-    for beep in beeps:
-        if beep.get('role')!='trader' or not beep.get('valid') or not beep.get('completed'):continue
-        begin=referee_start_s+beep['elapsed_s'];reverse=0.;forward=0.;backed=False;complete=False
+    if type(limit_m) not in (int,float) or not math.isfinite(limit_m) or limit_m<=0:raise ValueError('Invalid strategy reverse bound')
+    if type(minimum_turn_rad) not in (int,float) or not math.isfinite(minimum_turn_rad) or minimum_turn_rad<0:raise ValueError('Invalid turn requirement')
+    result=[];accepted=[b for b in beeps if b.get('role')=='trader' and b.get('valid') and b.get('completed')]
+    for index,beep in enumerate(accepted):
+        begin=referee_start_s+beep['elapsed_s'];end=referee_start_s+accepted[index+1]['elapsed_s'] if index+1<len(accepted) else math.inf
+        reverse=0.;total_reverse=0.;forward=0.;backed=False;complete=False;turn_ready=minimum_turn_rad<=0.;initial_yaw=None
         for a,b in zip(samples,samples[1:]):
             if b['t']<=begin or b['t']<=a['t']:continue
-            fraction=1.-max(0.,(begin-a['t'])/(b['t']-a['t']))
+            if a['t']>=end:break
+            if initial_yaw is None:initial_yaw=a['yaw']
+            fraction=max(0.,(min(b['t'],end)-max(a['t'],begin))/(b['t']-a['t']))
             dx=b['x']-a['x'];dy=b['y']-a['y'];travel=math.hypot(dx,dy)*fraction
             heading=a['yaw']+wrap(b['yaw']-a['yaw'])/2
             longitudinal=(dx*math.cos(heading)+dy*math.sin(heading))*fraction
+            if longitudinal < -1e-5:total_reverse+=travel
+            if complete:continue
             if longitudinal < -1e-5:
                 reverse+=travel;backed=True;forward=0.
-            elif longitudinal>1e-5 and backed:
+            if not turn_ready:
+                if abs(wrap(b['yaw']-initial_yaw))>=minimum_turn_rad and abs(b.get('v',math.inf))<.03 and abs(b.get('w',math.inf))<.05:
+                    turn_ready=True;forward=0.
+                continue
+            if longitudinal>1e-5 and backed:
                 forward+=travel
-                if forward>=.05:complete=True;break
+                if forward>=.05:complete=True
         result.append(dict(post=beep['post'],reverse_distance_m=reverse,forward_departure_verified=complete,
-                           limit_m=.25,passed=complete and reverse<=.25))
+                           stopped_turn_verified=turn_ready,minimum_turn_rad=minimum_turn_rad,
+                           total_reverse_until_next_trade_or_end_m=total_reverse,additional_route_reverse_m=max(0.,total_reverse-reverse),
+                           limit_m=limit_m,passed=complete and reverse<=limit_m))
     return result

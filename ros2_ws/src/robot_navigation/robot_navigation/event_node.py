@@ -27,6 +27,7 @@ from tf2_ros import Buffer,TransformListener
 from .events import Evader,Hunter,TradingPost,Observation,Track,inside,plan_posts
 from robot_description.geometry import load_geometry,turning_radius
 from .parameters import render
+from .trader_departure import departure_policy
 
 
 class EventNode(Node):
@@ -35,7 +36,7 @@ class EventNode(Node):
         if not self.has_parameter('use_sim_time'):self.declare_parameter('use_sim_time',False)
         self.declare_parameter('forward_only',False)
         self.forward_only=self.get_parameter('forward_only').value
-        self.declare_parameter('align_deployment',False)
+        self.declare_parameter('align_deployment',True)
         self.align_deployment=self.get_parameter('align_deployment').value
         for key,value in [('role','evader'),('posts_file',''),('geometry_file',''),('exit_map_file',''),('geofence_map_file','')]:self.declare_parameter(key,value)
         geometry=load_geometry(self.get_parameter('geometry_file').value)
@@ -44,16 +45,18 @@ class EventNode(Node):
         footprint=json.loads(parameters['local_costmap']['local_costmap']['ros__parameters']['footprint'])
         self.own_size=(2*max(abs(p[0]) for p in footprint),2*max(abs(p[1]) for p in footprint))
         posts=json.loads(Path(self.get_parameter('posts_file').value).read_text())
+        self.departure_policy=departure_policy(geometry,self.own_size,posts)
         role=self.get_parameter('role').value
         if role=='trader' and self.forward_only:raise ValueError('Forward-only QA is not a validated Trading Post departure policy')
         self.core_factory={'evader':lambda:Evader([p['center'] for p in posts]+[(t['x'],t['y']) for t in getattr(self,'input',{}).get('tracks',[]) if t.get('grey_block',False)],align_radius=turning_radius(geometry) if self.forward_only or self.align_deployment else None,straight_approach=self.forward_only),
                    'hunter':lambda:Hunter([(.0,.0),(-5.,5.),(.0,.0),(5.,5.),(.0,.0),(-5.,-5.),(.0,.0),(5.,-5.)],length=self.own_size[0],width=self.own_size[1],feedback_rate_hz=geometry['telemetry_rate_hz']),
-                   'trader':lambda:TradingPost((0,0),posts,geometry['wheelbase_m'],geometry['track_width_m'])}[role]
+                   'trader':lambda:TradingPost((0,0),posts,geometry['wheelbase_m'],geometry['track_width_m'],departure_policy=self.departure_policy)}[role]
         self.core=self.core_factory()
         self.role=role;self.tf=Buffer();self.listener=TransformListener(self.tf,self)
         self.action=ActionClient(self,NavigateToPose,'navigate_to_pose')
         self.map_client=self.create_client(LoadMap,'map_server/load_map')
         self.command=self.create_publisher(TwistStamped,'/cmd_vel',10)
+        self.steer_mode=self.create_publisher(String,'/drive/steer_mode',10)
         self.status=self.create_publisher(String,'/simulation/game_status',10)
         self.beep=self.create_publisher(String,'/simulation/beep',10)
         self.limits=self.create_publisher(SpeedLimit,'/speed_limit',10)
@@ -165,6 +168,7 @@ class EventNode(Node):
         return False
 
     def tick(self):
+        self.steer_mode.publish(String(data='4ws'))
         self.update_goal()
         if self.finished:
             self.cancel();self.zero();return
@@ -195,7 +199,8 @@ class EventNode(Node):
         if not self.load_fence(decision.geofence):self.cancel();self.zero();return
         self.status.publish(String(data=json.dumps(dict(state=decision.state,result=decision.result,
                            goal=decision.goal,elapsed_s=now,visited=sorted(getattr(self.core,'visited',[])),
-                           attempted=sorted(getattr(self.core,'attempted',[])),shots=len(getattr(self.core,'shots',[]))))))
+                           attempted=sorted(getattr(self.core,'attempted',[])),shots=len(getattr(self.core,'shots',[])),
+                           departure_policy=self.departure_policy if self.role=='trader' else None))))
         if decision.state=='DONE':self.finished=True
         if decision.beep_s:self.beep.publish(String(data=json.dumps(dict(duration_s=decision.beep_s,event_time=now))))
         speed=decision.speed_limit or 1.0

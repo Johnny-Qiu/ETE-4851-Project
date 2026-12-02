@@ -9,6 +9,7 @@ import math
 from pathlib import Path
 import sys
 import time
+from itertools import product
 
 from coppeliasim_zmqremoteapi_client import RemoteAPIClient
 
@@ -23,6 +24,9 @@ from robot_description.geometry import turning_radius
 def main():
     p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=23010);p.add_argument('--output',required=True)
     p.add_argument('--reverse-offsets',nargs='+',type=float,default=[.235,.35,.5,.65])
+    p.add_argument('--drifts',nargs='+',type=float,default=[0.])
+    p.add_argument('--yaw-errors',nargs='+',type=float,default=[0.])
+    p.add_argument('--dock-nose-gap',type=float,default=.05)
     a=p.parse_args();s=RemoteAPIClient(port=a.port).require('sim')
     scene=ROOT/'simulation/coppeliasim/scenes/AGV_Events34_Lyrical.ttt'
     if s.getSimulationState()!=s.simulation_stopped:raise RuntimeError('Dedicated simulator must be stopped')
@@ -32,7 +36,7 @@ def main():
     footprint=json.loads(params['local_costmap']['local_costmap']['ros__parameters']['footprint'])
     nose=max(p[0] for p in footprint);radius=turning_radius(geometry)
     post=json.loads((ROOT/'ros2_ws/src/robot_navigation/config/event_posts.json').read_text())[0]
-    dock_offset=.05+nose-post['pocket_depth_m'];rows=[]
+    dock_offset=a.dock_nose_gap+nose-post['pocket_depth_m'];rows=[]
     def stop():
         if s.getSimulationState()!=s.simulation_stopped:s.stopSimulation();s.setStepping(False)
         deadline=time.monotonic()+5
@@ -40,15 +44,19 @@ def main():
             if time.monotonic()>deadline:raise RuntimeError('Native probe did not stop')
             time.sleep(.01)
     try:
-        for reverse in a.reverse_offsets:
+        for reverse,drift,yaw_error in product(a.reverse_offsets,a.drifts,a.yaw_errors):
             for direction in (-1,1):
                 s.loadScene(str(scene));body=s.getObject('/AGV');base=s.getObject('/AGV/base_link');sensor=s.getObject('/AGV/LyricalSensors')
-                cfg=s.unpackTable(s.readCustomDataBlock(body,'LYRICAL_CONFIG'));cfg['plant']=profile(geometry,'grass',drift_deg_per_5m=0.)
+                cfg=s.unpackTable(s.readCustomDataBlock(body,'LYRICAL_CONFIG'));cfg['plant']=profile(geometry,'grass',drift_deg_per_5m=drift)
                 s.writeCustomDataBlock(body,'LYRICAL_CONFIG',s.packTable(cfg))
                 s.writeCustomDataBlock(body,'SENSOR_OPTIONS',s.packTable(dict(images=False,visualize=False)))
                 xyz=s.getObjectPosition(body,-1);nx,ny=post['outward'];ox,oy=post['opening']
-                xyz[0]=ox+nx*(dock_offset+reverse);xyz[1]=oy+ny*(dock_offset+reverse)
-                s.setObjectPosition(body,-1,xyz);s.setObjectOrientation(body,-1,[0.,0.,post['yaw']])
+                heading=post['yaw']+yaw_error;k=math.radians(drift)/5;final_heading=heading-k*reverse
+                centre=(a.dock_nose_gap+nose)*math.cos(yaw_error)-post['pocket_depth_m']
+                dx=(math.sin(final_heading)-math.sin(heading))/k if abs(k)>1e-10 else -reverse*math.cos(heading)
+                dy=-(math.cos(final_heading)-math.cos(heading))/k if abs(k)>1e-10 else -reverse*math.sin(heading)
+                xyz[0]=ox+nx*centre+dx;xyz[1]=oy+ny*centre+dy
+                s.setObjectPosition(body,-1,xyz);s.setObjectOrientation(body,-1,[0.,0.,final_heading])
                 s.writeCustomDataBlock(body,'TWIST_COMMAND',b'');s.setStepping(True);s.startSimulation();dt=s.getSimulationTimeStep()
                 for _ in range(round(.4/dt)):s.step()
                 initial=s.callScriptFunction('bridgeExchange',sensor)
@@ -61,16 +69,16 @@ def main():
                     trail.append(dict(time=s.getSimulationTime(),position=position,yaw=yaw,rotation_rad=rotation,collision_steps=batch['collision_steps']))
                     if batch['collision_steps']:first=trail[-1];break
                     if rotation>=math.pi/2:break
-                rows.append(dict(reverse_clearance_m=reverse,turn_direction=direction,clear_quarter_turn=first is None and rotation>=math.pi/2,
+                rows.append(dict(reverse_clearance_m=reverse,drift_deg_per_5m=drift,initial_dock_yaw_error_rad=yaw_error,turn_direction=direction,clear_quarter_turn=first is None and rotation>=math.pi/2,
                                  rotation_rad=rotation,first_contact=first,trace=trail))
-                print(json.dumps({k:rows[-1][k] for k in ('reverse_clearance_m','turn_direction','clear_quarter_turn','rotation_rad')}),flush=True)
+                print(json.dumps({k:rows[-1][k] for k in ('reverse_clearance_m','drift_deg_per_5m','initial_dock_yaw_error_rad','turn_direction','clear_quarter_turn','rotation_rad')}),flush=True)
                 stop()
     finally:stop();s.loadScene(str(scene))
     clear=[offset for offset in a.reverse_offsets if all(r['clear_quarter_turn'] for r in rows if r['reverse_clearance_m']==offset)]
     result=dict(completed=True,steering_center_to_lock_s=geometry['steering_center_to_lock_s'],radius_m=radius,nose_offset_m=nose,
-                dock_nose_gap_m=.05,dock_center_offset_m=dock_offset,surface='grass',drift_deg_per_5m=0.,speed_mps=.08,
+                dock_nose_gap_m=a.dock_nose_gap,dock_center_offset_m=dock_offset,surface='grass',drift_deg_per_5m=a.drifts,dock_yaw_errors_rad=a.yaw_errors,speed_mps=.08,
                 minimum_tested_clear_reverse_m=min(clear) if clear else None,
-                limitation='Only fixed-start full-lock forward quarter-turns tested; no global infeasibility claim; no reverse travel physically executed in this diagnostic.',cases=rows)
+                limitation='Only fixed-start full-lock forward quarter-turns tested; initial pose includes analytic source-drift reverse trajectory/yaw. No global infeasibility claim; no reverse travel physically executed in this diagnostic.',cases=rows)
     Path(a.output).write_text(json.dumps(result,indent=2))
 
 

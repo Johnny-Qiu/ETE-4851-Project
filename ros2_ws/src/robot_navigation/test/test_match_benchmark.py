@@ -21,6 +21,8 @@ class MatchBenchmark(unittest.TestCase):
         row=metrics(result);self.assertTrue(row['objective_complete']);self.assertFalse(row['policy_valid_win'])
         self.assertEqual(row['score']['valid_trades'],4);self.assertIsNone(row['score']['points'])
         result['undock_passed']=True;self.assertTrue(metrics(result)['policy_valid_win'])
+        result['route_reverse_passed']=False;self.assertFalse(metrics(result)['policy_valid_win'])
+        result['route_reverse_passed']=True
         result['referee']['out_of_bounds']=True;self.assertFalse(metrics(result)['policy_valid_win'])
 
     def test_missing_referee_cannot_award_a_win_or_complete_the_batch(self):

@@ -283,12 +283,13 @@ def plan_posts(base,posts,speed=1.,dock_seconds=9.):
 
 
 class TradingPost:
-    def __init__(self,base,posts,wheelbase=.225,track=.195,speed=1.,time_limit=None,missed_penalty=None):
+    def __init__(self,base,posts,wheelbase=.225,track=.195,speed=1.,time_limit=None,missed_penalty=None,departure_policy=None):
         self.posts={p['id']:p for p in posts};self.estimate,self.order=plan_posts(base,posts,speed)
         self.wheelbase=wheelbase;self.track=track;self.speed=speed
         self.state='GO_TO_POST';self.visited=set();self.attempted=set();self.undock_start=None
         self.time_limit=time_limit;self.missed_penalty=missed_penalty;self.trade_until=None
         self.skipped=set()
+        self.departure_policy=departure_policy;self.stop_since=None;self.departure_turn_start=None;self.departure_direction=1
         # Organizer values stay unset by default; never invent a missed-post penalty.
         while time_limit is not None and missed_penalty is not None and self.estimate>time_limit and len(self.order)>1:
             alternatives=[]
@@ -361,7 +362,29 @@ class TradingPost:
             reversed_m=(o.pose[0]-self.undock_start[0])*nx+(o.pose[1]-self.undock_start[1])*ny
             # Live 0.245 m feedback cutoff travelled 0.252 m after delivery/coast.
             # Reserve 15 mm for 20/25 Hz pose/command delay and physical coast.
-            if reversed_m>=.235:
+            cutoff=self.departure_policy['reverse_cutoff_m'] if self.departure_policy else .235
+            if reversed_m>=cutoff:
+                if self.departure_policy:
+                    self.state='UNDOCK_STOP';self.stop_since=None
+                    return Decision('UNDOCK_STOP',velocity=(0.,0.))
                 self.order.pop(0);self.state='GO_TO_POST'
                 return Decision('UNDOCK_COMPLETE',velocity=(0.,0.))
             return Decision('UNDOCK',velocity=(-.08,0.))
+        if self.state in ('UNDOCK_STOP','DEPART_STOP'):
+            if abs(o.linear_speed_mps)>=.03 or abs(o.angular_speed_rps)>=.05:
+                self.stop_since=None;return Decision(self.state,velocity=(0.,0.))
+            if self.stop_since is None:self.stop_since=o.now
+            if o.now-self.stop_since<self.departure_policy['stopped_hold_s']:return Decision(self.state,velocity=(0.,0.))
+            if self.state=='DEPART_STOP':
+                self.order.pop(0);self.state='GO_TO_POST'
+                return Decision('DEPART_COMPLETE',velocity=(0.,0.))
+            destination=self.posts[self.order[1]]['staging'] if len(self.order)>1 else nearest_exit(o.pose)
+            error=wrap(math.atan2(destination[1]-o.pose[1],destination[0]-o.pose[0])-o.pose[2])
+            self.departure_direction=1 if error>=0 else -1;self.departure_turn_start=o.pose[2];self.state='DEPART_TURN'
+        if self.state=='DEPART_TURN':
+            p=self.departure_policy
+            rotation=self.departure_direction*wrap(o.pose[2]-self.departure_turn_start)
+            if rotation>=p['turn_angle_rad']-p['turn_stop_lead_rad']:
+                self.state='DEPART_STOP';self.stop_since=None
+                return Decision('DEPART_STOP',velocity=(0.,0.))
+            return Decision('DEPART_TURN',velocity=(p['turn_speed_mps'],self.departure_direction*p['turn_speed_mps']/p['turn_radius_m']))

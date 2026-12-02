@@ -32,7 +32,7 @@ def metrics(result):
     terminal=next((row for row in reversed(result.get('transitions',[])) if row['state']=='DONE'),None)
     time_used=terminal['elapsed_s'] if terminal else core.get('elapsed_s',ref.get('elapsed_s'))
     collisions=result.get('collision_steps');oob=ref.get('out_of_bounds')
-    policy=bool(result.get('undock_passed',False)) if role=='trader' else True
+    policy=bool(result.get('undock_passed',False) and result.get('route_reverse_passed',True)) if role=='trader' else True
     valid_policy_win=bool(result.get('won') and collisions==0 and oob is False and policy)
     return dict(name=result['scenario']['name'],role=role,acceptance_passed=result.get('success',False),
         objective_complete=bool(result.get('won')),policy_valid_win=valid_policy_win,
