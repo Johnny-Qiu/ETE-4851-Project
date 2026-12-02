@@ -1,0 +1,217 @@
+{
+  "success": false,
+  "scenario": {
+    "name": "evader_01_seed20261201",
+    "role": "evader",
+    "start_pose": [
+      -0.17908624223334846,
+      0.2336006136581144,
+      -2.2060854148167746
+    ],
+    "maximum_wall_s": 190.0,
+    "covers": [
+      {
+        "x": 2.8465801558088266,
+        "y": 3.246732328076135,
+        "yaw": 0.0,
+        "length_m": 0.25,
+        "width_m": 0.25,
+        "height_m": 0.35
+      }
+    ],
+    "opponent": {
+      "id": "scripted_hunter",
+      "spawn_at_s": 60.0,
+      "move_at_s": 64.45916070253121,
+      "speed_mps": 0.8,
+      "points": [
+        [
+          -4.216204647379985,
+          4.21440120073125
+        ],
+        [
+          2.3465801558088266,
+          3.706732328076135
+        ],
+        [
+          3.3065801558088266,
+          3.706732328076135
+        ],
+        [
+          -0.3,
+          -0.3
+        ]
+      ],
+      "parked_yaw": 0.0,
+      "length_m": 0.4,
+      "width_m": 0.25,
+      "height_m": 0.3
+    },
+    "benchmark": {
+      "seed": 20261201,
+      "role_index": 1,
+      "start_position_range_m": [
+        -0.25,
+        0.25
+      ],
+      "start_yaw_range_rad": [
+        -3.141592653589793,
+        3.141592653589793
+      ],
+      "note": "Explicit QA staging variation around prescribed centre; not a measured start distribution or competition randomization rule"
+    }
+  },
+  "truth_localization": true,
+  "perception_mode": "oracle",
+  "tag_source": "oracle geometry gated by real front scan; not image detection",
+  "surface": "grass",
+  "tuning": {
+    "name": "simulation_validated",
+    "status": "Nav2 1.5.2 simulation profile: all 28 native-paced truth-localized trials passed, two repeats per case/surface; real-car and EKF transfer unvalidated",
+    "parameters": {
+      "controller_server": {
+        "PathHandler.prune_distance": 4.5,
+        "FollowPath.time_steps": 60,
+        "FollowPath.batch_size": 1500,
+        "FollowPath.vx_std": 0.5,
+        "FollowPath.wz_std": 0.4,
+        "FollowPath.gamma": 0.005,
+        "FollowPath.ax_max": 3.0,
+        "FollowPath.ax_min": -3.0,
+        "FollowPath.az_max": 8.0,
+        "FollowPath.PathFollowCritic.offset_from_furthest": 12,
+        "FollowPath.CostCritic.cost_weight": 4.5,
+        "FollowPath.PathAlignCritic.cost_weight": 30.0,
+        "FollowPath.PathFollowCritic.cost_weight": 7.5,
+        "FollowPath.GoalCritic.cost_weight": 6.0,
+        "goal_checker.xy_goal_tolerance": 0.1,
+        "goal_checker.yaw_goal_tolerance": 0.1,
+        "goal_checker.plugin": "nav2_controller::StoppedGoalChecker",
+        "goal_checker.stateful": false,
+        "goal_checker.trans_stopped_velocity": 0.05,
+        "goal_checker.rot_stopped_velocity": 0.05
+      },
+      "local_costmap/local_costmap": {
+        "width": 10,
+        "height": 10,
+        "inflation_layer.inflation_radius": 0.45,
+        "inflation_layer.cost_scaling_factor": 4.0
+      },
+      "global_costmap/global_costmap": {
+        "inflation_layer.inflation_radius": 0.45,
+        "inflation_layer.cost_scaling_factor": 4.0
+      },
+      "planner_server": {
+        "GridBased.reverse_penalty": 1.1
+      }
+    },
+    "validation_report": "simulation/coppeliasim/reports/mppi_stopped_matrix.json"
+  },
+  "scene_sha256": "3973346375d4a4c03df9cc7fabb353854dca0531315ea9f641891f44d97e4743",
+  "source_revision": "583bd3f2e6709478b9e293c45180ce818d565f93",
+  "source_sha256": {
+    "simulation/coppeliasim/runtime/event_match.py": "7b77fe7bdb3805c482ec5ee859aa1b809aacbc2222bfbfa03c805a7a1d513d9e",
+    "simulation/coppeliasim/lua/opponent.lua": "d67ac1bc5dbd0a8c5493740c1c19345641229394f73717d3cc8335fbfd97a8a4",
+    "ros2_ws/src/robot_navigation/robot_navigation/events.py": "c9b1285e6937e05cc57ac837d70d2477e6d74f7fb5b900ec70dbc3c1b58197ba",
+    "ros2_ws/src/robot_navigation/robot_navigation/event_node.py": "a6ed0564513cda4d45266bbdaef7be7ef4f02464994bd7639dd0a07ded5b2def",
+    "ros2_ws/src/robot_navigation/robot_navigation/sim_game_inputs.py": "0383bddb4ad2f81e61535c63fb3852a7c31870563060f8ecb98fcafb1b77f920",
+    "ros2_ws/src/robot_navigation/robot_navigation/parameters.py": "a2823d369061f7041fde91173b1d9428549b1f0d180af56c20f5867e6bc28215",
+    "ros2_ws/src/robot_navigation/robot_navigation/simulation_fixtures.py": "b52bf180a7ead4d5d921d0e8530cbaca9fd3f6c79102482d79a42ba93f106bf7",
+    "ros2_ws/src/robot_navigation/robot_navigation/bridge.py": "e193fa35907e37ba2a9253f6519fd5b062464ade7496457209b5aff24cd80728"
+  },
+  "prestart_motion_passed": true,
+  "controller_parameters": {
+    "FollowPath.vx_max": 1.51,
+    "FollowPath.vx_min": -1.51,
+    "FollowPath.model_dt": 0.04,
+    "FollowPath.time_steps": 60,
+    "FollowPath.batch_size": 1500,
+    "FollowPath.vx_std": 0.5,
+    "FollowPath.wz_std": 0.4,
+    "FollowPath.az_max": 8.0,
+    "FollowPath.gamma": 0.005,
+    "FollowPath.ackermann.min_turning_r": 0.39650978421644145,
+    "FollowPath.PathAlignCritic.cost_weight": 30.0,
+    "FollowPath.PathFollowCritic.offset_from_furthest": 12,
+    "PathHandler.prune_distance": 4.5,
+    "goal_checker.plugin": "nav2_controller::StoppedGoalChecker",
+    "goal_checker.stateful": false,
+    "goal_checker.xy_goal_tolerance": 0.1,
+    "goal_checker.yaw_goal_tolerance": 0.1,
+    "goal_checker.trans_stopped_velocity": 0.05,
+    "goal_checker.rot_stopped_velocity": 0.05,
+    "goal_checker_plugins": [
+      "goal_checker",
+      "staging_goal_checker"
+    ],
+    "staging_goal_checker.plugin": "nav2_controller::StoppedGoalChecker",
+    "staging_goal_checker.stateful": false,
+    "staging_goal_checker.xy_goal_tolerance": 0.1,
+    "staging_goal_checker.yaw_goal_tolerance": 0.06,
+    "staging_goal_checker.trans_stopped_velocity": 0.02,
+    "staging_goal_checker.rot_stopped_velocity": 0.04
+  },
+  "real_time_factor": 1.0049864646919187,
+  "terminal_reached": true,
+  "referee": {
+    "referee_start_s": 24.419999999,
+    "elapsed_s": 6.0,
+    "perception_mode": "oracle",
+    "tag_source": "geometry fixture gated by front LiDAR, not image detection",
+    "valid_hit": false,
+    "referee_visited": [],
+    "beeps": [],
+    "collision_steps": 31,
+    "out_of_bounds": false,
+    "core": {
+      "state": "DEPLOY",
+      "result": "",
+      "goal": [
+        3.275093012311788,
+        3.7354825012849764,
+        -2.2906179389357106
+      ],
+      "elapsed_s": 5.98,
+      "visited": [],
+      "attempted": [],
+      "shots": 0
+    }
+  },
+  "transitions": [
+    {
+      "elapsed_s": 0.14000000000000057,
+      "state": "DEPLOY",
+      "pose": [
+        -0.17909042337557776,
+        0.23360590284028557,
+        -2.206094240176613
+      ],
+      "result": ""
+    }
+  ],
+  "extraction_verified_from_truth_pose": false,
+  "outcome": "",
+  "won": false,
+  "collision_steps": 32,
+  "final_pose": [
+    2.667143009337469,
+    3.0707350665664843,
+    -2.3774114876210213
+  ],
+  "sensor_hz": {
+    "front": 30.0,
+    "rear": 30.0,
+    "wheel": 25.0,
+    "imu": 25.0,
+    "scan": 10.0
+  },
+  "arrival_gap_p95_wall_s": {
+    "front": 0.04145160699999906,
+    "rear": 0.04176520800000105,
+    "wheel": 0.05997472699999662,
+    "imu": 0.059995010999998044,
+    "scan": 0.1160625860000124
+  },
+  "timing_passed": true,
+  "delivery_passed": true
+}

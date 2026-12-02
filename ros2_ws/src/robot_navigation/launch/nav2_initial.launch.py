@@ -21,6 +21,9 @@ def start(context):
     game=get('game_control').lower()=='true'
     if game:params=event_parameters(params)
     bt_xml=ackermann_replanning_tree(get_package_share_directory('nav2_bt_navigator'),share,event_selectors=game)
+    if get('forward_only').lower()=='true':
+        from robot_navigation.forward_navigation import forward_parameters,forward_tree
+        params=forward_parameters(params);bt_xml=forward_tree(bt_xml)
     sim_time=get('use_sim_time').lower()=='true'
     for key,value in params.items():
         if 'ros__parameters' in value:value['ros__parameters']['use_sim_time']=sim_time
@@ -41,4 +44,4 @@ def start(context):
 
 def generate_launch_description():
     profile=str(Path(get_package_share_directory('robot_navigation'))/'config/mppi_tuned.json')
-    return LaunchDescription([DeclareLaunchArgument('geometry_file'),DeclareLaunchArgument('surface',default_value='grass'),DeclareLaunchArgument('tuning_file',default_value=profile),DeclareLaunchArgument('map_file'),DeclareLaunchArgument('game_control',default_value='false'),DeclareLaunchArgument('use_sim_time',default_value='true'),OpaqueFunction(function=start)])
+    return LaunchDescription([DeclareLaunchArgument('geometry_file'),DeclareLaunchArgument('surface',default_value='grass'),DeclareLaunchArgument('tuning_file',default_value=profile),DeclareLaunchArgument('map_file'),DeclareLaunchArgument('game_control',default_value='false'),DeclareLaunchArgument('use_sim_time',default_value='true'),DeclareLaunchArgument('forward_only',default_value='false'),OpaqueFunction(function=start)])

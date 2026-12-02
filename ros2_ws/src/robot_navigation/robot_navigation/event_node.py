@@ -33,6 +33,8 @@ class EventNode(Node):
     def __init__(self):
         super().__init__('event_runner')
         if not self.has_parameter('use_sim_time'):self.declare_parameter('use_sim_time',False)
+        self.declare_parameter('forward_only',False)
+        self.forward_only=self.get_parameter('forward_only').value
         for key,value in [('role','evader'),('posts_file',''),('geometry_file',''),('exit_map_file',''),('geofence_map_file','')]:self.declare_parameter(key,value)
         geometry=load_geometry(self.get_parameter('geometry_file').value)
         share=Path(get_package_share_directory('robot_navigation'));cad=Path(get_package_share_directory('robot_description'))/'meshes/cad_manifest.json'
@@ -41,6 +43,7 @@ class EventNode(Node):
         self.own_size=(2*max(abs(p[0]) for p in footprint),2*max(abs(p[1]) for p in footprint))
         posts=json.loads(Path(self.get_parameter('posts_file').value).read_text())
         role=self.get_parameter('role').value
+        if role=='trader' and self.forward_only:raise ValueError('Forward-only QA is not a validated Trading Post departure policy')
         self.core_factory={'evader':lambda:Evader([p['center'] for p in posts]+[(t['x'],t['y']) for t in getattr(self,'input',{}).get('tracks',[]) if t.get('grey_block',False)]),
                    'hunter':lambda:Hunter([(.0,.0),(-5.,5.),(.0,.0),(5.,5.),(.0,.0),(-5.,-5.),(.0,.0),(5.,-5.)],length=self.own_size[0],width=self.own_size[1],feedback_rate_hz=geometry['telemetry_rate_hz']),
                    'trader':lambda:TradingPost((0,0),posts,geometry['wheelbase_m'],geometry['track_width_m'])}[role]
@@ -81,6 +84,9 @@ class EventNode(Node):
         except (ValueError,TypeError) as exc:self.get_logger().error(str(exc))
 
     def nav(self,msg):self.nav_command=(time.monotonic(),msg)
+    def nav_allowed(self,msg):
+        return (all(math.isfinite(value) for value in (msg.twist.linear.x,msg.twist.linear.y,msg.twist.angular.z))
+                and abs(msg.twist.linear.y)<1e-8 and (not self.forward_only or msg.twist.linear.x>=0.))
     def costmap(self,msg):self.map=msg;self.map_wall=time.monotonic()
     def odometry(self,msg):self.motion=(time.monotonic(),msg.twist.twist.linear.x,msg.twist.twist.angular.z)
 
@@ -208,7 +214,7 @@ class EventNode(Node):
                 received,msg=self.nav_command
                 stamp=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9
                 clock=self.get_clock().now().nanoseconds*1e-9
-                if time.monotonic()-received<.2 and 0<=clock-stamp<.2:self.command.publish(msg);return
+                if time.monotonic()-received<.2 and 0<=clock-stamp<.2 and self.nav_allowed(msg):self.command.publish(msg);return
             self.zero();return
         self.cancel()
         if self.goal_handle or self.goal_future or self.cancel_future:self.zero();return

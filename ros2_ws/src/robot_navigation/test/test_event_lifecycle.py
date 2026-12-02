@@ -21,6 +21,15 @@ def logger():return SimpleNamespace(error=Mock(),warning=Mock())
 
 @unittest.skipIf(EventNode is None,'requires Lyrical ROS dependencies')
 class EventLifecycle(unittest.TestCase):
+    def test_forward_candidate_final_authority_blocks_reverse_crab_and_nan(self):
+        from geometry_msgs.msg import TwistStamped
+        stub=SimpleNamespace(forward_only=True);msg=TwistStamped();msg.twist.linear.x=.5
+        self.assertTrue(EventNode.nav_allowed(stub,msg))
+        msg.twist.linear.x=-.5;self.assertFalse(EventNode.nav_allowed(stub,msg))
+        stub.forward_only=False;self.assertTrue(EventNode.nav_allowed(stub,msg))
+        msg.twist.linear.y=.1;self.assertFalse(EventNode.nav_allowed(stub,msg))
+        msg.twist.linear.y=0.;msg.twist.angular.z=float('nan');self.assertFalse(EventNode.nav_allowed(stub,msg))
+
     def test_finished_goal_cannot_keep_forwarding_old_commands(self):
         for status in (4,5,6):
             stub=SimpleNamespace(goal_future=None,goal_handle=object(),goal_result_future=done(SimpleNamespace(status=status)),

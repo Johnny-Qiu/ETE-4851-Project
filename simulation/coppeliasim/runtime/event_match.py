@@ -65,9 +65,11 @@ def main():
     p.add_argument('--sim-host',required=True);p.add_argument('--port',type=int,default=23010)
     p.add_argument('--surface',choices=['grass','pavement'],default='grass');p.add_argument('--perception-mode',choices=['oracle','tracker'],default='oracle')
     p.add_argument('--tuning-file',required=True)
+    p.add_argument('--forward-only',action='store_true',help='Explicit QA candidate, not yet selected; forbidden for Trader')
     a=p.parse_args()
     if os.environ.get('WSL_DISTRO_NAME')!='AGV-Lyrical' or os.environ.get('ROS_DISTRO')!='lyrical':raise RuntimeError('AGV-Lyrical required')
     scenario_file=Path(a.scenario).resolve();scenario=json.loads(scenario_file.read_text())
+    if a.forward_only and scenario['role']=='trader':raise ValueError('Trader forward-only departure is unvalidated')
     output=Path(a.output);output.mkdir(parents=True,exist_ok=True)
     client=RemoteAPIClient(host=a.sim_host,port=a.port);client.timeout=10
     sim=client.require('sim')
@@ -78,7 +80,7 @@ def main():
         log=(output/(name+'.log')).open('w');logs.append(log)
         child=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT,start_new_session=True);children.append(child);return child
     rclpy.init();monitor=MatchMonitor()
-    result=dict(success=False,scenario=scenario,truth_localization=True,perception_mode=a.perception_mode,
+    result=dict(success=False,scenario=scenario,truth_localization=True,perception_mode=a.perception_mode,forward_only=a.forward_only,
                 tag_source='oracle geometry gated by real front scan; not image detection',surface=a.surface,
                 tuning=json.loads(Path(a.tuning_file).read_text()),scene_sha256=hashlib.sha256(scene.read_bytes()).hexdigest())
     result['source_revision']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
@@ -91,7 +93,7 @@ def main():
         if a.perception_mode=='tracker':
             launch(['ros2','run','robot_perception','tracker_node','--ros-args','-p','use_sim_time:=true','-p','frame:=map','-p',f'posts_file:={ROOT}/ros2_ws/src/robot_navigation/config/event_posts.json'],'tracker')
         launch([sys.executable,'-m','robot_navigation.sim_game_inputs','--ros-args','-p','use_sim_time:=true','-p',f'scenario_file:={scenario_file}','-p',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json','-p',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json','-p',f'camera_geometry_file:={ROOT}/johnny/config/camera_geometry.json','-p',f'posts_file:={ROOT}/ros2_ws/src/robot_navigation/config/event_posts.json','-p',f'perception_mode:={a.perception_mode}'],'inputs')
-        nav=launch(['ros2','launch','robot_navigation','events.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'geofence_map_file:={ROOT}/simulation/coppeliasim/maps/events34_geofence.yaml',f'exit_map_file:={ROOT}/simulation/coppeliasim/maps/events34.yaml',f'role:={scenario["role"]}',f'surface:={a.surface}',f'tuning_file:={Path(a.tuning_file).resolve()}'],'events')
+        nav=launch(['ros2','launch','robot_navigation','events.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'geofence_map_file:={ROOT}/simulation/coppeliasim/maps/events34_geofence.yaml',f'exit_map_file:={ROOT}/simulation/coppeliasim/maps/events34.yaml',f'role:={scenario["role"]}',f'surface:={a.surface}',f'tuning_file:={Path(a.tuning_file).resolve()}',f'forward_only:={str(a.forward_only).lower()}'],'events')
         if not monitor.ready(process=nav):raise RuntimeError('Nav2 failed to activate')
         if not monitor.wait(lambda:monitor.referee and monitor.start.service_is_ready(),10):raise RuntimeError('No simulation referee')
         monitor.spin(1.)
@@ -99,6 +101,14 @@ def main():
         if any(math.dist((row['x'],row['y']),scenario['start_pose'][:2])>.05 for row in monitor.samples):raise RuntimeError('Car moved before explicit start')
         staged=['staging_goal_checker.'+k for k in ('plugin','stateful','xy_goal_tolerance','yaw_goal_tolerance','trans_stopped_velocity','rot_stopped_velocity')]
         result['prestart_motion_passed']=True;result['controller_parameters']=monitor.parameter_readback(['goal_checker_plugins']+staged)
+        if a.forward_only:
+            from rcl_interfaces.srv import GetParameters
+            client=monitor.create_client(GetParameters,'/planner_server/get_parameters')
+            if not monitor.wait(client.service_is_ready,5):raise RuntimeError('No planner parameter service')
+            request=GetParameters.Request();request.names=['GridBased.motion_model_for_search'];future=client.call_async(request)
+            if not monitor.wait(future.done,5):raise RuntimeError('No planner model readback')
+            result['planner_model']=future.result().values[0].string_value
+            if result['planner_model']!='DUBIN' or result['controller_parameters']['FollowPath.vx_min']!=0.:raise RuntimeError('Forward-only candidate not applied')
         if scenario['role']=='trader':
             actual=result['controller_parameters']
             if actual['staging_goal_checker.plugin']!='nav2_controller::StoppedGoalChecker' or actual['staging_goal_checker.stateful'] is not False or actual['staging_goal_checker.xy_goal_tolerance']>.10 or actual['staging_goal_checker.yaw_goal_tolerance']>.06:raise RuntimeError('Stopped staging checker not configured')

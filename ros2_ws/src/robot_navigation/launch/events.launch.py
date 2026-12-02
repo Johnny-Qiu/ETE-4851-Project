@@ -18,17 +18,19 @@ def generate_launch_description():
     args=[DeclareLaunchArgument('geometry_file'),DeclareLaunchArgument('geofence_map_file'),
           DeclareLaunchArgument('exit_map_file'),DeclareLaunchArgument('role',default_value='evader'),
           DeclareLaunchArgument('surface',default_value='grass'),DeclareLaunchArgument('tuning_file',default_value=str(share/'config/mppi_tuned.json')),
-          DeclareLaunchArgument('use_sim_time',default_value='true')]
+          DeclareLaunchArgument('use_sim_time',default_value='true'),DeclareLaunchArgument('forward_only',default_value='false')]
     return LaunchDescription(args+[
         IncludeLaunchDescription(PythonLaunchDescriptionSource(str(share/'launch/nav2_initial.launch.py')),
                                  launch_arguments={'geometry_file':LaunchConfiguration('geometry_file'),
                                                    'map_file':LaunchConfiguration('geofence_map_file'),
                                                    'surface':LaunchConfiguration('surface'),
                                                    'tuning_file':LaunchConfiguration('tuning_file'),
-                                                   'game_control':'true','use_sim_time':LaunchConfiguration('use_sim_time')}.items()),
+                                                   'game_control':'true','use_sim_time':LaunchConfiguration('use_sim_time'),
+                                                   'forward_only':LaunchConfiguration('forward_only')}.items()),
         Node(package='robot_navigation',executable='event_runner',output='screen',parameters=[{
             'use_sim_time':ParameterValue(LaunchConfiguration('use_sim_time'),value_type=bool),'role':LaunchConfiguration('role'),
             'geometry_file':LaunchConfiguration('geometry_file'),
+            'forward_only':ParameterValue(LaunchConfiguration('forward_only'),value_type=bool),
             'posts_file':str(share/'config/event_posts.json'),
             'geofence_map_file':LaunchConfiguration('geofence_map_file'),
             'exit_map_file':LaunchConfiguration('exit_map_file')}])])
