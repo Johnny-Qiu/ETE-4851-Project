@@ -815,6 +815,13 @@ Environment limit:
 - Corrected scope:0.4m/s final approach is now only for straight_approach/forward-only QA. Alignment-only returns to the original validated navigation cruise after its0.4m/s initial arc goals. Baseline without alignment still unchanged. Regression asserts normal cruise is not overridden. This is the next probe version, not silently relabelled as the active run.
 - Next: save current outcome then serially run Evader1/2 with --align-deployment at normal cruise, fresh output directories. Select only after complete contact-free extraction/timing passes. Current domain/default23010/main pacer1740 only; no Pi/hardware access. Code/test/note included here, no other deferred source.
 
+## 2026-12-01 — Codex handoff: user confirms Trader reverse target is retunable
+
+- Explicit user clarification:0.25m is a "Retunable strategy target", not a hard competition rule. This resolves the previous blocker. Historical strict0.25m FAIL reports remain unchanged. Next Trader step is a source-derived clearance target and controlled forward departure, not accepting arbitrary multi-metre Nav2 reversal.
+- Plan: derive reverse clearance from source turning radius, CAD swept footprint, U-pocket/nose gap and worst measured drift, then validate native quarter-turn clearance before full matches. Initial diagnostic indicates~0.70m target/~0.75m audit bound with stopped handoff/controlled quarter-turn; these are candidate strategy values pending tests, not new measurements. Whole-trace audit must include the turn and any initial Nav2 reversal; report additional route reversal separately.
+- Evader alignment-only normal-cruise case1 PASS: extraction/zero contacts/timing/delivery, RTF0.99176; HIDE40.22s versus prior slow50.94s. reports/event_evader_align_1.json; slow successful diagnostic separatelyevent_evader_align_slow.json. Second randomized Evader alignment test active /opt/agv-lyrical/runs/event_evader_align_cruise_2, original23010/1740 only. Do not change scene while active.
+- Next: finish second Evader proof/selection, prepare Trader policy/helper/unit audit and native drift-envelope departure probe, then complete controlled Trader live test. All109 tests PASS last full run. Uncommitted: successful Evader reports + this note included here; no deferred source. No Pi/hardware access.
+
 ## 2026-12-01 — Codex handoff: isolated forward-only regression starting
 
 - Camera/field row moved Done at1c5adb3; all10 latest Done rows retained. Updated obsolete FW10 Open wording: IMU part superseded by j4c decision, conditional servo-only J12/J13 still requires unavailable MATLAB machine. No firmware edit/flash.
