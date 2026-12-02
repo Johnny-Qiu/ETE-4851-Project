@@ -1,5 +1,6 @@
 # TARGET: ROS 2 Lyrical / Nav2 1.5.2 API (Pi: Ubuntu 26.04 resolute arm64).
-# UNTUNED. No old Jazzy radius or empirical steering gains are carried forward.
+# Foundation template; launch applies mppi_tuned.json by default (simulation validated).
+# An explicit tuning_file:='' selects the original untuned baseline.
 # This template must be rendered through parameters.py, which refuses null lock.
 controller_server:
   ros__parameters:

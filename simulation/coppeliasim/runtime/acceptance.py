@@ -195,7 +195,9 @@ def main():
         result['newton_dynamics_step_s']=s.getFloatProperty(s.handle_scene,'dynamicsStepSize')
         if abs(result['actual_simulation_step_s']-args.simulation_step)>1e-8:raise RuntimeError('Scene reset the requested simulation callback interval')
         nav_arguments=['ros2','launch','robot_navigation','nav2_initial.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'map_file:={ROOT}/simulation/coppeliasim/maps/events34.yaml',f'surface:={args.surface}']
-        if args.tuning_file:nav_arguments.append(f'tuning_file:={args.tuning_file}')
+        # An empty harness argument explicitly selects the historical baseline;
+        # the user-facing launch now defaults to the validated simulation profile.
+        nav_arguments.append(f'tuning_file:={args.tuning_file}')
         nav=launch(nav_arguments,'nav2')
         if not monitor.ready(process=nav):raise RuntimeError('Nav2 did not activate; inspect nav2.log')
         result['controller_parameters']=monitor.parameter_readback()

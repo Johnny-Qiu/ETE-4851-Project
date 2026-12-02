@@ -1,9 +1,9 @@
 # Events 3/4 simulation integration — 2026-12-01
 
-Branch: `sim/dev`. Target: ROS 2 Lyrical, Nav2 1.5.2. The code is implemented
-and tested offline; the ROS adapter and autonomous event runs are **not yet
-runtime validated**. The Pi was unreachable over SSH. Local WSL is Ubuntu 24.04
-with Jazzy, not the required target. No hardware commands were issued.
+Branch: `sim/dev`. Target: ROS 2 Lyrical, Nav2 1.5.2 in the separate AGV-Lyrical
+WSL2 runtime. Controller selection passed all 28 repeated grass/pavement cases
+with truth localization and native pacing. Full autonomous event runs remain
+pending; no real-car or EKF transfer result is implied. No hardware access.
 
 `events.py` contains ROS-independent Evader, Hunter and Trading Post strategy
 cores. `event_node.py` adapts observations into NavigateToPose goals and short
@@ -90,18 +90,17 @@ retaining the 1 Hz planning branch while removing Spin, limiting BackUp to
 BackUp and Wait. Blind reverse recovery still needs scenario validation.
 
 MPPI uses the built-in Ackermann plugin, equivalent opposite-phase radius
-0.3965098 m, no crab, 25 Hz controller, 0.04 s model timestep, 50 steps and 1000
-samples. These are **initial candidates, not measured tuning results**. The
-8 m local map contains the 2 s horizon at the measured maximum speeds. Surface
-rendering uses symmetric forward/reverse maximums of 1.51 m/s on grass and
-1.67 m/s on pavement. Critic weights remain defaults. Parameter names are audited
+0.3965098 m, no crab, 25 Hz controller and 0.04 s model timestep. Launch defaults
+to config/mppi_tuned.json: 60 steps, 1500 samples, 10 m local map and explicit
+critic weights. Symmetric speed caps remain 1.51 m/s grass / 1.67 m/s pavement.
+The 28-case report is simulation/coppeliasim/reports/MPPI_TUNING.md. An explicit
+empty tuning_file selects the untuned template for comparisons. Names are audited
 against the [1.5.2 optimizer declarations](https://github.com/ros-navigation/navigation2/blob/1.5.2/nav2_mppi_controller/src/optimizer.cpp).
 
-Next runtime work: J0/version/plugin audit; bridge wall pacing with cameras at
-30 Hz; straight/box/reverse/turning goals; controller compute-time measurements
-and collision/clearance/path error scoring; horizon/sample/critic sweep; dynamic
-opponents and all three complete event scenarios. Repeat with J6 measured and
-with the real EKF rather than truth localization.
+Next runtime work: connect and test scripted opponents and all three complete
+event scenarios, including tighter stopped staging and tag/LiDAR docking. Event
+mode selects a separate staging goal checker and publishes full global grids
+at 5 Hz for fresh line of sight. Real EKF and loaded steering remain unvalidated.
 
 Runtime progress: Lyrical WSL2 and full Nav2 activation now pass timing acceptance
 (reports/live_probe.json). Sim callback interval is 20 ms; Newton substeps remain
