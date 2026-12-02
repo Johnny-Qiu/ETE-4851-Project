@@ -481,7 +481,7 @@ Environment limit:
 ## 2026-12-02 — Camera mounts measured (Johnny)
 
 - camera_geometry.json: height 0.205 m (was 0.2032); front lens x +0.17 m, at the front edge (lens_to_edge 0);
-  rear lens x -0.11 m, 0.22 m inside the rear edge. Both on the centreline. Edges = tire line. Front camera may move
+  rear lens x -0.11 m, 0.055 m inside the rear edge (corrected same day from 0.22). Both on the centreline. Edges = tire line. Front camera may move
   back 1-2 cm later. Codex: use these for the sim cameras (replace the +-0.11 m placeholders) and tilt/HFOV from the
   same file (front ~7 / rear ~11.5 deg down, HFOV ~61 provisional until J19), not build_scene's 10 / 70 deg.
-  Brake point: the car's edge reaches the tape at tape_distance_m - lens_to_edge_m (rear leg: 0.22 m earlier).
+  Brake point: the car's edge reaches the tape at tape_distance_m - lens_to_edge_m (rear leg: 0.055 m earlier).
