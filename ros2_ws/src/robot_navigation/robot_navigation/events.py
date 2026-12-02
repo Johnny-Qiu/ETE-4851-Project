@@ -105,7 +105,7 @@ class Evader:
         hunter=min(hunters,key=lambda t:distance(t.xy,o.pose)) if hunters else None
         if self.state=='DEPLOY':
             goal=(*self.hide,math.atan2(-self.hide[1],-self.hide[0]))
-            if distance(o.pose,self.hide)<.15 and abs(wrap(o.pose[2]-goal[2]))<.15:
+            if distance(o.pose,self.hide)<.15 and abs(wrap(o.pose[2]-goal[2]))<.15 and abs(o.linear_speed_mps)<.03 and abs(o.angular_speed_rps)<.05:
                 self.arrive=o.now;self.state='HIDE'
             elif o.now>=55:
                 return Decision('DONE',velocity=(0.,0.),result='deployment_deadline_missed')
@@ -130,10 +130,15 @@ class Evader:
             if o.pose[0]*sx<0 and o.pose[1]*sy<0:
                 return Decision('DONE',velocity=(0.,0.),result='extracted')
             if not self.route or o.now-self.last_route>=1:
-                end=(-sx*.3,-sy*.3)
-                routes=[[(-sx*.3,o.pose[1]),end],[(o.pose[0],-sy*.3),end]]
+                # A hunter parked at the origin cannot defend the whole plane.
+                # Candidate offsets are explicit strategy choices, not geometry.
+                routes=[]
+                for ex,ey in ((.3,.3),(1.5,.3),(.3,1.5),(1.5,1.5)):
+                    end=(-sx*ex,-sy*ey)
+                    routes.extend([[(end[0],o.pose[1]),end],[(o.pose[0],end[1]),end]])
                 def clearance(route):
-                    if not hunter:return -sum(distance(a,b) for a,b in zip([o.pose]+route,route))
+                    travel=sum(distance(a,b) for a,b in zip([o.pose]+route,route))
+                    if not hunter:return (0.,-travel)
                     closest=math.inf;elapsed=0.;previous=o.pose
                     for target in route:
                         length=distance(previous,target);steps=max(1,int(length/.25))
@@ -142,7 +147,7 @@ class Evader:
                             q=(previous[0]+f*(target[0]-previous[0]),previous[1]+f*(target[1]-previous[1]))
                             closest=min(closest,distance(q,(hunter.x+hunter.vx*t,hunter.y+hunter.vy*t)))
                         elapsed+=length/self.speed;previous=target
-                    return closest
+                    return (closest,-travel)
                 self.route=max(routes,key=clearance);self.last_route=o.now
             if len(self.route)>1 and distance(o.pose,self.route[0])<.2:self.route.pop(0)
             q=self.route[0]

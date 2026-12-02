@@ -564,3 +564,10 @@ Environment limit:
   mode check through base_node (safety off, no LiDAR): front mode front 1180/1820 us, rear 1500; rear mode (reverse)
   rear 1180/1820, front 1500; single-axle steering = 2x the 4ws value for the same yaw rate (0.801 vs 0.405);
   disarm -> 4ws. /drive/status now has `pulses` (S1/S2 readback).
+
+## 2026-12-01 — Codex handoff: Evader clear-crossing regression fixed; rerunning live
+
+- Live measurement harness and first Evader loss are pushed in ae8bbe1. Escape selection now considers explicit 0.3/1.5 m offsets into the opposite zone instead of always requesting the occupied (-0.3,-0.3) goal; ranks predicted hunter clearance, then shorter travel to break ties. This is strategy tuning, not a new robot measurement. A hunter parked on the old goal must leave the chosen target >1 m clear in the regression.
+- Evader's stationary timer now starts only with low measured linear/angular speed, matching the rule rather than counting coast as stationary time. All 20 calibration/event rule tests PASS, including these two regressions. Live rerun is pending; no successful extraction claim yet.
+- Latest origin/johnny/dev through 9beaebd merged: Pi lane delivery 28.7–29.9 Hz, 22 ms frame age and wheels-up axle-mode readback noted. All 26 hardware and 14 perception tests PASS after merge; no Codex edits or hardware access.
+- In progress / next: rerun event_evader.json with the combined measured-camera/referee scene, then Hunter and full four-post Trader. Uncommitted: only this strategy/test/board/note step, included here. Native pacer idle/available.

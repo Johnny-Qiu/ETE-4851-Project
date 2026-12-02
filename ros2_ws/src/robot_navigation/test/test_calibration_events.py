@@ -86,6 +86,22 @@ class EventRules(unittest.TestCase):
         hunter=Track('hunter',3.,3.,seen=64)
         self.assertEqual(e.tick(Observation(64,p,tracks=[cover,hunter])).state,'FLEE')
 
+    def test_evader_stationary_timer_waits_for_measured_stop(self):
+        e=Evader();pose=(*e.hide,math.atan2(-e.hide[1],-e.hide[0]))
+        for v,w in ((.2,0.),(0.,.1)):
+            self.assertEqual(e.tick(Observation(10,pose,linear_speed_mps=v,angular_speed_rps=w)).state,'DEPLOY')
+            self.assertIsNone(e.arrive)
+        self.assertEqual(e.tick(Observation(11,pose)).state,'HIDE');self.assertEqual(e.arrive,11)
+
+    def test_evader_selects_clear_crossing_when_hunter_parks_on_old_goal(self):
+        e=Evader();e.state='FLEE'
+        hunter=Track('blocking_hunter',-.3,-.3,seen=100)
+        decision=e.tick(Observation(100,(3.5,-.1,-math.pi/2),tracks=[hunter]))
+        self.assertEqual(decision.state,'FLEE')
+        end=e.route[-1]
+        self.assertLess(end[0],0);self.assertLess(end[1],0)
+        self.assertGreater(math.dist(end,hunter.xy),1.)
+
     def test_hunter_requires_fresh_closing_and_clear_sight(self):
         hunter=Hunter()
         def observation(now,x,los=True):
