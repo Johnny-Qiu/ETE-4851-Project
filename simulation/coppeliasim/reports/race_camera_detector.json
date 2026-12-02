@@ -1,0 +1,50 @@
+{
+  "passed": false,
+  "checks": {
+    "front_offset": true,
+    "front_heading": true,
+    "front_tape": false,
+    "rear_offset": true,
+    "rear_heading": true,
+    "rear_tape": true
+  },
+  "detector": {
+    "front": {
+      "lateral_offset_m": 0.024928635782929084,
+      "heading_err_rad": -0.011354646333834453,
+      "lane_width_m": 1.626258529375224,
+      "confidence": 0.8322530686101969,
+      "tape_distance_m": 0.9521803908852483
+    },
+    "rear": {
+      "lateral_offset_m": -0.02356950908957019,
+      "heading_err_rad": 0.014003569166629072,
+      "lane_width_m": 1.4608361932201983,
+      "confidence": 0.8963848313979629,
+      "tape_distance_m": 1.7974634540395091
+    }
+  },
+  "truth": {
+    "front": {
+      "stamp": 2.980000000000002,
+      "camera": "front",
+      "lateral_offset_m": 0.0002654300686473533,
+      "heading_err_rad": 0.0008564236268560336,
+      "lane_width_m": 1.524,
+      "confidence": 1.0,
+      "tape_distance_m": 3.833836767225053,
+      "source": "ground_truth"
+    },
+    "rear": {
+      "stamp": 2.980000000000002,
+      "camera": "rear",
+      "lateral_offset_m": -2.9918245222584962e-05,
+      "heading_err_rad": 0.0008564236268560336,
+      "lane_width_m": 1.524,
+      "confidence": 1.0,
+      "tape_distance_m": 1.891168757541087,
+      "source": "ground_truth"
+    }
+  },
+  "note": "Read-only real LaneDetector on native 6m/5deg QA PNGs. Front reports a thin transverse tile joint near 0.95m instead of the turn tape at 3.83m. Images and failure retained; no perception package edits."
+}

@@ -25,7 +25,7 @@ from std_msgs.msg import String
 from rosgraph_msgs.msg import Clock
 from tf2_ros import TransformBroadcaster
 from coppeliasim_zmqremoteapi_client import RemoteAPIClient
-from .bridge_math import image_bgr,finite_command,ranges_front_only,command_is_fresh,relative_imu_quaternion,referee_state
+from .bridge_math import image_bgr,finite_command,ranges_front_only,command_is_fresh,relative_imu_quaternion,referee_state,world_to_body
 from robot_description.geometry import sha256,load_mount
 from .calibration import steps_due,profile
 from .race_geometry import lane_from_truth
@@ -182,7 +182,10 @@ class Bridge(Node):
         if self.truth and truth:
             pose=truth['pose'];v=truth['worldVelocity'];w=truth['worldAngularVelocity'];q=pose[3:];yaw=math.atan2(2*(q[3]*q[2]+q[0]*q[1]),1-2*(q[1]**2+q[2]**2))
             msg=Odometry();self.stamp(msg,truth['time'],'odom');msg.child_frame_id='base_link';msg.pose.pose.position.x,msg.pose.pose.position.y,msg.pose.pose.position.z=pose[:3];msg.pose.pose.orientation.x,msg.pose.pose.orientation.y,msg.pose.pose.orientation.z,msg.pose.pose.orientation.w=q
-            msg.twist.twist.linear.x=v[0]*math.cos(yaw)+v[1]*math.sin(yaw);msg.twist.twist.linear.y=-v[0]*math.sin(yaw)+v[1]*math.cos(yaw);msg.twist.twist.angular.z=w[2];self.pubs['filtered'].publish(msg)
+            linear=world_to_body(q,v);angular=world_to_body(q,w)
+            msg.twist.twist.linear.x,msg.twist.twist.linear.y,msg.twist.twist.linear.z=linear
+            msg.twist.twist.angular.x,msg.twist.twist.angular.y,msg.twist.twist.angular.z=angular
+            self.pubs['filtered'].publish(msg)
             tf=TransformStamped();tf.header=msg.header;tf.child_frame_id='base_link';tf.transform.translation.x,tf.transform.translation.y,tf.transform.translation.z=pose[:3];tf.transform.rotation=msg.pose.pose.orientation
             identity=TransformStamped();self.stamp(identity,truth['time'],'map');identity.child_frame_id='odom';identity.transform.rotation.w=1.;self.tf.sendTransform([identity,tf])
         scan=frame.get('scan')

@@ -4,7 +4,7 @@ import math
 from pathlib import Path
 import unittest
 import xml.etree.ElementTree as ET
-from robot_navigation.bridge_math import command_is_fresh,referee_state
+from robot_navigation.bridge_math import command_is_fresh,referee_state,world_to_body
 from robot_description.description import generate
 from robot_description.frames import rotation
 from robot_description.geometry import load_mount
@@ -12,6 +12,13 @@ from robot_description.geometry import load_mount
 ROOT=Path(__file__).resolve().parents[4]
 
 class InterfaceContract(unittest.TestCase):
+    def test_truth_twist_uses_tilted_body_axes_on_the_race_grade(self):
+        angle=math.radians(5.);q=(0.,-math.sin(angle/2),0.,math.cos(angle/2))
+        linear=world_to_body(q,(math.cos(angle),0.,math.sin(angle)))
+        angular=world_to_body(q,(-math.sin(angle),0.,math.cos(angle)))
+        for measured,expected in zip(linear,(1.,0.,0.)):self.assertAlmostEqual(measured,expected)
+        for measured,expected in zip(angular,(0.,0.,1.)):self.assertAlmostEqual(measured,expected)
+
     def test_scripted_opponent_needs_explicit_fresh_referee_authority(self):
         self.assertTrue(referee_state((10.,dict(active=True,start_s=1.)),2.,10.1)['active'])
         for observation in (None,(10.,dict(active='true',start_s=1.)),(10.,dict(active=False)),

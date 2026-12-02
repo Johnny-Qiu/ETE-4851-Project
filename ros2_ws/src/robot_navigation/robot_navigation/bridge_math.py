@@ -1,6 +1,14 @@
 import math
 
 
+def world_to_body(q,vector):
+    """Rigid rotation of a world vector into the tilted base_link frame."""
+    x,y,z,w=q;vx,vy,vz=vector
+    return ((1-2*(y*y+z*z))*vx+2*(x*y+z*w)*vy+2*(x*z-y*w)*vz,
+            2*(x*y-z*w)*vx+(1-2*(x*x+z*z))*vy+2*(y*z+x*w)*vz,
+            2*(x*z+y*w)*vx+2*(y*z-x*w)*vy+(1-2*(x*x+y*y))*vz)
+
+
 def relative_imu_quaternion(q, initial_yaw):
     """Remove initial world yaw, retaining the raw sensor mount rotation."""
     x,y,z,w=q

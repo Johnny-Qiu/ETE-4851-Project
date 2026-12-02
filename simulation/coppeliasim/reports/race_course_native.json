@@ -1,0 +1,82 @@
+{
+  "passed": true,
+  "checks": {
+    "lane_width_1_524m": true,
+    "j6_021s": true,
+    "tapes_nonrespondable": true,
+    "surface_height_stable": true,
+    "rest_does_not_slide_5cm": true,
+    "aligned_to_grade": true,
+    "road_excluded_from_contacts": true,
+    "lane_truth_30hz": true,
+    "front_lane_visible": true,
+    "front_tape_visible": true,
+    "front_centred": true,
+    "rear_lane_visible": true,
+    "rear_tape_visible": true,
+    "rear_centred": true
+  },
+  "course": {
+    "lanes": 3,
+    "minimum_s": -3.0,
+    "tape_width_m": 0.05,
+    "maximum_s": 9.0,
+    "source": "Lane width: STRATEGY 0B; grade/length/lanes/margins/tape width are explicit simulation scenario values, not field measurements",
+    "normal": [
+      -0.08715574274765817,
+      0.0,
+      0.9961946980917455
+    ],
+    "tangent": [
+      0.9961946980917455,
+      0.0,
+      0.08715574274765817
+    ],
+    "start_base_s": -0.1865,
+    "length_m": 6.0,
+    "grade_deg": 5.0,
+    "max_perception_range_m": 4.0,
+    "origin": [
+      0.0,
+      0.0,
+      0.3614672282429745
+    ],
+    "margin_m": 3.0,
+    "lane_width_m": 1.524
+  },
+  "lane_truth_hz": 29.865771812080514,
+  "lane_truth": {
+    "front": {
+      "stamp": 2.980000000000002,
+      "camera": "front",
+      "lateral_offset_m": 0.0002654300686473533,
+      "heading_err_rad": 0.0008564236268560336,
+      "lane_width_m": 1.524,
+      "confidence": 1.0,
+      "tape_distance_m": 3.833836767225053,
+      "source": "ground_truth"
+    },
+    "rear": {
+      "stamp": 2.980000000000002,
+      "camera": "rear",
+      "lateral_offset_m": -2.9918245222584962e-05,
+      "heading_err_rad": 0.0008564236268560336,
+      "lane_width_m": 1.524,
+      "confidence": 1.0,
+      "tape_distance_m": 1.891168757541087,
+      "source": "ground_truth"
+    }
+  },
+  "actual_base_position": [
+    1.9923581766716363,
+    0.0001166196573969679,
+    0.5348772333016277
+  ],
+  "actual_base_orientation": [
+    -3.7047198015606665e-05,
+    -0.0809858230998569,
+    0.0008534097166812486
+  ],
+  "collision_steps": 0,
+  "scope": "Native 6 m/5 degree or explicitly supplied QA scenario, not measured field grade or full ROS/race validation"
+}

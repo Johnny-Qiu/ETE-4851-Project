@@ -1,0 +1,109 @@
+{
+  "success": true,
+  "course": {
+    "lanes": 3,
+    "minimum_s": -3.0,
+    "tape_width_m": 0.05,
+    "maximum_s": 9.0,
+    "source": "Lane width: STRATEGY 0B; grade/length/lanes/margins/tape width are explicit simulation scenario values, not field measurements",
+    "normal": [
+      -0.08715574274765817,
+      0.0,
+      0.9961946980917455
+    ],
+    "tangent": [
+      0.9961946980917455,
+      0.0,
+      0.08715574274765817
+    ],
+    "start_base_s": -0.1865,
+    "length_m": 6.0,
+    "grade_deg": 5.0,
+    "max_perception_range_m": 4.0,
+    "origin": [
+      0.0,
+      0.0,
+      0.3614672282429745
+    ],
+    "margin_m": 3.0,
+    "lane_width_m": 1.524
+  },
+  "truth_localization": true,
+  "lane_source": "ground_truth",
+  "real_time_factor": 1.0048671102730506,
+  "steering_mode_readback": {
+    "front": "front",
+    "rear": "rear",
+    "4ws": "4ws"
+  },
+  "lane_topics": {
+    "front": {
+      "hz": 30.000000000000387,
+      "arrival_gap_p95_wall_s": 0.040804800000000085,
+      "paired_camera_fraction": 1.0,
+      "paired_stamp_error_max_ns": 0.00013500311979441904,
+      "last": {
+        "stamp": 10.499999999999865,
+        "camera": "front",
+        "lateral_offset_m": -0.00010981005003321613,
+        "heading_err_rad": -0.0005587517922939686,
+        "lane_width_m": 1.524,
+        "confidence": 1.0,
+        "tape_distance_m": null,
+        "source": "ground_truth",
+        "wall": 20.7591108
+      }
+    },
+    "rear": {
+      "hz": 30.000000000000387,
+      "arrival_gap_p95_wall_s": 0.04081520000000083,
+      "paired_camera_fraction": 1.0,
+      "paired_stamp_error_max_ns": 0.00013500311979441904,
+      "last": {
+        "stamp": 10.499999999999865,
+        "camera": "rear",
+        "lateral_offset_m": -4.384668205994708e-05,
+        "heading_err_rad": -0.0005587517922939686,
+        "lane_width_m": 1.524,
+        "confidence": 1.0,
+        "tape_distance_m": null,
+        "source": "ground_truth",
+        "wall": 20.7595557
+      }
+    }
+  },
+  "maximum_planar_settling_m": 0.0002576964889817828,
+  "maximum_yaw_settling_rad": 0.0007161855353943604,
+  "peak_rest_twist_mps": 0.0066882933125717295,
+  "peak_rest_twist_rps": 0.01822899684954749,
+  "checks": {
+    "no_prestart_drive": true,
+    "zero_contacts": true,
+    "steering_mode_topic": true,
+    "real_time": true,
+    "front_lane_rate": true,
+    "front_lane_delivery": true,
+    "front_paired_camera_stamps": true,
+    "front_contract": true,
+    "rear_lane_rate": true,
+    "rear_lane_delivery": true,
+    "rear_paired_camera_stamps": true,
+    "rear_contract": true,
+    "wheel_sensor_rate": true,
+    "imu_sensor_rate": true,
+    "scan_sensor_rate": true,
+    "front_sensor_rate": true,
+    "rear_sensor_rate": true
+  },
+  "collision_steps": 0,
+  "initial_pose": [
+    -0.18581722987792212,
+    -3.598854435810095e-06,
+    3.1751206055921046e-05
+  ],
+  "final_pose": [
+    -0.1860573425480937,
+    -1.7965234219612006e-05,
+    -0.0005608954881682667
+  ]
+}
