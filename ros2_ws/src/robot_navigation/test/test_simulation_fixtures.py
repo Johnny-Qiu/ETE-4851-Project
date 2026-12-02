@@ -1,0 +1,37 @@
+import math
+import unittest
+from robot_navigation.simulation_fixtures import oracle_tags,oracle_track,route_state,shot_geometry
+
+POST=dict(id='fixture',opening=(0.,0.),outward=(1.,0.),yaw=math.pi,
+          pocket_depth_m=.2032,pocket_width_m=.4064,depth_m=.4064,width_m=.8128)
+
+
+class SimulationFixtures(unittest.TestCase):
+    def test_scenario_route_and_referee_time_are_explicit(self):
+        scenario=dict(id='script',spawn_at_s=60.,move_at_s=90.,speed_mps=1.,points=[(3.,3.),(-.3,3.),(-.3,-.3)],
+                      parked_yaw=-3*math.pi/4,length_m=.4,width_m=.25)
+        self.assertIsNone(oracle_track(59.,scenario))
+        self.assertEqual(oracle_track(80.,scenario).vx,0.)
+        track=oracle_track(91.,scenario)
+        self.assertEqual((track.x,track.y,track.vx,track.vy,track.seen),(2.,3.,-1.,0.,91.))
+        self.assertEqual(route_state([(0,0),(1,0)],5),((1,0),(0.,0.),True))
+
+    def test_tag_geometry_requires_scan_agreement_and_correct_face(self):
+        # Nose 5 cm off the back wall; front wheels are inside the pocket.
+        pose=(.0268,0.,math.pi);range_m=.23-.1397
+        args=dict(nose_offset=.18,lidar_x=.1397,hfov_rad=math.radians(61),max_range_m=1.5)
+        tag=oracle_tags(pose,10.,[POST],front_range=range_m,**args)['fixture']
+        self.assertAlmostEqual(tag['back_wall_distance_m'],.05)
+        self.assertTrue(tag['lidar_clear']);self.assertEqual(tag['seen'],10.)
+        self.assertFalse(oracle_tags(pose,10.,[POST],front_range=None,**args)['fixture']['lidar_clear'])
+        self.assertFalse(oracle_tags(pose,10.,[POST],front_range=range_m+.2,**args)['fixture']['lidar_clear'])
+        self.assertFalse(oracle_tags((.0268,0.,0.),10.,[POST],front_range=range_m,**args))
+
+    def test_referee_uses_exterior_gap_and_blocks_u_wall_not_opening(self):
+        clear=shot_geometry((1.,0.,0.),(.2,0.,0.),(.4,.3),(.4,.25),[POST])
+        self.assertTrue(clear['line_of_sight']);self.assertTrue(clear['within_rule_range'])
+        self.assertAlmostEqual(clear['gap_m'],.4)
+        blocked=shot_geometry((.2,0.,0.),(-.8,0.,0.),(.4,.3),(.4,.25),[POST])
+        self.assertFalse(blocked['line_of_sight'])
+        too_far=shot_geometry((2.,0.,0.),(.2,0.,0.),(.4,.3),(.4,.25),[POST])
+        self.assertFalse(too_far['within_rule_range'])
