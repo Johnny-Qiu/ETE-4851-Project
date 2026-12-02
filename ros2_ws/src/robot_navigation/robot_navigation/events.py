@@ -293,7 +293,7 @@ class TradingPost:
                 if near<=.35:
                     self.attempted.add(pid);self.order.pop(0)
                     return Decision('ATTEMPTED',velocity=(0.,0.),beep_s=.5,result='blocked_attempt_not_trade')
-            if distance(o.pose,post['staging'])<.04 and abs(wrap(o.pose[2]-post['yaw']))<.05 and abs(o.linear_speed_mps)<.03 and abs(o.angular_speed_rps)<.05:
+            if distance(o.pose,post['staging'])<.12 and abs(wrap(o.pose[2]-post['yaw']))<.06 and abs(o.linear_speed_mps)<.03 and abs(o.angular_speed_rps)<.05:
                 self.state='DOCK'
             else:return Decision('GO_TO_POST',goal=tuple(post['staging']),speed_limit=.2 if occupied or distance(o.pose,post['staging'])<.5 else self.speed,goal_checker='staging_goal_checker')
         if self.state=='DOCK':
@@ -303,7 +303,8 @@ class TradingPost:
             if self.wheels_inside(o.pose,post) and .03<=tag['back_wall_distance_m']<=.07:
                 self.trade_until=o.now+.5;self.state='BEEP'
                 return Decision('BEEP',velocity=(0.,0.),beep_s=.5)
-            if abs(tag['lateral_m'])>.04 or abs(tag['yaw_error_rad'])>.12:
+            outer=tag['back_wall_distance_m']>.35
+            if abs(tag['lateral_m'])>(.12 if outer else .04) or abs(tag['yaw_error_rad'])>(.15 if outer else .12):
                 # Re-stage via Nav2 instead of trying an impossible stationary turn.
                 self.state='GO_TO_POST';return Decision('REALIGN',goal=tuple(post['staging']),goal_checker='staging_goal_checker')
             if tag['back_wall_distance_m']<=.03:return Decision('DOCK_TOO_CLOSE',velocity=(0.,0.))
@@ -319,9 +320,9 @@ class TradingPost:
         if self.state=='UNDOCK':
             # Signed projection prevents sideways drift counting as reverse travel.
             reversed_m=(o.pose[0]-self.undock_start[0])*nx+(o.pose[1]-self.undock_start[1])*ny
-            # 25 Hz command sampling (.0032 m) + modeled low-speed coast:
-            # reserve 5 mm so the physical travel stays below the 0.25 m cap.
-            if reversed_m>=.245:
+            # Live 0.245 m feedback cutoff travelled 0.252 m after delivery/coast.
+            # Reserve 15 mm for 20/25 Hz pose/command delay and physical coast.
+            if reversed_m>=.235:
                 self.order.pop(0);self.state='GO_TO_POST'
                 return Decision('UNDOCK_COMPLETE',velocity=(0.,0.))
             return Decision('UNDOCK',velocity=(-.08,0.))

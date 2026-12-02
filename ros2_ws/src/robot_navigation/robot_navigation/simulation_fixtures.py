@@ -88,3 +88,31 @@ def shot_geometry(own_pose,other_pose,own_size,other_size,posts,occluders=()):
     polygons=[p for post in posts for p in post_rectangles(post)]+list(occluders)
     clear=not any(segment_hits_polygon(own_pose,other_pose,p) for p in polygons)
     return dict(gap_m=gap,line_of_sight=clear,within_rule_range=gap<=.4572)
+
+
+def undock_travel(samples,beeps,referee_start_s):
+    """Measure actual reverse path after each accepted trade, including coast.
+
+    Uses stamped truth poses, not commands or the strategy's projected cutoff.
+    The window ends after 5 cm continuous physical forward travel; this avoids
+    treating a tiny Nav2 direction correction as completion of the departure.
+    """
+    if referee_start_s is None or not math.isfinite(referee_start_s):raise ValueError('Missing referee time for undock validation')
+    result=[]
+    for beep in beeps:
+        if beep.get('role')!='trader' or not beep.get('valid') or not beep.get('completed'):continue
+        begin=referee_start_s+beep['elapsed_s'];reverse=0.;forward=0.;backed=False;complete=False
+        for a,b in zip(samples,samples[1:]):
+            if b['t']<=begin or b['t']<=a['t']:continue
+            fraction=1.-max(0.,(begin-a['t'])/(b['t']-a['t']))
+            dx=b['x']-a['x'];dy=b['y']-a['y'];travel=math.hypot(dx,dy)*fraction
+            heading=a['yaw']+wrap(b['yaw']-a['yaw'])/2
+            longitudinal=(dx*math.cos(heading)+dy*math.sin(heading))*fraction
+            if longitudinal < -1e-5:
+                reverse+=travel;backed=True;forward=0.
+            elif longitudinal>1e-5 and backed:
+                forward+=travel
+                if forward>=.05:complete=True;break
+        result.append(dict(post=beep['post'],reverse_distance_m=reverse,forward_departure_verified=complete,
+                           limit_m=.25,passed=complete and reverse<=.25))
+    return result

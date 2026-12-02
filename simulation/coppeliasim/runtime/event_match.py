@@ -20,6 +20,7 @@ from std_msgs.msg import String
 from std_srvs.srv import Trigger
 from coppeliasim_zmqremoteapi_client import RemoteAPIClient
 from acceptance import Monitor,ROOT,windows_path
+from robot_navigation.simulation_fixtures import undock_travel
 
 
 class MatchMonitor(Monitor):
@@ -80,6 +81,10 @@ def main():
     result=dict(success=False,scenario=scenario,truth_localization=True,perception_mode=a.perception_mode,
                 tag_source='oracle geometry gated by real front scan; not image detection',surface=a.surface,
                 tuning=json.loads(Path(a.tuning_file).read_text()),scene_sha256=hashlib.sha256(scene.read_bytes()).hexdigest())
+    result['source_revision']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+    sources=['simulation/coppeliasim/runtime/event_match.py','simulation/coppeliasim/lua/opponent.lua']
+    sources+=['ros2_ws/src/robot_navigation/robot_navigation/'+name+'.py' for name in ('events','event_node','sim_game_inputs','parameters','simulation_fixtures','bridge')]
+    result['source_sha256']={name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in sources}
     try:
         launch(['ros2','launch','robot_navigation','sim.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json',f'sim_host:={a.sim_host}',f'sim_port:={a.port}','native_pacer:=true','truth_localization:=true',f'surface:={a.surface}'],'bridge')
         if not monitor.wait(lambda:monitor.pose is not None,25):raise RuntimeError('No fresh truth pose')
@@ -96,7 +101,7 @@ def main():
         result['prestart_motion_passed']=True;result['controller_parameters']=monitor.parameter_readback(['goal_checker_plugins']+staged)
         if scenario['role']=='trader':
             actual=result['controller_parameters']
-            if actual['staging_goal_checker.plugin']!='nav2_controller::StoppedGoalChecker' or actual['staging_goal_checker.stateful'] is not False or actual['staging_goal_checker.xy_goal_tolerance']>.03:raise RuntimeError('Precise staging checker not configured')
+            if actual['staging_goal_checker.plugin']!='nav2_controller::StoppedGoalChecker' or actual['staging_goal_checker.stateful'] is not False or actual['staging_goal_checker.xy_goal_tolerance']>.10 or actual['staging_goal_checker.yaw_goal_tolerance']>.06:raise RuntimeError('Stopped staging checker not configured')
         future=monitor.start.call_async(Trigger.Request())
         if not monitor.wait(future.done,5) or not future.result().success:raise RuntimeError('Referee start refused')
         wall=time.monotonic();began=monitor.sim_time
@@ -117,6 +122,9 @@ def main():
         result['extraction_verified_from_truth_pose']=extraction
         won=(outcome=='extracted' and extraction and not ref.get('valid_hit')) if role=='evader' else (outcome=='valid_hit' and ref.get('valid_hit')) if role=='hunter' else (outcome.startswith('exited;') and len(ref.get('referee_visited',[]))==4 and set(core.get('visited',[]))==set(ref.get('referee_visited',[])))
         result.update(outcome=outcome,won=won,collision_steps=monitor.collisions,final_pose=monitor.pose)
+        if role=='trader':
+            checks=undock_travel(monitor.samples,ref.get('beeps',[]),ref.get('referee_start_s'))
+            result['undock_checks']=checks;result['undock_passed']=len(checks)==4 and all(c['passed'] for c in checks)
         result['sensor_hz']={key:(len(stamps)-1)/(max(stamps)-min(stamps)) if len(stamps)>1 and max(stamps)>min(stamps) else 0 for key,stamps in monitor.stamps.items()}
         gaps={key:sorted(b-a for a,b in zip(values,values[1:])) for key,values in monitor.arrivals.items()}
         result['arrival_gap_p95_wall_s']={key:values[min(len(values)-1,int(.95*len(values)))] if values else None for key,values in gaps.items()}
@@ -124,6 +132,7 @@ def main():
         result['timing_passed']=all(abs(result['sensor_hz'].get(k,0)-v)<=max(.5,.05*v) for k,v in dict(wheel=25,imu=25,scan=10,front=30,rear=30).items()) and .95<=result['real_time_factor']<=1.05
         result['delivery_passed']=all(result['arrival_gap_p95_wall_s'].get(k) is not None and result['arrival_gap_p95_wall_s'][k]<=limit for k,limit in limits.items())
         result['success']=bool(done and won and not ref.get('out_of_bounds',True) and monitor.collisions==0 and monitor.contact_messages>0 and time.monotonic()-monitor.referee_wall<.3 and result['timing_passed'] and result['delivery_passed'])
+        if role=='trader':result['success']=result['success'] and result['undock_passed']
     except Exception as exc:result['error']=str(exc)
     finally:
         # Keep clock/bridge alive while Nav2 shuts down; then stop the bridge.

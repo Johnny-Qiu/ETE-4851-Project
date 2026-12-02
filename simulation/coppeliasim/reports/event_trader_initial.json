@@ -1,0 +1,298 @@
+{
+  "success": false,
+  "scenario": {
+    "name": "trader_four_posts_and_exit",
+    "role": "trader",
+    "start_pose": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "maximum_wall_s": 450.0,
+    "tag_fixture_range_m": 1.5
+  },
+  "truth_localization": true,
+  "perception_mode": "oracle",
+  "tag_source": "oracle geometry gated by real front scan; not image detection",
+  "surface": "grass",
+  "tuning": {
+    "name": "simulation_validated",
+    "status": "Nav2 1.5.2 simulation profile: all 28 native-paced truth-localized trials passed, two repeats per case/surface; real-car and EKF transfer unvalidated",
+    "parameters": {
+      "controller_server": {
+        "PathHandler.prune_distance": 4.5,
+        "FollowPath.time_steps": 60,
+        "FollowPath.batch_size": 1500,
+        "FollowPath.vx_std": 0.5,
+        "FollowPath.wz_std": 0.4,
+        "FollowPath.gamma": 0.005,
+        "FollowPath.ax_max": 3.0,
+        "FollowPath.ax_min": -3.0,
+        "FollowPath.az_max": 8.0,
+        "FollowPath.PathFollowCritic.offset_from_furthest": 12,
+        "FollowPath.CostCritic.cost_weight": 4.5,
+        "FollowPath.PathAlignCritic.cost_weight": 30.0,
+        "FollowPath.PathFollowCritic.cost_weight": 7.5,
+        "FollowPath.GoalCritic.cost_weight": 6.0,
+        "goal_checker.xy_goal_tolerance": 0.1,
+        "goal_checker.yaw_goal_tolerance": 0.1,
+        "goal_checker.plugin": "nav2_controller::StoppedGoalChecker",
+        "goal_checker.stateful": false,
+        "goal_checker.trans_stopped_velocity": 0.05,
+        "goal_checker.rot_stopped_velocity": 0.05
+      },
+      "local_costmap/local_costmap": {
+        "width": 10,
+        "height": 10,
+        "inflation_layer.inflation_radius": 0.45,
+        "inflation_layer.cost_scaling_factor": 4.0
+      },
+      "global_costmap/global_costmap": {
+        "inflation_layer.inflation_radius": 0.45,
+        "inflation_layer.cost_scaling_factor": 4.0
+      },
+      "planner_server": {
+        "GridBased.reverse_penalty": 1.1
+      }
+    },
+    "validation_report": "simulation/coppeliasim/reports/mppi_stopped_matrix.json"
+  },
+  "scene_sha256": "dc21c0499db177feb97f0df6db1bc1bfcd1b90364eed23cb73b7f50e37fc00f5",
+  "prestart_motion_passed": true,
+  "controller_parameters": {
+    "FollowPath.vx_max": 1.51,
+    "FollowPath.vx_min": -1.51,
+    "FollowPath.model_dt": 0.04,
+    "FollowPath.time_steps": 60,
+    "FollowPath.batch_size": 1500,
+    "FollowPath.vx_std": 0.5,
+    "FollowPath.wz_std": 0.4,
+    "FollowPath.az_max": 8.0,
+    "FollowPath.gamma": 0.005,
+    "FollowPath.ackermann.min_turning_r": 0.39650978421644145,
+    "FollowPath.PathAlignCritic.cost_weight": 30.0,
+    "FollowPath.PathFollowCritic.offset_from_furthest": 12,
+    "PathHandler.prune_distance": 4.5,
+    "goal_checker.plugin": "nav2_controller::StoppedGoalChecker",
+    "goal_checker.stateful": false,
+    "goal_checker.xy_goal_tolerance": 0.1,
+    "goal_checker.yaw_goal_tolerance": 0.1,
+    "goal_checker.trans_stopped_velocity": 0.05,
+    "goal_checker.rot_stopped_velocity": 0.05,
+    "goal_checker_plugins": [
+      "goal_checker",
+      "staging_goal_checker"
+    ],
+    "staging_goal_checker.plugin": "nav2_controller::StoppedGoalChecker",
+    "staging_goal_checker.stateful": false,
+    "staging_goal_checker.xy_goal_tolerance": 0.025,
+    "staging_goal_checker.yaw_goal_tolerance": 0.04,
+    "staging_goal_checker.trans_stopped_velocity": 0.02,
+    "staging_goal_checker.rot_stopped_velocity": 0.04
+  },
+  "real_time_factor": 0.9999702463071397,
+  "terminal_reached": false,
+  "referee": {
+    "elapsed_s": 451.00000000000006,
+    "perception_mode": "oracle",
+    "tag_source": "geometry fixture gated by front LiDAR, not image detection",
+    "valid_hit": false,
+    "referee_visited": [
+      "post_1",
+      "post_3"
+    ],
+    "beeps": [
+      {
+        "elapsed_s": 97.16000000000001,
+        "duration_s": 0.5,
+        "role": "trader",
+        "valid": true,
+        "post": "post_3",
+        "completed": true
+      },
+      {
+        "elapsed_s": 219.600000001,
+        "duration_s": 0.5,
+        "role": "trader",
+        "valid": true,
+        "post": "post_1",
+        "completed": true
+      }
+    ],
+    "collision_steps": 0,
+    "out_of_bounds": false,
+    "core": {
+      "state": "GO_TO_POST",
+      "result": "",
+      "goal": [
+        -8.472771002341817,
+        8.472771002341817,
+        -0.7853981633974483
+      ],
+      "elapsed_s": 450.96000000000004,
+      "visited": [
+        "post_1",
+        "post_3"
+      ],
+      "attempted": [],
+      "shots": 0
+    }
+  },
+  "transitions": [
+    {
+      "elapsed_s": 0.1999999999999993,
+      "state": "GO_TO_POST",
+      "pose": [
+        2.1360508040231068e-08,
+        -7.357532133040166e-06,
+        2.7241323337703145e-10
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 86.9,
+      "state": "DOCK",
+      "pose": [
+        8.486935031571742,
+        -8.4360625520185,
+        2.3631086137872432
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 97.2,
+      "state": "BEEP",
+      "pose": [
+        7.921612390171254,
+        -7.929974779347376,
+        2.3739700952485405
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 97.68,
+      "state": "UNDOCK",
+      "pose": [
+        7.919957778758741,
+        -7.928345612365494,
+        2.3733680209720034
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 101.26,
+      "state": "UNDOCK_COMPLETE",
+      "pose": [
+        8.100223210781476,
+        -8.104747079974397,
+        2.356205007089328
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 101.30000000000001,
+      "state": "GO_TO_POST",
+      "pose": [
+        8.100223210781476,
+        -8.104747079974397,
+        2.356205007089328
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 209.000000001,
+      "state": "DOCK",
+      "pose": [
+        8.500830801369963,
+        8.462906417982019,
+        -2.359946851740454
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 219.620000001,
+      "state": "BEEP",
+      "pose": [
+        7.929829365514909,
+        7.924925761032108,
+        -2.364346259969411
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 220.16000000100001,
+      "state": "UNDOCK",
+      "pose": [
+        7.926096446325904,
+        7.921420552219625,
+        -2.3640615641308003
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 223.76000000100004,
+      "state": "UNDOCK_COMPLETE",
+      "pose": [
+        8.107120395598931,
+        8.096517009469336,
+        -2.38156527234959
+      ],
+      "result": ""
+    },
+    {
+      "elapsed_s": 223.800000001,
+      "state": "GO_TO_POST",
+      "pose": [
+        8.11047353141878,
+        8.099698459720523,
+        -2.3818876702526657
+      ],
+      "result": ""
+    }
+  ],
+  "extraction_verified_from_truth_pose": false,
+  "outcome": "",
+  "won": false,
+  "collision_steps": 0,
+  "final_pose": [
+    -8.612708480720906,
+    8.671024444624607,
+    -0.7813087427429021
+  ],
+  "sensor_hz": {
+    "front": 29.9991576819407,
+    "wheel": 25.0,
+    "imu": 25.0,
+    "scan": 10.0,
+    "rear": 29.9991576819407
+  },
+  "arrival_gap_p95_wall_s": {
+    "front": 0.04008429999999663,
+    "wheel": 0.06351409999999191,
+    "imu": 0.06350489999999809,
+    "scan": 0.11048809300001494,
+    "rear": 0.04027509999997392
+  },
+  "timing_passed": true,
+  "delivery_passed": true,
+  "additional_validation": {
+    "method": "post-run physical reverse-path replay; source referee start read live from SIM_REFEREE",
+    "referee_start_s": 23.899999999000002,
+    "undock_checks": [
+      {
+        "post": "post_3",
+        "reverse_distance_m": 0.8192580883342747,
+        "forward_departure_verified": true,
+        "limit_m": 0.25,
+        "passed": false
+      },
+      {
+        "post": "post_1",
+        "reverse_distance_m": 0.954486369159919,
+        "forward_departure_verified": true,
+        "limit_m": 0.25,
+        "passed": false
+      }
+    ]
+  }
+}

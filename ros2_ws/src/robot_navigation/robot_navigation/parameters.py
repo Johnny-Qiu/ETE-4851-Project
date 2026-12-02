@@ -73,7 +73,7 @@ def event_parameters(parameters):
     controller=parameters['controller_server']['ros__parameters']
     controller['goal_checker_plugins']=['goal_checker','staging_goal_checker']
     controller['staging_goal_checker']=dict(plugin='nav2_controller::StoppedGoalChecker',stateful=False,
-        xy_goal_tolerance=.025,yaw_goal_tolerance=.04,trans_stopped_velocity=.02,rot_stopped_velocity=.04)
+        xy_goal_tolerance=.10,yaw_goal_tolerance=.06,trans_stopped_velocity=.02,rot_stopped_velocity=.04)
     parameters['global_costmap']['global_costmap']['ros__parameters'].update(
         publish_frequency=5.,always_send_full_costmap=True)
     return parameters

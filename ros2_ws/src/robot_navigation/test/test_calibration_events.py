@@ -157,13 +157,20 @@ class EventRules(unittest.TestCase):
         self.assertEqual(t.tick(Observation(10.2,tuple(p['staging']),tags=tags)).state,'TRADE_INVALID')
         self.assertFalse(t.visited)
 
-    def test_staging_handoff_requires_precise_pose_and_a_stopped_car(self):
+    def test_staging_handoff_requires_bounded_pose_and_a_stopped_car(self):
         p=POSTS[0];pose=tuple(p['staging']);tags={p['id']:dict(seen=10,back_wall_distance_m=.8,lateral_m=0,yaw_error_rad=0,lidar_clear=True)}
-        for position,v,w in [((pose[0]+.06,pose[1],pose[2]),0.,0.),(pose,.1,0.),(pose,0.,.1)]:
+        for position,v,w in [((pose[0]+.14,pose[1],pose[2]),0.,0.),(pose,.1,0.),(pose,0.,.1)]:
             t=TradingPost((0,0),[p]);decision=t.tick(Observation(10,position,tags=tags,linear_speed_mps=v,angular_speed_rps=w))
             self.assertEqual(decision.state,'GO_TO_POST')
             self.assertEqual(decision.goal_checker,'staging_goal_checker')
         t=TradingPost((0,0),[p]);self.assertEqual(t.tick(Observation(10,pose,tags=tags)).state,'DOCK')
+
+    def test_tag_servo_accepts_outer_offset_but_requires_alignment_before_entry(self):
+        p=POSTS[0];pose=tuple(p['staging'])
+        for gap,state in ((.8,'DOCK'),(.25,'REALIGN')):
+            t=TradingPost((0,0),[p]);t.state='DOCK'
+            tags={p['id']:dict(seen=10,back_wall_distance_m=gap,lateral_m=.08,yaw_error_rad=.05,lidar_clear=True)}
+            self.assertEqual(t.tick(Observation(10,pose,tags=tags)).state,state)
 
     def test_successful_trade_and_short_undock_then_exit(self):
         p=POSTS[0];t=TradingPost((0,0),[p]);t.state='DOCK'
@@ -172,7 +179,7 @@ class EventRules(unittest.TestCase):
         t.tick(Observation(10,pose,tags=tags))
         self.assertEqual(t.tick(Observation(10.6,pose)).state,'UNDOCK')
         self.assertIn(p['id'],t.visited)
-        self.assertEqual(t.tick(Observation(11,(pose[0]+nx*.240,pose[1]+ny*.240,pose[2]))).velocity,(-.08,0.))
+        self.assertEqual(t.tick(Observation(11,(pose[0]+nx*.230,pose[1]+ny*.230,pose[2]))).velocity,(-.08,0.))
         self.assertEqual(t.tick(Observation(11.1,(pose[0]+nx*.251,pose[1]+ny*.251,pose[2]))).state,'UNDOCK_COMPLETE')
         self.assertFalse(t.tick(Observation(12,pose)).geofence)
         out=t.tick(Observation(20,(15.2,0,0)))

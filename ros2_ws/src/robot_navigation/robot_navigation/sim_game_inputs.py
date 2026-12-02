@@ -154,7 +154,7 @@ class SimulationGameInputs(Node):
         if self.freeze_time is not None:authority['stop_s']=self.freeze_time
         self.referee.publish(String(data=json.dumps(authority)))
         self.observations.publish(String(data=json.dumps(data)))
-        self.report.publish(String(data=json.dumps(dict(elapsed_s=now-self.ref_start if started else 0.,perception_mode=self.mode,tag_source='geometry fixture gated by front LiDAR, not image detection',
+        self.report.publish(String(data=json.dumps(dict(referee_start_s=self.ref_start,elapsed_s=now-self.ref_start if started else 0.,perception_mode=self.mode,tag_source='geometry fixture gated by front LiDAR, not image detection',
                            valid_hit=self.hit,referee_visited=sorted(self.visited),beeps=self.beep_records,collision_steps=self.contacts,out_of_bounds=self.out_of_bounds,core=self.status))))
 
 

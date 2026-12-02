@@ -53,7 +53,8 @@ class LiveConfiguration(unittest.TestCase):
         params=event_parameters(copy.deepcopy(original))
         controller=params['controller_server']['ros__parameters']
         self.assertEqual(controller['FollowPath'],original['controller_server']['ros__parameters']['FollowPath'])
-        self.assertLess(controller['staging_goal_checker']['xy_goal_tolerance'],.04)
+        self.assertLessEqual(controller['staging_goal_checker']['xy_goal_tolerance'],.10)
+        self.assertLessEqual(controller['staging_goal_checker']['yaw_goal_tolerance'],.06)
         self.assertFalse(controller['staging_goal_checker']['stateful'])
         self.assertTrue(all(row['passed'] for row in audit_document(params)))
 

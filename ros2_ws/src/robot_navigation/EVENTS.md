@@ -66,7 +66,8 @@ noise model.
 - Trading Post evaluates all 24 orders, includes staging/dock/undock/exit costs,
   handles occupied posts and requires tag/LiDAR agreement plus two wheels in
   the pocket throughout the beep. It reverses at 0.08 m/s and requests stop at
-  0.245 m to reserve 5 mm for 25 Hz sampling/coast under the 0.25 m travel cap.
+  0.235 m, reserving 15 mm for pose/command delivery and coast under the 0.25 m
+  physical travel cap. The live 0.245 m cutoff exceeded that cap and was rejected.
   A blocked-post beep is an attempt and never a successful trade.
 - The 0.5 m geofence is baked into a separate closed-boundary map. Only Trading
   Post EXIT requests the open map through `map_server/load_map`; motion waits
@@ -99,8 +100,9 @@ empty tuning_file selects the untuned template for comparisons. Names are audite
 against the [1.5.2 optimizer declarations](https://github.com/ros-navigation/navigation2/blob/1.5.2/nav2_mppi_controller/src/optimizer.cpp).
 
 Next runtime work: connect and test scripted opponents and all three complete
-event scenarios, including tighter stopped staging and tag/LiDAR docking. Event
-mode selects a separate staging goal checker and publishes full global grids
+event scenarios, including stopped staging and tag/LiDAR docking. Event
+mode uses a 0.10 m / 0.06 rad stopped staging checker; tag servo accepts bounded
+outer offsets while enforcing tighter alignment before entry. It publishes full global grids
 at 5 Hz for fresh line of sight. Real EKF and loaded steering remain unvalidated.
 
 Runtime progress: Lyrical WSL2 and full Nav2 activation now pass timing acceptance

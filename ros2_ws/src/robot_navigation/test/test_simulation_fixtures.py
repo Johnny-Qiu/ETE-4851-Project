@@ -1,6 +1,6 @@
 import math
 import unittest
-from robot_navigation.simulation_fixtures import oracle_tags,oracle_track,route_state,shot_geometry
+from robot_navigation.simulation_fixtures import oracle_tags,oracle_track,route_state,shot_geometry,undock_travel
 from robot_navigation.events import corners
 
 POST=dict(id='fixture',opening=(0.,0.),outward=(1.,0.),yaw=math.pi,
@@ -8,6 +8,15 @@ POST=dict(id='fixture',opening=(0.,0.),outward=(1.,0.),yaw=math.pi,
 
 
 class SimulationFixtures(unittest.TestCase):
+    def test_undock_cap_uses_physical_path_including_coast_and_lateral_motion(self):
+        beep=dict(role='trader',valid=True,completed=True,post='fixture',elapsed_s=1.)
+        for reverse,lateral,passed in ((.24,0.,True),(.252,0.,False),(.24,.10,False)):
+            positions=[(0.,0.),(0.,0.),(-reverse,lateral),(-reverse+.03,lateral),(-reverse+.06,lateral)]
+            samples=[dict(t=11.+i*.5,x=p[0],y=p[1],yaw=0.) for i,p in enumerate(positions)]
+            check=undock_travel(samples,[beep],10.)[0]
+            self.assertEqual(check['passed'],passed)
+            self.assertAlmostEqual(check['reverse_distance_m'],math.hypot(reverse,lateral))
+
     def test_scenario_route_and_referee_time_are_explicit(self):
         scenario=dict(id='script',spawn_at_s=60.,move_at_s=90.,speed_mps=1.,points=[(3.,3.),(-.3,3.),(-.3,-.3)],
                       parked_yaw=-3*math.pi/4,length_m=.4,width_m=.25)
