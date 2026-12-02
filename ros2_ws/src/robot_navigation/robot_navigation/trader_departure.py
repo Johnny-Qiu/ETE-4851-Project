@@ -31,10 +31,17 @@ def departure_policy(geometry,own_size,posts):
     else:raise ValueError('Clearance bound did not converge')
     physical_bound=(target+reserve)/math.cos(error)
     limit=round(math.ceil(physical_bound/quantum-1e-10)*quantum,8)
+    post_radius=max(math.hypot(p['depth_m'],p['width_m']/2) for p in posts)
+    tangent=round(math.ceil((max(p['width_m']/2 for p in posts)+envelope+margin)/quantum-1e-10)*quantum,8)
+    route_budget=round(math.ceil((math.pi*effective_radius+envelope+margin)/quantum-1e-10)*quantum,8)
     return dict(reverse_target_m=target,reverse_cutoff_m=target-reserve,reverse_limit_m=limit,
         turn_speed_mps=.08,turn_radius_m=radius,turn_angle_rad=math.pi/2,
         turn_stop_lead_rad=.08/radius*2/geometry['telemetry_rate_hz'],stopped_hold_s=steering_time+2/geometry['telemetry_rate_hz'],
-        minimum_audited_turn_rad=math.pi/2-.1,route_reverse_limit_m=.30,
+        minimum_audited_turn_rad=math.pi/2-.1,route_reverse_limit_m=route_budget,
+        staging_reverse_zone_m=2*effective_radius+envelope+margin,
+        tangent_distance_m=tangent,tangent_speed_mps=.2,handoff_heading_tolerance_rad=.05,
+        handoff_audit_heading_rad=.1,
+        handoff_clearance_m=post_radius+envelope+margin,
         footprint_radius_m=envelope,worst_effective_turn_radius_m=effective_radius,
         dock_center_min_m=dock_center_min,heading_error_bound_rad=error,clearance_margin_m=margin,
         authorization='Former0.25m explicitly confirmed as retunable strategy target by user,2026-12-01; geometry/J6 unchanged')

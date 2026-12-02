@@ -290,6 +290,7 @@ class TradingPost:
         self.time_limit=time_limit;self.missed_penalty=missed_penalty;self.trade_until=None
         self.skipped=set()
         self.departure_policy=departure_policy;self.stop_since=None;self.departure_turn_start=None;self.departure_direction=1
+        self.departure_destination=None;self.departure_pull_start=None
         # Organizer values stay unset by default; never invent a missed-post penalty.
         while time_limit is not None and missed_penalty is not None and self.estimate>time_limit and len(self.order)>1:
             alternatives=[]
@@ -370,15 +371,19 @@ class TradingPost:
                 self.order.pop(0);self.state='GO_TO_POST'
                 return Decision('UNDOCK_COMPLETE',velocity=(0.,0.))
             return Decision('UNDOCK',velocity=(-.08,0.))
-        if self.state in ('UNDOCK_STOP','DEPART_STOP'):
+        if self.state in ('UNDOCK_STOP','DEPART_STOP','DEPART_CLEAR_STOP'):
             if abs(o.linear_speed_mps)>=.03 or abs(o.angular_speed_rps)>=.05:
                 self.stop_since=None;return Decision(self.state,velocity=(0.,0.))
             if self.stop_since is None:self.stop_since=o.now
             if o.now-self.stop_since<self.departure_policy['stopped_hold_s']:return Decision(self.state,velocity=(0.,0.))
-            if self.state=='DEPART_STOP':
+            if self.state=='DEPART_CLEAR_STOP':
                 self.order.pop(0);self.state='GO_TO_POST'
                 return Decision('DEPART_COMPLETE',velocity=(0.,0.))
+            if self.state=='DEPART_STOP':
+                self.departure_pull_start=o.pose;self.state='DEPART_PULL'
+                return Decision('DEPART_PULL',velocity=(self.departure_policy['tangent_speed_mps'],0.))
             destination=self.posts[self.order[1]]['staging'] if len(self.order)>1 else nearest_exit(o.pose)
+            self.departure_destination=destination
             error=wrap(math.atan2(destination[1]-o.pose[1],destination[0]-o.pose[0])-o.pose[2])
             self.departure_direction=1 if error>=0 else -1;self.departure_turn_start=o.pose[2];self.state='DEPART_TURN'
         if self.state=='DEPART_TURN':
@@ -388,3 +393,19 @@ class TradingPost:
                 self.state='DEPART_STOP';self.stop_since=None
                 return Decision('DEPART_STOP',velocity=(0.,0.))
             return Decision('DEPART_TURN',velocity=(p['turn_speed_mps'],self.departure_direction*p['turn_speed_mps']/p['turn_radius_m']))
+        if self.state=='DEPART_PULL':
+            x,y,yaw=self.departure_pull_start
+            progress=(o.pose[0]-x)*math.cos(yaw)+(o.pose[1]-y)*math.sin(yaw)
+            if progress<self.departure_policy['tangent_distance_m']:
+                return Decision('DEPART_PULL',velocity=(self.departure_policy['tangent_speed_mps'],0.))
+            self.state='DEPART_ALIGN'
+        if self.state=='DEPART_ALIGN':
+            p=self.departure_policy;target=self.departure_destination
+            error=wrap(math.atan2(target[1]-o.pose[1],target[0]-o.pose[0])-o.pose[2])
+            if abs(error)>math.pi/2:return Decision('DEPART_WAIT_ROUTE',velocity=(0.,0.),result='pullout destination is behind')
+            if abs(error)<=p['handoff_heading_tolerance_rad']:
+                if distance(o.pose,post['opening'])<p['handoff_clearance_m']:
+                    return Decision('DEPART_WAIT_CLEARANCE',velocity=(0.,0.),result='post clearance not reached')
+                self.state='DEPART_CLEAR_STOP';self.stop_since=None
+                return Decision('DEPART_CLEAR_STOP',velocity=(0.,0.))
+            return Decision('DEPART_ALIGN',velocity=(p['turn_speed_mps'],math.copysign(p['turn_speed_mps']/p['turn_radius_m'],error)))

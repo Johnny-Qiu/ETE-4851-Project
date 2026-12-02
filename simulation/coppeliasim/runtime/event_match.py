@@ -141,10 +141,12 @@ def main():
         result.update(outcome=outcome,won=won,collision_steps=monitor.collisions,final_pose=monitor.pose)
         if role=='trader':
             policy=core.get('departure_policy');result['departure_policy']=policy
+            geometry=dict(policy,posts=json.loads((ROOT/'ros2_ws/src/robot_navigation/config/event_posts.json').read_text())) if policy else None
             checks=undock_travel(monitor.samples,ref.get('beeps',[]),ref.get('referee_start_s'),
-                limit_m=policy['reverse_limit_m'] if policy else .25,minimum_turn_rad=policy['minimum_audited_turn_rad'] if policy else 0.)
+                limit_m=policy['reverse_limit_m'] if policy else .25,minimum_turn_rad=policy['minimum_audited_turn_rad'] if policy else 0.,departure_geometry=geometry)
             result['undock_checks']=checks;result['undock_passed']=len(checks)==4 and all(c['passed'] for c in checks)
-            result['route_reverse_passed']=not policy or all(c['additional_route_reverse_m']<=policy['route_reverse_limit_m'] for c in checks)
+            result['route_reverse_passed']=not policy or all(c['additional_route_reverse_m']<=policy['route_reverse_limit_m'] and
+                (c['additional_route_reverse_max_target_distance_m'] is None or c['additional_route_reverse_max_target_distance_m']<=policy['staging_reverse_zone_m']) for c in checks)
         result['sensor_hz']={key:(len(stamps)-1)/(max(stamps)-min(stamps)) if len(stamps)>1 and max(stamps)>min(stamps) else 0 for key,stamps in monitor.stamps.items()}
         gaps={key:sorted(b-a for a,b in zip(values,values[1:])) for key,values in monitor.arrivals.items()}
         result['arrival_gap_p95_wall_s']={key:values[min(len(values)-1,int(.95*len(values)))] if values else None for key,values in gaps.items()}

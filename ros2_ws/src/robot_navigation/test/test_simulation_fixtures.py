@@ -8,6 +8,24 @@ POST=dict(id='fixture',opening=(0.,0.),outward=(1.,0.),yaw=math.pi,
 
 
 class SimulationFixtures(unittest.TestCase):
+    def test_handoff_requires_clear_aligned_stop_and_locates_later_reverse(self):
+        beeps=[dict(role='trader',valid=True,completed=True,post=pid,elapsed_s=t) for pid,t in [('a',1.),('b',90.)]]
+        posts=[dict(POST,id='a',staging=(1.,0.,math.pi)),dict(POST,id='b',opening=(4.2,1.4),staging=(4.,1.4,0.))]
+        geometry=dict(posts=posts,handoff_clearance_m=1.,handoff_audit_heading_rad=.1)
+        base=[dict(t=11.,x=0.,y=0.,yaw=0.,v=0.,w=0.),dict(t=12.,x=-.8,y=0.,yaw=0.,v=0.,w=0.)]
+        for i in range(1,11):
+            angle=math.pi/2*i/10
+            base.append(dict(t=12.+i,x=-.8+.4*math.sin(angle),y=.4*(1-math.cos(angle)),yaw=angle,v=.08,w=.2))
+        base += [dict(t=23.,x=-.4,y=.4,yaw=math.pi/2,v=0.,w=0.),
+                 dict(t=24.,x=-.4,y=1.1,yaw=math.pi/2,v=.2,w=0.),
+                 dict(t=25.,x=-.1,y=1.4,yaw=0.,v=0.,w=0.),dict(t=26.,x=-.03,y=1.4,yaw=0.,v=.07,w=0.)]
+        for where,maximum in ((3.9,.3),(.1,4.1)):
+            rows=base+[dict(t=27.,x=where,y=1.4,yaw=0.,v=.2,w=0.),dict(t=28.,x=where-.2,y=1.4,yaw=0.,v=-.2,w=0.)]
+            check=undock_travel(rows,beeps,10.,limit_m=.85,minimum_turn_rad=1.47,departure_geometry=geometry)[0]
+            self.assertTrue(check['passed']);self.assertEqual(check['departure_verified_at_s'],26.)
+            self.assertTrue(check['clearance_stop_verified']);self.assertAlmostEqual(check['additional_route_reverse_m'],.2)
+            self.assertAlmostEqual(check['additional_route_reverse_max_target_distance_m'],maximum)
+
     def test_turn_audit_starts_at_measured_reverse_stop_not_drifted_dock_yaw(self):
         beep=dict(role='trader',valid=True,completed=True,post='fixture',elapsed_s=1.)
         rows=[dict(t=11.,x=0.,y=0.,yaw=0.,v=0.,w=0.),dict(t=12.,x=-.8,y=0.,yaw=-.12,v=0.,w=0.)]

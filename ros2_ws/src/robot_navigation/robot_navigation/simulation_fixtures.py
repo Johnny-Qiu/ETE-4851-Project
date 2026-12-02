@@ -5,7 +5,7 @@ These helpers allow an independent simulated referee and labelled oracle tags
 while the real camera tag pipeline is unavailable.
 """
 import math
-from .events import Track,corners,exterior_gap,wrap
+from .events import Track,corners,exterior_gap,wrap,nearest_exit
 
 
 def route_state(points,distance):
@@ -90,7 +90,7 @@ def shot_geometry(own_pose,other_pose,own_size,other_size,posts,occluders=()):
     return dict(gap_m=gap,line_of_sight=clear,within_rule_range=gap<=.4572)
 
 
-def undock_travel(samples,beeps,referee_start_s,limit_m=.25,minimum_turn_rad=0.):
+def undock_travel(samples,beeps,referee_start_s,limit_m=.25,minimum_turn_rad=0.,departure_geometry=None):
     """Measure actual reverse path after each accepted trade, including coast.
 
     Uses stamped truth poses, not commands or the strategy's projected cutoff.
@@ -105,7 +105,10 @@ def undock_travel(samples,beeps,referee_start_s,limit_m=.25,minimum_turn_rad=0.)
     for index,beep in enumerate(accepted):
         begin=referee_start_s+beep['elapsed_s'];end=referee_start_s+accepted[index+1]['elapsed_s'] if index+1<len(accepted) else math.inf
         reverse=0.;total_reverse=0.;forward=0.;backed=False;complete=False;turn_ready=minimum_turn_rad<=0.
-        turn_initial_yaw=None;forward_began=False;observed_turn=None
+        turn_initial_yaw=None;forward_began=False;observed_turn=None;clear_ready=departure_geometry is None
+        verified_at=None;target=None;route_max_distance=None
+        posts={p['id']:p for p in departure_geometry['posts']} if departure_geometry else {}
+        if departure_geometry and index+1<len(accepted):target=posts[accepted[index+1]['post']]['staging'][:2]
         for a,b in zip(samples,samples[1:]):
             if b['t']<=begin or b['t']<=a['t']:continue
             if a['t']>=end:break
@@ -114,23 +117,38 @@ def undock_travel(samples,beeps,referee_start_s,limit_m=.25,minimum_turn_rad=0.)
             heading=a['yaw']+wrap(b['yaw']-a['yaw'])/2
             longitudinal=(dx*math.cos(heading)+dy*math.sin(heading))*fraction
             if longitudinal < -1e-5:total_reverse+=travel
-            if complete:continue
+            if complete:
+                if longitudinal < -1e-5 and b.get('v',0.)<-.03 and target is not None:
+                    gap=math.hypot(b['x']-target[0],b['y']-target[1]);route_max_distance=max(route_max_distance or 0.,gap)
+                continue
             if longitudinal < -1e-5:
                 reverse+=travel;backed=True;forward=0.
             if not turn_ready:
                 stopped=abs(b.get('v',math.inf))<.03 and abs(b.get('w',math.inf))<.05
-                if backed and stopped and not forward_began:turn_initial_yaw=b['yaw']
+                if backed and stopped and not forward_began:
+                    turn_initial_yaw=b['yaw']
+                    if departure_geometry and index+1==len(accepted):target=nearest_exit((b['x'],b['y'],b['yaw']))[:2]
                 if backed and longitudinal>1e-5:forward_began=True
                 if turn_initial_yaw is not None and forward_began and abs(wrap(b['yaw']-turn_initial_yaw))>=minimum_turn_rad and stopped:
                     observed_turn=abs(wrap(b['yaw']-turn_initial_yaw))
                     turn_ready=True;forward=0.
                 continue
+            if not clear_ready:
+                stopped=abs(b.get('v',math.inf))<.03 and abs(b.get('w',math.inf))<.05
+                opening=posts[beep['post']]['opening']
+                gap=math.hypot(b['x']-opening[0],b['y']-opening[1])
+                heading_error=abs(wrap(math.atan2(target[1]-b['y'],target[0]-b['x'])-b['yaw'])) if target is not None else math.inf
+                if stopped and gap>=departure_geometry['handoff_clearance_m'] and heading_error<=departure_geometry['handoff_audit_heading_rad']:
+                    clear_ready=True;forward=0.
+                continue
             if longitudinal>1e-5 and backed:
                 forward+=travel
-                if forward>=.05:complete=True
+                if forward>=.05:complete=True;verified_at=b['t']
         result.append(dict(post=beep['post'],reverse_distance_m=reverse,forward_departure_verified=complete,
                            stopped_turn_verified=turn_ready,minimum_turn_rad=minimum_turn_rad,
                            observed_stopped_turn_rad=observed_turn,
+                           clearance_stop_verified=clear_ready,departure_verified_at_s=verified_at,route_target_xy=target,
+                           additional_route_reverse_max_target_distance_m=route_max_distance,
                            total_reverse_until_next_trade_or_end_m=total_reverse,additional_route_reverse_m=max(0.,total_reverse-reverse),
                            limit_m=limit_m,passed=complete and reverse<=limit_m))
     return result
