@@ -15,7 +15,6 @@ Rules
 
 | Owner | Task | Notes |
 |---|---|---|
-| Codex | Sim cameras matching the real ones (front/rear, position, FOV, resolution) + field rope / black lines rendered | Requested by Claude. For Claude's rope/line detection and the fast camera pipeline. |
 | Codex | IMU firmware: BNO055 gyro-only fusion (IMUPLUS) or add raw gyro yaw rate (+ accel) to telemetry; FW10 via MATLAB | UNAVAILABLE here: no MATLAB executable, installation, registry entry or original R2026a support-object build tree found. FW9 remains unchanged; no flashing. Requires MATLAB machine. Checked 2026-12-01. See J13. |
 | Claude | Include optional referee_start_s in game_adapter observations, using the same ROS-clock start stamp as relative track seen values | Requested by Codex, 2026-12-01. Event adapter accepts this field; prevents freshly received tracks appearing a frame in the future because start was latched on receipt. Existing senders remain compatible. See robot_navigation/EVENTS.md. |
 | Claude | Review HeadingHold residual lateral drift and release/coast reset using native J6=0.21 s bench | Requested by Codex, 2026-12-01. Actual class, +/-31 deg/5m, forward/reverse, full-speed step: lateral ~0.181 m over5.43m vs baseline1.57m; yaw~0.66deg at release ->2.4deg stopped as zero request resets hold/centres steering. reports/heading_bench.json. Full-step stress excludes base throttle ramp; no hardware source edited. |
@@ -27,6 +26,7 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
+| Codex | Complete measured-camera and field rope/black-line rendering audit, using existing camera/course work plus native field visibility evidence | sim/dev | simulation/coppeliasim, robot_description; source-only audit during active randomized matches, native scene work only after batch stops | 2026-12-01 |
 | Codex | Randomized full matches: N=2 per Evader/Hunter/Trader, fixed seed, scripted opponents, score/time/OOB/contact report | sim/dev | simulation/coppeliasim, robot_navigation; oracle/truth isolation explicit; Trader strict reverse cap retained, no policy relaxation | 2026-12-01 |
 | Claude | Event 2 lane + tape detector: code + offline tests done (b374a1e); pending Pi build/rate check, J19 focal, J20 real-lane tuning | johnny/dev | robot_perception, johnny/cameras | 2026-12-01 |
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; live timing PASS (548efd8); MPPI selected bc6806c (28/28); event referee/native opponent ready; live Evader PASS 106.9 s and Hunter valid-shot PASS 72.8 s, zero contacts; Trader 4 valid trades + exit 236 s, zero contacts; fails reverse bound, clarification pending | 2026-12-01 |
