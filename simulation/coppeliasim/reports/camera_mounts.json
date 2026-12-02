@@ -1,0 +1,53 @@
+{
+  "cameras": {
+    "front": {
+      "xyz": [
+        0.165,
+        0.0,
+        0.2032
+      ],
+      "direction": 1,
+      "resolution": [
+        640,
+        360
+      ],
+      "focal_length_px": 540.0,
+      "horizon_row_px": 116.0,
+      "down_pitch_rad": 0.11796822007504415,
+      "horizontal_fov_rad": 1.0699101475721928,
+      "intrinsics_status": "provisional_until_J19",
+      "tire_edge_x_m": 0.165,
+      "lens_to_edge_m": 0.0,
+      "reported_lens_to_edge_m": 0.0,
+      "braking_geometry_ready": true
+    },
+    "rear": {
+      "xyz": [
+        -0.11,
+        0.0,
+        0.2032
+      ],
+      "direction": -1,
+      "resolution": [
+        640,
+        360
+      ],
+      "focal_length_px": 540.0,
+      "horizon_row_px": 70.0,
+      "down_pitch_rad": 0.20095426368809702,
+      "horizontal_fov_rad": 1.0699101475721928,
+      "intrinsics_status": "provisional_until_J19",
+      "tire_edge_x_m": -0.1665,
+      "lens_to_edge_m": 0.05650000000000001,
+      "reported_lens_to_edge_m": null,
+      "braking_geometry_ready": true
+    }
+  },
+  "previous_scene_sha256": "ee61e313c3678dec13b4cdf7fecbd5bec44ae5a3d24ea3320b39df69c594d6f5",
+  "projection_status": "provisional_until_J19",
+  "physics_rerun": false,
+  "scene_sha256": "6f36faa3ab75ffe57cd7a95245bf81ff7a1a39a6d3619112d13f6b209550ee55",
+  "non_camera_objects_unchanged": true,
+  "source_camera_geometry_sha256": "47183fef2b4014d9a867100b3492b9174a0e2a2cd0d487d57a339818fd2d915f",
+  "source_camera_mounts_sha256": "114a06c6ec43f07ec71a3a4ff91734efd0e7d46453c5c4bf68c2b4ef2d6fcabe"
+}

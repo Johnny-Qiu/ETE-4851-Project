@@ -1,0 +1,49 @@
+{
+  "front": {
+    "projection_checks": [
+      {
+        "distance_from_lens_m": 1,
+        "expected_image_row": 223.63043855689432,
+        "rendered_median_row": 224.0
+      },
+      {
+        "distance_from_lens_m": 2,
+        "expected_image_row": 170.20537031831915,
+        "rendered_median_row": 171.0
+      }
+    ],
+    "lens_to_edge_m": 0.0
+  },
+  "rear": {
+    "projection_checks": [
+      {
+        "distance_from_lens_m": 1,
+        "expected_image_row": 178.72012229609314,
+        "rendered_median_row": 179.0
+      },
+      {
+        "distance_from_lens_m": 2,
+        "expected_image_row": 125.21203057041919,
+        "rendered_median_row": 125.5
+      }
+    ],
+    "lens_to_edge_m": 0.05894051605914337
+  },
+  "braking": {
+    "rear": {
+      "lensToTapeM": 0.25,
+      "lensToEdgeM": 0.05894051605914337,
+      "shouldBrake": true,
+      "lensBrakeTriggerM": 0.25894051605914337,
+      "edgeToTapeM": 0.19105948394085664
+    },
+    "front": {
+      "lensToTapeM": 0.25,
+      "lensToEdgeM": 0.0,
+      "shouldBrake": false,
+      "lensBrakeTriggerM": 0.2,
+      "edgeToTapeM": 0.25
+    },
+    "autonomous_braking_enabled": false
+  }
+}

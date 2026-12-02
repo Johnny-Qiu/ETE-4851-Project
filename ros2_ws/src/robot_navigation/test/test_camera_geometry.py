@@ -1,0 +1,71 @@
+import json
+import math
+from pathlib import Path
+import tempfile
+import unittest
+
+from robot_description.camera_geometry import load_cameras, simulator_camera_matrix, optical_rpy
+from robot_description.frames import rotation
+from robot_navigation.race_braking import tape_braking_decision, brake_trigger_distance_m
+
+ROOT = Path(__file__).resolve().parents[4]
+GEOMETRY = ROOT / 'johnny/config/camera_geometry.json'
+MOUNTS = ROOT / 'simulation/coppeliasim/config/camera_mounts.json'
+
+
+class CameraGeometryTests(unittest.TestCase):
+    def test_shared_projection_and_measured_lens_positions(self):
+        cameras = load_cameras(GEOMETRY, MOUNTS)
+        for name, x, row in [('front', .165, 116), ('rear', -.11, 70)]:
+            cam = cameras[name]
+            self.assertEqual(cam['xyz'], [x, 0., .2032])
+            self.assertEqual(cam['resolution'], [640, 360])
+            self.assertAlmostEqual(cam['down_pitch_rad'], math.atan2(180-row, 540))
+            self.assertAlmostEqual(cam['horizontal_fov_rad'], 2*math.atan(320/540))
+            self.assertEqual(cam['intrinsics_status'], 'provisional_until_J19')
+
+    def test_optical_frame_and_rendering_pose_agree(self):
+        for cam in load_cameras(GEOMETRY, MOUNTS).values():
+            m = simulator_camera_matrix(cam)
+            r = rotation(optical_rpy(cam))
+            for i in range(3):
+                for j, sign in enumerate([-1, -1, 1]):
+                    self.assertAlmostEqual(r[i][j], sign*m[4*i+j])
+            self.assertLess(m[10], 0.)  # both cameras look down
+
+    def test_confirmed_rear_gap_comes_from_shared_tire_geometry(self):
+        cam = load_cameras(GEOMETRY, MOUNTS)['rear']
+        self.assertTrue(cam['braking_geometry_ready'])
+        self.assertAlmostEqual(cam['tire_edge_x_m'], -.1665)
+        self.assertAlmostEqual(cam['lens_to_edge_m'], .0565)
+        self.assertIsNone(cam['reported_lens_to_edge_m'])
+
+    def test_projection_follows_changed_focal_and_horizon(self):
+        g = json.loads(GEOMETRY.read_text());g['focal_length_px'] = 900;g['front']['horizon_row_px'] = 130
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)/'camera.json';p.write_text(json.dumps(g))
+            cam = load_cameras(p, MOUNTS, GEOMETRY.with_name('robot_geometry.json'))['front']
+        self.assertAlmostEqual(cam['down_pitch_rad'], math.atan2(50, 900))
+        self.assertAlmostEqual(cam['horizontal_fov_rad'], 2*math.atan(320/900))
+
+    def test_front_lens_at_tire_edge_has_no_offset(self):
+        cam = load_cameras(GEOMETRY, MOUNTS)['front']
+        self.assertEqual(tape_braking_decision(.3, .2, cam)['edge_to_tape_m'], .3)
+        self.assertFalse(tape_braking_decision(.3, .2, cam)['should_brake'])
+        self.assertTrue(tape_braking_decision(.2, .2, cam)['should_brake'])
+
+    def test_recessed_rear_lens_brakes_earlier_with_correct_sign(self):
+        # Independent example: edge 22 cm rearward of lens. Tape only 8 cm
+        # beyond that edge must trigger a 20 cm stop, in reverse as in forward.
+        d = tape_braking_decision(.3, .2, {'lens_to_edge_m': .22})
+        self.assertTrue(d['should_brake'])
+        self.assertAlmostEqual(d['edge_to_tape_m'], .08)
+        self.assertAlmostEqual(d['lens_brake_trigger_m'], .42)
+
+    def test_unknown_nonfinite_or_negative_offsets_are_rejected(self):
+        for bad in [None, float('nan'), float('inf'), -.01, True]:
+            with self.assertRaises(ValueError):brake_trigger_distance_m(.2, bad)
+        self.assertTrue(tape_braking_decision(-.1, .2, {'lens_to_edge_m': 0.})['should_brake'])
+
+
+if __name__ == '__main__':unittest.main()

@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / 'ros2_ws/src/robot_description'))
 sys.path.insert(0, str(ROOT / 'ros2_ws/src/robot_navigation'))
 from robot_navigation.calibration import profile
 from robot_description.geometry import load_geometry, load_mount, sha256
+from robot_description.camera_geometry import load_cameras
 
 
 def stl(path, vertices, indices):
@@ -30,12 +31,15 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--geometry', required=True)
     parser.add_argument('--lidar-mount', required=True)
+    parser.add_argument('--camera-geometry', default=str(ROOT/'johnny/config/camera_geometry.json'))
+    parser.add_argument('--camera-mounts', default=str(Path(__file__).resolve().parent/'config/camera_mounts.json'))
     parser.add_argument('--calibration')
     parser.add_argument('--port', type=int, default=23010)
     parser.add_argument('--surface', choices=['grass','pavement'], default='grass')
     parser.add_argument('--steering-center-to-lock-s',type=float,help='Explicit fallback only when shared J6 measurement is null')
     parser.add_argument('--drift-deg-per-5m',type=float,default=19.,help='Signed scenario setting in measured +/-7..31 envelope; zero disables')
     args = parser.parse_args()
+    camera_models = load_cameras(args.camera_geometry, args.camera_mounts, args.geometry)
     from coppeliasim_zmqremoteapi_client import RemoteAPIClient
     import numpy as np
     from scipy.spatial.transform import Rotation
@@ -89,16 +93,18 @@ def main():
         s.setObjectAlias(h,('UPost' if collision else 'RopeMarking')+str(i));s.setObjectInt32Param(h,s.shapeintparam_static,1);s.setObjectInt32Param(h,s.shapeintparam_respondable,int(collision))
         s.setShapeColor(h,None,s.colorcomponent_ambient_diffuse,[.55,.55,.52] if collision else [.95,.85,.05])
         if collision:post_bounds.append([v.min(0).tolist(),v.max(0).tolist()])
-    # Camera heights/pitch are user specified; fore/aft, FOV and IMU XYZ are provisional.
+    # Lens positions: Johnny's tape measurements. Projection: shared horizon/focal
+    # model, still provisional pending J19. No 10-degree/70-degree fallbacks.
     cameras={}
     for label,sign in [('front',1),('rear',-1)]:
-        h=s.createVisionSensor(1+2+4+64,[640,360,0,0],[.02,20,math.radians(70),.01,0,0,.65,.75,.9,0,0])
-        s.setObjectAlias(h,'camera_'+label);s.setObjectParent(h,base,False);s.setObjectPosition(h,base,[sign*.11,0,.2032])
-        z=np.array([sign*math.cos(math.radians(10)),0,-math.sin(math.radians(10))]);x=np.array([0,sign,0]);y=np.cross(z,x)
+        camera_model=camera_models[label];pitch=camera_model['down_pitch_rad']
+        h=s.createVisionSensor(1+2+4+64,[*camera_model['resolution'],0,0],[.02,20,camera_model['horizontal_fov_rad'],.01,0,0,.65,.75,.9,0,0])
+        s.setObjectAlias(h,'camera_'+label);s.setObjectParent(h,base,False);s.setObjectPosition(h,base,camera_model['xyz'])
+        z=np.array([sign*math.cos(pitch),0,-math.sin(pitch)]);x=np.array([0,sign,0]);y=np.cross(z,x)
         s.setObjectQuaternion(h,base,Rotation.from_matrix(np.column_stack([x,y,z])).as_quat().tolist())
         # ROS optical frame: x right, y down, z forward.
         rpy=Rotation.from_matrix(np.column_stack([-x,-y,z])).as_euler('xyz').tolist()
-        cameras['camera_'+label]=dict(xyz=[sign*.11,0,.2032],rpy=rpy)
+        cameras['camera_'+label]=dict(xyz=camera_model['xyz'],rpy=rpy,projection=camera_model)
     ray=s.createProximitySensor(s.proximitysensor_ray,16,1+4,[0]*8,[.04,12,0,0,0,0,0,0,0,0,0,0,.01,0,0])
     s.setObjectAlias(ray,'LidarRay');s.setObjectParent(ray,base,False)
     display=s.createVisionSensor(1+2+4+64,[128,128,0,0],[.02,20,1.,.01,0,0,0,0,0,0,0]);s.setObjectAlias(display,'LidarScanDisplay');s.setObjectParent(display,base,False);s.setObjectPosition(display,base,[0,0,-2])
@@ -123,7 +129,7 @@ def main():
         file=alias+'.stl';stl(meshdir/file,verts,indices);fixed.append(dict(name=alias,file=file,origin=[0,0,0]))
     cad=dict(fixed_visuals=fixed,wheel_visuals=wheels,wheel_width_m=wheel_width,fixed_bounds_abs=fixed_bounds.tolist(),kinematics=kinematics,camera_mounts=cameras,source='Exported CAD visual meshes in metres; wheelbase/track overridden by shared geometry',chassis_physics_origin_height_m=base_height)
     (meshdir/'cad_manifest.json').write_text(json.dumps(cad,indent=2))
-    cfg=dict(plant=plant,geometry=g,lidar=mount,steeringMeasured=g.get('steering_lock_angle_deg') is not None,baseHeight=base_height,source_geometry_sha256=sha256(args.geometry),source_lidar_sha256=sha256(args.lidar_mount),cameraHz=30,cameraFovDegrees=70,simulationOnly=dict(simulationTimeStep=.02,steerPivotY=abs(kinematics['front_left']['pivot'][1]),driftCurvatureGain=1.0,wheelJointForceNm=2,steerJointForceNm=1,friction=[1.2,1.0],imuMountXYZ=[0,0,0]),postBounds=post_bounds)
+    cfg=dict(plant=plant,geometry=g,lidar=mount,steeringMeasured=g.get('steering_lock_angle_deg') is not None,baseHeight=base_height,source_geometry_sha256=sha256(args.geometry),source_lidar_sha256=sha256(args.lidar_mount),cameraHz=30,cameraFovDegrees=math.degrees(camera_models['front']['horizontal_fov_rad']),cameraModels=camera_models,source_camera_geometry_sha256=sha256(args.camera_geometry),source_camera_mounts_sha256=sha256(args.camera_mounts),simulationOnly=dict(simulationTimeStep=.02,steerPivotY=abs(kinematics['front_left']['pivot'][1]),driftCurvatureGain=1.0,wheelJointForceNm=2,steerJointForceNm=1,friction=[1.2,1.0],imuMountXYZ=[0,0,0]),postBounds=post_bounds)
     s.writeCustomDataBlock(body,'LYRICAL_CONFIG',s.packTable(cfg));s.writeCustomDataBlock(body,'AGV_CONFIG',None);s.writeCustomDataBlock(body,'AGV_COMMAND',None)
     s.setScriptStringParam(s.getObject('/AGV/AGV_PhysicsSetup'),s.scriptstringparam_text,(here/'lua/physics.lua').read_text())
     for name,file in [('LyricalBase','base.lua'),('LyricalSensors','sensors.lua')]:

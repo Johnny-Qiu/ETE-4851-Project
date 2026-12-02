@@ -50,7 +50,7 @@ def generate(geometry, mount, cad):
     mounts += [('imu_link', [0, 0, 0], [math.pi, 0, 0])]
     for name, pose in cad['camera_mounts'].items():
         mounts.append((name, pose['xyz'], camera_link_rpy(pose['rpy'])))
-    robot.append(ET.Comment('IMU position/raw axes and camera fore-aft/intrinsics remain provisional simulation mounts; do not duplicate hardware TF publishers.'))
+    robot.append(ET.Comment('IMU position/raw axes remain provisional; camera lens positions follow tape measurements, projection remains provisional until J19. Do not duplicate hardware TF publishers.'))
     for name, xyz, rpy in mounts:
         child(robot, 'link', name=name)
         joint = child(robot, 'joint', name=name + '_mount', type='fixed')
