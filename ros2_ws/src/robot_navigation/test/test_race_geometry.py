@@ -4,7 +4,9 @@ import unittest
 
 from robot_description.camera_geometry import load_cameras,simulator_camera_matrix
 from robot_description.frames import rotation
-from robot_navigation.race_geometry import course_spec,course_point,course_position,lane_from_truth
+from robot_navigation.race_geometry import course_spec,course_point,course_position,lane_from_truth,tire_reach_lower_bound
+from robot_description.geometry import steering_joint_limit
+import json
 
 ROOT=Path(__file__).resolve().parents[4]
 
@@ -21,6 +23,24 @@ def compose(a,b):
 class RaceGeometry(unittest.TestCase):
     def setUp(self):
         self.cameras=load_cameras(ROOT/'johnny/config/camera_geometry.json',ROOT/'simulation/coppeliasim/config/camera_mounts.json')
+
+    def test_tire_plane_bound_is_below_actual_disk_support_for_all_steers(self):
+        g=json.loads((ROOT/'johnny/config/robot_geometry.json').read_text())
+        cad=json.loads((ROOT/'ros2_ws/src/robot_description/meshes/cad_manifest.json').read_text())
+        spindle=abs(cad['kinematics']['front_left']['wheel_offset'][1])
+        pivot=g['track_width_m']/2-spindle
+        lock=steering_joint_limit(g,pivot)
+        for heading in (-.3,0.,.3):
+            f,y=math.cos(heading),-math.sin(heading)
+            bound=tire_reach_lower_bound(g,pivot,f,y,0.)
+            for i in range(101):
+                delta=-lock+2*lock*i/100
+                for side in (-1,1):
+                    centre_x=g['wheelbase_m']/2-side*spindle*math.sin(delta)
+                    centre_y=side*(pivot+spindle*math.cos(delta))
+                    disk= g['wheel_radius_m']*abs(f*math.cos(delta)+y*math.sin(delta))
+                    actual=centre_x*f+centre_y*y+disk
+                    self.assertLessEqual(bound,actual+1e-12)
 
     def observations(self,s=1.5,y=.2,yaw=0.,grade=0.):
         course=course_spec(3.,grade)

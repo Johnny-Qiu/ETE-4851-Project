@@ -1,5 +1,21 @@
 """Parameterized race surface and labelled ground-truth camera observations."""
 import math
+from robot_description.geometry import steering_joint_limit
+
+
+def tire_reach_lower_bound(geometry, pivot_y, forward_dot, left_dot, up_dot):
+    """Guaranteed leading tire reach along course, allowing any permitted steer.
+
+    Uses the actual CAD spindle offset, not a guessed fixed clearance. Both
+    axle tires reach at least this far; disk width can only add support.
+    Dot products project the body's axes onto the 3D course tangent.
+    """
+    lock = steering_joint_limit(geometry, pivot_y)
+    spindle = abs(geometry['track_width_m']/2-abs(pivot_y))
+    f, y, z = abs(forward_dot), abs(left_dot), abs(up_dot)
+    return (geometry['wheelbase_m']/2*f-geometry['track_width_m']/2*y
+            -spindle*(math.sin(lock)*f+(1-math.cos(lock))*y)
+            +geometry['wheel_radius_m']*(f*math.cos(lock)-y*math.sin(lock)-z))
 
 
 def course_spec(length_m,grade_deg,*,lanes=3,margin_m=3.,tape_width_m=.05):

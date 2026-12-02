@@ -15,7 +15,7 @@ from std_msgs.msg import String
 from std_srvs.srv import Trigger
 from coppeliasim_zmqremoteapi_client import RemoteAPIClient
 from acceptance import Monitor, ROOT, windows_path
-from robot_navigation.race_geometry import course_position, course_point
+from robot_navigation.race_geometry import course_position, course_point, tire_reach_lower_bound
 from robot_navigation.parameters import render
 
 
@@ -41,8 +41,11 @@ def main():
     def truth(msg):
         p = msg.pose.pose.position; q = msg.pose.pose.orientation
         direction = [1-2*(q.y*q.y+q.z*q.z), 2*(q.x*q.y+q.w*q.z), 2*(q.x*q.z-q.w*q.y)]
+        left = [2*(q.x*q.y-q.w*q.z),1-2*(q.x*q.x+q.z*q.z),2*(q.y*q.z+q.w*q.x)]
+        up = [2*(q.x*q.z+q.w*q.y),2*(q.y*q.z-q.w*q.x),1-2*(q.x*q.x+q.y*q.y)]
         heading = math.atan2(direction[1], sum(direction[i]*course['tangent'][i] for i in range(3)))
         poses.append(dict(t=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9, s=course_position(course,[p.x,p.y,p.z]), y=p.y, yaw=heading,
+                          course_axis_dots=[sum(axis[i]*course['tangent'][i] for i in range(3)) for axis in (direction,left,up)],
                           vx=msg.twist.twist.linear.x, wz=msg.twist.twist.angular.z))
     def status(msg):
         nonlocal last
@@ -102,7 +105,7 @@ def main():
         endturn = next((row['truth'] for row in transitions if row['state']=='RETURN'),None)
         finish = next((row['truth'] for row in transitions if row['state']=='FINISH'),None)
         # Conservative wheel-plane lower bound: axle projection plus tire radius
-        # at worst permitted knuckle angle, minus full spindle offset. Independent
+        # at worst permitted knuckle angle and CAD-derived spindle sweep. Independent
         # of observed/estimated tape planes. Nominal overshoots also reported.
         cad = json.loads((ROOT/'ros2_ws/src/robot_description/meshes/cad_manifest.json').read_text())
         bounds = render((ROOT/'ros2_ws/src/robot_navigation/config/nav2_initial.yaml').read_text(),g,cad)
@@ -110,7 +113,7 @@ def main():
         hx = max(abs(x) for x,y in footprint); hy = max(abs(y) for x,y in footprint)
         def extent(row): return hx*abs(math.sin(row['yaw']))+hy*abs(math.cos(row['yaw']))
         def guaranteed_edge(row):
-            return g['wheelbase_m']/2*math.cos(row['yaw'])-g['track_width_m']/2*abs(math.sin(row['yaw']))+g['wheel_radius_m']*math.cos(abs(row['yaw'])+math.radians(g['steering_lock_angle_deg'])+ .04)-.025
+            return tire_reach_lower_bound(g,cfg['simulationOnly']['steerPivotY'],*row['course_axis_dots'])
         turn_overshoot = None if not endturn else endturn['s']+g['wheelbase_m']/2+g['wheel_radius_m']-course['length_m']
         finish_overshoot = None if not finish else g['wheelbase_m']/2+g['wheel_radius_m']-finish['s']
         max_y = max(abs(row['y']) for row in active); max_outer = max(abs(row['y'])+extent(row) for row in active)
@@ -145,7 +148,7 @@ def main():
             turnaround_rest_overshoot_m=turn_overshoot,finish_command_overshoot_m=finish_overshoot,
             final_stop_rear_overshoot_m=g['wheelbase_m']/2+g['wheel_radius_m']-poses[-1]['s'],
             collision_steps=monitor.collisions,transitions=transitions,mode_readbacks=mode_checks,last_status=last,
-            independent_plane_check='Conservative tire reach lower bound from truth pose, shared wheelbase/radius/track/lock and full 25 mm spindle reserve; nominal overshoot separately uses straight wheel envelope')
+            independent_plane_check='Conservative tire reach lower bound from full 3D truth axes, source wheelbase/radius/track/derived inner lock and actual CAD spindle sweep; nominal overshoot separately uses straight wheel envelope')
     except Exception as exc: result['error']=str(exc)
     finally:
         for child in reversed(children):
