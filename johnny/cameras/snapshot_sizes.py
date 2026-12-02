@@ -12,7 +12,7 @@ import numpy as np
 
 SIZES = [(640, 480), (1024, 576), (1280, 720), (1920, 1080)]
 OUT_W = 640
-CAMS = {'front': '*Sep_8_2023*index0', 'rear': '*Apr_21_2023*index0'}
+CAMS = {'front': '*Apr_21_2023*index0', 'rear': '*Sep_8_2023*index0'}  # front = LiDAR end (2026-12-02)
 
 
 def grab(dev, w, h):

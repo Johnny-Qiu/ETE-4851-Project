@@ -113,6 +113,19 @@ class SteerMode(unittest.TestCase):
         self.assertEqual(c.pulses(), [1600, 1400])
         self.assertRaises(ValueError, c.set_steer_mode, 'x')
 
+    def test_physical_mode_maps_to_servo(self):
+        """Front = LiDAR end; S1 turns the physical rear (2026-12-02), so 'front' must drive S2."""
+        self.assertEqual(SETUP['s1_axle'], 'rear')
+        self.assertEqual(protocol.servo_mode('front', 'rear'), 'rear')
+        self.assertEqual(protocol.servo_mode('rear', 'rear'), 'front')
+        self.assertEqual(protocol.servo_mode('4ws', 'rear'), '4ws')
+        self.assertEqual(protocol.servo_mode('front', 'front'), 'front')
+        c = protocol.Control(session=1)
+        c.settings.update(travel=200, front=1, rear=-1)
+        c.set_steer_mode(protocol.servo_mode('front', SETUP['s1_axle']))
+        c.steering = 0.5
+        self.assertEqual(c.pulses(), [1500, 1400])  # S1 (physical rear) centred, S2 (physical front) steers
+
     def test_readback_single_axle(self):
         t = SETUP['travel_us']
         fc, rc = SETUP['front_center_us'], SETUP['rear_center_us']

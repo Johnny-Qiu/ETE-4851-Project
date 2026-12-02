@@ -38,8 +38,7 @@ Rules
 | # | Test | Unblocks |
 |---|---|---|
 | J20 | Lane footage: on the race tiles (or two black tape lines 1.524 m apart on a floor), `ros2 launch robot_perception lane.launch.py debug:=true`, push the car slowly centred, then 0.3 m off-centre, then angled ~10 deg; save a few front + rear frames | Lane detector tuning (dark threshold, false-lane rejection) |
-| J19 | Camera focal length: tape two lines across the floor exactly 1.00 m and 2.00 m ahead of the FRONT camera lens (measured along the floor), car level, grab one frame (dashboard or `snapshot_sizes.py`); repeat for the REAR camera | Lane follower heading accuracy (camera_geometry.json focal_length_px is an estimate, 360-900 px) |
-| J12 | Ground the FRONT servo (Nucleo GND -> servo black wire, power off), then one 100 % straight: does the front still shift right? | Steering reliability at full speed |
+| J12 | Ground the FRONT servo = LiDAR end = board channel S2 (dashboard 'rear servo' setting): Nucleo GND -> that servo's black wire, power off; then one 100 % straight toward the LiDAR: does the front still shift right? | Steering reliability at full speed |
 | J13 | Only if the snap remains after J12: teammate with MATLAB builds FW10 holding servos at centre while disarmed. IMU part dropped (j4c turn-hold test: no compass pull) | Servo snap |
 | J18 | **Before Friday:** tug-of-war bench + luggage-scale pull test with the 50:1 motors (STRATEGY.md 0A, NEXT_TESTS.md step 0) | Event 1 duty and ballast choice |
 | J11 | Beeper: buzzer on Pi GPIO17 (physical pin 11) through a transistor/logic MOSFET, 10 k pull-down; then `ros2 launch robot_bringup game_car.launch.py beeper_dry_run:=false` and `ros2 topic pub --once /beep std_msgs/msg/Float32 "{data: 0.5}"` | Required by rules for every shot (Event 3) and trade (Event 4) |
@@ -52,6 +51,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Johnny/Claude | J19 both cameras: fy 499 / fx 440 (non-square pixels), tilt front 10.7 / rear 7.5 deg; front = LiDAR end relabel; S1 = physical rear mapped | d461b04, 42c447b |
 | Codex | Full-match evaluation N=2/role: Hunter2/2, Evader1/2 (reverse-cover collision retained), Trader4 trades+exit2/2 but strict-cap0/2; score/time/OOB/contact and serial timing repeat report | 583bd3f |
 | Codex | Measured front/rear camera + field rope/black-tape rendering audit: 14/14 native field checks, both images inspected; race rendering/stream proof retained; J19/J14 physical calibration/appearance pending | 1c5adb3 |
 | Codex | EKF/heading replay bench: actual real-car Replay + unchanged robot_localization config, 13/13 real/native replays PASS; 8-case native heading-hold quality failures and slip rejection measured, Claude follow-up recorded | 9431bc2 |
@@ -59,6 +59,5 @@ Rules
 | Codex | Event 2 race_runner, wall-clock car launch, J7 tire-edge brake logic and lane-loss stop; 101 unit tests, isolated ROS probe and 7/7 native-paced truth-scored QA races PASS; real image/hardware transfer pending | 35189ac |
 | Codex | Event 2 parameterized graded race course, same-frame ground-truth lane streams, front/rear/4ws plant; native and live ROS validation PASS; real-image tile-joint tape failure explicitly retained | 5153040 |
 | Codex | MPPI simulation tuning: selected profile, 28/28 repeated grass/pavement cases PASS with final resting-pose, timing and zero-contact gates; truth localization, real-car/EKF transfer pending | bc6806c |
-| Codex | Measured camera lens mounts/projection, saved scene/URDF, portable model, tire-edge brake calculator; subsequent race integration completed35189ac | 429a5fc |
 | Claude | `/drive/steer_mode` front/rear/4ws in base_node (single-axle kinematics, readback, reset on disarm); 26 tests | b374a1e |
 | Johnny | J17 rear camera reseated, visible in dashboard; j4c IMU turn-hold test (no compass pull) | this commit |

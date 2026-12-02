@@ -28,17 +28,21 @@ LANE_WIDTH_M = 1.524
 class CameraModel:
     """Pixel -> ground lookup for one camera (upright image)."""
 
-    def __init__(self, width, height, focal_px, horizon_row, camera_height_m, margin_px=12, col_step=2):
+    def __init__(self, width, height, focal_px, horizon_row, camera_height_m, margin_px=12, col_step=2,
+                 focal_x_px=None):
+        # focal_px = vertical focal length; focal_x_px = horizontal (J19 2026-12-02: 440 vs 499 px, the N60's
+        # 1280x720 pixels are not square); None = square pixels
         # every row is kept (the tape is only ~1-2 px tall at 2 m); every col_step-th column (lines are >= 7 px wide)
         self.col_step = col_step
         self.horizon_row = horizon_row
         self.w, self.h, self.f = width, height, float(focal_px)
+        self.fx = float(focal_x_px or focal_px)
         self.cam_h = camera_height_m
         cx, cy = width / 2.0, height / 2.0
         self.pitch = math.atan2(cy - horizon_row, self.f)        # + = looking down
         self.v0 = int(max(0, math.ceil(horizon_row + margin_px)))  # first row used
         v, u = np.mgrid[self.v0:height, 0:width:col_step].astype(np.float64)
-        xr = (u + 0.5 - cx) / self.f
+        xr = (u + 0.5 - cx) / self.fx
         yr = (v + 0.5 - cy) / self.f
         cp, sp = math.cos(self.pitch), math.sin(self.pitch)
         down = yr * cp + sp
@@ -48,23 +52,25 @@ class CameraModel:
         self.Y = (s * xr).astype(np.float32)    # m right of the camera
 
     @classmethod
-    def from_config(cls, config_dir, camera, focal_px=None, horizon_row=None):
+    def from_config(cls, config_dir, camera, focal_px=None, horizon_row=None, focal_x_px=None):
         g = json.loads((Path(config_dir).expanduser() / 'camera_geometry.json').read_text())
-        return cls(g['image_width_px'], g['image_height_px'], focal_px or g['focal_length_px'],
-                   g[camera]['horizon_row_px'] if horizon_row is None else horizon_row, g['camera_height_m'])
+        cam = g[camera]
+        return cls(g['image_width_px'], g['image_height_px'], focal_px or cam.get('focal_y_px', g['focal_length_px']),
+                   cam['horizon_row_px'] if horizon_row is None else horizon_row, g['camera_height_m'],
+                   focal_x_px=focal_x_px or cam.get('focal_x_px', focal_px or g.get('focal_x_px')))
 
     def ground_to_pixel(self, X, Y):
         """Inverse map (for tests and drawing). X, Y arrays in m -> u, v pixels."""
         cp, sp = math.cos(self.pitch), math.sin(self.pitch)
         # camera frame: z along the optical axis, y down
-        zc = X * cp - self.cam_h * sp
-        yc = X * sp + self.cam_h * cp
-        return self.w / 2.0 + self.f * Y / zc - 0.5, self.h / 2.0 + self.f * yc / zc - 0.5
+        zc = X * cp + self.cam_h * sp
+        yc = self.cam_h * cp - X * sp
+        return self.w / 2.0 + self.fx * Y / zc - 0.5, self.h / 2.0 + self.f * yc / zc - 0.5
 
 
 class LaneDetector:
     def __init__(self, cam, lane_width=LANE_WIDTH_M, max_range=4.0, max_points=3000, dark_ratio=0.7,
-                 dark_delta=20, max_psi=0.45, seed=0):
+                 dark_delta=20, max_psi=0.27, seed=0):
         self.cam, self.lane_w, self.max_range = cam, lane_width, max_range
         self.max_points, self.dark_ratio, self.dark_delta, self.max_psi = max_points, dark_ratio, dark_delta, max_psi
         self.scale = 1.0          # true / measured lane width, smoothed
@@ -103,11 +109,30 @@ class LaneDetector:
         h = h.reshape(len(psis), nb)
         return (h[:, :-2] + h[:, 1:-1] + h[:, 2:]) / 3.0  # 6 cm smoothing; bin k+1 centre
 
+    def _score(self, h):
+        """Lane evidence per direction: the best PAIR of line peaks one lane width apart (+-10 cm), left and right
+        of the car, each above its side's median. Floor seams, cross tape and clutter rarely form such a pair
+        (J19 floor mock-up 2026-12-02: plain sharpness and single-side peaks both picked plank seams)."""
+        c = self.edges[1:-2] + self.bin / 2
+        W = self.lane_w / self.scale
+        hb = h - np.median(h, axis=1, keepdims=True)
+        tol = int(round(0.10 / self.bin))
+        pad = np.pad(hb, ((0, 0), (tol, tol)), mode='constant', constant_values=-1e9)
+        dil = np.max(np.stack([pad[:, i:i + hb.shape[1]] for i in range(2 * tol + 1)]), axis=0)  # max within +-tol
+        shift = int(round(W / self.bin))
+        left = np.flatnonzero((c < -0.04) & (c > -1.25 * W))
+        left = left[left + shift < hb.shape[1]]
+        right_ok = c[left + shift] > 0.04
+        left = left[right_ok]
+        if len(left) == 0:
+            return hb.max(axis=1)
+        return (hb[:, left] + dil[:, left + shift]).max(axis=1)
+
     def find_heading(self, X, Y, wt):
         coarse = np.arange(-self.max_psi, self.max_psi + 1e-9, 0.03)
-        best = coarse[np.argmax((self._hists(X, Y, wt, coarse) ** 2).sum(axis=1))]
+        best = coarse[np.argmax(self._score(self._hists(X, Y, wt, coarse)))]
         fine = np.arange(best - 0.03, best + 0.03 + 1e-9, 0.005)
-        sc = (self._hists(X, Y, wt, fine) ** 2).sum(axis=1)
+        sc = self._score(self._hists(X, Y, wt, fine))
         k = int(np.argmax(sc))
         psi = fine[k]
         if 0 < k < len(fine) - 1:  # parabolic refinement

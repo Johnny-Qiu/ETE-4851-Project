@@ -844,3 +844,49 @@ Environment limit:
 - Keep baseline batch on original simulator21868/23010 and native pacer1740. Reuse isolated temporary instance26116/23011 with a separate native_pacer --port23011 and ROS_DOMAIN_ID119 for failed Evader1 forward-only regression. This changes neither baseline scene nor numerical configuration. Record both runs' timing honestly under concurrent load.
 - Regression command after sources/exportROS_DOMAIN_ID=119: python3 simulation/coppeliasim/runtime/event_match.py --sim-host 192.168.86.53 --port 23011 --scenario /opt/agv-lyrical/runs/events_randomized_v1/evader_01_seed20261201/scenario.json --output /opt/agv-lyrical/runs/event_evader_forward_only --tuning-file /mnt/c/Users/johnn/Projects/ETE-4851-Project/ros2_ws/src/robot_navigation/config/mppi_tuned.json --forward-only. Require actual DUBIN/vx_min0 readback, extraction and zero contacts before selection. Default remainsfalse.
 - Next: inspect/export both Trader baseline outcomes and candidate outcome, complete randomized report; shut down temporary instance/pacer and main pacer when idle before stopping. Current code/tests all pushed,107 unit tests PASS. Uncommitted: only this board/note included here; none deferred. No hardware/Pi access.
+## 2026-12-02 — Camera mounts measured (Johnny)
+
+- camera_geometry.json: height 0.205 m (was 0.2032); front lens x +0.17 m, at the front edge (lens_to_edge 0);
+  rear lens x -0.11 m, 0.055 m inside the rear edge (corrected same day from 0.22). Both on the centreline. Edges = tire line. Front camera may move
+  back 1-2 cm later. Codex: use these for the sim cameras (replace the +-0.11 m placeholders) and tilt/HFOV from the
+  same file (front ~7 / rear ~11.5 deg down, HFOV ~61 provisional until J19), not build_scene's 10 / 70 deg.
+  Brake point: the car's edge reaches the tape at tape_distance_m - lens_to_edge_m (rear leg: 0.055 m earlier).
+
+## 2026-12-02 — FRONT = LiDAR end; cameras relabelled; dashboard uses drive_setup.json; J19 front (Johnny, Claude Code)
+
+- Johnny: the car's front is the LiDAR end (base_link +x). The dashboard default motors (+1/-1) drove toward the
+  other end, so Johnny flipped them by hand every session and used the "rear" camera as the front view. ROS
+  (drive_setup.json motor1 -1 / motor2 +1) already drives toward the LiDAR.
+- Fixed: camera devices swapped in start_cameras_wide.sh, start_cameras_fast.sh, drive_dashboard.py, snapshot_sizes.py:
+  /camera_wide/front = Apr_21_2023 device (LiDAR end), /camera_wide/rear = Sep_8_2023. camera_geometry.json front/rear
+  blocks swapped with their devices. Dashboard now starts from johnny/config/drive_setup.json (motors, servo signs,
+  travel 400, centres) instead of the wasd_demo defaults; Setup panel still overrides per session.
+- J19 front camera (car on the floor, h 0.205, tape centres 1.00/2.00 m from the lens): focal 499 px (HFOV 65.3),
+  tilt 10.7 deg down, horizon row 85 (lane vanishing point ~82 agrees; hallway's 70 superseded). Rear J19 pending.
+  Codex: sim front camera tilt 10.7 deg / HFOV 65.3; rear ~7 deg (horizon row 116) until its J19.
+- Open: the mock lane lines measured 1.25-1.32 m apart vs 1.524 intended (independent of focal) -> tape spacing to
+  be re-measured. Steer mode "front" = servo S1: which physical end S1 is has NOT been checked since the relabel.
+- Lane detector: heading search now scores the best left + right line peaks (not overall sharpness); overlay
+  projection sign fixed (ground_to_pixel).
+- Same day: lanes re-measured exactly 60 in (tape centres, Johnny). With square pixels the lane read 1.33-1.36 m at
+  1.3-1.8 m -> the N60's 1280x720 pixels are not square: focal_x_px 440, focal (vertical) 499 (HFOV ~72 deg).
+  camera_geometry.json has both; Codex: sim cameras HFOV ~72 deg, VFOV from 499 px. Lane detector: heading score =
+  best left+right line PAIR one lane width apart (+-10 cm), search +-15.5 deg. Front J19 frame now: width 1.512 m,
+  conf 0.98, offset +0.05 m, heading -0.2 deg, tape (strip at 1.00 m centre) 0.92 m (~5 cm short of its near edge).
+  Rear camera facing the room: no lane (correct).
+- S1 servo-only check run twice (second time with servo power): S1 1740/1260/1740, S2 1500, motors 0. Result (Johnny
+  watching): S1 turns the PHYSICAL REAR (non-LiDAR) axle.
+- Decision (Johnny, 2026-12-02): Event 2 must cross BOTH lines (turnaround and return); overshoot is preferred to
+  stopping short. Codex race_runner: aim for ~0.2 m past the line's far edge (not "just cross"); the detector reads
+  the tape ~5 cm early, and the tape leaves the front camera's view ~0.35 m ahead of the lens, so the last part is
+  encoder dead-reckoning. Camera stays 1280x720 wide: the non-square pixels are calibrated (fx 440 / fy 499), nothing lost.
+- S1 = physical rear -> drive_setup.json `s1_axle: "rear"`; base_node maps /drive/steer_mode "front" (LiDAR end) to
+  servo S2 and "rear" to S1 (protocol.servo_mode). 4ws unchanged (yaw sign verified by J16/J1). Board channels
+  (S1/E1, probably motor1) follow the old orientation: E1 'front axle' in J5/J15 notes = physical rear, so J5's launch
+  slip was the physical rear axle. Dashboard Setup 'front servo' = S1 = physical rear (label not changed).
+- J19 rear (Johnny, same day): rear lens 1.00/2.00 m -> vertical focal 499 px, horizontal 438 px (same as the front),
+  tilt 7.46 deg, horizon row 114 (hallway 116). camera_geometry.json rear updated. Lane detector on the rear mock-lane
+  frame: conf 0.999, width 1.524, offset +0.04 m, heading -1.8 deg, tape 0.92 m. Both cameras read the strip at 1.00 m
+  (centre) as 0.92 m: a consistent ~5 cm early on the near edge -> brake slightly early; overshoot target covers it.
+  S1 mapping confirmed by Johnny: physical "front" steer mode turns the LiDAR-end wheels.
+- J12 clarified (Johnny): the servo that shifted right at full speed is the physical FRONT (LiDAR end) = board S2.

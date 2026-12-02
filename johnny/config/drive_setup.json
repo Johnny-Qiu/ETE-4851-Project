@@ -8,6 +8,8 @@
   "travel_us": 400,
   "front_center_us": 1500,
   "rear_center_us": 1500,
+  "s1_axle": "rear",
+  "_s1_notes": "Board channel names follow the OLD orientation. Physical front = the LiDAR end (2026-12-02). Servo-only check 2026-12-02 (Johnny watching): S1 (the 'front' servo setting / front_center_us) turns the physical REAR (non-LiDAR) axle. base_node maps /drive/steer_mode through this. E1 (J15 'front axle') is very likely the same non-LiDAR end; J5's launch slip was therefore on the physical rear axle.",
   "encoder_forward_sign": -1,
   "_encoder_notes": "Forward drive gave NEGATIVE E1/E2 counts with this setup (J2, 2026-11-30). E1 = FRONT axle (J15). J16: ROS 0.3 m/s forward -> wheels forward, encoders +0.32 m/s.",
   "steer_left_sign": -1,

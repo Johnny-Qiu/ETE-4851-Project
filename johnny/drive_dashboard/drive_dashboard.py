@@ -27,13 +27,28 @@ import ups_status  # noqa: E402  Pi battery: Waveshare UPS HAT (E) on I2C 0x2D
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import lidar_mount  # noqa: E402  LiDAR pose vs car centre (johnny/config/lidar_mount.json)
 UPS_POLL_S = 2.
+DRIVE_SETUP = Path(__file__).resolve().parents[1] / 'config' / 'drive_setup.json'
+
+
+def apply_drive_setup(control, path=DRIVE_SETUP):
+    """Start from the same motor/servo setup as the ROS base node (johnny/config/drive_setup.json), so the
+    Setup panel no longer has to be flipped by hand after every restart. Forward = the LiDAR end (2026-12-02).
+    The Setup panel can still change it for the session."""
+    try:
+        cfg = json.loads(Path(path).read_text())
+        control.settings.update(motor1=int(cfg['motor1']), motor2=int(cfg['motor2']), front=int(cfg['front']),
+                                rear=int(cfg['rear']), travel=int(cfg['travel_us']),
+                                front_center=int(cfg['front_center_us']), rear_center=int(cfg['rear_center_us']))
+        print(f'drive setup from {path}: ' + json.dumps(control.settings), flush=True)
+    except (OSError, ValueError, KeyError) as exc:
+        print(f'WARNING: {path} not applied ({exc}); using the dashboard defaults', flush=True)
 DRIVE_ACTIONS = ('arm', 'stop', 'keys', 'heartbeat', 'configure', 'steer', 'hold')
 
 # Same devices as johnny/cameras/start_cameras_wide.sh / start_cameras_fast.sh. Controls are changed live with
 # v4l2-ctl while the camera streams; they reset when the camera is unplugged or the camera script restarts.
 CAMERAS = {
-    'front': '/dev/v4l/by-id/usb-webcamvendor_NexiGo_N60_FHD_Webcam_Audio_Sep_8_2023-18:48:27-N60-video-index0',
-    'rear': '/dev/v4l/by-id/usb-webcamvendor_NexiGo_N60_FHD_Webcam_Audio_Apr_21_2023-20:00:20-N60-video-index0',
+    'front': '/dev/v4l/by-id/usb-webcamvendor_NexiGo_N60_FHD_Webcam_Audio_Apr_21_2023-20:00:20-N60-video-index0',
+    'rear': '/dev/v4l/by-id/usb-webcamvendor_NexiGo_N60_FHD_Webcam_Audio_Sep_8_2023-18:48:27-N60-video-index0',
 }
 # Exposure is in 100 us units. 330 = 33 ms, just under one frame at 30 fps, so manual exposure
 # can never lower the frame rate. Auto exposure has no such cap (it dropped to ~25 fps in room light).
@@ -396,6 +411,7 @@ def main():
             node.destroy_node()
             rclpy.try_shutdown()
             raise
+        apply_drive_setup(drive.control)
         drive_worker = threading.Thread(target=drive.run, daemon=True)
         drive_worker.start()
     else:

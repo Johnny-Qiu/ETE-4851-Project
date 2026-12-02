@@ -19,7 +19,7 @@ def render(cam, offset_left=0.0, heading_left=0.0, tape_at=None, line_w=0.05, la
     """Concrete-grey frame: lane lines (and optional tape) seen by `render_cam` (default cam).
     offset_left + = car left of the lane centre; heading_left + = car pointing left of the lane."""
     rc = render_cam or cam
-    rc = CameraModel(rc.w, rc.h, rc.f, rc.horizon_row, rc.cam_h, col_step=1)  # full-resolution renderer
+    rc = CameraModel(rc.w, rc.h, rc.f, rc.horizon_row, rc.cam_h, col_step=1, focal_x_px=rc.fx)  # full-res renderer
     rng = np.random.default_rng(seed)
     img = np.full((rc.h, rc.w), 150, np.float64)
     img[:rc.v0, :] = 200  # sky / background above the ground region
@@ -84,9 +84,9 @@ class LaneTests(unittest.TestCase):
     def test_wrong_focal(self):
         """Real focal unknown until J19 (360-900 px). Lateral offset does not depend on it (du/dv = X cos(pitch)/h);
         forward distances (tape) and heading DO scale with it: the J19 tape test sets the brake point."""
-        for f, tape_lo, tape_hi in ((360, 2.0, 2.5), (700, 1.0, 1.3), (900, 0.75, 1.0)):
+        for f, tape_lo, tape_hi in ((360, 1.6, 2.2), (700, 0.8, 1.2), (900, 0.6, 0.95)):  # config fy 499
             with self.subTest(f=f):
-                true_cam = CameraModel.from_config(CONFIG, 'front', focal_px=f)
+                true_cam = CameraModel.from_config(CONFIG, "front", focal_px=f, focal_x_px=f * 440 / 499)
                 img = render(self.cam, 0.3, 0.05, tape_at=1.5, render_cam=true_cam)
                 r = self.run_frames(LaneDetector(self.cam), img, n=20)
                 self.assertGreaterEqual(r['confidence'], 0.5)

@@ -12,7 +12,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'Updated Files' / 'wasd_demo'))
 sys.path.insert(0, str(HERE))
 from dashboard import Bridge  # noqa: E402
-from drive_dashboard import DRIVE_ACTIONS, apply_drive_command, set_camera, ups_status  # noqa: E402
+import json  # noqa: E402
+from drive_dashboard import (DRIVE_ACTIONS, DRIVE_SETUP, apply_drive_command, apply_drive_setup,  # noqa: E402
+                             set_camera, ups_status)
 
 
 class CameraControlValidationTests(unittest.TestCase):
@@ -80,6 +82,14 @@ class CombinedDriveTests(unittest.TestCase):
 
     def test_steer_is_an_allowed_action(self):
         self.assertIn('steer', DRIVE_ACTIONS)
+
+    def test_starts_from_drive_setup_json(self):
+        """Same motor/servo setup as the ROS base node: no hand flipping after a restart (2026-12-02)."""
+        cfg = json.loads(DRIVE_SETUP.read_text())
+        apply_drive_setup(self.b.control)
+        s = self.b.control.settings
+        self.assertEqual((s['motor1'], s['motor2'], s['front'], s['rear'], s['travel']),
+                         (cfg['motor1'], cfg['motor2'], cfg['front'], cfg['rear'], cfg['travel_us']))
 
     def test_page_setup_payload_applies_all_fields(self):
         payload = dict(motor1=-1, motor2=1, front=-1, rear=1, travel=150, front_center=1510, rear_center=1490)
