@@ -29,7 +29,7 @@ Rules
 |---|---|---|---|---|
 | Claude | Event 2 lane + tape detector: code + offline tests done (b374a1e); pending Pi build/rate check, J19 focal, J20 real-lane tuning | johnny/dev | robot_perception, johnny/cameras | 2026-12-01 |
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; live timing PASS (548efd8); MPPI goal/staging benchmark in progress before event integration | 2026-12-01 |
-| Codex | MPPI tuning (horizon, samples, critics) | sim/dev | robot_navigation; Lyrical ready (a7137ea); timing PASS (548efd8); responsive straight passes 6.8 cm, fast reaches 1.49 m/s but misses goal; tuning tracking, then both-surface case matrix; no Pi contact | 2026-12-01 |
+| Codex | MPPI tuning (horizon, samples, critics) | sim/dev | robot_navigation; Lyrical ready (a7137ea); timing PASS (548efd8); candidate_stopped repeated grass matrix 14/14 PASS (final resting pose); pavement repeats running; selection pending full matrix; no Pi contact | 2026-12-01 |
 | Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; live timing PASS (548efd8); MPPI goal/staging benchmark in progress before event integration | 2026-12-01 |
 
 ## Waiting on Johnny (in-person / Pi)

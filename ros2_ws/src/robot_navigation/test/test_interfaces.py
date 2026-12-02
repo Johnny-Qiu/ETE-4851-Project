@@ -4,7 +4,7 @@ import math
 from pathlib import Path
 import unittest
 import xml.etree.ElementTree as ET
-from robot_navigation.bridge_math import command_is_fresh
+from robot_navigation.bridge_math import command_is_fresh,referee_state
 from robot_description.description import generate
 from robot_description.frames import rotation
 from robot_description.geometry import load_mount
@@ -12,6 +12,12 @@ from robot_description.geometry import load_mount
 ROOT=Path(__file__).resolve().parents[4]
 
 class InterfaceContract(unittest.TestCase):
+    def test_scripted_opponent_needs_explicit_fresh_referee_authority(self):
+        self.assertTrue(referee_state((10.,dict(active=True,start_s=1.)),2.,10.1)['active'])
+        for observation in (None,(10.,dict(active='true',start_s=1.)),(10.,dict(active=False)),
+                            (9.,dict(active=True,start_s=1.)),(10.,dict(active=True,start_s=3.)),
+                            (10.,dict(active=True,start_s=float('nan'))),(10.,dict(active=True,start_s=True))):
+            self.assertFalse(referee_state(observation,2.,10.1)['active'])
     def test_old_header_does_not_get_a_new_half_second(self):
         self.assertTrue(command_is_fresh(10.,1.,1.49,10.01))
         self.assertFalse(command_is_fresh(10.,1.,1.51,10.02))

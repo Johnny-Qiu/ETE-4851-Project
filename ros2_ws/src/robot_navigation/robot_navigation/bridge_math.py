@@ -37,3 +37,16 @@ def command_is_fresh(received_wall, stamp, sim_time, wall_time, timeout=.5):
     if not all(math.isfinite(v) for v in (received_wall,stamp,sim_time,wall_time)):
         return False
     return 0 <= wall_time-received_wall <= timeout and 0 <= sim_time-stamp <= timeout
+
+
+def referee_state(observation,sim_time,wall_time):
+    """Simulation opponent authority expires independently of a stalled /clock."""
+    inactive=dict(active=False)
+    if observation is None:return inactive
+    received,payload=observation
+    if not isinstance(payload,dict) or payload.get('active') is not True:return inactive
+    start=payload.get('start_s')
+    if type(start) not in (int,float) or not math.isfinite(start) or start<0:return inactive
+    if not all(math.isfinite(v) for v in (received,sim_time,wall_time)):return inactive
+    if not 0<=wall_time-received<=.3 or start>sim_time+.05:return inactive
+    return dict(active=True,start_s=float(start))
