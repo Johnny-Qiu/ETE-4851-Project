@@ -22,51 +22,66 @@ These buffers and rounding are controller choices. The bound covers the forward
 turn from a cleared pose; it is not a proof for every possible docking error or
 unknown moving obstacle. Independent continuous trade/contact checks still apply.
 
-After the accepted beep: reverse straight at0.08m/s to the cutoff; command zero
-and wait at measured rest; turn forward at0.08m/s/source radius toward the next
-staging/exit direction; zero near90degrees and wait stopped before handing back
-to Nav2. Both stopped holds include measured J6=0.21s plus two feedback periods,
-so steering can centre. Event runner refreshes explicit4ws mode at25Hz.
-No spin, crab, new hardware channel or arming behavior is introduced.
+After the accepted beep, reverse straight at 0.08 m/s to the cutoff and
+wait at measured rest. Turn forward at 0.08 m/s on the source-derived radius
+toward the next staging pose or exit. Stop near 90 degrees, pull straight
+0.70 m at 0.20 m/s, and turn toward that destination before stopping for
+the Nav2 handoff. The tangent distance is the maximum post half-width plus
+the footprint envelope and margin, rounded up to 0.05 m. The final stop
+requires at least 0.845 m from the post opening and a commanded heading
+error of at most 0.05 rad. The stopped holds include the measured J6
+(0.21 s) and two feedback periods. The runner refreshes 4ws at 25 Hz.
 
-The independent truth audit waits for the physical quarter-turn and stopped
-feedback, then5cm continuous forward travel after handoff. It includes coast,
-curved reverse and initial Nav2 reversal. Total reverse until the next trade/end
-and additional route reverse are also reported. An initial0.30m additional-route
-strategy target is checked separately; full-match evidence will determine if
-that target needs adjustment. No long reversal is hidden by the forward turn.
+The truth audit requires a stopped quarter-turn relative to the measured
+reverse-stop heading, a second stopped pose clear of the post and within
+0.10 rad of the destination heading, then 0.05 m of continuous forward
+travel. It counts coast, curved reverse and any initial Nav2 reverse
+against the 0.85 m departure bound. It also reports later route reverse
+separately. That route allowance is 1.60 m, the worst effective half-circle
+arc plus the footprint envelope and margin rounded up to 0.05 m. Moving
+reverse above 0.03 m/s must stay within 1.10 m of the next staging pose
+(or exit for the final leg), derived from the worst effective turn
+diameter plus the same envelope and margin.
 
 ## Evidence
 
-- Source-derived support bound regression and controlled reverse/stop/turn/stop
-  transitions pass. Legacy short-undock fixtures remain explicit fixtures only.
--12/12 native quarter-turn cases PASS at0.80m: both turn directions, +/-31deg/5m
-  drift, dock yaw errors-0.12/0/+0.12rad, minimum0.03m nose gap, sourceJ6.21s.
-  reports/post_departure_retuned_probe.json. Initial reverse poses are propagated
-  analytically then teleported for this diagnostic; actual reverse is tested in
-  the forthcoming complete ROS match. No global infeasibility claim.
-- Whole-trace regression rejects a further0.06m Nav2 reverse after the controlled
-  quarter turn even when earlier forward motion exceeds5cm; late route reverse
-  remains visible separately. Full controlled ROS match is next.
+- The quarter-turn-only ROS trial made four valid trades and exited with
+  zero contacts. It failed its 0.30 m later-route target, with about
+  0.63, 0.99 and 0.88 m of additional reverse on the first three legs.
+  The stronger handoff replay also fails because that version lacks
+  the pullout and alignment. Both results are retained in
+  `reports/event_trader_controlled_initial.json` and
+  `reports/trader_initial_reaudit.json`.
+- The pullout candidate passed all 12 native probe cases from actual dock
+  poses, covering both drift signs at 31 deg/5 m, both dock yaw extremes
+  at 0.12 rad, and three choices of next staging or exit. See
+  `reports/controlled_departure_native.json`. These cases start at the
+  dock and exercise the physical reverse, turn, pull, alignment and stop.
+  Seeded ROS matches exercise the full trade and route together.
 
-Reproduce native diagnostic with the dedicated simulator stopped/pacer idle:
+Reproduce the focused tests and native probe from the repo root. Use the
+dedicated simulator at port 23010, stopped and with the pacer idle.
 
 ```powershell
-& 'C:/Users/johnn/.codex/tools/agv-python/python.exe' simulation/coppeliasim/runtime/probe_post_departure.py --output simulation/coppeliasim/reports/post_departure_retuned_probe.json --reverse-offsets .8 --drifts -31 31 --yaw-errors -.12 0 .12 --dock-nose-gap .03
+& "$env:USERPROFILE/.codex/tools/agv-python/python.exe" -m pytest -q ros2_ws/src/robot_navigation/test/test_simulation_fixtures.py ros2_ws/src/robot_navigation/test/test_trader_departure.py
+& "$env:USERPROFILE/.codex/tools/agv-python/python.exe" simulation/coppeliasim/runtime/probe_controlled_departure.py --output "$env:TEMP/agv-native-departure"
+& "$env:USERPROFILE/.codex/tools/agv-python/python.exe" simulation/coppeliasim/runtime/native_pacer.py --port 23010
 ```
 
-Then source AGV-Lyrical and its install, start native_pacer.py on23010, and run:
+In AGV-Lyrical, build once after source changes and run the two seeded
+Trader cases from the repo root with a fresh output directory.
 
 ```bash
-python3 simulation/coppeliasim/runtime/event_match.py --sim-host 192.168.86.53 \
-  --scenario simulation/coppeliasim/runtime/event_trader.json \
-  --output /opt/agv-lyrical/runs/event_trader_controlled_NEW \
-  --tuning-file ros2_ws/src/robot_navigation/config/mppi_tuned.json
+bash simulation/coppeliasim/runtime/build.sh
+source /opt/agv-lyrical/environment.bash
+source /opt/agv-lyrical/install/setup.bash
+python3 simulation/coppeliasim/runtime/event_benchmark.py --sim-host 192.168.86.53 \
+  --roles trader --n 2 --seed 20261201 --output /opt/agv-lyrical/runs/trader_pullout_NEW
 ```
 
-Use fresh output after source changes; one renderer/live acceptance at a time.
-Truth localization and LiDAR-gated oracle tags isolate control/strategy. Real
-tags, field localization and hardware transfer remain separate validation.
+Truth localization and LiDAR-gated oracle tags isolate the control and
+strategy. Real tags, field localization and hardware transfer need their
+own validation.
 
 The actual real-car DriveModel currently floors throttle at15%: a0.08m/s
 request maps to15%, whose table interpolation predicts0.216m/s grass or0.234m/s
