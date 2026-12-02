@@ -1,0 +1,117 @@
+{
+  "passed": true,
+  "checks": {
+    "outer_and_inner_rope_meshes": true,
+    "visual_rope_not_a_physical_wall": true,
+    "camera_source_fingerprints": true,
+    "front_lens_mount": true,
+    "front_fov": true,
+    "front_upright_640x360": true,
+    "front_rope_visible_at_expected_row": true,
+    "front_no_fixture_contacts": true,
+    "rear_lens_mount": true,
+    "rear_fov": true,
+    "rear_upright_640x360": true,
+    "rear_rope_visible_at_expected_row": true,
+    "rear_no_fixture_contacts": true,
+    "saved_scene_unchanged": true
+  },
+  "ropes": [
+    {
+      "alias": "RopeMarking4",
+      "world_bounds": [
+        [
+          -15.243999481201172,
+          -15.243999481201172,
+          0.0019999999985089957
+        ],
+        [
+          15.243999481201172,
+          15.243999481201172,
+          0.011999999774992467
+        ]
+      ],
+      "respondable": false
+    },
+    {
+      "alias": "RopeMarking5",
+      "world_bounds": [
+        [
+          -7.619999885559082,
+          -7.619999885559082,
+          0.0020000000867993195
+        ],
+        [
+          7.619999885559082,
+          7.619999885559082,
+          0.006000000276789125
+        ]
+      ],
+      "respondable": false
+    }
+  ],
+  "captures": {
+    "front": {
+      "lens_to_rope_m": 1.0,
+      "expected_rope_row": 218,
+      "yellow_pixels_in_projected_roi": 3212,
+      "yellow_columns_in_projected_roi": 640,
+      "image": "C:\\Users\\johnn\\Projects\\ETE-4851-Project\\simulation\\coppeliasim\\reports\\field_cameras\\field_rope_front.png",
+      "base_x": 14.078999481201173
+    },
+    "rear": {
+      "lens_to_rope_m": 1.0,
+      "expected_rope_row": 173,
+      "yellow_pixels_in_projected_roi": 3212,
+      "yellow_columns_in_projected_roi": 640,
+      "image": "C:\\Users\\johnn\\Projects\\ETE-4851-Project\\simulation\\coppeliasim\\reports\\field_cameras\\field_rope_rear.png",
+      "base_x": -14.133999481201172
+    }
+  },
+  "cameras": {
+    "front": {
+      "xyz": [
+        0.165,
+        0.0,
+        0.2032
+      ],
+      "direction": 1,
+      "resolution": [
+        640,
+        360
+      ],
+      "focal_length_px": 540.0,
+      "horizon_row_px": 116.0,
+      "down_pitch_rad": 0.11796822007504415,
+      "horizontal_fov_rad": 1.0699101475721928,
+      "intrinsics_status": "provisional_until_J19",
+      "tire_edge_x_m": 0.165,
+      "lens_to_edge_m": 0.0,
+      "reported_lens_to_edge_m": 0.0,
+      "braking_geometry_ready": true
+    },
+    "rear": {
+      "xyz": [
+        -0.11,
+        0.0,
+        0.2032
+      ],
+      "direction": -1,
+      "resolution": [
+        640,
+        360
+      ],
+      "focal_length_px": 540.0,
+      "horizon_row_px": 70.0,
+      "down_pitch_rad": 0.20095426368809702,
+      "horizontal_fov_rad": 1.0699101475721928,
+      "intrinsics_status": "provisional_until_J19",
+      "tire_edge_x_m": -0.1665,
+      "lens_to_edge_m": 0.05650000000000001,
+      "reported_lens_to_edge_m": null,
+      "braking_geometry_ready": true
+    }
+  },
+  "scene_sha256": "3973346375d4a4c03df9cc7fabb353854dca0531315ea9f641891f44d97e4743",
+  "limits": "Rope mesh dimensions from supplied STL, yellow is configured visualization colour, not field colour/diameter measurement. Intrinsics provisional pending J19; real footage J14 pending. Black race tape separately validated in race_course_native/probe and rendered PNGs; real detector tile-joint failure retained."
+}

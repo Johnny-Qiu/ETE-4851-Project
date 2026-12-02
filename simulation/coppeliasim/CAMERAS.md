@@ -52,8 +52,8 @@ brake = tape_distance_m <= camera_trigger_m
 Adding the gap to that measured distance would delay braking incorrectly.
 Choose the camera facing travel and a stopping distance for the current
 speed/surface. Missing/nonfinite/negative gap inputs are rejected. This helper
-does not choose a stopping distance or command the robot. The race runner is
-still an Open task and must call this helper; the standalone WASD demo likewise
+does not choose a stopping distance or command the robot. The completed race
+runner calls it and passed7/7 native-paced QA cases (RACE.md); the standalone WASD demo
 does not enable automatic braking or tape detection.
 
 Checks: shared-projection/frame/offset unit tests, the navigation unit suite,
@@ -61,3 +61,36 @@ native sensor pose/FOV checks, forward LiDAR self-clearance and front/rear
 rendered markers 1 m and 2 m from each lens. Rendered marker rows agreed with
 the shared pinhole projection within one pixel. No hardware/ROS deployment or
 physical stopping-distance validation was performed.
+
+Field markings and current native audit
+======================================
+
+`validate_field_cameras.py --port PORT --output DIR` performs a bounded native
+audit on a dedicated stopped instance, stages the robot ephemerally1m from each
+outer boundary, records both cameras, and restores the previous saved scene.
+It never saves a scene or changes camera/plant/mesh files. It refuses an active
+instance. Reports and upright PNGs are in reports/field_cameras/.
+
+All14 checks PASS on the current Events scene: source camera fingerprints,
+actual lens matrices/FOV/resolution, outer/inner visual rope meshes, no physical
+rope wall, no fixture contacts, visible rope across640 image columns around
+the projected rows(front218/rear173), saved-scene hash unchanged. Both images
+were visually inspected. The audit transforms actual imported mesh vertices;
+CoppeliaSim's internal oriented bounding-box frame can differ from shape axes.
+The Events field contains both square outlines and crossing centre lines from
+the supplied STL. Outer mesh extent +/-15.244m and top0.012m; inner extent
++/-7.620m and top0.006m, including builder's explicit2mm visual lift.
+
+Those dimensions are source-asset/scenario geometry, not new field measurements.
+Yellow is a visualization colour chosen by the builder; real rope colour,
+diameter, grass texture and exposure need J14 footage. The separate Event2
+course renders black start/turn/lane tape and concrete joints; native PNGs and
+same-frame ROS lane/camera rates passed (RACE.md). Both sources retain actual
+measured camera mounts and the same provisional J19 projection.
+
+The real LaneDetector still misidentifies a transverse concrete joint as tape
+in reports/race_camera_detector.json (front0.95m vs true3.83m). The failure and
+Claude request remain explicit. Rendering availability does not establish real
+rope/line perception accuracy or physical camera calibration. All55 original
+plant calibration checks and later Nav2/race runtime tests were rerun after the
+combined current scene changes; prior camera-only patch reports remain history.
