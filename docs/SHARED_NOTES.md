@@ -715,3 +715,9 @@ Environment limit:
 - Event safety timer now runs steadily at25Hz in either clock mode, so wall leases still release command authority when /clock stalls. Mission/source timestamps remain selected ROS clock. No state-machine/planner tuning changes.
 - Installed car launch PASS in isolated domain117 with synthetic stationary TF/odom/clear scan and no /clock: all five Nav2 lifecycle nodes active, all nine clock parameters false, /nav2/cmd_vel remapped, event_runner sole /cmd_vel publisher, zero before explicit start, fresh Nav2 forwarding after start, heartbeat-loss zero/straight, reset revocation and clean exit. reports/events_wallclock_probe.json. All 101 unit tests PASS; package rebuild PASS.
 - EVENTS.md documents exact launch paths/command authority and real tag/Trader reverse-cap limits. No hardware/Pi connection occurred; this is host-side integration validation. Next: mark launch row Done and claim next Open EKF/heading replay bench; race7/7 results pushed ab0a530. Uncommitted: this tested launch/adapter/probe/report/docs step included here; none deferred. Native pacer idle/available.
+
+## 2026-12-01 — Codex handoff: EKF/heading replay bench claimed
+
+- Wall-clock event launch pushed79c24df and moved Done. Claimed next Open Codex EKF/heading-hold replay and sim bench. Read-only real-car sources/configs/logs, edits only navigation/simulation/docs. No hardware access.
+- Next: inspect real estimator/heading-hold APIs and logged columns, build deterministic replay without inventing missing gyro/ground truth, then native drift/launch-slip closed-loop tests and report what can/cannot be validated. Native pacer idle/available. Trader0.25m policy remains strict/unanswered.
+- Uncommitted: only this claim/note included here, none deferred.
