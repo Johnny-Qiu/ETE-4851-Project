@@ -517,3 +517,16 @@ Caveats / follow-ups:
 - Process: killing background ROS launches from SSH needs the launch's own process group (kill -TERM -- -PGID);
   pkill patterns must not match the SSH command line itself.
 - Installed numpy + opencv-python-headless into the laptop's user Python for offline tests.
+
+## 2026-12-01 — IMU pull test, race contract
+- j4c turn-hold: no compass pull (drift <= 0.5 deg per 2 min hold, mag CAL 0). FW10 IMU part dropped.
+- Event 2 split: Codex = sim course + race_runner; Claude = /race/lane detector + /drive/steer_mode. Contract in INTERFACES.md.
+- Pi SSH from Claude: `ssh swerve` alias (Git Bash HOME is SPB_Data, alias uses ~\.ssh\id_ed25519).
+- Lane detector (b374a1e): ground-mapped dark pixels + direction search; tests synthetic only. Finding: focal length
+  scales tape distance/heading but not lateral offset -> J19 needed for the brake point. Steer modes in base_node:
+  single axle = half the yaw rate per angle; reset to 4ws on disarm. Pi went unreachable (SSH timeout) right after.
+
+## 2026-12-02 — Front = LiDAR end
+- Cameras were labelled backwards; swapped devices everywhere in johnny/ (Updated Files/start_cameras_640.sh left as legacy).
+- Dashboard loads drive_setup.json at start (no more hand-flipping motors). J19 front: f 499 px, tilt 10.7, horizon 85.
+- Mock lane measured ~1.3 m wide vs 60 in intended: re-measure. S1 servo physical end unverified.
