@@ -35,6 +35,8 @@ class EventNode(Node):
         if not self.has_parameter('use_sim_time'):self.declare_parameter('use_sim_time',False)
         self.declare_parameter('forward_only',False)
         self.forward_only=self.get_parameter('forward_only').value
+        self.declare_parameter('align_deployment',False)
+        self.align_deployment=self.get_parameter('align_deployment').value
         for key,value in [('role','evader'),('posts_file',''),('geometry_file',''),('exit_map_file',''),('geofence_map_file','')]:self.declare_parameter(key,value)
         geometry=load_geometry(self.get_parameter('geometry_file').value)
         share=Path(get_package_share_directory('robot_navigation'));cad=Path(get_package_share_directory('robot_description'))/'meshes/cad_manifest.json'
@@ -44,7 +46,7 @@ class EventNode(Node):
         posts=json.loads(Path(self.get_parameter('posts_file').value).read_text())
         role=self.get_parameter('role').value
         if role=='trader' and self.forward_only:raise ValueError('Forward-only QA is not a validated Trading Post departure policy')
-        self.core_factory={'evader':lambda:Evader([p['center'] for p in posts]+[(t['x'],t['y']) for t in getattr(self,'input',{}).get('tracks',[]) if t.get('grey_block',False)],align_radius=turning_radius(geometry) if self.forward_only else None),
+        self.core_factory={'evader':lambda:Evader([p['center'] for p in posts]+[(t['x'],t['y']) for t in getattr(self,'input',{}).get('tracks',[]) if t.get('grey_block',False)],align_radius=turning_radius(geometry) if self.forward_only or self.align_deployment else None,straight_approach=self.forward_only),
                    'hunter':lambda:Hunter([(.0,.0),(-5.,5.),(.0,.0),(5.,5.),(.0,.0),(-5.,-5.),(.0,.0),(5.,-5.)],length=self.own_size[0],width=self.own_size[1],feedback_rate_hz=geometry['telemetry_rate_hz']),
                    'trader':lambda:TradingPost((0,0),posts,geometry['wheelbase_m'],geometry['track_width_m'])}[role]
         self.core=self.core_factory()

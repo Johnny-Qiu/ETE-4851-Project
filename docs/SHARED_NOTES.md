@@ -803,6 +803,12 @@ Environment limit:
 - Intermediate capture is now within60deg at measured rest, followed by a0.4m/s final approach over2x source turning radius. These are strategy controller settings, not acceptance thresholds: required final HIDE position0.15m/yaw0.15rad/low measured speeds and55s deadline remain unchanged. New regression exercises a0.9rad intermediate arrival and final speed limit.
 - Next serial test: same failed Evader1, --forward-only, output /opt/agv-lyrical/runs/event_evader_forward_capture. Original23010/1740 only; no concurrent renderer or hardware/Pi access. Code/test/failed report/note included here, no other deferred files.
 
+## 2026-12-01 — Codex handoff: alignment-only candidate retains validated reverse capability
+
+- Latest forward-only capture test also misses55s, zero contacts/timingPASS: intermediate capture completes20.6s, then final curved path stalls~0.7m from hide. Retained event_evader_capture_initial.json. All forward-only variants remain opt-in/unselected; final hide/deadline gates unchanged.
+- Narrower align_deployment option now uses planner-checked initial arc goals to face the front LiDAR toward cover, then returns to the validated REEDS_SHEPP/MPPI profile with reverse available for final pose adjustment. No extra far approach stage unless forward_only is explicitly selected. Initial alignment goals stay near the clear central start; normal Nav2 observes/maps cover before continuing. Deployment limit0.4m/s; no direct blind velocity bypass.
+- Four candidate regressions PASS. Current serial native test: event_evader_align_baseline with --align-deployment, same failed Evader1, output /opt/agv-lyrical/runs/event_evader_align_baseline, original23010/1740 only. Harness verifies actual REEDS_SHEPP and negative vx_min retained. If it passes, test second randomized start before selecting. Defaults unchanged until native evidence. Uncommitted: this optional-source/test/retained-report/note step included here, none deferred. No Pi/hardware access.
+
 ## 2026-12-01 — Codex handoff: isolated forward-only regression starting
 
 - Camera/field row moved Done at1c5adb3; all10 latest Done rows retained. Updated obsolete FW10 Open wording: IMU part superseded by j4c decision, conditional servo-only J12/J13 still requires unavailable MATLAB machine. No firmware edit/flash.

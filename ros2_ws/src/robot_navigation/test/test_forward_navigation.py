@@ -13,7 +13,7 @@ ROOT=Path(__file__).resolve().parents[4]
 
 class ForwardNavigation(unittest.TestCase):
     def test_backwards_start_uses_forward_arc_goals_and_stopped_handoffs(self):
-        g=json.loads((ROOT/'johnny/config/robot_geometry.json').read_text());core=Evader([(3.,3.)],align_radius=turning_radius(g))
+        g=json.loads((ROOT/'johnny/config/robot_geometry.json').read_text());core=Evader([(3.,3.)],align_radius=turning_radius(g),straight_approach=True)
         pose=(0.,0.,-2.2);decision=core.tick(Observation(0.,pose))
         self.assertEqual(decision.state,'DEPLOY_ALIGN');self.assertIsNone(decision.velocity)
         dx,dy=decision.goal[0]-pose[0],decision.goal[1]-pose[1]
@@ -30,6 +30,16 @@ class ForwardNavigation(unittest.TestCase):
         self.assertTrue(core.align_done)
         stuck=Evader([(3.,3.)],align_radius=turning_radius(g))
         stuck.tick(Observation(0.,pose));self.assertEqual(stuck.tick(Observation(55.,pose)).result,'deployment_deadline_missed')
+
+    def test_alignment_only_hands_back_to_validated_navigation_without_staging(self):
+        g=json.loads((ROOT/'johnny/config/robot_geometry.json').read_text());core=Evader([(3.,3.)],align_radius=turning_radius(g))
+        decision=core.tick(Observation(0.,(0.,0.,-2.2)))
+        for i in range(4):
+            self.assertIsNone(decision.velocity)
+            decision=core.tick(Observation(1.+i,decision.goal))
+            if decision.state=='DEPLOY':break
+        self.assertEqual(decision.state,'DEPLOY');self.assertEqual(decision.goal[:2],core.hide)
+        self.assertTrue(core.approach_done)
 
     def test_forward_candidate_preserves_measured_caps_radius_and_baseline(self):
         g=json.loads((ROOT/'johnny/config/robot_geometry.json').read_text());cad=json.loads((ROOT/'ros2_ws/src/robot_description/meshes/cad_manifest.json').read_text())

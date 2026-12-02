@@ -85,7 +85,7 @@ def exterior_gap(a,b):
 
 
 class Evader:
-    def __init__(self, covers=(), speed=1.5, align_radius=None):
+    def __init__(self, covers=(), speed=1.5, align_radius=None, straight_approach=False):
         candidates=[]
         for c in covers:
             norm=math.hypot(*c)
@@ -97,7 +97,7 @@ class Evader:
         self.home=zone(self.hide);self.speed=speed;self.state='DEPLOY';self.arrive=None
         self.last_route=-math.inf;self.route=[];self.discovery_since=None
         self.align_radius=align_radius;self.align_goal=None;self.align_active=False;self.align_done=align_radius is None
-        self.approach_done=align_radius is None
+        self.approach_done=align_radius is None or not straight_approach
 
     def deployment_alignment(self,o):
         """Short forward arc goals warm-start a backwards-facing deployment.
