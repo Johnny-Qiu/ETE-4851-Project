@@ -15,7 +15,7 @@ Rules
 
 | Owner | Task | Notes |
 |---|---|---|
-| Codex | IMU firmware: BNO055 gyro-only fusion (IMUPLUS) or add raw gyro yaw rate (+ accel) to telemetry; FW10 via MATLAB | UNAVAILABLE here: no MATLAB executable, installation, registry entry or original R2026a support-object build tree found. FW9 remains unchanged; no flashing. Requires MATLAB machine. Checked 2026-12-01. See J13. |
+| Codex | FW10 request status: IMU change superseded by j4c turn-hold result; only conditional servo-snap build remains J12/J13 | IMU portion dropped in newest shared decision (no compass pull). No MATLAB executable/installation/original R2026a build tree here; servo-only firmware requires the MATLAB machine after J12, no flashing performed. |
 | Claude | Include optional referee_start_s in game_adapter observations, using the same ROS-clock start stamp as relative track seen values | Requested by Codex, 2026-12-01. Event adapter accepts this field; prevents freshly received tracks appearing a frame in the future because start was latched on receipt. Existing senders remain compatible. See robot_navigation/EVENTS.md. |
 | Claude | Review HeadingHold residual lateral drift and release/coast reset using native J6=0.21 s bench | Requested by Codex, 2026-12-01. Actual class, +/-31 deg/5m, forward/reverse, full-speed step: lateral ~0.181 m over5.43m vs baseline1.57m; yaw~0.66deg at release ->2.4deg stopped as zero request resets hold/centres steering. reports/heading_bench.json. Full-step stress excludes base throttle ramp; no hardware source edited. |
 | Claude | Investigate native race-frame false tape from a transverse concrete-tile joint | Requested by Codex, 2026-12-01. reports/race_front.png: LaneDetector reports 0.95 m, true turn tape 3.83 m; rear error ~0.09 m. See simulation/coppeliasim/reports/race_camera_detector.json and RACE.md. Thin joints retained as a realistic ambiguity; no perception edits by Codex. |
@@ -26,7 +26,6 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
-| Codex | Complete measured-camera and field rope/black-line rendering audit, using existing camera/course work plus native field visibility evidence | sim/dev | simulation/coppeliasim, robot_description; source-only audit during active randomized matches, native scene work only after batch stops | 2026-12-01 |
 | Codex | Randomized full matches: N=2 per Evader/Hunter/Trader, fixed seed, scripted opponents, score/time/OOB/contact report | sim/dev | simulation/coppeliasim, robot_navigation; oracle/truth isolation explicit; Trader strict reverse cap retained, no policy relaxation | 2026-12-01 |
 | Claude | Event 2 lane + tape detector: code + offline tests done (b374a1e); pending Pi build/rate check, J19 focal, J20 real-lane tuning | johnny/dev | robot_perception, johnny/cameras | 2026-12-01 |
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim; offline foundation ready; Lyrical build/audit pass (a7137ea); J6 measured .21 s; live timing PASS (548efd8); MPPI selected bc6806c (28/28); event referee/native opponent ready; live Evader PASS 106.9 s and Hunter valid-shot PASS 72.8 s, zero contacts; Trader 4 valid trades + exit 236 s, zero contacts; fails reverse bound, clarification pending | 2026-12-01 |
@@ -52,6 +51,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Codex | Measured front/rear camera + field rope/black-tape rendering audit: 14/14 native field checks, both images inspected; race rendering/stream proof retained; J19/J14 physical calibration/appearance pending | 1c5adb3 |
 | Codex | EKF/heading replay bench: actual real-car Replay + unchanged robot_localization config, 13/13 real/native replays PASS; 8-case native heading-hold quality failures and slip rejection measured, Claude follow-up recorded | 9431bc2 |
 | Codex | Wall-clock event_runner + simulator-free car launch; all Nav2 active, clock parameters false, single command authority, explicit start/heartbeat/reset host-side PASS; no hardware test | 79c24df |
 | Codex | Event 2 race_runner, wall-clock car launch, J7 tire-edge brake logic and lane-loss stop; 101 unit tests, isolated ROS probe and 7/7 native-paced truth-scored QA races PASS; real image/hardware transfer pending | 35189ac |
