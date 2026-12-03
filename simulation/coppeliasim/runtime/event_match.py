@@ -126,15 +126,20 @@ def main():
         if any(math.dist((row['x'],row['y']),scenario['start_pose'][:2])>.05 for row in monitor.samples):raise RuntimeError('Car moved before explicit start')
         staged=['staging_goal_checker.'+k for k in ('plugin','stateful','xy_goal_tolerance','yaw_goal_tolerance','trans_stopped_velocity','rot_stopped_velocity')]
         result['prestart_motion_passed']=True;result['controller_parameters']=monitor.parameter_readback(['goal_checker_plugins']+staged)
-        if a.forward_only or a.align_deployment:
+        if a.forward_only or a.align_deployment or scenario['role']=='trader':
             from rcl_interfaces.srv import GetParameters
             client=monitor.create_client(GetParameters,'/planner_server/get_parameters')
             if not monitor.wait(client.service_is_ready,5):raise RuntimeError('No planner parameter service')
-            request=GetParameters.Request();request.names=['GridBased.motion_model_for_search'];future=client.call_async(request)
+            request=GetParameters.Request();request.names=['GridBased.motion_model_for_search']
+            if scenario['role']=='trader':request.names.append('DockApproach.motion_model_for_search')
+            future=client.call_async(request)
             if not monitor.wait(future.done,5):raise RuntimeError('No planner model readback')
             result['planner_model']=future.result().values[0].string_value
+            if scenario['role']=='trader':
+                result['staging_planner_model']=future.result().values[1].string_value
+                if result['staging_planner_model']!='DUBIN':raise RuntimeError('Trader staging planner missing')
             if a.forward_only and (result['planner_model']!='DUBIN' or result['controller_parameters']['FollowPath.vx_min']!=0.):raise RuntimeError('Forward-only candidate not applied')
-            if not a.forward_only and (result['planner_model']!='REEDS_SHEPP' or result['controller_parameters']['FollowPath.vx_min']>=0.):raise RuntimeError('Validated baseline changed during alignment-only test')
+            if not a.forward_only and (result['planner_model']!='REEDS_SHEPP' or result['controller_parameters']['FollowPath.vx_min']>=0.):raise RuntimeError('Expected reversible default planner and controller')
         if scenario['role']=='trader':
             actual=result['controller_parameters']
             if actual['staging_goal_checker.plugin']!='nav2_controller::StoppedGoalChecker' or actual['staging_goal_checker.stateful'] is not False or actual['staging_goal_checker.xy_goal_tolerance']>.10 or actual['staging_goal_checker.yaw_goal_tolerance']>.06:raise RuntimeError('Stopped staging checker not configured')

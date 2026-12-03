@@ -26,7 +26,7 @@ def generate_launch_description():
                                                    'map_file':LaunchConfiguration('geofence_map_file'),
                                                    'surface':LaunchConfiguration('surface'),
                                                    'tuning_file':LaunchConfiguration('tuning_file'),
-                                                   'game_control':'true','use_sim_time':LaunchConfiguration('use_sim_time'),
+                                                   'game_control':'true','event_role':LaunchConfiguration('role'),'use_sim_time':LaunchConfiguration('use_sim_time'),
                                                    'forward_only':LaunchConfiguration('forward_only')}.items()),
         Node(package='robot_navigation',executable='event_runner',output='screen',parameters=[{
             'use_sim_time':ParameterValue(LaunchConfiguration('use_sim_time'),value_type=bool),'role':LaunchConfiguration('role'),
