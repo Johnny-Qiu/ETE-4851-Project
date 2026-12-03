@@ -19,6 +19,18 @@ FILENAME = re.compile(r'(.+)_(front|rear)_e(\d+)_g(\d+)\.png')
 
 def sample_contrast(gray, camera, lane):
     """Luma at a fixed seam location versus its concrete shoulders."""
+    if 'image_lines' in lane:
+        rows = np.arange(camera.v0, min(camera.h, int(camera.horizon_row) + 165), dtype=np.float32)
+        stats = []
+        for slope, at_horizon in lane['image_lines']:
+            xs = at_horizon + slope * (rows - camera.horizon_row)
+            valid = (xs >= 5.) & (xs < camera.w - 5.)
+            u = xs[valid, None] + np.array([-4., 0., 4.], dtype=np.float32)
+            v = np.repeat(rows[valid, None], 3, axis=1)
+            values = cv2.remap(gray, u, v, cv2.INTER_LINEAR).astype(np.float32)
+            delta = np.minimum(values[:, 0], values[:, 2]) - values[:, 1]
+            stats.append(contrast_stats(delta))
+        return stats
     along = np.arange(.9, 3.5, .04, dtype=np.float32)
     heading = lane['psi']
     c, s = np.cos(heading), np.sin(heading)
@@ -35,9 +47,15 @@ def sample_contrast(gray, camera, lane):
         values = cv2.remap(gray, u.astype(np.float32), v.astype(np.float32),
                            cv2.INTER_LINEAR).astype(np.float32)[inside]
         delta = np.minimum(values[:, 0], values[:, 2]) - values[:, 1]
-        rows.append({'samples': len(delta), 'median_luma_delta': float(np.median(delta)),
-                     'fraction_at_least_4_levels': float(np.mean(delta >= 4))})
+        rows.append(contrast_stats(delta))
     return rows
+
+
+def contrast_stats(delta):
+    if not len(delta):
+        return None
+    return {'samples': len(delta), 'median_luma_delta': float(np.median(delta)),
+            'fraction_at_least_4_levels': float(np.mean(delta >= 4))}
 
 
 def profile(directory, repeat):
@@ -68,7 +86,8 @@ def profile(directory, repeat):
             continue
         key = frame['tag'], frame['camera']
         old = references.get(key)
-        if old is None or frame['result']['confidence'] > old['result']['confidence']:
+        rank = fit.get('line_support_px', 0.), frame['result']['confidence']
+        if old is None or rank > (old['fit'].get('line_support_px', 0.), old['result']['confidence']):
             references[key] = frame
 
     detectors = {name: LaneDetector(camera, tile_seams=True) for name, camera in cameras.items()}

@@ -69,31 +69,42 @@ class TileSeamTests(unittest.TestCase):
         if not batches:
             self.skipTest('J21 course frames have not been captured or supplied')
         front = CameraModel.from_config(CONFIG, 'front')
-        expected = {'start_centre': 0., 'start_left03': 0.30, 'before_tape': None}
+        rear = CameraModel.from_config(CONFIG, 'rear')
+        expected = {'start_centre': 0., 'start_left03': 0.30, 'mid_ramp': None, 'before_tape': None}
         for batch in batches:
             with self.subTest(batch=batch.name):
                 settings = []
                 for path in sorted(batch.glob('start_centre_front_e*_g*.png')):
                     suffix = path.name.removeprefix('start_centre_front_')
                     results = {}
-                    for tag in expected:
-                        image = cv2.imread(str(batch / f'{tag}_front_{suffix}'))
-                        if image is not None:
-                            self.assertEqual(image.shape, (360, 640, 3))
-                            results[tag] = LaneDetector(front, tile_seams=True).detect(image)
+                    for tag, name, camera in [*((tag, 'front', front) for tag in expected),
+                                              ('bottom_rear', 'rear', rear)]:
+                        image_path = batch / f'{tag}_{name}_{suffix}'
+                        if not image_path.exists():
+                            continue
+                        image = cv2.imread(str(image_path))
+                        self.assertIsNotNone(image, image_path)
+                        self.assertEqual(image.shape, (360, 640, 3))
+                        results[tag] = LaneDetector(camera, tile_seams=True).detect(image)
                     settings.append((suffix, results))
                 def passes(results):
-                    if results.keys() != expected.keys():
+                    if results.keys() != expected.keys() | {'bottom_rear'}:
                         return False
                     for tag, result in results.items():
                         if result['confidence'] < 0.5 or not 1.47 <= result['lane_width_m'] <= 1.57:
                             return False
-                        offset = expected[tag]
+                        offset = expected.get(tag)
                         if offset is not None and abs(result['lateral_offset_m'] - offset) > 0.10:
                             return False
-                    distance = results['before_tape']['tape_distance_m']
-                    return distance is not None and 2.4 <= distance <= 3.6
+                    return all(result['tape_distance_m'] is None for result in results.values())
                 self.assertTrue(any(passes(results) for _, results in settings), settings)
+                # The operator confirmed there was no tape on the ramp for
+                # this batch. Test that no setting/camera invents one.
+                for path in sorted(batch.glob('*.png')):
+                    name = path.stem.rsplit('_', 3)[1]
+                    detector = LaneDetector(front if name == 'front' else rear, tile_seams=True)
+                    result = detector.detect(cv2.imread(str(path)))
+                    self.assertIsNone(result['tape_distance_m'], path)
 
 
 if __name__ == '__main__':

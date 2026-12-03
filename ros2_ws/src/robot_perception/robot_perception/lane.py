@@ -59,9 +59,10 @@ class CameraModel:
                    cam['horizon_row_px'] if horizon_row is None else horizon_row, g['camera_height_m'],
                    focal_x_px=focal_x_px or cam.get('focal_x_px', focal_px or g.get('focal_x_px')))
 
-    def ground_to_pixel(self, X, Y):
+    def ground_to_pixel(self, X, Y, horizon_row=None):
         """Inverse map (for tests and drawing). X, Y arrays in m -> u, v pixels."""
-        cp, sp = math.cos(self.pitch), math.sin(self.pitch)
+        pitch = self.pitch if horizon_row is None else math.atan2(self.h / 2 - horizon_row, self.f)
+        cp, sp = math.cos(pitch), math.sin(pitch)
         # camera frame: z along the optical axis, y down
         zc = X * cp + self.cam_h * sp
         yc = self.cam_h * cp - X * sp
@@ -180,18 +181,113 @@ class LaneDetector:
             gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
         else:
             gray = (0.114 * img[..., 0] + 0.587 * img[..., 1] + 0.299 * img[..., 2]).astype(np.uint8)
+        if self.tile_seams and (lines := self._thin_image_seams(gray)) is not None:
+            self._tile_tape(gray, lines)
+            return lines
         X, Y, wt = self.ground_points(gray)
         out = self._detect_points(X, Y, wt, (X, Y))
-        if not self.tile_seams or (self.last and self.last['left'] is not None and
-                                  self.last['right'] is not None and out['confidence'] >= 0.7):
+        if not self.tile_seams:
+            return out
+        if self.last and self.last['left'] is not None and self.last['right'] is not None and out['confidence'] >= 0.7:
+            self._tile_tape(gray, out)
             return out
         dark_debug = self.last
         Xs, Ys, weights = self._seam_points(gray)
         seam = self._detect_points(Xs, Ys, weights, (X, Y), require_pair=True)
         if seam['confidence'] >= 0.5:
+            self._tile_tape(gray, seam)
             return seam
         self.last = dark_debug
+        if dark_debug:
+            self._tile_tape(gray, out)
         return out
+
+    def _tile_tape(self, gray, result):
+        """Require a dark band against nearby pavement across most of the lane."""
+        d = self.last
+        along = np.arange(.30, self.max_range, .018, dtype=np.float32)[:, None]
+        across = (d['centre'] + np.linspace(-.40, .40, 27, dtype=np.float32) * self.lane_w)[None, :]
+        c, s = math.cos(d['psi']), math.sin(d['psi'])
+        scale = d.get('projection_scale', self.scale)
+        def sample(distance):
+            x, y = (distance*c - across*s)/scale, (distance*s + across*c)/scale
+            u, v = self.cam.ground_to_pixel(x, y, d.get('horizon_row'))
+            pixels = cv2.remap(gray, u.astype(np.float32), v.astype(np.float32),
+                               cv2.INTER_LINEAR).astype(np.float32)
+            return pixels, (u >= 1) & (u < self.cam.w-1) & (v >= self.cam.v0) & (v < self.cam.h-1)
+        middle, visible = sample(along)
+        near, near_visible = sample(along - .07)
+        far, far_visible = sample(along + .07)
+        background = np.minimum(near, far)
+        dark = (middle < .68 * background) & (background - middle >= 18)
+        band = (dark & visible & near_visible & far_visible).sum(axis=1) >= 19
+        first = np.flatnonzero(band)
+        tape = float(along[first[0], 0]) if first.size else None
+        result['tape_distance_m'] = tape
+        d['tape'] = tape
+
+    def _thin_image_seams(self, gray):
+        """Find a projected pair before a subpixel seam can vanish in the ground grid."""
+        cam = self.cam
+        last_row = min(cam.h, int(cam.horizon_row) + 165)
+        road = gray[cam.v0:last_row].astype(np.float32)
+        smooth = cv2.GaussianBlur(road, (1, 5), .95)
+        ridge = np.zeros_like(smooth)
+        for k in (2, 3, 5):
+            local = .5 * (smooth[:, :-2*k] + smooth[:, 2*k:]) - smooth[:, k:-k]
+            np.maximum(ridge[:, k:-k], local, out=ridge[:, k:-k])
+        mask = (ridge >= 4.0).astype(np.uint8)
+        segments = cv2.HoughLinesP(mask, 1., np.pi / 360, 20, minLineLength=32, maxLineGap=13)
+        if segments is None:
+            return None
+
+        left, right = [], []
+        for u1, v1, u2, v2 in segments.reshape(-1, 4):
+            if abs(v2-v1) < 10:
+                continue
+            slope = (u2-u1) / (v2-v1)
+            if not .55 <= abs(slope) <= 6.:
+                continue
+            at_horizon = u1 + slope * (cam.horizon_row - cam.v0 - v1)
+            length = math.hypot(u2-u1, v2-v1)
+            if abs(at_horizon - cam.w / 2) <= 115:
+                (left if slope < 0 else right).append((slope, at_horizon, length))
+
+        best = None
+        for l in sorted(left, key=lambda s: -s[2])[:8]:
+            for r in sorted(right, key=lambda s: -s[2])[:8]:
+                separation = r[0] - l[0]
+                delta_horizon = (l[1] - r[1]) / separation
+                vanishing_x = l[1] + delta_horizon * l[0]
+                heading = math.atan((vanishing_x - cam.w / 2) / cam.fx)
+                pitch = math.atan2(cam.h / 2 - cam.horizon_row - delta_horizon, cam.f)
+                # The spacing of the projected edge slopes corresponds to
+                # the lateral distance between the two ground-plane lines.
+                metres_per_slope = cam.cam_h * cam.f * math.cos(heading) / (cam.fx * math.cos(pitch))
+                raw_width = separation * metres_per_slope
+                if (abs(delta_horizon) > 28 or abs(heading) > self.max_psi - .03 or
+                        not .80 * self.lane_w <= raw_width <= 1.18 * self.lane_w):
+                    continue
+                rank = min(l[2], r[2]) + .35 * max(l[2], r[2]) - abs(delta_horizon)
+                if best is None or rank > best[0]:
+                    best = rank, l, r, heading, raw_width, delta_horizon
+        if best is None or min(best[1][2], best[2][2]) < 60:
+            return None
+
+        _, l, r, psi, raw_width, delta_horizon = best
+        # Use the known tile width as the metric scale for this recovery path.
+        # The independent projection width is kept in debug for calibration.
+        boundary_left = float(self.lane_w * l[0] / (r[0] - l[0]))
+        boundary_right = boundary_left + self.lane_w
+        centre = (boundary_left + boundary_right) / 2
+        self.last = {'psi': psi, 'left': boundary_left, 'right': boundary_right, 'centre': centre,
+                     'tape': None, 'n': len(segments), 'raw_width_m': raw_width,
+                     'horizon_row': float(cam.horizon_row + delta_horizon),
+                     'projection_scale': float(self.lane_w / raw_width),
+                     'image_lines': ((float(l[0]), float(l[1])), (float(r[0]), float(r[1]))),
+                     'line_support_px': min(l[2], r[2])}
+        return {'lateral_offset_m': centre, 'heading_err_rad': psi, 'lane_width_m': self.lane_w,
+                'confidence': .70, 'tape_distance_m': None}
 
     def _detect_points(self, X, Y, wt, tape_points, require_pair=False):
         out = {'lateral_offset_m': 0.0, 'heading_err_rad': 0.0, 'lane_width_m': self.lane_w, 'confidence': 0.0,
@@ -285,8 +381,9 @@ class LaneDetector:
         xs = np.linspace(0.3, self.max_range, 40)
 
         def poly(lat, colour):
-            X, Y = xs * c - lat * s, xs * s + lat * c
-            u, v = self.cam.ground_to_pixel(X, Y)
+            scale = d.get('projection_scale', 1.)
+            X, Y = (xs * c - lat * s) / scale, (xs * s + lat * c) / scale
+            u, v = self.cam.ground_to_pixel(X, Y, d.get('horizon_row'))
             pts = np.stack([u, v], 1).astype(np.int32)
             cv2.polylines(out, [pts], False, colour, 2)
 
@@ -295,7 +392,8 @@ class LaneDetector:
                 poly(lat, col)
         if d['tape'] is not None:
             lats = np.linspace(d['centre'] - 0.7, d['centre'] + 0.7, 20)
-            X, Y = d['tape'] * c - lats * s, d['tape'] * s + lats * c
-            u, v = self.cam.ground_to_pixel(X, Y)
+            scale = d.get('projection_scale', 1.)
+            X, Y = (d['tape'] * c - lats * s) / scale, (d['tape'] * s + lats * c) / scale
+            u, v = self.cam.ground_to_pixel(X, Y, d.get('horizon_row'))
             cv2.polylines(out, [np.stack([u, v], 1).astype(np.int32)], False, (0, 0, 255), 2)
         return out
