@@ -9,7 +9,9 @@ from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
-    args = [DeclareLaunchArgument('debug', default_value='false')]
+    args = [DeclareLaunchArgument('debug', default_value='false'),
+            DeclareLaunchArgument('tile_seams', default_value='false')]
     return LaunchDescription(args + [Node(
         package='robot_perception', executable='lane_node', output='screen',
-        parameters=[{'debug': ParameterValue(LaunchConfiguration('debug'), value_type=bool)}])])
+        parameters=[{'debug': ParameterValue(LaunchConfiguration('debug'), value_type=bool),
+                     'tile_seams': ParameterValue(LaunchConfiguration('tile_seams'), value_type=bool)}])])

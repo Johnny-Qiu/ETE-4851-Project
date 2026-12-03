@@ -25,6 +25,7 @@ class LaneNode(Node):
         self.declare_parameter('config_dir', str(Path.home() / 'ETE-4851-Project/johnny/config'))
         self.declare_parameter('cameras', ['front', 'rear'])
         self.declare_parameter('max_range', 4.0)
+        self.declare_parameter('tile_seams', False)
         self.declare_parameter('debug', False)
         cfg = self.get_parameter('config_dir').value
         self.debug = self.get_parameter('debug').value
@@ -32,7 +33,8 @@ class LaneNode(Node):
         self.det, self.dbg_pub, self.dbg_t = {}, {}, {}
         for cam in self.get_parameter('cameras').value:
             self.det[cam] = LaneDetector(CameraModel.from_config(cfg, cam),
-                                         max_range=self.get_parameter('max_range').value)
+                                         max_range=self.get_parameter('max_range').value,
+                                         tile_seams=self.get_parameter('tile_seams').value)
             self.create_subscription(Image, f'camera_wide/{cam}/image_raw', self.cb(cam), qos_profile_sensor_data)
             if self.debug:
                 self.dbg_pub[cam] = self.create_publisher(CompressedImage, f'race/lane_debug/{cam}/compressed', 1)

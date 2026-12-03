@@ -1,0 +1,100 @@
+"""Tile seam regressions with synthetic scenes and optional J21 course frames."""
+import math
+import os
+from pathlib import Path
+import unittest
+
+import numpy as np
+
+from test_lane import CONFIG, CameraModel, LaneDetector, render
+from robot_perception.lane import cv2
+
+FRAMES = Path(os.environ.get('J21_FRAMES', CONFIG.parent / 'race' / 'frames'))
+
+
+@unittest.skipIf(cv2 is None, 'Tile seam detection requires OpenCV')
+class TileSeamTests(unittest.TestCase):
+    def make_frame(self, camera, offset=0., heading=0., tape=None, lane=True):
+        source = render(camera, offset, heading, tape_at=tape, noise=0)
+        dim = 155. + np.where(source == 30, -9. if lane else 0., 0.)
+        dim += np.linspace(-18., 18., camera.w)
+        full = CameraModel(camera.w, camera.h, camera.f, camera.horizon_row,
+                           camera.cam_h, col_step=1, focal_x_px=camera.fx)
+        along = full.X * math.cos(heading) + full.Y * math.sin(heading)
+        across = -full.X * math.sin(heading) + full.Y * math.cos(heading)
+        ground = dim[full.v0:]
+        for joint in (1.1, 2.624):
+            ground[np.abs(along - joint) < 0.025] -= 9.
+        if tape is not None:
+            ground[(along >= tape) & (along < tape + 0.05) & (np.abs(across - offset) < 0.75)] = 25.
+        dim += np.random.default_rng(11).normal(0, 2, source.shape)
+        return np.clip(dim, 0, 255).astype(np.uint8)
+
+    def test_front_and_rear_low_contrast_with_uneven_lighting(self):
+        for name in ('front', 'rear'):
+            camera = CameraModel.from_config(CONFIG, name)
+            for offset, heading in ((0., 0.), (0.30, 0.), (-0.30, 0.12)):
+                with self.subTest(camera=name, offset=offset, heading=heading):
+                    image = self.make_frame(camera, offset, heading)
+                    self.assertLess(LaneDetector(camera).detect(image)['confidence'], 0.5)
+                    result = LaneDetector(camera, tile_seams=True).detect(image)
+                    self.assertGreaterEqual(result['confidence'], 0.5)
+                    self.assertAlmostEqual(result['lateral_offset_m'], offset, delta=0.04)
+                    self.assertAlmostEqual(result['heading_err_rad'], heading, delta=math.radians(1.2))
+                    self.assertTrue(1.47 <= result['lane_width_m'] <= 1.57)
+                    self.assertIsNone(result['tape_distance_m'])
+
+    def test_transverse_seams_are_neither_lane_boundaries_nor_tape(self):
+        camera = CameraModel.from_config(CONFIG, 'front')
+        image = self.make_frame(camera, lane=False)
+        result = LaneDetector(camera, tile_seams=True).detect(image)
+        self.assertLess(result['confidence'], 0.5)
+        self.assertIsNone(result['tape_distance_m'])
+
+    def test_dark_tape_still_detected_among_faint_seams(self):
+        camera = CameraModel.from_config(CONFIG, 'front')
+        image = self.make_frame(camera, offset=0.30, tape=3.)
+        result = LaneDetector(camera, tile_seams=True).detect(image)
+        self.assertGreaterEqual(result['confidence'], 0.5)
+        self.assertAlmostEqual(result['lateral_offset_m'], 0.30, delta=0.06)
+        self.assertIsNotNone(result['tape_distance_m'])
+        self.assertAlmostEqual(result['tape_distance_m'], 3., delta=0.15)
+
+    def test_j21_course_frames_at_a_common_exposure(self):
+        batches = sorted(directory for directory in FRAMES.glob('*') if directory.is_dir())
+        if 'J21_FRAMES' in os.environ and not batches and not list(FRAMES.glob('*.png')):
+            self.fail(f'No J21 images at {FRAMES}')
+        if list(FRAMES.glob('*.png')):
+            batches.append(FRAMES)
+        if not batches:
+            self.skipTest('J21 course frames have not been captured or supplied')
+        front = CameraModel.from_config(CONFIG, 'front')
+        expected = {'start_centre': 0., 'start_left03': 0.30, 'before_tape': None}
+        for batch in batches:
+            with self.subTest(batch=batch.name):
+                settings = []
+                for path in sorted(batch.glob('start_centre_front_e*_g*.png')):
+                    suffix = path.name.removeprefix('start_centre_front_')
+                    results = {}
+                    for tag in expected:
+                        image = cv2.imread(str(batch / f'{tag}_front_{suffix}'))
+                        if image is not None:
+                            self.assertEqual(image.shape, (360, 640, 3))
+                            results[tag] = LaneDetector(front, tile_seams=True).detect(image)
+                    settings.append((suffix, results))
+                def passes(results):
+                    if results.keys() != expected.keys():
+                        return False
+                    for tag, result in results.items():
+                        if result['confidence'] < 0.5 or not 1.47 <= result['lane_width_m'] <= 1.57:
+                            return False
+                        offset = expected[tag]
+                        if offset is not None and abs(result['lateral_offset_m'] - offset) > 0.10:
+                            return False
+                    distance = results['before_tape']['tape_distance_m']
+                    return distance is not None and 2.4 <= distance <= 3.6
+                self.assertTrue(any(passes(results) for _, results in settings), settings)
+
+
+if __name__ == '__main__':
+    unittest.main()
