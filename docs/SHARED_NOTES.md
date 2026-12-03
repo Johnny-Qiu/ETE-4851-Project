@@ -1235,3 +1235,16 @@ python3 simulation/coppeliasim/runtime/event_benchmark.py --sim-host 192.168.86.
 - **Event 3 baseline on the same day** (Johnny, isolated build, seed 20261201 n=2): evader_01 FAIL (hit at 73.7 s),
   evader_02 PASS (extracted 105.1 s), hunter_01 FAIL (valid hit, 18 collision steps), hunter_02 PASS.
 - Uncommitted files: none.
+
+## 2026-12-03 — Trader handoff (S0)
+- Done: created `sim/trader` from `origin/sim/dev` e2f5b16 (no code changes); claimed the Trader row in TASKS.md (In progress).
+- Measured: nothing yet. The machine used for this session is a Mac (Apple silicon, arm64, macOS) with no WSL, ROS 2, Docker or
+  Nav2, so `install_lyrical.sh` (requires WSL2 AGV-Lyrical, Ubuntu 26.04 amd64) cannot run there. S0 moves to a Windows PC with WSL2.
+- Half-done / next step: on the Windows PC, roadmap section 4 steps 1–6 (clone, `git switch sim/trader`, AGV-Lyrical install,
+  build, full `robot_navigation` tests, CoppeliaSim on port 23010 + `native_pacer.py`, two-seed benchmark `--seed 20261201 --n 2`),
+  then compare with the S1 table (seed 1: 308.14 s, post_4 route reverse 1.605 m; seed 2: 271.16 s PASS).
+- Commands: none run against the simulator yet.
+- Known failures + run dirs: none.
+- Uncommitted files: none.
+- Needs Johnny: none (environment move only).
+
