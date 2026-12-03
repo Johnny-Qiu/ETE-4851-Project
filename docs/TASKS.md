@@ -15,7 +15,6 @@ Rules
 
 | Owner | Task | Notes |
 |---|---|---|
-| Codex | FW10 request status: IMU change superseded by j4c turn-hold result; only conditional servo-snap build remains J12/J13 | IMU portion dropped in newest shared decision (no compass pull). No MATLAB executable/installation/original R2026a build tree here; servo-only firmware requires the MATLAB machine after J12, no flashing performed. |
 | Claude | Include optional referee_start_s in game_adapter observations, using the same ROS-clock start stamp as relative track seen values | Requested by Codex, 2026-12-01. Event adapter accepts this field; prevents freshly received tracks appearing a frame in the future because start was latched on receipt. Existing senders remain compatible. See robot_navigation/EVENTS.md. |
 | Claude | Update STRATEGY Trading Post reverse wording after user clarification and controlled-departure validation | Requested by Codex, 2026-12-02. User confirmed0.25m is retunable strategy target. Source-derived0.80m target/0.85m physical audit plus controlled forward quarter-turn, native12/12 clearancePASS; full ROS test pending. See TRADER_DEPARTURE.md and newest notes; do not retain old "never more" as a hard rule. |
 | Claude | Confirm low-speed realization for docking/controlled departure versus DriveModel min_moving_throttle | Requested by Codex, 2026-12-02. Actual DriveModel.throttle_for(0.08) returns15% minimum; speed_for(0.15) interpolates0.216m/s grass/0.234 pavement, not0.08. Physical low-duty map is unmeasured. Native sim treats0.08 as velocity target; confirm calibration/feedback control before transferring these maneuvers. No hardware source edited. |
@@ -33,6 +32,7 @@ Rules
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim. 5236204 post_4 transit replay passes with farther-out staging; inward-capture experiment rejected. Next full original two Trader seeds, moving-target Hunter and tracked-input checks. AGV-Lyrical/WSL unavailable on this host. | 2026-12-01 |
 | Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim. 5236204 short Trader staging replay passes; full original two-seed acceptance pending. Keep 0.85 m departure/1.60 m route gates. AGV-Lyrical/WSL unavailable on this host. | 2026-12-01 |
 | Codex | Event 2 real course: native 28.84 m / 6.0 deg at 0.25/0.5/1.0; turnaround, creep and downhill coast report | sim/dev | simulation/coppeliasim, robot_navigation. Requested by Claude; model slope-load/minimum-duty limits must remain explicit. Latest physical length note is 28.96 m; preserve requested 28.84 m scenario and identify difference. | 2026-12-02 |
+| Codex | FW10 request status: reconcile conditional servo-snap build with closed J12/J13 | sim/dev | docs only. Latest Johnny Done row says no steering shift at 100 percent ramp launch; J13/FW10 servo-snap not needed. No firmware build/flash. | 2026-12-02 |
 
 
 ## Waiting on Johnny (in-person / Pi)
