@@ -60,10 +60,36 @@ def truth_row(truth, course, geometry, pivot, footprint):
     dots = [sum(a*b for a, b in zip(axis, course['tangent'])) for axis in axes]
     reach = tire_reach_lower_bound(geometry, pivot, *dots)
     support = max(abs(px*axes[0][1] + py*axes[1][1]) for px, py in footprint)
-    return dict(t=truth['time'], s=course_position(course, pose[:3]), y=pose[1],
+    height = sum((p - o) * n for p, o, n in zip(pose[:3], course['origin'], course['normal']))
+    return dict(t=truth['time'], s=course_position(course, pose[:3]), y=pose[1], height=height,
                 reach=reach, swept_edge=abs(pose[1]) + support,
                 heading_deg=math.degrees(math.atan2(axes[0][1], dots[0])),
                 speed=math.hypot(*truth['worldVelocity']))
+
+
+def audit_finish(run):
+    """A simulator body beyond the road can report zero speed when suspended."""
+    course = run['course']
+    end = run['final_truth']
+    lower, upper = course['minimum_s'], course['maximum_s']
+    # Former recordings may omit normal height, but still give the along-road
+    # projection and lateral coordinate. Preserve an explicit height unknown.
+    within_length = lower <= end['s'] <= upper
+    within_width = abs(end['y']) < course['lanes'] * course['lane_width_m'] / 2
+    height_ok = abs(end['height']) < .15 if 'height' in end else None
+    stopped_on_ramp = within_length and within_width and height_ok is not False and end['speed'] < .005
+    run['checks']['finished_on_ramp'] = stopped_on_ramp
+    run['finish_surface_audit'] = dict(within_length=within_length, within_width=within_width,
+                                        normal_height_ok=height_ok)
+    if not stopped_on_ramp:
+        run.setdefault('terminal_projected_overrun_m', run['finish_far_edge_overrun_m'])
+        run['finish_far_edge_overrun_m'] = None
+        run['checks']['finished'] = False
+        run['checks']['finish_overrun_nonnegative'] = False
+        if run['termination'] == 'settled':
+            run['termination'] = 'simulator body stopped beyond the ramp'
+    run['success'] = all(run['checks'].values())
+    return run
 
 
 def run(sim, scene, fraction):
@@ -225,7 +251,7 @@ def run(sim, scene, fraction):
         camera_steering_used=steering_source['heading hold + camera'] > 0,
         dropout_fallback=bool(dropout_checks) and all(dropout_checks),
         one_degree_misaim=initial_truth is not None and abs(initial_truth['heading_deg'] - MISAIM_DEG) < .25)
-    return dict(speed_fraction=fraction, success=all(checks.values()), checks=checks, course=course,
+    return audit_finish(dict(speed_fraction=fraction, checks=checks, course=course,
                 initial_truth=initial_truth, turn_truth=turn_truth, final_truth=truth,
                 finish_time_s=first_finish, maximum_lane_offset_m=max_y,
                 maximum_swept_footprint_edge_m=max_sweep,
@@ -235,16 +261,26 @@ def run(sim, scene, fraction):
                              fallback_ticks=len(dropout_checks), states=sorted(dropout_states)),
                 collision_steps=batch['collision_steps'], transitions=transitions, termination=reason,
                 accepted_tape_planes=core.planes, rejected_tapes=core.rejected_tapes,
-                end_odometry_s_m=core.position(sim_time), wall_s=time.monotonic()-wall_start)
+                end_odometry_s_m=core.position(sim_time), wall_s=time.monotonic()-wall_start))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, default=23010)
-    parser.add_argument('--scene', type=Path, required=True)
+    inputs = parser.add_mutually_exclusive_group(required=True)
+    inputs.add_argument('--scene', type=Path)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--speed', type=float, choices=(.5, 1.), action='append')
+    inputs.add_argument('--audit-recorded', type=Path, help='Re-score existing native result without running the sim')
     args = parser.parse_args()
+    if args.audit_recorded:
+        report = json.loads(args.audit_recorded.read_text(encoding='utf-8'))
+        report['finish_audit_revision'] = hashlib.sha256(Path(__file__).read_text().encode()).hexdigest()
+        for run in report['runs']:
+            audit_finish(run)
+        report['success'] = all(row['success'] for row in report['runs'])
+        args.output.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+        return 0 if report['success'] else 1
     cv2.setNumThreads(1)
     sim = RemoteAPIClient(port=args.port).require('sim')
     if sim.getSimulationState() != sim.simulation_stopped:

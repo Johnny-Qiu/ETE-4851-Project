@@ -1266,14 +1266,15 @@ python3 simulation/coppeliasim/runtime/event_benchmark.py --sim-host 192.168.86.
 
 ## 2026-12-03 — Johnny's Event 2 camera and heading-hold session
 
-Codex checkpoint while the native comparison runs. The isolated 28.96 m,
+The native comparison used an isolated 28.96 m,
 6.0° scene has faint longitudinal seams and black end tapes. The native
 runner uses the real tile-seam detector on calibrated JPEGs, hybrid race
 core, real wheel odometry and heading hold, with the scoring truth kept
 out of the controller. Both speed cases start 1° off aim and drop the
 camera stream for one second on the intended return leg. Focused offline
 tests passed (77 passed, 1 skipped, 1 known field xfail, 72 subtests).
-Native case results will be appended when both runs complete.
+Both native cases failed an acceptance check. The results below govern use
+of these commands. The immediate Pi step is the disarmed check.
 
 These are Pi commands for a supervised session. Build from one `sim/dev`
 revision in an isolated checkout. The base and camera detector load their
@@ -1333,8 +1334,11 @@ python3 johnny/race/race_go.py --check
 Verify `IDLE`, `disarmed`, fresh wheel/IMU feedback and plausible camera
 offset and heading signs. Stop the logger with Ctrl+C after the check.
 
-**2. Half-speed track run.** Use the existing launcher above. In the same
-logger terminal, after the track and course checks pass:
+**2. Half-speed track run.** Hold this powered run while investigating the
+simulated finish-stop failure. First check wheel-distance agreement and
+downhill stopping on the actual course. After resolving the finish
+discrepancy and passing the course checks, use the existing launcher and
+run this in the same logger terminal:
 
 ```bash
 python3 johnny/race/race_go.py --timeout 90
@@ -1364,3 +1368,75 @@ python3 johnny/race/race_go.py --check
 # Ctrl+C to close the readout after checking the disarmed state.
 python3 johnny/race/race_go.py --timeout 90
 ```
+
+## 2026-12-03 — Codex handoff for native rendered-camera race and connector recheck
+
+Both CoppeliaSim runs used the Prompt 2 hybrid controller, Prompt 3
+reverse heading gains, 1.524 m lanes, 28.96 m length and a 6.0° grade.
+Each started 1.003° left of the course axis. The Prompt 1 seam detector
+processed both rendered camera feeds with the production projection. The
+runner kept simulator truth out of the controller and used it for scoring.
+Tape feedback stayed in observation mode. The harness exercised the
+production control classes directly; ROS transport and real-car braking
+were outside this sim check.
+
+| Speed | Bottom tape crossing from start | Maximum center offset | Turnaround stopped overrun | Finish stopped overrun | Result |
+|---|---:|---:|---:|---:|---|
+| 50% | 71.16 s | 0.546 m | 0.168 m | Unavailable | Stayed within the lane but drove beyond the 3 m bottom runout and fell. |
+| 100% | 36.60 s | 0.671 m | 0.292 m | 0.228 m | Stopped at the bottom; the swept body extended 0.049 m across a lane seam. |
+
+The overrun distances use the far edge of each tape and the corresponding
+tire edge at rest. At full speed, the controller declared Done at 37.48 s
+from start and the scorer confirmed the body was settled by 37.86 s.
+The maximum swept lateral reach was 0.688 m at half speed and 0.811 m at
+full speed against a 0.762 m half-lane. Both runs had zero non-road
+collision steps.
+
+Both feeds were intentionally withheld for one second during the return
+(52.02–53.02 s at 50% and 26.01–27.01 s at 100%). Each case dropped 30
+frames per camera and logged 19 heading-only control ticks at the normal
+reverse request after the lane lease expired. Camera trim was active on
+199 moving ticks at half speed and 75 at full speed. The camera stream
+offered valid lane estimates on 180 front / 326 rear of 2,665 processed
+frames per camera at half speed and 77 front / 142 rear of 1,124 at full
+speed.
+
+At half speed, wheel odometry still indicated roughly 5 m remaining near
+the bottom crossing. The simulated car was still commanding reverse
+when it left the road. The initial report treated a zero-speed value after
+the fall as a stop. The finish audit now requires an on-road stop and
+preserves the off-road projection separately. The existing recording
+provides longitudinal/lateral endpoint evidence; future runs also record
+the road-normal height. The plant uses a flat-calibrated drivetrain on
+the 6° road, so this result alone cannot establish the physical car's
+encoder error or stopping distance.
+
+From the repository root with a stopped CoppeliaSim instance listening on
+ZMQ port 23010 and the project's Python simulation dependencies installed:
+
+```powershell
+python simulation/coppeliasim/runtime/race_heading_native.py `
+  --scene simulation/coppeliasim/scenes/AGV_Race_28m96_6deg_Seams.ttt `
+  --output simulation/coppeliasim/reports/race_28m96_rendered_hybrid.json
+```
+
+A failed case makes the command exit 1 and retain its measurements in the
+JSON. The archived result contains both cases.
+
+After Johnny reseated the camera connectors, the Pi enumerated both
+NexiGo devices. A stationary check using only the camera publishers on an
+isolated ROS domain received upright 640×360 images. It measured 151
+front frames at 19.42 Hz and 150 rear frames at 19.38 Hz. Both publishers
+also logged about 18–21 FPS and zero malformed frames. Readback was manual
+exposure 100, gain 30 and brightness 128. The tile-seam detector reported
+confidence at least 0.5 on all 25 sampled frames per camera. Median offsets
+were −0.021 m front and +0.108 m rear in their travel frames. No measured
+pose or tape was established for this recheck. The connectors restored
+usable images; delivery was below the 25 Hz target. Camera-only processes
+were stopped after the probe. No base or race process was started.
+
+The sim verification and command handoff are complete. The next field
+step is the disarmed check above. Resolve the half-speed distance/stop
+discrepancy and full-speed lane excursion before the corresponding powered
+test. The seam detector row remains in progress for its field calibration and
+rate work. The pre-existing local demo scene edit remains unstaged.
