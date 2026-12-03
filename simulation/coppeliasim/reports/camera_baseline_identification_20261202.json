@@ -1,0 +1,45 @@
+{
+  "scope": "Read-only identification of teammate camera-race baseline; no full race or arming during this comparison",
+  "remote_johnny_dev": "ccf291156274b4bae231b892b29146d11dbb01ff",
+  "pi_checkout": "ccf2911",
+  "published_camera_program": {
+    "launcher": "ros2_ws/src/robot_bringup/launch/race_car.launch.py",
+    "runner": "johnny/race/race_go.py",
+    "introduced_commit": "2857302"
+  },
+  "available_completed_reference_logs": [
+    {
+      "file": "blind_20261202_175657.json",
+      "program": "blind_race.py",
+      "result": "STOPPED",
+      "finish_s": 75.79
+    },
+    {
+      "file": "blind_20261202_180010.json",
+      "program": "blind_race.py",
+      "result": "STOPPED",
+      "finish_s": 37.82
+    }
+  ],
+  "historical_camera_check_observation": "All available race_*_check.csv files contained IDLE or blank race state and effectively zero odometry travel. This does not exclude a separate or unpushed teammate run.",
+  "current_original_stack_check": {
+    "command": "ros2 launch robot_bringup race_car.launch.py course_length_m:=28.96 speed_fraction:=0.5 debug:=false; separately race_go.py --check",
+    "drive": "disarmed",
+    "race": "IDLE",
+    "wheel_speed_mps": 0,
+    "front_confidence_observed_in_terminal": 0,
+    "rear_confidence_observed_in_terminal": 0,
+    "reported_camera_rates_hz_approx": [
+      25,
+      30
+    ],
+    "image_review": "Front snapshot shows ramp and visible faint tile seams",
+    "csv_note": "Timeout/interrupt left race_20261202_224955_check.csv empty; findings are from observed terminal readout, not a claimed completed CSV capture."
+  },
+  "search_limits": [
+    "No Claude project history found on the Pi or matching local Windows project directory.",
+    "No newer race implementation found on other published branches or relevant temporary scripts.",
+    "Exact successful camera-run command/configuration remains unidentified."
+  ],
+  "cleanup": "Published check remained disarmed. Its launch processes were then stopped through normal shutdown; physical power was untouched."
+}
