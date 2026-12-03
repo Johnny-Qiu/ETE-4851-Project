@@ -236,8 +236,13 @@ class LaneDetector:
         for k in (2, 3, 5):
             local = .5 * (smooth[:, :-2*k] + smooth[:, 2*k:]) - smooth[:, k:-k]
             np.maximum(ridge[:, k:-k], local, out=ridge[:, k:-k])
-        mask = (ridge >= 4.0).astype(np.uint8)
-        segments = cv2.HoughLinesP(mask, 1., np.pi / 360, 20, minLineLength=32, maxLineGap=13)
+        # Retain the weak ridge core: a higher cutoff fragments the real
+        # night seams and sends otherwise usable frames to the slow fallback.
+        mask = (ridge >= 3.0).astype(np.uint8)
+        # One-degree voting keeps the faint ridge pixels without spending
+        # most of the Pi frame budget on half-degree Hough bins. Returned
+        # segment endpoints still provide the continuous slope below.
+        segments = cv2.HoughLinesP(mask, 1., np.pi / 180, 20, minLineLength=32, maxLineGap=13)
         if segments is None:
             return None
 

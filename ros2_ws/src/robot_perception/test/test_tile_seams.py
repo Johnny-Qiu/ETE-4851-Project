@@ -70,7 +70,7 @@ class TileSeamTests(unittest.TestCase):
             self.skipTest('J21 course frames have not been captured or supplied')
         front = CameraModel.from_config(CONFIG, 'front')
         rear = CameraModel.from_config(CONFIG, 'rear')
-        expected = {'start_centre': 0., 'start_left03': 0.30, 'mid_ramp': None, 'before_tape': None}
+        expected = {'start_centre': 0., 'start_left03': 0.30, 'mid_ramp': 0., 'before_tape': None}
         for batch in batches:
             with self.subTest(batch=batch.name):
                 settings = []
@@ -98,13 +98,22 @@ class TileSeamTests(unittest.TestCase):
                             return False
                     return all(result['tape_distance_m'] is None for result in results.values())
                 self.assertTrue(any(passes(results) for _, results in settings), settings)
-                # The operator confirmed there was no tape on the ramp for
-                # this batch. Test that no setting/camera invents one.
+                # This dated batch has explicit operator labels: all settings
+                # must work, rather than cherry-picking one successful sweep.
+                # Future captures may include real tape and need their own labels.
+                if batch.name != '20261202':
+                    continue
                 for path in sorted(batch.glob('*.png')):
                     name = path.stem.rsplit('_', 3)[1]
                     detector = LaneDetector(front if name == 'front' else rear, tile_seams=True)
                     result = detector.detect(cv2.imread(str(path)))
-                    self.assertIsNone(result['tape_distance_m'], path)
+                    with self.subTest(frame=path.name):
+                        self.assertGreaterEqual(result['confidence'], 0.5)
+                        self.assertTrue(1.47 <= result['lane_width_m'] <= 1.57)
+                        self.assertIsNone(result['tape_distance_m'])
+                        tag = path.name.rsplit(f'_{name}_', 1)[0]
+                        if name == 'front' and expected.get(tag) is not None:
+                            self.assertAlmostEqual(result['lateral_offset_m'], expected[tag], delta=0.10)
 
 
 if __name__ == '__main__':
