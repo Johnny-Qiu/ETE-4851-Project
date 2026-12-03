@@ -1,0 +1,244 @@
+{
+  "success": true,
+  "ros_transport_tested": false,
+  "real_image_detector_tested": false,
+  "source_sha256": {
+    "ros2_ws/src/robot_navigation/robot_navigation/race.py": "3c98fe972db772bfeb4906ce93999c1ec6ad0cf9abd32d1f8d2a069f3407a367",
+    "ros2_ws/src/robot_navigation/robot_navigation/race_geometry.py": "b12733f8f1cb07705a436ebe0a6c97ce8546b06ddcfb942a8b487bfb9560ad17",
+    "ros2_ws/src/robot_navigation/robot_navigation/race_audit.py": "c72d4dcd719210b27167bfaf97ee856bcc39d19f8ea9ca1db2ba62abcee4e75c",
+    "simulation/coppeliasim/lua/base.lua": "cde3740b58ee8dc2e0c201a74a0f41e4b4708995b1aee8b3532911f67da3ad6d",
+    "simulation/coppeliasim/lua/sensors.lua": "8b02bb7c69a1e17a13d3d22434d7165c18bee90647540669a85f1f63caf734fc",
+    "simulation\\coppeliasim\\runtime\\race_native.py": "a46b5b5cdee5f21bafcf6734da1a1d4c8dbb7a168f933be99e261c883df578b7"
+  },
+  "scene_sha256": "3c22111f1b3bfa48eabc91248b16ec607650fcb0e9c4c0cf9055ea97a76ae629",
+  "runs": [
+    {
+      "case": {
+        "name": "full_centre",
+        "timeout_s": 240.0
+      },
+      "success": true,
+      "checks": {
+        "done": true,
+        "prestart_zero": true,
+        "physical_final_rest": true,
+        "zero_contacts": true,
+        "all_wheels_inside": true,
+        "turn_far_edge": true,
+        "finish_far_edge": true,
+        "stopped_before_reverse": true,
+        "turnaround_target": true,
+        "finish_target": true,
+        "steering_modes": true,
+        "scheduled_rates": true
+      },
+      "finish_time_s": 39.30000000000064,
+      "termination_reason": "completed and physically settled",
+      "last_controller_reason": "finished and stopped",
+      "controller_estimated_s_m": -0.16370991474863922,
+      "final_truth_s_m": -0.038524378676621486,
+      "rejected_tape_readings": 0,
+      "accepted_tape_planes": {
+        "rear": -0.12873223017470453,
+        "front": 28.957889552452617
+      },
+      "maximum_uphill_tire_far_edge_overshoot_m": 0.16173976307443141,
+      "course": {
+        "lanes": 3,
+        "tangent": [
+          0.9945218953682733,
+          0.0,
+          0.10452846326765347
+        ],
+        "tape_width_m": 0.05,
+        "lane_width_m": 1.524,
+        "margin_m": 3.0,
+        "normal": [
+          -0.10452846326765347,
+          0.0,
+          0.9945218953682733
+        ],
+        "origin": [
+          0.0,
+          0.0,
+          0.41358538980296045
+        ],
+        "source": "Lane width: STRATEGY 0B; grade/length/lanes/margins/tape width are explicit simulation scenario values, not field measurements",
+        "start_base_s": -0.1865,
+        "minimum_s": -3.0,
+        "maximum_s": 31.84,
+        "length_m": 28.84,
+        "max_perception_range_m": 4.0,
+        "grade_deg": 6.0
+      },
+      "race_timeout_s": 240.0,
+      "tape_stop_audit": {
+        "uphill": {
+          "release_time_s": 18.039999999999704,
+          "release_position_s_m": 28.404301700268647,
+          "release_speed_mps": 1.6635438194977552,
+          "rest_speed_threshold_mps": 0.03,
+          "first_rest_time_s": 18.67999999999969,
+          "initial_coast_distance_m": 0.4273429724624691,
+          "first_rest_far_edge_overshoot_m": 0.13314467273111674,
+          "creep_command_duration_s": 1.1599999999999753,
+          "creep_command_pulses": 10,
+          "scope": "Command-tick sampled physical truth; creep requests do not establish real minimum-duty motion."
+        },
+        "downhill": {
+          "release_time_s": 39.72000000000061,
+          "release_position_s_m": 0.3521507259624233,
+          "release_speed_mps": 1.6481584996923353,
+          "rest_speed_threshold_mps": 0.03,
+          "first_rest_time_s": 40.320000000000704,
+          "initial_coast_distance_m": 0.3903322544114248,
+          "first_rest_far_edge_overshoot_m": 0.17968152844900145,
+          "creep_command_duration_s": 0.0,
+          "creep_command_pulses": 0,
+          "scope": "Command-tick sampled physical truth; creep requests do not establish real minimum-duty motion."
+        }
+      },
+      "final_truth_speed_mps": 7.215917118074448e-05,
+      "plant_model": {
+        "coast_stop_time_s": 0.64,
+        "coast_stop_distance_m": 0.37,
+        "throttle_speed_mps": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.39
+          ],
+          [
+            0.5,
+            0.83
+          ],
+          [
+            0.75,
+            1.26
+          ],
+          [
+            1,
+            1.67
+          ]
+        ],
+        "surface": "pavement",
+        "speed_90_percent_s": 0.5,
+        "launch_slip_duration_s": 0.15,
+        "launch_slip_min_throttle": 0.75,
+        "front_launch_extra_distance_m": 0.07,
+        "drift_deg_per_5m": 19.0,
+        "drift_is_scenario_parameter": true,
+        "steering_center_to_lock_s": 0.21,
+        "steering_speed_measured": true,
+        "max_speed_mps": 1.67,
+        "coast_exponent": 1.8886486486486485
+      },
+      "model_limits": "Empirical flat-surface velocity/coast targets drive a graded rigid-body scene. No measured incline motor-load or minimum-duty/stall law; not a physical hill prediction.",
+      "maximum_lane_centre_deviation_m": 0.03943369727824945,
+      "maximum_swept_footprint_edge_m": 0.18359088203951215,
+      "turnaround_far_edge_overshoot_m": 0.17674201202716447,
+      "finish_rest_far_edge_overshoot_m": 0.1800243786766215,
+      "native_rates_hz": {
+        "wheel": 24.999999999999527,
+        "imu": 24.999999999999527,
+        "scan": 9.999999999999812,
+        "front": 29.990191270229936,
+        "rear": 29.990191270229936,
+        "lane": 29.990191270229936
+      },
+      "collision_steps": 0,
+      "transitions": [
+        {
+          "state": "IDLE",
+          "t": 0.02,
+          "truth": {
+            "t": 0.0,
+            "s": -0.18666105387679752,
+            "y": -4.2535162316549285e-06,
+            "reach": 0.15209149587842502,
+            "speed": 0.07111709295750374
+          },
+          "mode": "4ws"
+        },
+        {
+          "state": "LAUNCH",
+          "t": 0.6000000000000002,
+          "truth": {
+            "t": 0.5600000000000002,
+            "s": -0.18662995531208398,
+            "y": -7.27008164066189e-06,
+            "reach": 0.15201937338425203,
+            "speed": 6.724235955370729e-05
+          },
+          "mode": "front"
+        },
+        {
+          "state": "UPHILL",
+          "t": 1.1200000000000006,
+          "truth": {
+            "t": 1.1000000000000005,
+            "s": 0.29406524887324575,
+            "y": 0.007187764801373496,
+            "reach": 0.1491998148113004,
+            "speed": 1.464412796601641
+          },
+          "mode": "front"
+        },
+        {
+          "state": "TURN",
+          "t": 18.039999999999704,
+          "truth": {
+            "t": 17.999999999999705,
+            "s": 28.404301700268647,
+            "y": 0.033182206065834156,
+            "reach": 0.15204146288238352,
+            "speed": 1.6635438194977552
+          },
+          "mode": "front"
+        },
+        {
+          "state": "RETURN",
+          "t": 22.159999999999616,
+          "truth": {
+            "t": 22.099999999999618,
+            "s": 28.875242012027165,
+            "y": 0.03936913370745751,
+            "reach": 0.14942120706038095,
+            "speed": 0.009968357574541816
+          },
+          "mode": "front"
+        },
+        {
+          "state": "FINISH",
+          "t": 39.72000000000061,
+          "truth": {
+            "t": 39.70000000000061,
+            "s": 0.3521507259624233,
+            "y": 0.03330005333665223,
+            "reach": 0.15198131896021805,
+            "speed": 1.6481584996923353
+          },
+          "mode": "rear"
+        },
+        {
+          "state": "DONE",
+          "t": 40.48000000000073,
+          "truth": {
+            "t": 40.460000000000726,
+            "s": -0.038504423233016935,
+            "y": 0.03820657270013752,
+            "reach": 0.1497224233922837,
+            "speed": 6.695192421725897e-05
+          },
+          "mode": "rear"
+        }
+      ],
+      "real_time_factor": 0.7783577401437934,
+      "wall_paced": false,
+      "independent_check": "Full 3D truth axes and source-derived tire reach/footprint; core estimates do not score crossings"
+    }
+  ]
+}

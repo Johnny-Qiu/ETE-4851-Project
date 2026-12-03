@@ -49,6 +49,7 @@ def run(sim, scene, case, paced):
     transitions = []; poses = []; commands = []; modes = set(); dropout_commands = []
     last_truth = None; last_state = None; last_cmd = None; began = None; first_finish = None
     next_tick = 0.; max_sweep = 0.; max_y = 0.; prestart_zero = True; done_at = None
+    progress_s = None; progress_time = 0.; termination_reason = 'time budget'
     sim.setStepping(True); sim.startSimulation(); sim.setThreadSwitchTiming(.00001)
     dt = sim.getSimulationTimeStep(); wall = time.monotonic(); step = 0
     try:
@@ -100,11 +101,12 @@ def run(sim, scene, case, paced):
                 next_tick += 1/g['command_rate_hz']
                 cmd = core.tick(t,t)
                 if last_truth:
-                    commands.append(dict(t=t, state=cmd.state, reason=cmd.reason,
-                                         vx=cmd.vx, s=last_truth['s'], speed=last_truth['speed']))
+                    if progress_s is None or abs(last_truth['s']-progress_s) > .01:
+                        progress_s, progress_time = last_truth['s'], t
                 if began is None: prestart_zero &= cmd.vx == cmd.wz == 0.
                 row = dict(t=t,state=cmd.state,mode=cmd.mode,vx=cmd.vx,wz=cmd.wz,reason=cmd.reason)
-                commands.append(row)
+                if last_truth:
+                    commands.append(dict(row, s=last_truth['s'], speed=last_truth['speed']))
                 if not transitions or cmd.state != transitions[-1]['state']:
                     transitions.append(dict(state=cmd.state,t=t,truth=last_truth,mode=last_state.get('steerMode') if last_state else None))
                 if case.get('dropout') and began is not None and 1.75 < t-began < 2.18:
@@ -112,12 +114,16 @@ def run(sim, scene, case, paced):
                 sim.callScriptFunction('bridgeExchange', sensor,
                     dict(time=t,vx=cmd.vx,vy=0.,wz=cmd.wz,steer_mode=cmd.mode))
                 last_cmd = cmd
-                if cmd.state == 'FAULT': break
+                if cmd.state == 'FAULT':
+                    termination_reason = cmd.reason; break
                 if cmd.state == 'DONE':
                     if done_at is None: done_at = t
                     # Continue releasing throttle to observe physical settling,
                     # rather than call the controller's wheel threshold full rest.
-                    if t-done_at >= .3 and last_truth and last_truth['speed'] < .005: break
+                    if t-done_at >= .3 and last_truth and last_truth['speed'] < .005:
+                        termination_reason = 'completed and physically settled'; break
+                elif began is not None and t-progress_time > 15.:
+                    termination_reason = 'native audit: no 0.01 m course progress for 15 s'; break
         returned = next((r['truth'] for r in transitions if r['state']=='RETURN'),None)
         ended = last_truth
         edge = g['wheelbase_m']/2+g['wheel_radius_m']
@@ -136,6 +142,10 @@ def run(sim, scene, case, paced):
             scheduled_rates=all(abs(rates.get(k,0)-v)<.8 for k,v in dict(wheel=25,imu=25,scan=10,front=30,rear=30,lane=30).items()))
         if case.get('dropout'): checks['lane_loss_zero_straight']=bool(dropout_commands) and all(dropout_commands)
         return dict(case=case,success=all(checks.values()),checks=checks,finish_time_s=first_finish,
+                    termination_reason=termination_reason, last_controller_reason=last_cmd.reason,
+                    controller_estimated_s_m=core.position(t), final_truth_s_m=ended['s'],
+                    rejected_tape_readings=core.rejected_tapes, accepted_tape_planes=core.planes,
+                    maximum_uphill_tire_far_edge_overshoot_m=max((r['s']+r['reach']-course['length_m']-course['tape_width_m']/2 for r in poses),default=None),
                     course=course, race_timeout_s=core.timeout_s,
                     tape_stop_audit=dict(uphill=tape_stop(commands,'TURN',course['length_m']+course['tape_width_m']/2,edge,1),
                                          downhill=tape_stop(commands,'FINISH',-course['tape_width_m']/2,edge,-1)),

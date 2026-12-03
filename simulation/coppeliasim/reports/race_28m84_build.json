@@ -1,0 +1,35 @@
+{
+  "course": {
+    "length_m": 28.84,
+    "grade_deg": 6.0,
+    "lane_width_m": 1.524,
+    "lanes": 3,
+    "margin_m": 3.0,
+    "tape_width_m": 0.05,
+    "origin": [
+      0.0,
+      0.0,
+      0.41358538980296045
+    ],
+    "tangent": [
+      0.9945218953682733,
+      0.0,
+      0.10452846326765347
+    ],
+    "normal": [
+      -0.10452846326765347,
+      0.0,
+      0.9945218953682733
+    ],
+    "minimum_s": -3.0,
+    "maximum_s": 31.84,
+    "max_perception_range_m": 4.0,
+    "source": "Lane width: STRATEGY 0B; grade/length/lanes/margins/tape width are explicit simulation scenario values, not field measurements",
+    "start_base_s": -0.1865
+  },
+  "scene_sha256": "3c22111f1b3bfa48eabc91248b16ec607650fcb0e9c4c0cf9055ea97a76ae629",
+  "source_events_scene_sha256": "8bff84d91dd4541663c44cd953a690e4b317ed843633ff73425912b4710c4187",
+  "geometry_sha256": "8c05af37131a370cdd6d60e749d85992863cf5e091ce5f8d6d24979a3ff7a7ae",
+  "steering_center_to_lock_s": 0.21,
+  "note": "Scenario length/grade/tape width are configured QA values, not measured course facts; tire/plant/camera geometry retained"
+}

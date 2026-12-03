@@ -253,3 +253,76 @@ When AGV-Lyrical is available, rebuild with runtime/build.sh, rerun
 runtime/race_wallclock_probe.py in isolated ROS domain 117, and run the existing
 race_benchmark.py against the refreshed saved scene. Keep those results separate
 from native-only evidence. No Pi, physical actuator or firmware action occurred.
+
+## 2026-12-02 requested long course: 28.84 m, 6 degrees
+
+Saved scene: `scenes/AGV_Race_28m84_6deg.ttt`; build provenance:
+`reports/race_28m84_build.json`. This reproduces the requested scenario; the
+later measured physical length is 28.96 m. Lane width is 1.524 m, tape width
+is a scenario value of 0.05 m, and the road extends 3 m beyond both tapes.
+Measured camera mounts and single-axle front/uphill, rear/reverse modes remain.
+No MPPI or crab is used (single-axle centre radius about 0.801 m).
+
+The original 120 s race timeout is too short for a quarter-speed round trip:
+even constant 0.4175 m/s requires 138.16 s. `race_timeout_s` is now explicit,
+positive and finite, with its original 120 s default. These native tests set
+240 s. The standalone `robot_navigation/race.launch.py` exposes this value
+and still defaults to wall time. Hardware-owned bringup was not modified.
+
+| Speed | Independent return crossing | Max centre deviation | Turn / terminal result | Acceptance |
+|---|---:|---:|---|---|
+| 25% | Not reached | 0.00540 m | Never entered TURN; stopped near top with the conservative front tire bound 0.559 m beyond the far edge | FAIL |
+| 50% | 73.70 sim s | 0.00908 m | Turn overshoot 0.16386 m; later lane-loss stop 0.76710 m past start far edge; no FINISH/DONE | FAIL |
+| 100% | 39.30 sim s | 0.03943 m | Turn overshoot 0.17674 m; settled finish overshoot 0.18002 m; DONE | PASS |
+
+All three had zero contacts, complete swept footprints inside the lane, and
+source schedules of 25 Hz wheel/IMU, 10 Hz scan and about 30 Hz camera/lane.
+Full-speed final truth speed was 0.000072 m/s. Times are simulated seconds;
+the runs were unpaced and measured real-time factors were below one.
+
+Initial release-to-first-physical-rest audit uses a 0.03 m/s truth threshold
+and command-tick samples, separately from subsequent creep requests:
+
+| Speed | Uphill initial coast | Uphill first-rest far-edge overshoot | Uphill creep requests | Downhill FINISH coast |
+|---|---:|---:|---:|---:|
+| 25% | No TURN release | Not applicable | None | No return |
+| 50% | 0.13409 m | 0.14490 m | 5 pulses / 0.56 command s | FINISH not entered |
+| 100% | 0.42734 m | 0.13314 m | 10 pulses / 1.16 command s | 0.39033 m |
+
+Creep requests are 0.15 m/s velocity targets, not 15% PWM tests. The native
+plant drives wheel velocity targets using empirical flat-surface acceleration
+and coast laws on a graded rigid-body scene. It has no measured incline
+motor-load/minimum-duty/stall law. These results cannot establish real uphill
+stall, shorter physical uphill coast, or freewheeling downhill stopping.
+There is no active-brake command in the interface; the simulated wheel servo
+is also not an independently measured freewheel model.
+
+Quarter-speed diagnostic: estimated course position 27.6436 m versus truth
+29.2720 m, 87 rejected tape readings, then front lane loss beyond the rendered
+lane visibility margin. Half-speed terminal estimate 4.8852 m versus truth
+-0.6256 m, 133 rejected tape readings, then rear lane loss. The 0.75 m tape-plane
+plausibility gate was retained. Do not widen it or increase road margin to
+reclassify these failures without investigating encoder/physical travel and
+the tape-plane estimate. Full speed rejected zero tape readings.
+
+Raw evidence: `reports/race_28m84_native.json` retains the initial quarter run
+ending at the 240 s controller timeout. The diagnostic quarter replay uses
+`reports/race_28m84_quarter_diagnostic_native.json`; half and full use
+`reports/race_28m84_half_native.json` and `reports/race_28m84_full_native.json`.
+Each records source and scene hashes. The native audit now ends a stalled
+case after no 0.01 m course progress for 15 s, without claiming DONE. On
+successful completion it continues zero commands until physical speed is
+below 0.005 m/s. The raw legacy `finish_rest_far_edge_overshoot_m` value on
+a non-DONE run is only a terminal position calculation, not a completed
+finish-stop audit; use the state and `tape_stop_audit` to interpret it.
+
+Reproduce one case at a time on a dedicated stopped CoppeliaSim 23010:
+
+```powershell
+python simulation/coppeliasim/runtime/race_native.py --scene simulation/coppeliasim/scenes/AGV_Race_28m84_6deg.ttt --case quarter --timeout-s 240 --unpaced --output "$env:TEMP/race_long_quarter_NEW.json"
+```
+
+Use `--case half` or `--case full_centre` for the other cases. This exercises
+the production Python core and Lua physics/sensors with geometric lane truth,
+not ROS transport or real images. The request to run/report this matrix is
+complete; the two failures and physical transfer checks remain unresolved.
