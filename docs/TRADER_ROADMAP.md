@@ -147,6 +147,19 @@ never just rerun until it passes.
   summary, gate table per seed versus the previous baseline, run dirs, list of shared-file changes with why, and
   real-car transfer risks. Johnny reviews, integrates with Event 3/race, and merges. Keep working on the next session
   while the PR waits. If he asks for changes, they come first.
+- **Without a GitHub plugin/connector:** all of the above is plain `git` in the terminal. Only the PR step differs:
+  1. If the GitHub CLI is installed and logged in (`gh auth status`):
+     `gh pr create --base sim/dev --head sim/trader --title "Trader Milestone A: ..." --body-file <file>`.
+     To read review comments: `gh pr view --comments`.
+  2. Otherwise: push, write the PR text to `docs/trader_milestone_<A|B>.md` (commit + push), and add
+     **"READY FOR JOHNNY: Milestone A (commit <hash>)"** to your TASKS.md row and the handoff. Johnny opens the PR from
+     `https://github.com/Johnny-Qiu/ETE-4851-Project/compare/sim/dev...sim/trader` or reviews
+     `git diff origin/sim/dev...origin/sim/trader` directly. His review comes back as notes in `docs/TASKS.md` or
+     SHARED_NOTES. Check both at the start of each session.
+- **If `git push` fails:** for an auth error, the human runs `git push` once to sign in (Git Credential Manager), or
+  uses `gh auth login`. For a network/sandbox error, the human approves the command or allows network for the
+  session. For a rejected (non-fast-forward) push, `git fetch && git merge origin/sim/trader` and push again; never
+  force-push. Never stop with unpushed commits without saying so in the handoff (`Unpushed: <hashes>`).
 
 ## 7. When to contact Johnny (otherwise don't)
 
