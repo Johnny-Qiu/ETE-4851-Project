@@ -326,3 +326,51 @@ Use `--case half` or `--case full_centre` for the other cases. This exercises
 the production Python core and Lua physics/sensors with geometric lane truth,
 not ROS transport or real images. The request to run/report this matrix is
 complete; the two failures and physical transfer checks remain unresolved.
+
+## Real-car race with heading hold and camera correction
+
+The real-car launch has an opt-in heading fallback mode. It uses the blind
+runner's 4WS heading hold and signed wheel distance for both legs. Fresh
+`/race/lane` observations at confidence 0.5 or higher can add steering trim
+up to two degrees of virtual axle angle. On low confidence or after 0.2 s
+without a fresh observation, trim goes to zero and the original heading
+reference stays active. Wheel and IMU feedback are required independently.
+Loss of either faults the race. The legacy race mode remains the default.
+
+On the Pi, build the updated `robot_description`, `robot_navigation`,
+`robot_hardware`, `robot_perception`, and `robot_bringup` packages from the
+same checkout. With the wide cameras running and the drive dashboard closed,
+use the normal launch and logger:
+
+```bash
+ros2 launch robot_bringup race_car.launch.py course_length_m:=28.96 \
+  speed_fraction:=0.5 heading_fallback:=true tile_seams:=true \
+  target_overshoot_m:=0.4 debug:=false
+```
+
+In a second terminal with the same ROS workspace sourced:
+
+```bash
+python3 johnny/race/race_go.py --check
+```
+
+The check is read-only. To start a supervised track run, use the same script
+without `--check` after staging the front tire edge at the start reference
+and confirming the site is clear and the motor cutoff is available. The
+real-car ramp launch retains the existing LiDAR-disabled configuration.
+
+- Lane width is now a plausibility check within 25% of the 1.524 m reference,
+  so moderate variation in smoothed width cannot discard good steering.
+- The default turnaround and finish references come from odometry. Tape
+  reports need three consistent observations from the active camera within
+  a course-length-scaled window (1.74 m on the real ramp). They are recorded
+  for validation. Enable `use_confirmed_tape:=true` only after measuring
+  real tape at the site. A confirmed plane is frozen when coast begins.
+- Uphill release uses the observed 0.43 m coast from 1.53 m/s, scaled by
+  squared wheel speed. If the car stops short, one creep attempt uses the
+  blind runner's 0.50 m/s request, capped by the selected speed, with a
+  no-progress guard. The reverse command follows a stationary hold.
+- Downhill release sends zero throttle and waits for rest. The initial
+  coast estimate uses about 0.47 m at 1.76 m/s from the logged full-speed
+  return. This estimate and the trim gains need track verification. Use a
+  longer runner and logger timeout for low-speed runs exceeding 90 seconds.
