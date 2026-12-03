@@ -33,7 +33,8 @@ def generate_launch_description():
     base = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(share('robot_hardware'), 'launch', 'base.launch.py')),
         launch_arguments={'surface': LaunchConfiguration('surface'), 'safety': 'false',
-                          'heading_hold': fallback, 'heading_hold_blend': fallback}.items())
+                          'heading_hold': fallback, 'heading_hold_blend': fallback,
+                          'heading_hold_keep_target': fallback}.items())
     lane = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(share('robot_perception'), 'launch', 'lane.launch.py')),
         launch_arguments={'debug': LaunchConfiguration('debug'),

@@ -59,6 +59,7 @@ class BaseNode(Node):
         p('safety', True)
         p('heading_hold', False)
         p('heading_hold_blend', False)
+        p('heading_hold_keep_target', False)
         p('imu_yaw_variance', 0.001)     # rad^2; EKF fuses it differentially (turn rate). Replay of J1/J2: 0.001 makes
         #                                  the EKF follow the IMU turning (J1 circles +-5-10 %), not the wheel kinematics.
         p('imu_yaw_offset_rad', 0.0)
@@ -71,7 +72,8 @@ class BaseNode(Node):
         self.max_speed = self.get_parameter('max_speed').value or self.model.top_speed
         self.mount = load_mount(cfg)
         self.safety = SafetyReflex(self.mount, surface) if self.get_parameter('safety').value else None
-        self.hold = HeadingHold() if self.get_parameter('heading_hold').value else None
+        self.hold = (HeadingHold(keep_target_on_stop=self.get_parameter('heading_hold_keep_target').value)
+                     if self.get_parameter('heading_hold').value else None)
         self.hold_blend = self.get_parameter('heading_hold_blend').value
         self.odom = WheelOdometry(self.geometry['encoder_counts_per_meter'], self.setup['encoder_forward_sign'])
 
@@ -140,6 +142,8 @@ class BaseNode(Node):
         if req.data:
             try:
                 self.control.request_arm(time.monotonic())
+                if self.hold:
+                    self.hold.reset()
                 res.success, res.message = True, 'Arming at zero throttle'
             except ValueError as exc:
                 res.success, res.message = False, str(exc)

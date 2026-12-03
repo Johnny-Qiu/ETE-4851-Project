@@ -374,3 +374,12 @@ real-car ramp launch retains the existing LiDAR-disabled configuration.
   coast estimate uses about 0.47 m at 1.76 m/s from the logged full-speed
   return. This estimate and the trim gains need track verification. Use a
   longer runner and logger timeout for low-speed runs exceeding 90 seconds.
+
+The heading fallback launch also sets `heading_hold_keep_target:=true`
+on the base. The first straight command captures the reference. The
+turnaround stop clears the integral and outputs zero correction, then
+reverse resumes using the same reference. Disarm resets it for the next
+run. The base launch exposes the same option for `blind_race.py` when
+used with `heading_hold:=true`. Reverse gains are 1.25 proportional and
+0.55 integral. Forward gains remain 2.5 and 1.5. See the reverse plant
+comparison in `EKF_HEADING_BENCH.md` before transferring this tuning.
