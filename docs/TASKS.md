@@ -31,8 +31,7 @@ Rules
 |---|---|---|---|---|
 | Codex | Event 2 race course: refresh mounted cameras to measured J19 geometry/intrinsics; retain 1.524 m lanes, parameter grade, tapes, ground-truth lane stream and steering modes; rerun native acceptance | sim/dev | simulation/coppeliasim, robot_description, robot_navigation; existing implementation 5153040 retained | 2026-12-02 |
 | Codex | Event 2 race_runner: apply newest 0.20 m beyond-far-edge crossing decision, refresh tests and run evidence; retain wall-clock real-car launch | sim/dev | robot_navigation, simulation/coppeliasim; existing implementation 35189ac retained | 2026-12-02 |
-| Claude | Event 2 real-car demo today: race_car.launch (base safety off + lane_node + race_runner), johnny/race/race_go.py (check / arm / start / log / disarm), Pi build; course 19 tiles ~28.8 m, 10 ft rise | johnny/dev | robot_bringup, johnny/race | 2026-12-02 |
-| Claude | Event 2 lane + tape detector: code + offline tests done (b374a1e); pending Pi build/rate check, J19 focal, J20 real-lane tuning | johnny/dev | robot_perception, johnny/cameras | 2026-12-01 |
+| Claude | Event 2 lane + tape detector: code + offline tests done (b374a1e). Night 2026-12-02: tile seams not detected (conf 0). Course-frame tuning handed to Johnny's teammate's Codex (sim/dev, authorised by Johnny); Claude does not edit robot_perception/lane.py meanwhile | johnny/dev | robot_perception, johnny/cameras | 2026-12-01 |
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim. Evader and Hunter each 2/2 oracle PASS. Trader def913a fixed the post_1 replay (two realignments to zero). Both full seeds traded four and exited; seed 2 passed. Seed 1 used 1.824 m reverse into post_4 vs 1.60 m limit. Test inward capture on that approach. | 2026-12-01 |
 | Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim. Evader and Hunter each 2/2 oracle PASS. Trader def913a fixed the post_1 replay (two realignments to zero). Both full seeds traded four and exited; seed 2 passed. Seed 1 used 1.824 m reverse into post_4 vs 1.60 m limit. Test inward capture on that approach. | 2026-12-01 |
 
@@ -41,9 +40,8 @@ Rules
 
 | # | Test | Unblocks |
 |---|---|---|
+| J21 | Course frames: car on the race lane, cameras running, `python3 ~/ETE-4851-Project/johnny/race/capture_lane_frames.py --tag start_centre` (also start_left03, mid_ramp, before_tape, bottom_rear); commit + push johnny/race/frames | Lane detector tuning for tile seams (Codex prompt series) |
 | J20 | Lane footage: on the race tiles (or two black tape lines 1.524 m apart on a floor), `ros2 launch robot_perception lane.launch.py debug:=true`, push the car slowly centred, then 0.3 m off-centre, then angled ~10 deg; save a few front + rear frames | Lane detector tuning (dark threshold, false-lane rejection) |
-| J12 | Ground the FRONT servo = LiDAR end = board channel S2 (dashboard 'rear servo' setting): Nucleo GND -> that servo's black wire, power off; then one 100 % straight toward the LiDAR: does the front still shift right? | Steering reliability at full speed |
-| J13 | Only if the snap remains after J12: teammate with MATLAB builds FW10 holding servos at centre while disarmed. IMU part dropped (j4c turn-hold test: no compass pull) | Servo snap |
 | J18 | **Before Friday:** tug-of-war bench + luggage-scale pull test with the 50:1 motors (STRATEGY.md 0A, NEXT_TESTS.md step 0) | Event 1 duty and ballast choice |
 | J11 | Beeper: buzzer on Pi GPIO17 (physical pin 11) through a transistor/logic MOSFET, 10 k pull-down; then `ros2 launch robot_bringup game_car.launch.py beeper_dry_run:=false` and `ros2 topic pub --once /beep std_msgs/msg/Float32 "{data: 0.5}"` | Required by rules for every shot (Event 3) and trade (Event 4) |
 | J14 | Field footage: front + rear camera video of the rope / black lines, posts and an opponent-sized robot, pavement + grass | Camera rope/line detection |
@@ -55,6 +53,8 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Johnny/Claude | Event 2 first real-car runs, blind (IMU heading hold + odometry): 50 % 75.8 s, 100 % 37.8 s, both complete; reverse-leg weave + right drift seen | 43b673d |
+| Johnny | J12 servo ground: no steering shift at 100 % launch up the ramp; closed until further notice. J13/FW10 servo-snap firmware not needed | this commit |
 | Johnny/Claude | J19 both cameras: fy 499 / fx 440 (non-square pixels), tilt front 10.7 / rear 7.5 deg; front = LiDAR end relabel; S1 = physical rear mapped | d461b04, 42c447b |
 | Codex | Full-match evaluation N=2/role: Hunter2/2, Evader1/2 (reverse-cover collision retained), Trader4 trades+exit2/2 but strict-cap0/2; score/time/OOB/contact and serial timing repeat report | 583bd3f |
 | Codex | Measured front/rear camera + field rope/black-tape rendering audit: 14/14 native field checks, both images inspected; race rendering/stream proof retained; J19/J14 physical calibration/appearance pending | 1c5adb3 |
