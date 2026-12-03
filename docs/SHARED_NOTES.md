@@ -987,3 +987,14 @@ Seed 2 passed all gates at 271.06 s with the original def913a capture. The short
 - Latest shared decision supersedes STRATEGY 0B's older 0.10 m target: aim about 0.20 m beyond each tape far edge. Current race core still targets 0.10 m at turn. J19 camera source now has height 0.205 m, fx 440/fy 499, front lens X 0.17 m, horizons 85/114; scene camera loader/mounts still retain earlier assumptions.
 - Next: implement camera projection/mount refresh and configurable far-edge crossing, focused offline regressions, then isolated native CoppeliaSim runs with source timing and independent lane/crossing checks. Preserve the user's open Ramp.ttt scene. WSL executable currently reports not installed; verify runtime availability before claiming any new ROS launch/run result. No Pi/hardware work.
 - Uncommitted: only this claim and board update, included in the claim commit.
+
+## 2026-12-02 — Claude: Event 2 real-car demo today (field numbers + launch)
+
+- Field (Johnny): 19 square tiles, 59.5-60 in each (lane 1.511-1.524 m), 10 ft (3.05 m) rise -> course ~28.84 m
+  start->turnaround if the tapes sit at the ends of the 19 tiles; grade ~6.0 deg. Not yet tape-measured.
+- Real car: `ros2 launch robot_bringup race_car.launch.py course_length_m:=28.84 speed_fraction:=0.25` = base_node
+  with LiDAR safety OFF (reverse cap 0.4 m/s and the slope reads as an obstacle) + lane_node + race_runner.
+  `johnny/race/race_go.py --check` (live readout, never arms) / no flag = arm, /race/start, 25 Hz CSV, disarm.
+  Pi startup check: race_runner IDLE/front, base disarmed, safety False. No driving yet.
+- Real-car risks for Codex's core: lane_width gate +-0.05 m vs the detector's smoothed width; tape plane gate 0.75 m
+  over ~25 m of wheel odometry (3 % drift uses it all); creep 0.15 m/s uphill; no active brake downhill.
