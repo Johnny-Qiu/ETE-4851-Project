@@ -979,3 +979,11 @@ Seed 2 passed all gates at 271.06 s with the original def913a capture. The short
 ## 2026-12-02 — Codex handoff — post_4 transit replay passes, final seeds next
 
 5236204 aims Nav2 0.25 m farther out. Both transit replays started at rest from the same seed-1 205 s pose. The original capture used 0.991 m of reverse and the new staging goal used 0.605 m. Both earned a valid trade without realignment, contact or timing failures. A cold restart did not reproduce the full leg's 1.824 m, so keep the full incoming-leg gate. The report trader_seed1_post4_replay.json also retains the earlier failed inward-capture experiment. Eleven focused tests passed. Exact short test: use the event_match.py command above with trader_seed1_post4_approach.json. Next: repeat the two full original Trader seeds with the same command and output directory /opt/agv-lyrical/runs/trader_staging_20261202/final. No full result yet for 5236204.
+
+
+## 2026-12-02 — Codex handoff: Event 2 refresh claimed after sync
+
+- Pulled sim/dev through 08b53f5 and merged origin/johnny/dev d22994f (already an ancestor). The requested Event 2 rows were already Done at 5153040/35189ac, with a retained 7/7 truth-scored QA matrix. Reopened only these two Codex rows for the newest measured-camera and crossing requirements; existing work and failed historical reports stay intact.
+- Latest shared decision supersedes STRATEGY 0B's older 0.10 m target: aim about 0.20 m beyond each tape far edge. Current race core still targets 0.10 m at turn. J19 camera source now has height 0.205 m, fx 440/fy 499, front lens X 0.17 m, horizons 85/114; scene camera loader/mounts still retain earlier assumptions.
+- Next: implement camera projection/mount refresh and configurable far-edge crossing, focused offline regressions, then isolated native CoppeliaSim runs with source timing and independent lane/crossing checks. Preserve the user's open Ramp.ttt scene. WSL executable currently reports not installed; verify runtime availability before claiming any new ROS launch/run result. No Pi/hardware work.
+- Uncommitted: only this claim and board update, included in the claim commit.

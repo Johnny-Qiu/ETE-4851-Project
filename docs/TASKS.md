@@ -28,6 +28,8 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
+| Codex | Event 2 race course: refresh mounted cameras to measured J19 geometry/intrinsics; retain 1.524 m lanes, parameter grade, tapes, ground-truth lane stream and steering modes; rerun native acceptance | sim/dev | simulation/coppeliasim, robot_description, robot_navigation; existing implementation 5153040 retained | 2026-12-02 |
+| Codex | Event 2 race_runner: apply newest 0.20 m beyond-far-edge crossing decision, refresh tests and run evidence; retain wall-clock real-car launch | sim/dev | robot_navigation, simulation/coppeliasim; existing implementation 35189ac retained | 2026-12-02 |
 | Claude | Event 2 lane + tape detector: code + offline tests done (b374a1e); pending Pi build/rate check, J19 focal, J20 real-lane tuning | johnny/dev | robot_perception, johnny/cameras | 2026-12-01 |
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim. Evader and Hunter each 2/2 oracle PASS. Trader def913a fixed the post_1 replay (two realignments to zero). Both full seeds traded four and exited; seed 2 passed. Seed 1 used 1.824 m reverse into post_4 vs 1.60 m limit. Test inward capture on that approach. | 2026-12-01 |
 | Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim. Evader and Hunter each 2/2 oracle PASS. Trader def913a fixed the post_1 replay (two realignments to zero). Both full seeds traded four and exited; seed 2 passed. Seed 1 used 1.824 m reverse into post_4 vs 1.60 m limit. Test inward capture on that approach. | 2026-12-01 |
@@ -56,8 +58,6 @@ Rules
 | Codex | Measured front/rear camera + field rope/black-tape rendering audit: 14/14 native field checks, both images inspected; race rendering/stream proof retained; J19/J14 physical calibration/appearance pending | 1c5adb3 |
 | Codex | EKF/heading replay bench: actual real-car Replay + unchanged robot_localization config, 13/13 real/native replays PASS; 8-case native heading-hold quality failures and slip rejection measured, Claude follow-up recorded | 9431bc2 |
 | Codex | Wall-clock event_runner + simulator-free car launch; all Nav2 active, clock parameters false, single command authority, explicit start/heartbeat/reset host-side PASS; no hardware test | 79c24df |
-| Codex | Event 2 race_runner, wall-clock car launch, J7 tire-edge brake logic and lane-loss stop; 101 unit tests, isolated ROS probe and 7/7 native-paced truth-scored QA races PASS; real image/hardware transfer pending | 35189ac |
-| Codex | Event 2 parameterized graded race course, same-frame ground-truth lane streams, front/rear/4ws plant; native and live ROS validation PASS; real-image tile-joint tape failure explicitly retained | 5153040 |
 | Codex | MPPI simulation tuning: selected profile, 28/28 repeated grass/pavement cases PASS with final resting-pose, timing and zero-contact gates; truth localization, real-car/EKF transfer pending | bc6806c |
 | Claude | `/drive/steer_mode` front/rear/4ws in base_node (single-axle kinematics, readback, reset on disarm); 26 tests | b374a1e |
 | Johnny | J17 rear camera reseated, visible in dashboard; j4c IMU turn-hold test (no compass pull) | this commit |
