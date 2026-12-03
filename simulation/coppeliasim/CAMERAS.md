@@ -118,3 +118,9 @@ object poses, masses and respondable/static properties were checked unchanged.
 The Events scene and URDF camera transforms were refreshed; the race scene was
 rebuilt from it. Old camera/race reports remain historical. Fresh native road,
 visibility, contact and rate checks are in reports/race_j19/race_course_native.json.
+
+Native projection verification: validate_camera_projection.py rendered emissive
+markers on four known camera rays across both sensors. Independent fx/fy pinhole
+positions agree with calibrated pixels within 0.596 px. Evidence and images are
+reports/race_j19/projection/. This verifies the rendering/conversion geometry;
+it does not validate the real detector, distortion, ROS throughput or exposure.

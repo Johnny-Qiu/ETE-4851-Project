@@ -997,3 +997,26 @@ Seed 2 passed all gates at 271.06 s with the original def913a capture. The short
 - New race_native.py uses production pure core plus actual Lua dynamics/queued sensors, with optional wall pacing; it does not test ROS transport/launch or real image perception. This Windows host reports WSL not installed; no fresh ROS runtime result claimed. Initial RTF 0.294 under full native image rendering is too slow for wall-time transfer validation. Existing 7/7 ROS results remain labelled historical.
 - In progress: eight-case native matrix (25/50/75/full, offset +/-0.25 m with +/-8 deg and measured extreme drift, lane dropout, 5 cm early tape bias). Next inspect results, finish rendered-ray check/docs and complete only the two Event 2 rows. User's open Ramp.ttt is untouched; separate hidden CoppeliaSim 23010 used. No Pi/firmware/hardware actions.
 - Uncommitted: camera/race implementation, regression tests, saved camera/race assets and native evidence; checkpointed with this note. The active native_matrix.json is deliberately not committed until the batch finishes.
+
+
+## 2026-12-02 — Codex handoff: Event 2 refresh complete, native 8/8 PASS
+
+- Implementation committed/pushed e57e54f. Completed both claimed Event 2 refresh rows using existing course/runner implementations (5153040/35189ac) plus J19 camera/projection and latest 0.20 m far-edge crossing behavior. Both rows return to Done referencing e57e54f. No Events 3/4 rows or hardware-owned source changed.
+- Final focused/current suite: 107 passed, 15 ROS-runtime-dependent skips, 47 subtests passed. Four actual rendered camera-ray checks passed, maximum error 0.5955 px. Native course audit 14/14 passed, no contacts; calibrated front/rear PNGs inspected. Projection marker objects were temporary and never saved. All modified-package/simulator Python sources parse.
+- Native 6 m/5 degree matrix 8/8 PASS, including 25/50/75/full speed, +/-0.25 m offsets with +/-8 degree yaw and +/-31 deg/5 m drift, 0.8 s lane dropout/recovery, and injected 0.05 m early tape reading with matching correction. Source timing: wheel/IMU 25 Hz, scan 10 Hz, camera/lane ~30 Hz. Independent full-3D tire-plane and swept-footprint checks, stopped-before-reverse, actual steering modes and zero contacts passed every case.
+
+| Case | Finish crossing (sim s) | Max centre deviation (m) | Turn far-edge overshoot (m) | Finish/DONE far-edge overshoot (m) |
+|---|---:|---:|---:|---:|
+| quarter | 30.70 | 0.0055 | 0.1783 | 0.1753 |
+| half | 16.90 | 0.0090 | 0.1769 | 0.1767 |
+| three_quarter | 14.16 | 0.0213 | 0.1740 | 0.1734 |
+| full_centre | 8.56 | 0.0386 | 0.1820 | 0.1838 |
+| full_left | 8.56 | 0.3029 | 0.1833 | 0.1876 |
+| full_right | 9.20 | 0.3035 | 0.1826 | 0.1853 |
+| lane_dropout | 13.06 | 0.0393 | 0.1811 | 0.1862 |
+| early_tape_bias | 8.56 | 0.0386 | 0.1820 | 0.1838 |
+
+- Matrix file: simulation/coppeliasim/reports/race_j19/native_matrix.json. Hashes identify production core, geometry helper, Lua source, harness and saved scene. Finish time uses the independent conservative tire crossing; overshoot columns are nominal straight-envelope distances past the FAR tape edge, turn at RETURN and finish at DONE. Physical residual speed at some stopped-threshold samples is <0.04 m/s, so these endpoint distances are not a separate full-rest audit. Worst centre deviation 0.30346 m; all complete swept footprints remain inside the 0.762 m lane halfwidth.
+- Limits: ROS/WSL is unavailable on this host (wsl.exe reports not installed), so no fresh installed-launch/DDS run claimed. The prior seven ROS races and wall-clock launch probe remain historical evidence, not validation of the new source. Fresh native batch RTF 0.472-0.739: physics/sensor scheduling passes, real-time throughput does not meet the old near-real-time gate. No physical incline-load/coast or real-image detector acceptance. Source J7 flat-surface empirical law, J6 0.21 s, front/rear single-axle ~0.801 m centre radius; no Nav2/MPPI or crab in these race runs. No Pi/firmware/hardware access.
+- Next field/runtime work: measure course length/grade/tape width; confirm J19 early near-edge bias, J12 physical-front S2 steering, J8 watchdog and J20 lane/tape performance; rebuild/recheck ROS launch and rate/delivery in AGV-Lyrical/Pi before transfer. Real-car launch defaults use_sim_time=false, explicit /race/start, no automatic arming. Override default tape width with actual measurement; unbiased ground-truth runs require tape_distance_bias_m=0.0. Exact native/ROS reproduction and current parameter meanings are appended to RACE.md.
+- User's open Ramp.ttt was preserved. Dedicated hidden simulator only; temporary runtime is shut down after validation. No uncommitted implementation remains after the evidence/board commit.

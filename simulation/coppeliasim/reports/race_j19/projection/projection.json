@@ -1,0 +1,78 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "camera": "front",
+      "ray": [
+        0.2,
+        0.05,
+        1.0
+      ],
+      "expected_uv": [
+        232.0,
+        155.05
+      ],
+      "actual_uv": [
+        231.5,
+        154.5
+      ],
+      "error_px": 0.5500000000000114,
+      "passed": true
+    },
+    {
+      "camera": "front",
+      "ray": [
+        -0.2,
+        0.15,
+        1.0
+      ],
+      "expected_uv": [
+        408.0,
+        105.15
+      ],
+      "actual_uv": [
+        407.53636363636366,
+        104.55454545454545
+      ],
+      "error_px": 0.5954545454545581,
+      "passed": true
+    },
+    {
+      "camera": "rear",
+      "ray": [
+        0.2,
+        0.05,
+        1.0
+      ],
+      "expected_uv": [
+        232.0,
+        155.05
+      ],
+      "actual_uv": [
+        231.5,
+        154.58490566037736
+      ],
+      "error_px": 0.5,
+      "passed": true
+    },
+    {
+      "camera": "rear",
+      "ray": [
+        -0.2,
+        0.15,
+        1.0
+      ],
+      "expected_uv": [
+        408.0,
+        105.15
+      ],
+      "actual_uv": [
+        407.5,
+        104.79245283018868
+      ],
+      "error_px": 0.5,
+      "passed": true
+    }
+  ],
+  "scope": "Native rendered rays after calibrated image conversion; pinhole only, no measured distortion model"
+}

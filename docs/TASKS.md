@@ -28,8 +28,6 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
-| Codex | Event 2 race course: refresh mounted cameras to measured J19 geometry/intrinsics; retain 1.524 m lanes, parameter grade, tapes, ground-truth lane stream and steering modes; rerun native acceptance | sim/dev | simulation/coppeliasim, robot_description, robot_navigation; existing implementation 5153040 retained | 2026-12-02 |
-| Codex | Event 2 race_runner: apply newest 0.20 m beyond-far-edge crossing decision, refresh tests and run evidence; retain wall-clock real-car launch | sim/dev | robot_navigation, simulation/coppeliasim; existing implementation 35189ac retained | 2026-12-02 |
 | Claude | Event 2 lane + tape detector: code + offline tests done (b374a1e); pending Pi build/rate check, J19 focal, J20 real-lane tuning | johnny/dev | robot_perception, johnny/cameras | 2026-12-01 |
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim. Evader and Hunter each 2/2 oracle PASS. Trader def913a fixed the post_1 replay (two realignments to zero). Both full seeds traded four and exited; seed 2 passed. Seed 1 used 1.824 m reverse into post_4 vs 1.60 m limit. Test inward capture on that approach. | 2026-12-01 |
 | Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim. Evader and Hunter each 2/2 oracle PASS. Trader def913a fixed the post_1 replay (two realignments to zero). Both full seeds traded four and exited; seed 2 passed. Seed 1 used 1.824 m reverse into post_4 vs 1.60 m limit. Test inward capture on that approach. | 2026-12-01 |
@@ -53,6 +51,8 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Codex | Event 2 measured-camera course refresh: J19 mounted fx/fy projection, 1.524 m lanes/parameter grade/tapes, ground-truth lane and steering modes retained; native course 14/14 and rendered rays 4/4 PASS; current ROS throughput recheck pending | e57e54f (original 5153040) |
+| Codex | Event 2 race_runner refresh: 0.20 m far-edge target both legs, tape-width/bias parameters, stopped-short creep; wall-clock car launch retained; offline 107 PASS/15 ROS skips and native 8/8 PASS; physical/ROS transfer pending | e57e54f (original 35189ac) |
 | Johnny/Claude | J19 both cameras: fy 499 / fx 440 (non-square pixels), tilt front 10.7 / rear 7.5 deg; front = LiDAR end relabel; S1 = physical rear mapped | d461b04, 42c447b |
 | Codex | Full-match evaluation N=2/role: Hunter2/2, Evader1/2 (reverse-cover collision retained), Trader4 trades+exit2/2 but strict-cap0/2; score/time/OOB/contact and serial timing repeat report | 583bd3f |
 | Codex | Measured front/rear camera + field rope/black-tape rendering audit: 14/14 native field checks, both images inspected; race rendering/stream proof retained; J19/J14 physical calibration/appearance pending | 1c5adb3 |
