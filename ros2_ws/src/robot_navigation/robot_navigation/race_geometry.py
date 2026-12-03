@@ -47,7 +47,8 @@ def visible(matrix,p,camera):
     x,y,z=local_point(matrix,p)
     if z<=.02:return False
     half=math.tan(camera['horizontal_fov_rad']/2)
-    return abs(x/z)<=half and abs(y/z)<=half*camera['resolution'][1]/camera['resolution'][0]
+    vertical = math.tan(camera['vertical_fov_rad']/2) if 'vertical_fov_rad' in camera else half*camera['resolution'][1]/camera['resolution'][0]
+    return abs(x/z)<=half and abs(y/z)<=vertical
 
 
 def lane_from_truth(course,cameras,truth,stamp):
@@ -72,7 +73,9 @@ def lane_from_truth(course,cameras,truth,stamp):
         confidence=1. if seen==2 else .55 if seen==1 else 0.
         # Match the real detector's finite heading search, rather than seeing behind.
         if abs(heading)>.45:confidence=0.
-        target=course['length_m'] if name=='front' else 0.
+        # Contract distance is to the first (near) edge of the tape in travel
+        # direction. Controller adds tape width before checking the far edge.
+        target=(course['length_m'] if name=='front' else 0.)-sign*course['tape_width_m']/2
         distance=sign*(target-s);tape=None
         if confidence and 0<=distance<=course['max_perception_range_m']:
             count=sum(visible(matrix,course_point(course,target,(-half_width+.08)+(course['lane_width_m']-.16)*i/8,.0015),camera) for i in range(9))

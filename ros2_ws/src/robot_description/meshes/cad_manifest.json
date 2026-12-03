@@ -165,32 +165,37 @@
   "camera_mounts": {
     "camera_front": {
       "xyz": [
-        0.165,
+        0.17,
         0.0,
-        0.2032
+        0.205
       ],
       "rpy": [
-        -1.6887645468699408,
+        -1.758925742588923,
         0.0,
         -1.5707963267948966
       ],
       "projection": {
         "xyz": [
-          0.165,
+          0.17,
           0.0,
-          0.2032
+          0.205
         ],
         "direction": 1,
         "resolution": [
           640,
           360
         ],
-        "focal_length_px": 540.0,
-        "horizon_row_px": 116.0,
-        "down_pitch_rad": 0.11796822007504415,
-        "horizontal_fov_rad": 1.0699101475721928,
-        "intrinsics_status": "provisional_until_J19",
-        "tire_edge_x_m": 0.165,
+        "focal_length_px": 499.0,
+        "focal_x_px": 440.0,
+        "focal_y_px": 499.0,
+        "horizon_row_px": 85.0,
+        "down_pitch_rad": 0.1881294157940264,
+        "horizontal_fov_rad": 1.257592572830866,
+        "vertical_fov_rad": 0.6923882095886617,
+        "render_focal_px": 440.0,
+        "render_horizontal_fov_rad": 1.257592572830866,
+        "intrinsics_status": "measured_J19_2026_12_02_pinhole_no_distortion",
+        "tire_edge_x_m": 0.17,
         "lens_to_edge_m": 0.0,
         "reported_lens_to_edge_m": 0.0,
         "braking_geometry_ready": true
@@ -200,10 +205,10 @@
       "xyz": [
         -0.11,
         0.0,
-        0.2032
+        0.205
       ],
       "rpy": [
-        -1.7717505904829935,
+        -1.7022975772143984,
         0.0,
         1.5707963267948966
       ],
@@ -211,18 +216,23 @@
         "xyz": [
           -0.11,
           0.0,
-          0.2032
+          0.205
         ],
         "direction": -1,
         "resolution": [
           640,
           360
         ],
-        "focal_length_px": 540.0,
-        "horizon_row_px": 70.0,
-        "down_pitch_rad": 0.20095426368809702,
-        "horizontal_fov_rad": 1.0699101475721928,
-        "intrinsics_status": "provisional_until_J19",
+        "focal_length_px": 499.0,
+        "focal_x_px": 440.0,
+        "focal_y_px": 499.0,
+        "horizon_row_px": 114.0,
+        "down_pitch_rad": 0.13150125041950178,
+        "horizontal_fov_rad": 1.257592572830866,
+        "vertical_fov_rad": 0.6923882095886617,
+        "render_focal_px": 440.0,
+        "render_horizontal_fov_rad": 1.257592572830866,
+        "intrinsics_status": "measured_J19_2026_12_02_pinhole_no_distortion",
         "tire_edge_x_m": -0.1665,
         "lens_to_edge_m": 0.05650000000000001,
         "reported_lens_to_edge_m": null,

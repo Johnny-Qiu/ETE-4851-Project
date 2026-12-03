@@ -94,3 +94,27 @@ Claude request remain explicit. Rendering availability does not establish real
 rope/line perception accuracy or physical camera calibration. All55 original
 plant calibration checks and later Nav2/race runtime tests were rerun after the
 combined current scene changes; prior camera-only patch reports remain history.
+
+
+Measured J19 refresh — 2026-12-02
+================================
+
+The current source supersedes the provisional camera numbers above: lens height
+0.205 m, front X +0.170 m / horizon row 85, rear X -0.110 m / horizon row 114,
+fx 440 px and fy 499 px at upright 640x360. Front tilt is 10.779 deg and rear
+7.535 deg from those horizon/fy values. Front position and direct lens-to-edge
+gap now follow camera_geometry.json; the rear tire edge still follows Johnny's
+confirmed actual-wheel-envelope choice (0.0565 m lens gap from shared geometry).
+
+CoppeliaSim natively renders square pixels. The saved native sensors render
+with f=min(fx,fy); the bridge applies a centred affine crop/resample before
+publishing bgr8. CameraInfo uses separate fx/fy. Ground-truth visibility uses
+the calibrated horizontal AND vertical FOV, rather than assuming square pixels.
+This is a pinhole approximation; lens distortion is unmeasured. The native sensor
+preview is the wider render; the ROS image and saved validation PNGs are calibrated.
+
+Camera-only patch evidence is reports/camera_mounts_j19.json. All non-camera
+object poses, masses and respondable/static properties were checked unchanged.
+The Events scene and URDF camera transforms were refreshed; the race scene was
+rebuilt from it. Old camera/race reports remain historical. Fresh native road,
+visibility, contact and rate checks are in reports/race_j19/race_course_native.json.

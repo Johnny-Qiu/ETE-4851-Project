@@ -98,7 +98,7 @@ def main():
     cameras={}
     for label,sign in [('front',1),('rear',-1)]:
         camera_model=camera_models[label];pitch=camera_model['down_pitch_rad']
-        h=s.createVisionSensor(1+2+4+64,[*camera_model['resolution'],0,0],[.02,20,camera_model['horizontal_fov_rad'],.01,0,0,.65,.75,.9,0,0])
+        h=s.createVisionSensor(1+2+4+64,[*camera_model['resolution'],0,0],[.02,20,camera_model['render_horizontal_fov_rad'],.01,0,0,.65,.75,.9,0,0])
         s.setObjectAlias(h,'camera_'+label);s.setObjectParent(h,base,False);s.setObjectPosition(h,base,camera_model['xyz'])
         z=np.array([sign*math.cos(pitch),0,-math.sin(pitch)]);x=np.array([0,sign,0]);y=np.cross(z,x)
         s.setObjectQuaternion(h,base,Rotation.from_matrix(np.column_stack([x,y,z])).as_quat().tolist())

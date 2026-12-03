@@ -22,11 +22,13 @@ class RaceNode(Node):
     def __init__(self, **kwargs):
         super().__init__('race_runner', **kwargs)
         for name, value in [('geometry_file', ''), ('camera_geometry_file', ''), ('camera_mounts_file', ''),
-                            ('course_length_m', 0.), ('surface', 'pavement'), ('start_edge_gap_m', 0.), ('speed_fraction', 1.)]:
+                            ('course_length_m', 0.), ('surface', 'pavement'), ('start_edge_gap_m', 0.), ('speed_fraction', 1.),
+                            ('target_overshoot_m', .2), ('tape_width_m', .05), ('tape_distance_bias_m', .05)]:
             self.declare_parameter(name, value)
         p = lambda name: self.get_parameter(name).value
         self.core = Race(load_geometry(p('geometry_file')), load_cameras(p('camera_geometry_file'), p('camera_mounts_file'), p('geometry_file')),
-                         p('course_length_m'), p('surface'), p('start_edge_gap_m'), p('speed_fraction'))
+                         p('course_length_m'), p('surface'), p('start_edge_gap_m'), p('speed_fraction'),
+                         p('target_overshoot_m'), p('tape_width_m'), p('tape_distance_bias_m'))
         self.command = self.create_publisher(TwistStamped, '/cmd_vel', 10)
         self.mode = self.create_publisher(String, '/drive/steer_mode', 10)
         self.status = self.create_publisher(String, '/race/status', 10)

@@ -16,17 +16,20 @@ def load_cameras(geometry_path, mounts_path, robot_geometry_path=None):
     w = _finite(geometry['image_width_px'], 'image_width_px')
     h = _finite(geometry['image_height_px'], 'image_height_px')
     f = _finite(geometry['focal_length_px'], 'focal_length_px')
+    fx = _finite(geometry.get('focal_x_px', f), 'focal_x_px')
     height = _finite(geometry['camera_height_m'], 'camera_height_m')
-    if min(w, h, f, height) <= 0 or w != int(w) or h != int(h):
+    if min(w, h, f, fx, height) <= 0 or w != int(w) or h != int(h):
         raise ValueError('Camera dimensions, focal length and height must be positive')
     cameras = {}
     for label, sign in [('front', 1), ('rear', -1)]:
         mount = mounts[label]
-        x = _finite(mount['lens_x_m'], f'{label}.lens_x_m')
+        x = _finite(geometry[label]['lens_x_m'] if mount.get('lens_x_from_geometry') else mount['lens_x_m'], f'{label}.lens_x_m')
         y = _finite(mount['lens_y_m'], f'{label}.lens_y_m')
         horizon = _finite(geometry[label]['horizon_row_px'], f'{label}.horizon_row_px')
         pitch = math.atan2(h / 2 - horizon, f)
         edge = mount['tire_edge_x_m']
+        if mount.get('tire_edge_from_lens_gap'):
+            edge = x + sign * _finite(geometry[label]['lens_to_edge_m'], f'{label}.lens_to_edge_m')
         if mount.get('tire_edge_from_wheel_envelope'):
             robot_path = Path(robot_geometry_path) if robot_geometry_path else Path(geometry_path).with_name('robot_geometry.json')
             robot = json.loads(robot_path.read_text(encoding='utf-8'))
@@ -44,14 +47,42 @@ def load_cameras(geometry_path, mounts_path, robot_geometry_path=None):
         cameras[label] = {
             'xyz': [x, y, height], 'direction': sign,
             'resolution': [int(w), int(h)], 'focal_length_px': f,
+            'focal_x_px': fx, 'focal_y_px': f,
             'horizon_row_px': horizon, 'down_pitch_rad': pitch,
-            'horizontal_fov_rad': 2 * math.atan(w / (2 * f)),
+            'horizontal_fov_rad': 2 * math.atan(w / (2 * fx)),
+            'vertical_fov_rad': 2 * math.atan(h / (2 * f)),
+            'render_focal_px': min(fx, f),
+            'render_horizontal_fov_rad': 2 * math.atan(w / (2 * min(fx, f))),
             'intrinsics_status': mounts['intrinsics_status'],
             'tire_edge_x_m': edge, 'lens_to_edge_m': gap,
             'reported_lens_to_edge_m': mount.get('reported_lens_to_edge_m'),
             'braking_geometry_ready': gap is not None,
         }
     return cameras
+
+
+def calibrate_simulator_image(image, camera):
+    """Crop/resample a square-pixel render to the measured fx/fy projection.
+
+    The native sensor renders the wider field with min(fx,fy). Centred affine
+    sampling preserves both the output resolution and each calibrated focal
+    length. This models pinhole intrinsics, not unmeasured lens distortion.
+    Input may be bottom-up or upright: the centred transform commutes with flip.
+    """
+    from PIL import Image
+    width, height = camera['resolution']
+    if image.size != (width, height):
+        raise ValueError('Native camera resolution differs from calibration')
+    fx = camera.get('focal_x_px', camera['focal_length_px'])
+    fy = camera.get('focal_y_px', camera['focal_length_px'])
+    native = camera.get('render_focal_px', min(fx, fy))
+    sx, sy = native / fx, native / fy
+    if sx == sy == 1.:
+        return image
+    return image.transform((width, height), Image.Transform.AFFINE,
+                           (sx, 0., width / 2 * (1 - sx),
+                            0., sy, height / 2 * (1 - sy)),
+                           resample=Image.Resampling.BICUBIC)
 
 
 def simulator_camera_matrix(camera, xyz=None):

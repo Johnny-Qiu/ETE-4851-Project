@@ -62,8 +62,8 @@ class RaceGeometry(unittest.TestCase):
     def test_tape_distance_is_along_lane_and_disappears_below_real_camera_fov(self):
         for grade in (0.,5.):
             observations=self.observations(grade=grade)
-            self.assertAlmostEqual(observations['front']['tape_distance_m'],3.-1.5-.165)
-            self.assertAlmostEqual(observations['rear']['tape_distance_m'],1.5-.11)
+            self.assertAlmostEqual(observations['front']['tape_distance_m'],3.-.025-1.5-.17)
+            self.assertAlmostEqual(observations['rear']['tape_distance_m'],1.5-.11-.025)
         self.assertIsNone(self.observations(s=.32)['rear']['tape_distance_m'])
 
     def test_grade_frame_keeps_along_surface_distance_and_requires_explicit_values(self):

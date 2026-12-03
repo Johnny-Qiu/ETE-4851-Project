@@ -28,13 +28,22 @@ class Race:
     lease_s = .2
 
     def __init__(self, geometry, cameras, course_length_m, surface='pavement',
-                 start_edge_gap_m=0., speed_fraction=1.):
+                 start_edge_gap_m=0., speed_fraction=1., target_overshoot_m=.2,
+                 tape_width_m=.05, tape_distance_bias_m=.05):
         if not finite(course_length_m) or course_length_m <= 1.:
             raise ValueError('Measured/configured course_length_m > 1 is required')
         if not finite(start_edge_gap_m) or not 0 <= start_edge_gap_m <= .5:
             raise ValueError('Explicit staging gap must be 0..0.5 m')
         if not finite(speed_fraction) or not 0 < speed_fraction <= 1:
             raise ValueError('speed_fraction must be (0,1]')
+        for name, value, low, high in [('target_overshoot_m', target_overshoot_m, 0., .5),
+                                      ('tape_width_m', tape_width_m, .001, .2),
+                                      ('tape_distance_bias_m', tape_distance_bias_m, 0., .2)]:
+            if not finite(value) or not low <= value <= high:
+                raise ValueError(f'{name} must be {low}..{high} m')
+        self.target_overshoot = target_overshoot_m
+        self.tape_width = tape_width_m
+        self.tape_bias = tape_distance_bias_m
         self.p = profile(geometry, surface)
         self.cameras = cameras
         if any(not c['braking_geometry_ready'] for c in cameras.values()):
@@ -109,8 +118,10 @@ class Race:
         if tape is not None and self.wheel and abs(value['stamp']-self.wheel['stamp']) <= self.lease_s:
             camera = self.cameras[name]
             x = self.position(value['stamp'])+camera['xyz'][0]*math.cos(value['heading_err_rad'])
-            plane = x+camera['direction']*tape
-            expected = self.length if name == 'front' else 0.
+            # Detector reports the near tape edge, about 5 cm early in J19.
+            # Store the corrected FAR edge, including the full tape width.
+            plane = x+camera['direction']*(tape+self.tape_bias+self.tape_width)
+            expected = (self.length if name == 'front' else 0.)+camera['direction']*self.tape_width/2
             if abs(plane-expected) <= .75:
                 self.planes[name] = plane
             else: self.rejected_tapes += 1
@@ -149,6 +160,8 @@ class Race:
         camera = 'rear' if self.mode == 'rear' else 'front'
         distance = self.distance(camera, now)
         edge = None if distance is None else distance-self.cameras[camera]['lens_to_edge_m']
+        if camera == 'rear' and edge is not None and edge <= 0 and self.finish_s is None:
+            self.finish_s = now-self.started
         if self.state == 'TURN':
             self.turn_crossed |= edge is not None and edge <= 0.
         if self.state == 'FINISH' or self.state == 'TURN':
@@ -156,18 +169,20 @@ class Race:
             if stopped:
                 if self.stopped_since is None: self.stopped_since = now
                 if now-self.stopped_since >= .12:
-                    if self.state == 'FINISH':
+                    target_reached = edge is not None and edge <= -self.target_overshoot
+                    if self.state == 'FINISH' and target_reached:
                         self.state = 'DONE'
                         return command(reason='finished and stopped')
-                    if self.turn_crossed:
+                    if self.state == 'TURN' and self.turn_crossed and target_reached:
                         if not self.fresh(self.lanes.get('rear'), now, wall): return command(reason='waiting for rear lane')
                         self.state = 'RETURN'
                         self.return_since = now
                         self.stopped_since = None
                         return command(reason='turn stopped; select rear before reverse')
                     # Conservative early stop: creep across the observed plane.
-                    if self.fresh(self.lanes.get('front'), now, wall) and edge is not None:
-                        return command(.15, reason='creep to break turnaround plane')
+                    if self.fresh(self.lanes.get(camera), now, wall) and edge is not None:
+                        return command(.15 if camera == 'front' else -.15,
+                                       reason='creep beyond tape far edge')
             else: self.stopped_since = None
             return command(reason='coasting to stop')
         lane = self.lanes.get(camera)
@@ -176,19 +191,18 @@ class Race:
         if distance is None and expected_edge < 1.:
             return command(reason='expected tape not observed')
         if self.state == 'LAUNCH' and now-self.started >= .5: self.state = 'UPHILL'
-        if self.state == 'UPHILL' or self.state == 'LAUNCH':
-            fraction = min(1., abs(self.wheel['vx'])/self.p['max_speed_mps'])
-            stopping = self.p['coast_stop_distance_m']*fraction*fraction
-            # Strategy targets 0.10 m overshoot. One command period reserves latency.
-            trigger = brake_trigger_distance_m(max(0., stopping-.1), self.cameras['front']['lens_to_edge_m'], abs(self.wheel['vx'])*.04)
-            if distance is not None and distance <= trigger:
-                self.state = 'TURN'; self.stopped_since = None
-                return command(reason='J7 brake trigger')
-        # Two feedback periods of travel reserve cover tape/wheel interpolation
-        # at the timing boundary; this is a controller margin, not a measurement.
-        elif self.state == 'RETURN' and edge is not None and edge <= -2*self.maximum/self.geometry_rate:
-            self.state = 'FINISH'; self.finish_s = now-self.started; self.stopped_since = None
-            return command(reason='start plane crossed')
+        fraction = min(1., abs(self.wheel['vx'])/self.p['max_speed_mps'])
+        stopping = self.p['coast_stop_distance_m']*fraction*fraction
+        # Latest Johnny decision: target 20 cm past the far edge on BOTH legs.
+        # Subtract after the nonnegative brake helper so low-speed runs can
+        # continue past the line before releasing throttle. One period reserves
+        # command latency; stopped short runs creep to the target, then stop.
+        trigger = brake_trigger_distance_m(stopping, self.cameras[camera]['lens_to_edge_m'],
+                                           abs(self.wheel['vx'])/self.geometry_rate)-self.target_overshoot
+        if distance is not None and distance <= trigger:
+            self.state = 'FINISH' if self.state == 'RETURN' else 'TURN'
+            self.stopped_since = None
+            return command(reason='J7 far-edge brake trigger')
         if self.state == 'RETURN' and self.return_since is not None and now-self.return_since < .08:
             return command(reason='rear steering selection lead')
         vx = self.maximum * (-1 if self.state == 'RETURN' else 1)
