@@ -29,16 +29,17 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
-| Codex | Event 2 lane detector: real tile seams | sim/dev | robot_perception (Johnny authorized); J21 captures and Pi timing required for acceptance | 2026-12-02 |
+| Codex | Event 2 lane detector: real tile seams | sim/dev | robot_perception (Johnny authorized). 43156e5: 50/50 J21 frames, 47.84 FPS Pi offline; live bench false lanes/rate failure retained. Needs live ramp delivery, validated exposure and actual measured tape. | 2026-12-02 |
 | Claude | Event 2 lane + tape detector: code + offline tests done (b374a1e). Night 2026-12-02: tile seams not detected (conf 0). Course-frame tuning handed to Johnny's teammate's Codex (sim/dev, authorised by Johnny); Claude does not edit robot_perception/lane.py meanwhile | johnny/dev | robot_perception, johnny/cameras | 2026-12-01 |
-| Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim. Evader and Hunter each 2/2 oracle PASS. Trader def913a fixed the post_1 replay (two realignments to zero). Both full seeds traded four and exited; seed 2 passed. Seed 1 used 1.824 m reverse into post_4 vs 1.60 m limit. Test inward capture on that approach. | 2026-12-01 |
-| Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim. Evader and Hunter each 2/2 oracle PASS. Trader def913a fixed the post_1 replay (two realignments to zero). Both full seeds traded four and exited; seed 2 passed. Seed 1 used 1.824 m reverse into post_4 vs 1.60 m limit. Test inward capture on that approach. | 2026-12-01 |
+| Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim. 5236204 post_4 transit replay passes with farther-out staging; inward-capture experiment rejected. Next full original two Trader seeds, moving-target Hunter and tracked-input checks. AGV-Lyrical/WSL unavailable on this host. | 2026-12-01 |
+| Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim. 5236204 short Trader staging replay passes; full original two-seed acceptance pending. Keep 0.85 m departure/1.60 m route gates. AGV-Lyrical/WSL unavailable on this host. | 2026-12-01 |
 
 
 ## Waiting on Johnny (in-person / Pi)
 
 | # | Test | Unblocks |
 |---|---|---|
+| J22 | Codex seam acceptance: stationary car on the actual ramp with both cameras; one measured actual black-tape example, plus exposure controls verified during capture. Current cameras see a workbench. | Live ramp /race/lane delivery and real tape distance; saved J21 no-tape frames and isolated Pi timing already pass (43156e5). |
 | J21 | Course frames: car on the race lane, cameras running, `python3 ~/ETE-4851-Project/johnny/race/capture_lane_frames.py --tag start_centre` (also start_left03, mid_ramp, before_tape, bottom_rear); commit + push johnny/race/frames | Lane detector tuning for tile seams (Codex prompt series) |
 | J20 | Lane footage: on the race tiles (or two black tape lines 1.524 m apart on a floor), `ros2 launch robot_perception lane.launch.py debug:=true`, push the car slowly centred, then 0.3 m off-centre, then angled ~10 deg; save a few front + rear frames | Lane detector tuning (dark threshold, false-lane rejection) |
 | J18 | **Before Friday:** tug-of-war bench + luggage-scale pull test with the 50:1 motors (STRATEGY.md 0A, NEXT_TESTS.md step 0) | Event 1 duty and ballast choice |

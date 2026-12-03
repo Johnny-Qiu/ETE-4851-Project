@@ -1,0 +1,28 @@
+{
+  "window_s": 15,
+  "counts": {
+    "raw_front": 422,
+    "raw_rear": 400,
+    "lane_front": 147,
+    "usable_front": 147,
+    "lane_rear": 147,
+    "usable_rear": 123
+  },
+  "hz": {
+    "raw_front": 28.133333333333333,
+    "raw_rear": 26.666666666666668,
+    "lane_front": 9.8,
+    "lane_rear": 9.8
+  },
+  "age_ms": {
+    "front": {
+      "mean": 265.78429604874174,
+      "p95": 391.8285846710205
+    },
+    "rear": {
+      "mean": 238.98536980557603,
+      "p95": 312.5577688217163
+    }
+  },
+  "scope": "Temporary staged LaneNode; output remapped to /j21_probe/lane; no actuator topics."
+}
