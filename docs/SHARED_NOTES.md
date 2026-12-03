@@ -1034,3 +1034,21 @@ Seed 2 passed all gates at 271.06 s with the original def913a capture. The short
 - User requested 100% speed without the turnaround pause. Explained that reverse motion still passes through zero velocity. Created a LOCAL SIMULATION-ONLY ContinuousRace subclass in the main workspace outputs/race_live_demo; production Race, launch and car source remain unchanged. It holds uphill speed until the configured far-edge crossing target, then selects rear steering and immediately requests negative speed if fresh front/rear lane and wheel data are available. No stationary-confirmation/creep/steering-lead wait at that transition. Other stale-input and final-finish behaviors are inherited.
 - Four local policy checks passed: continue uphill through the baseline braking point, immediate negative command while feedback is still positive, missing rear lane stops, and stale feedback stops. Visible native 6 m/5 degree run completed in 8.10 sim s, max centre deviation 0.03842 m, zero contacts, lane containment and both far-edge crossings pass. Reversal command was issued with +1.670 m/s measured speed; native samples decelerated +0.953 -> -0.034 -> -0.628 m/s without a stationary dwell. This signed-reversal transient uses the existing empirical simulator response and has not been measured on the physical drivetrain.
 - Preserved full_speed_baseline_checks.json rather than reclassifying the production stopped-before-reverse requirement as passed. Local variant report excludes that requirement and the old stop-at-RETURN endpoint target, and explicitly checks immediate reverse command instead. Production eight-case acceptance is unchanged; no physical race-readiness claim. Native tracking-camera replay is race_full_speed.gif (100 frames, 100 ms/frame), local outputs only. User's original Ramp.ttt remains separate. No Pi/hardware actions; only this note committed.
+
+## 2026-12-02 — Claude: Event 2 real-car demo today (field numbers + launch)
+
+- Field (Johnny): 19 square tiles, 59.5-60 in each (lane 1.511-1.524 m), 10 ft (3.05 m) rise -> course ~28.84 m
+  start->turnaround if the tapes sit at the ends of the 19 tiles; grade ~6.0 deg. Not yet tape-measured.
+- Real car: `ros2 launch robot_bringup race_car.launch.py course_length_m:=28.84 speed_fraction:=0.25` = base_node
+  with LiDAR safety OFF (reverse cap 0.4 m/s and the slope reads as an obstacle) + lane_node + race_runner.
+  `johnny/race/race_go.py --check` (live readout, never arms) / no flag = arm, /race/start, 25 Hz CSV, disarm.
+  Pi startup check: race_runner IDLE/front, base disarmed, safety False. No driving yet.
+- Real-car risks for Codex's core: lane_width gate +-0.05 m vs the detector's smoothed width; tape plane gate 0.75 m
+  over ~25 m of wheel odometry (3 % drift uses it all); creep 0.15 m/s uphill; no active brake downhill.
+
+
+## 2026-12-02 — Codex handoff: publish full-speed demo in existing Event 2 folder
+
+- User explicitly requested pushing the full-speed no-dwell simulation under the existing Event 2 folder and confirmed johnny/race; no new folder. This destination is explicitly authorized despite the usual johnny ownership boundary. Existing hardware race_go.py will not be edited.
+- Merged origin/johnny/dev 7333652, resolving append-only notes by retaining both tails and retaining the incoming Claude real-car row plus new 28.84 m/6 degree Open request. That separate real-course task is not claimed by this packaging request.
+- Claimed publishing the portable simulation controller, replay runner/checks, scene, GIF and result directly in johnny/race. Remove local absolute paths, verify offline and against the published scene, document simulation-only reversal behavior and existing baseline gate differences, then push sim/dev. No new directories, Pi access or hardware commands.
