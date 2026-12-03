@@ -327,19 +327,14 @@ class TradingPost:
         occupied=pid in o.occupied_posts
         tag=o.tags.get(pid)
         tag_ready=bool(tag and 0<=o.now-tag['seen']<.3 and tag.get('lidar_clear',False))
+        stopped=abs(o.linear_speed_mps)<.03 and abs(o.angular_speed_rps)<.05
+        at_stage=distance(o.pose,post['staging'])
+        # Tunable capture corridor. Leave enough forward travel to remove the
+        # measured offset before the original, tighter pocket-entry gate.
+        capture=(tag_ready and at_stage<.4 and .74<=tag['back_wall_distance_m']<=1.25
+                 and abs(tag['lateral_m'])<=min(.16,.32*(tag['back_wall_distance_m']-.35))
+                 and abs(tag['yaw_error_rad'])<=.18)
         if self.state in ('GO_TO_POST','STAGE_STOP'):
-            stopped=abs(o.linear_speed_mps)<.03 and abs(o.angular_speed_rps)<.05
-            stage=post['staging']
-            # Give the forward servo another 0.25 m of runway. The reference
-            # staging pose remains the route-budget and post-order reference.
-            goal=(stage[0]+.25*nx,stage[1]+.25*ny,stage[2])
-            at_goal=distance(o.pose,goal)
-            at_stage=distance(o.pose,stage)
-            # Leave enough forward travel to remove the measured offset
-            # before the original, tighter pocket-entry gate.
-            capture=(tag_ready and min(at_goal,at_stage)<.4 and .74<=tag['back_wall_distance_m']<=1.25
-                     and abs(tag['lateral_m'])<=min(.16,.32*(tag['back_wall_distance_m']-.35))
-                     and abs(tag['yaw_error_rad'])<=.18)
             if (occupied or o.blocked_for>5) and len(self.order)>1:
                 self.state='GO_TO_POST';self.order.append(self.order.pop(0));return Decision('REORDER',velocity=(0.,0.))
             if occupied:
@@ -355,11 +350,11 @@ class TradingPost:
                 self.state='DOCK'
             elif self.state=='STAGE_STOP' and not tag_ready and not occupied:
                 return Decision('STAGE_STOP',velocity=(0.,0.))
-            elif not occupied and min(at_stage,at_goal)<.12 and abs(wrap(o.pose[2]-post['yaw']))<.06 and stopped:
+            elif not occupied and at_stage<.12 and abs(wrap(o.pose[2]-post['yaw']))<.06 and stopped:
                 self.state='DOCK'
             else:
                 self.state='GO_TO_POST'
-                return Decision(self.state,goal=goal,speed_limit=.2 if occupied or at_goal<.5 else self.speed,goal_checker='staging_goal_checker')
+                return Decision(self.state,goal=tuple(post['staging']),speed_limit=.2 if occupied or at_stage<.5 else self.speed,goal_checker='staging_goal_checker')
         if self.state=='DOCK':
             if not tag_ready:
                 return Decision('DOCK_WAIT_PERCEPTION',velocity=(0.,0.))
@@ -369,7 +364,7 @@ class TradingPost:
             outer=tag['back_wall_distance_m']>.35
             if abs(tag['lateral_m'])>(.17 if outer else .04) or abs(tag['yaw_error_rad'])>(.60 if outer else .12):
                 # Re-stage via Nav2 instead of trying an impossible stationary turn.
-                self.state='GO_TO_POST';return Decision('REALIGN',velocity=(0.,0.))
+                self.state='GO_TO_POST';return Decision('REALIGN',goal=tuple(post['staging']),goal_checker='staging_goal_checker')
             if tag['back_wall_distance_m']<=.03:return Decision('DOCK_TOO_CLOSE',velocity=(0.,0.))
             # Initial curvature of a cubic that meets the centreline tangentially.
             # The lookahead floor keeps steering finite near the back wall.

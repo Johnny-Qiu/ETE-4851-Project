@@ -1,6 +1,6 @@
 import math
 import unittest
-from robot_navigation.simulation_fixtures import oracle_tags,oracle_track,route_state,shot_geometry,undock_travel
+from robot_navigation.simulation_fixtures import docking_restarts,oracle_tags,oracle_track,route_state,shot_geometry,undock_travel
 from robot_navigation.events import corners
 
 POST=dict(id='fixture',opening=(0.,0.),outward=(1.,0.),yaw=math.pi,
@@ -8,6 +8,13 @@ POST=dict(id='fixture',opening=(0.,0.),outward=(1.,0.),yaw=math.pi,
 
 
 class SimulationFixtures(unittest.TestCase):
+    def test_docking_restart_in_sampled_status(self):
+        for recovery in (['REALIGN','GO_TO_POST'],['GO_TO_POST'],['STAGE_STOP']):
+            states=['GO_TO_POST','DOCK',*recovery,'DOCK','DOCK_WAIT_PERCEPTION',
+                    'DOCK','BEEP','UNDOCK','DEPART_COMPLETE','GO_TO_POST']
+            self.assertEqual(docking_restarts(states),1)
+        self.assertEqual(docking_restarts(['DOCK','DOCK_WAIT_PERCEPTION','DOCK','BEEP']),0)
+
     def test_handoff_requires_clear_aligned_stop_and_locates_later_reverse(self):
         beeps=[dict(role='trader',valid=True,completed=True,post=pid,elapsed_s=t) for pid,t in [('a',1.),('b',90.)]]
         posts=[dict(POST,id='a',staging=(1.,0.,math.pi)),dict(POST,id='b',opening=(4.2,1.4),staging=(4.,1.4,0.))]

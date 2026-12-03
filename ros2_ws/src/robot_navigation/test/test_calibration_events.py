@@ -159,7 +159,7 @@ class EventRules(unittest.TestCase):
 
     def test_staging_handoff_requires_bounded_pose_and_a_stopped_car(self):
         p=POSTS[0];pose=tuple(p['staging']);tags={p['id']:dict(seen=10,back_wall_distance_m=.8,lateral_m=0,yaw_error_rad=0,lidar_clear=True)}
-        for position,v,w in [((pose[0]+.75,pose[1],pose[2]),0.,0.),(pose,.25,0.),(pose,0.,.5)]:
+        for position,v,w in [((pose[0]+.45,pose[1],pose[2]),0.,0.),(pose,.25,0.),(pose,0.,.5)]:
             t=TradingPost((0,0),[p]);decision=t.tick(Observation(10,position,tags=tags,linear_speed_mps=v,angular_speed_rps=w))
             self.assertEqual(decision.state,'GO_TO_POST')
             self.assertEqual(decision.goal_checker,'staging_goal_checker')
@@ -171,16 +171,6 @@ class EventRules(unittest.TestCase):
                 self.assertEqual(decision.state,'STAGE_STOP')
                 self.assertEqual(decision.velocity,(0.,0.))
             self.assertEqual(t.tick(Observation(10,pose,tags=tags)).state,'DOCK')
-
-    def test_trader_aims_farther_out_and_keeps_original_staging_reference(self):
-        for post in POSTS:
-            stage=tuple(post['staging'])
-            core=TradingPost((0,0),[post])
-            goal=core.tick(Observation(1,(0,0,0))).goal
-            nx,ny=post['outward']
-            self.assertEqual(goal,(stage[0]+.25*nx,stage[1]+.25*ny,stage[2]))
-            self.assertEqual(tuple(post['staging']),stage)
-            self.assertEqual(core.tick(Observation(2,goal)).state,'DOCK_WAIT_PERCEPTION')
 
     def test_outer_corrective_heading_and_inner_guard_on_both_sides(self):
         post=POSTS[0]
