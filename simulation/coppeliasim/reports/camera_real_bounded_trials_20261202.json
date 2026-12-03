@@ -1,0 +1,743 @@
+{
+  "scope": "REAL CAR: supervised bounded forward camera trials, 50% top-speed request, not full-course race acceptance",
+  "maximum_commanded_distance_m": 0.5,
+  "maximum_motion_time_s": 1.5,
+  "camera_steering": true,
+  "imu_heading_hold": false,
+  "automatic_obstacle_safety": false,
+  "operator_report": "User confirmed local motor-power cutoff and reported car stayed straight in second powered trial.",
+  "reference_correction": "User confirmed teammate had verified the 0.30 m reference placements; retain them as measured references.",
+  "runs": [
+    {
+      "executed": true,
+      "stop_reason": "lane lost",
+      "disarm_acknowledged": true,
+      "final_drive": {
+        "state": "disarmed",
+        "reason": "DISARMED \u2014 ready for an explicit arm command",
+        "throttle": 0.0,
+        "steering": 0,
+        "steer_mode": "front",
+        "v": 0.278,
+        "slipping": true,
+        "cmd_age": 0.04,
+        "clear_ahead": null,
+        "cal": "0/3/1/2",
+        "cmderr": "000",
+        "fw": "9",
+        "pulses": [
+          "0000",
+          "0000"
+        ]
+      },
+      "rows": [
+        {
+          "t": 0.03148796000095899,
+          "distance": 0.0,
+          "v": 0.0,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796279762.774879,
+            "camera": "front",
+            "lateral_offset_m": 0.019505665127990013,
+            "heading_err_rad": 0.00796915949117424,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null
+          }
+        },
+        {
+          "t": 0.0702527920002467,
+          "distance": 0.0,
+          "v": 0.0,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796279762.774879,
+            "camera": "front",
+            "lateral_offset_m": 0.019505665127990013,
+            "heading_err_rad": 0.00796915949117424,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null
+          }
+        },
+        {
+          "t": 0.11111941000126535,
+          "distance": 0.0,
+          "v": 0.0,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796279762.8430996,
+            "camera": "front",
+            "lateral_offset_m": 0.022624131396083436,
+            "heading_err_rad": 0.004089696702435243,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null
+          }
+        },
+        {
+          "t": 0.16566201800014824,
+          "distance": 0.0,
+          "v": 0.0,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796279762.9069002,
+            "camera": "front",
+            "lateral_offset_m": 0.037475409836065565,
+            "heading_err_rad": -0.007600449770490946,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null
+          }
+        },
+        {
+          "t": 0.19567878199814004,
+          "distance": 0.00043089314478794716,
+          "v": 0.006631949859111398,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796279762.9389486,
+            "camera": "front",
+            "lateral_offset_m": 0.0643943661971832,
+            "heading_err_rad": -0.017267809754308087,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null
+          }
+        },
+        {
+          "t": 0.23020506000102614,
+          "distance": 0.0018225393775990473,
+          "v": 0.02597981149649448,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796279762.9708488,
+            "camera": "front",
+            "lateral_offset_m": 0.0584576043068642,
+            "heading_err_rad": -0.02064737741249241,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null
+          }
+        },
+        {
+          "t": 0.27026996000131476,
+          "distance": 0.007553966401775275,
+          "v": 0.10384215180306412,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796279763.0068545,
+            "camera": "front",
+            "lateral_offset_m": 0.03862450041235799,
+            "heading_err_rad": -0.007336093037657101,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null
+          }
+        },
+        {
+          "t": 0.3295744889983325,
+          "distance": 0.02297005295907298,
+          "v": 0.2202665262179144,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796279763.0708961,
+            "camera": "front",
+            "lateral_offset_m": 0.04739712918660277,
+            "heading_err_rad": -0.010007640370319497,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null
+          }
+        },
+        {
+          "t": 0.35977963999903295,
+          "distance": 0.037364739719248086,
+          "v": 0.33220790883304263,
+          "command": 0.835,
+          "wz": -0.10767335315368676,
+          "lane": {
+            "stamp": 1796279763.1029289,
+            "camera": "front",
+            "lateral_offset_m": 0.0019656061908857048,
+            "heading_err_rad": 0.02087752584884536,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null
+          }
+        },
+        {
+          "t": 0.3919989669993811,
+          "distance": 0.055155608255341895,
+          "v": 0.4479383818037354,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796279763.13486,
+            "camera": "front",
+            "lateral_offset_m": 0.045720000000000094,
+            "heading_err_rad": -0.009158834806486275,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null
+          }
+        },
+        {
+          "t": 0.4303013569988252,
+          "distance": 0.07666263541774113,
+          "v": 0.5203405755697024,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796279763.166875,
+            "camera": "front",
+            "lateral_offset_m": 0.047173883626522306,
+            "heading_err_rad": -0.01029764312715908,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null
+          }
+        },
+        {
+          "t": 0.4867375110006833,
+          "distance": 0.11068218814064612,
+          "v": 0.581152730040614,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796279763.230891,
+            "camera": "front",
+            "lateral_offset_m": 0.04832859204287776,
+            "heading_err_rad": -0.011400622965951757,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null
+          }
+        },
+        {
+          "t": 0.5195270570002322,
+          "distance": 0.13214521580829947,
+          "v": 0.6182885726995831,
+          "command": 0.835,
+          "wz": -0.7907224555191295,
+          "lane": {
+            "stamp": 1796279763.262942,
+            "camera": "front",
+            "lateral_offset_m": 0.08323185949776613,
+            "heading_err_rad": 0.12203002914620542,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null
+          }
+        },
+        {
+          "t": 0.5518345499986026,
+          "distance": 0.15467689331093898,
+          "v": 0.6593110169406828,
+          "command": 0.835,
+          "wz": -0.5024085058835458,
+          "lane": {
+            "stamp": 1796279763.294903,
+            "camera": "front",
+            "lateral_offset_m": 0.056174675919863803,
+            "heading_err_rad": -0.020100676663815566,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null
+          }
+        },
+        {
+          "t": 0.6020580309996149,
+          "distance": 0.18887934869948136,
+          "v": 0.6746023114008005,
+          "command": 0.835,
+          "wz": -0.38117956609580533,
+          "lane": {
+            "stamp": 1796279763.3509068,
+            "camera": "front",
+            "lateral_offset_m": 0.041421035702798314,
+            "heading_err_rad": -0.009947331181154128,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null
+          }
+        }
+      ],
+      "final_velocity_mps": -0.06731984571971872,
+      "source_version": "v1",
+      "pi_log": "camera_verify_20261202_223559.json"
+    },
+    {
+      "executed": false,
+      "disarm_acknowledged": true,
+      "final_drive": {
+        "state": "disarmed",
+        "reason": "DISARMED \u2014 ready for an explicit arm command",
+        "throttle": 0.0,
+        "steering": 0,
+        "steer_mode": "front",
+        "v": 0.0,
+        "slipping": false,
+        "cmd_age": 0.01,
+        "clear_ahead": null,
+        "cal": "2/3/1/2",
+        "cmderr": "000",
+        "fw": "9",
+        "pulses": [
+          "0000",
+          "0000"
+        ]
+      },
+      "rows": [],
+      "final_odometry_distance_m": null,
+      "final_velocity_mps": 0.0,
+      "source_version": "v2",
+      "pi_log": "camera_verify_20261202_223829.json"
+    },
+    {
+      "executed": true,
+      "stop_reason": "lane error limit",
+      "disarm_acknowledged": true,
+      "final_drive": {
+        "state": "disarmed",
+        "reason": "DISARMED \u2014 ready for an explicit arm command",
+        "throttle": 0.0,
+        "steering": 0,
+        "steer_mode": "front",
+        "v": 0.113,
+        "slipping": true,
+        "cmd_age": 0.01,
+        "clear_ahead": null,
+        "cal": "0/3/1/2",
+        "cmderr": "000",
+        "fw": "9",
+        "pulses": [
+          "0000",
+          "0000"
+        ]
+      },
+      "rows": [
+        {
+          "t": 0.02835553099794197,
+          "distance": 0.0,
+          "v": 0.0,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796279952.2676518,
+            "camera": "front",
+            "lateral_offset_m": 0.01792941176470575,
+            "heading_err_rad": 0.04648120268163298,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null,
+            "received": 19703.723455129
+          },
+          "raw_confidence": 0.7
+        },
+        {
+          "t": 0.06838832300127251,
+          "distance": 0.0,
+          "v": 0.0,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796279952.3036551,
+            "camera": "front",
+            "lateral_offset_m": 0.04156363636363636,
+            "heading_err_rad": 0.026126285330609112,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null,
+            "received": 19703.760978247
+          },
+          "raw_confidence": 0.7
+        },
+        {
+          "t": 0.10847676200137357,
+          "distance": 0.0,
+          "v": 0.0,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796279952.3356602,
+            "camera": "front",
+            "lateral_offset_m": 0.023389337641356978,
+            "heading_err_rad": 0.04291679524818005,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null,
+            "received": 19703.791294084
+          },
+          "raw_confidence": 0.7
+        },
+        {
+          "t": 0.14891179099868168,
+          "distance": 0.00031610257436420763,
+          "v": 0.010795815354020957,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796279952.3676558,
+            "camera": "front",
+            "lateral_offset_m": 0.020333373220055018,
+            "heading_err_rad": 0.04542192245054846,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null,
+            "received": 19703.822236548
+          },
+          "raw_confidence": 0.7
+        },
+        {
+          "t": 0.19435690899990732,
+          "distance": 0.002085066176531092,
+          "v": 0.04758373374798048,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796279952.4357235,
+            "camera": "front",
+            "lateral_offset_m": 0.020859903381642453,
+            "heading_err_rad": 0.044353121363311224,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null,
+            "received": 19703.891973124
+          },
+          "raw_confidence": 0.7
+        },
+        {
+          "t": 0.22835243200097466,
+          "distance": 0.0059283687141947206,
+          "v": 0.12512718398969103,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796279952.467695,
+            "camera": "front",
+            "lateral_offset_m": 0.018950261780104727,
+            "heading_err_rad": 0.04543738045426075,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null,
+            "received": 19703.922331239
+          },
+          "raw_confidence": 0.7
+        },
+        {
+          "t": 0.2689734980012872,
+          "distance": 0.013673497223393477,
+          "v": 0.21631334626616824,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796279952.4956372,
+            "camera": "front",
+            "lateral_offset_m": 0.021447571824412925,
+            "heading_err_rad": 0.04201557617094546,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null,
+            "received": 19703.946623753
+          },
+          "raw_confidence": 0.7
+        },
+        {
+          "t": 0.31345913800032577,
+          "distance": 0.026513011714382306,
+          "v": 0.3111094026683115,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796279952.5596497,
+            "camera": "front",
+            "lateral_offset_m": 0.052899580238940924,
+            "heading_err_rad": 0.012374981022214663,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null,
+            "received": 19704.01083904
+          },
+          "raw_confidence": 0.7
+        },
+        {
+          "t": 0.3558750480005983,
+          "distance": 0.03971219565030179,
+          "v": 0.3111094026683115,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796279952.5596497,
+            "camera": "front",
+            "lateral_offset_m": 0.052899580238940924,
+            "heading_err_rad": 0.012374981022214663,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null,
+            "received": 19704.01083904
+          },
+          "raw_confidence": 0.0
+        },
+        {
+          "t": 0.3883455420000246,
+          "distance": 0.060129026206843725,
+          "v": 0.5286366490964964,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796279952.5596497,
+            "camera": "front",
+            "lateral_offset_m": 0.052899580238940924,
+            "heading_err_rad": 0.012374981022214663,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null,
+            "received": 19704.01083904
+          },
+          "raw_confidence": 0.0
+        }
+      ],
+      "final_odometry_distance_m": 0.32608448693217584,
+      "final_velocity_mps": 0.0,
+      "source_version": "v3",
+      "pi_log": "camera_verify_20261202_223909.json"
+    },
+    {
+      "executed": true,
+      "stop_reason": "stale camera or wheel feedback",
+      "disarm_acknowledged": true,
+      "final_drive": {
+        "state": "disarmed",
+        "reason": "DISARMED \u2014 ready for an explicit arm command",
+        "throttle": 0.0,
+        "steering": 0,
+        "steer_mode": "front",
+        "v": 0.013,
+        "slipping": true,
+        "cmd_age": 0.03,
+        "clear_ahead": null,
+        "cal": "0/3/1/2",
+        "cmderr": "000",
+        "fw": "9",
+        "pulses": [
+          "0000",
+          "0000"
+        ]
+      },
+      "rows": [
+        {
+          "t": 0.003961943999456707,
+          "distance": 0.0,
+          "v": 0.0,
+          "command": 0.835,
+          "wz": -0.1912082354939984,
+          "lane": {
+            "stamp": 1796280168.2378511,
+            "camera": "front",
+            "lateral_offset_m": 0.01482161762895473,
+            "heading_err_rad": 0.008744447127438444,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null,
+            "received": 19919.699890615
+          },
+          "raw_confidence": 0.7
+        },
+        {
+          "t": 0.04424362399731763,
+          "distance": 0.0,
+          "v": 0.0,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796280168.2738407,
+            "camera": "front",
+            "lateral_offset_m": 0.03986915887850462,
+            "heading_err_rad": -0.005164559143561385,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null,
+            "received": 19919.738597822
+          },
+          "raw_confidence": 0.7
+        },
+        {
+          "t": 0.10273692199916695,
+          "distance": 0.0,
+          "v": 0.0,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796280168.3380654,
+            "camera": "front",
+            "lateral_offset_m": 0.02517998075072192,
+            "heading_err_rad": 0.004183339553740157,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null,
+            "received": 19919.802664242
+          },
+          "raw_confidence": 0.7
+        },
+        {
+          "t": 0.13915432499925373,
+          "distance": 0.0006681687362823097,
+          "v": 0.010816303520681525,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796280168.373965,
+            "camera": "front",
+            "lateral_offset_m": 0.02379343474779838,
+            "heading_err_rad": 0.005529822082171986,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null,
+            "received": 19919.839101681
+          },
+          "raw_confidence": 0.7
+        },
+        {
+          "t": 0.17008073499891907,
+          "distance": 0.0033863221276096978,
+          "v": 0.056084341028689116,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796280168.405836,
+            "camera": "front",
+            "lateral_offset_m": 0.06108216432865721,
+            "heading_err_rad": -0.01601475390111519,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null,
+            "received": 19919.870019647
+          },
+          "raw_confidence": 0.7
+        },
+        {
+          "t": 0.20404274099928443,
+          "distance": 0.009070468389678926,
+          "v": 0.13700438597350634,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796280168.437819,
+            "camera": "front",
+            "lateral_offset_m": 0.025962065331928352,
+            "heading_err_rad": 0.0037926503338487666,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null,
+            "received": 19919.898130218
+          },
+          "raw_confidence": 0.7
+        },
+        {
+          "t": 0.2622988369985251,
+          "distance": 0.025187513328250782,
+          "v": 0.262572772369701,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796280168.4658291,
+            "camera": "front",
+            "lateral_offset_m": 0.046603004291845496,
+            "heading_err_rad": -0.0058073381480945145,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null,
+            "received": 19919.919401469
+          },
+          "raw_confidence": 0.0
+        },
+        {
+          "t": 0.28398578999986057,
+          "distance": 0.036370247826585045,
+          "v": 0.3809550960725502,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796280168.4658291,
+            "camera": "front",
+            "lateral_offset_m": 0.046603004291845496,
+            "heading_err_rad": -0.0058073381480945145,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null,
+            "received": 19919.919401469
+          },
+          "raw_confidence": 0.0
+        },
+        {
+          "t": 0.3241056189981464,
+          "distance": 0.05294429904668688,
+          "v": 0.40870913093439515,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796280168.4658291,
+            "camera": "front",
+            "lateral_offset_m": 0.046603004291845496,
+            "heading_err_rad": -0.0058073381480945145,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null,
+            "received": 19919.919401469
+          },
+          "raw_confidence": 0.0
+        },
+        {
+          "t": 0.3641963379996014,
+          "distance": 0.07360665221296239,
+          "v": 0.5011808274075618,
+          "command": 0.835,
+          "wz": -0.2054042333737751,
+          "lane": {
+            "stamp": 1796280168.4658291,
+            "camera": "front",
+            "lateral_offset_m": 0.046603004291845496,
+            "heading_err_rad": -0.0058073381480945145,
+            "lane_width_m": 1.524,
+            "confidence": 0.7,
+            "tape_distance_m": null,
+            "received": 19919.919401469
+          },
+          "raw_confidence": 0.0
+        }
+      ],
+      "final_odometry_distance_m": 0.30343469924075117,
+      "final_velocity_mps": -0.07259801966145801,
+      "source_version": "final",
+      "pi_log": "camera_verify_20261202_224247.json"
+    }
+  ],
+  "trial_sources": {
+    "v1": {
+      "sha256": "ed6ca32b61e4e2202f06d0ce420623e544545cbc2a04dad9f024242be719afa1",
+      "source": "\"\"\"One bounded camera-steered forward verification, never a full race.\"\"\"\nimport argparse\nimport json\nimport math\nimport pathlib\nimport signal\nimport time\n\n\ndef limit_reason(distance, elapsed, lane_age, wheel_age, offset, heading, confidence):\n    values = (distance, elapsed, lane_age, wheel_age, offset, heading, confidence)\n    if not all(math.isfinite(v) for v in values): return 'nonfinite observation'\n    if abs(distance) >= .5: return '0.5 m command-distance limit'\n    if elapsed >= 1.5: return '1.5 s motion-time limit'\n    if lane_age > .15 or wheel_age > .15: return 'stale camera or wheel feedback'\n    if confidence < .5: return 'lane lost'\n    if abs(offset) > .15 or abs(heading) > math.radians(8): return 'lane error limit'\n    return ''\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument('--execute', action='store_true')\n    parser.add_argument('--self-test', action='store_true')\n    args = parser.parse_args()\n    if args.self_test:\n        good = [.1, .5, .03, .03, .04, .01, .7]\n        assert not limit_reason(*good)\n        for index, value in ((0,.5),(0,-.5),(1,1.5),(2,.151),(3,.151),(4,.151),(5,.15),(6,.49),(0,float('nan'))):\n            case=good.copy();case[index]=value;assert limit_reason(*case),case\n        print('Bound/freshness/error self-checks PASS');return\n    import numpy as np\n    import rclpy\n    from rclpy.node import Node\n    from rclpy.qos import QoSProfile,ReliabilityPolicy,qos_profile_sensor_data\n    from rclpy.signals import SignalHandlerOptions\n    from sensor_msgs.msg import Image\n    from nav_msgs.msg import Odometry\n    from geometry_msgs.msg import TwistStamped\n    from std_msgs.msg import String\n    from std_srvs.srv import SetBool\n    from robot_perception.lane import CameraModel,LaneDetector\n    from robot_description.camera_geometry import load_cameras\n    from robot_navigation.race import Race\n\n    root=pathlib.Path(__file__).resolve().parent\n    cfg=root/'johnny/config'\n    geometry=json.loads((cfg/'robot_geometry.json').read_text())\n    cameras=load_cameras(cfg/'camera_geometry.json',root/'simulation/coppeliasim/config/camera_mounts.json',cfg/'robot_geometry.json')\n    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)\n    interrupted=[False]\n    for sig in (signal.SIGINT,signal.SIGTERM):signal.signal(sig,lambda *_:interrupted.__setitem__(0,True))\n\n    class Trial(Node):\n        def __init__(self):\n            super().__init__('bounded_camera_verification')\n            self.core=Race(geometry,cameras,28.96,speed_fraction=.5,tape_distance_bias_m=0.)\n            self.detector=LaneDetector(CameraModel.from_config(cfg,'front'),tile_seams=True)\n            self.drive={};self.drive_wall=-math.inf;self.lane=None;self.wheel_wall=-math.inf\n            self.running=False;self.started_wall=None;self.start_s=None;self.reason='';self.rows=[]\n            self.command=self.create_publisher(TwistStamped,'/cmd_vel',10)\n            self.mode=self.create_publisher(String,'/drive/steer_mode',10)\n            self.enable=self.create_client(SetBool,'/drive/enable')\n            self.create_subscription(String,'/drive/status',self.status,10)\n            self.create_subscription(Odometry,'/wheel/odometry',self.wheel,qos_profile_sensor_data)\n            self.create_subscription(Image,'/camera_wide/front/image_raw',self.image,QoSProfile(depth=1,reliability=ReliabilityPolicy.BEST_EFFORT))\n            self.create_timer(.04,self.tick)\n        def now(self):return self.get_clock().now().nanoseconds/1e9\n        def status(self,m):\n            self.drive=json.loads(m.data);self.drive_wall=time.monotonic()\n        def wheel(self,m):\n            stamp=m.header.stamp.sec+m.header.stamp.nanosec/1e9\n            if -.05 <= self.now()-stamp <= .15:\n                self.core.wheel_input(stamp,m.twist.twist.linear.x,m.twist.twist.angular.z,time.monotonic())\n                self.wheel_wall=time.monotonic()\n        def image(self,m):\n            stamp=m.header.stamp.sec+m.header.stamp.nanosec/1e9\n            if m.encoding!='bgr8' or not -.05 <= self.now()-stamp <= .10:return\n            image=np.frombuffer(m.data,np.uint8).reshape(m.height,m.step//3,3)[:,:m.width]\n            result=self.detector.detect(image)\n            self.lane=dict(stamp=stamp,camera='front',**result)\n            self.core.lane_input(self.lane,self.now(),time.monotonic())\n        def publish(self,v,w):\n            self.mode.publish(String(data='front'))\n            m=TwistStamped();m.header.stamp=self.get_clock().now().to_msg();m.header.frame_id='base_link'\n            m.twist.linear.x=float(v);m.twist.angular.z=float(w);self.command.publish(m)\n        def tick(self):\n            now=self.now();wall=time.monotonic()\n            if not self.running:self.publish(0.,0.);return\n            lane=self.lane or {}\n            reason=limit_reason(self.core.position(now)-self.start_s,wall-self.started_wall,\n                now-lane.get('stamp',-math.inf),wall-self.wheel_wall,\n                lane.get('lateral_offset_m',math.inf),lane.get('heading_err_rad',math.inf),lane.get('confidence',0.))\n            if wall-self.drive_wall>.8 or self.drive.get('state')!='armed':reason=reason or 'drive feedback not armed/fresh'\n            if interrupted[0]:reason='interrupted'\n            if reason:self.reason=reason;self.running=False;self.publish(0.,0.);return\n            cmd=self.core.tick(now,wall)\n            if cmd.state=='FAULT' or cmd.vx<0:self.reason=cmd.reason or 'unexpected controller state';self.running=False;self.publish(0.,0.);return\n            self.publish(min(.835,max(0.,cmd.vx)),cmd.wz)\n            self.rows.append(dict(t=wall-self.started_wall,distance=self.core.position(now)-self.start_s,\n                                  v=self.core.wheel['vx'],command=cmd.vx,wz=cmd.wz,lane=dict(lane)))\n\n    n=Trial();armed=False;result={'executed':False};log=pathlib.Path.home()/'test_logs'/time.strftime('camera_verify_%Y%m%d_%H%M%S.json')\n    def spin_for(seconds):\n        end=time.monotonic()+seconds\n        while time.monotonic()<end and not interrupted[0]:rclpy.spin_once(n,timeout_sec=.02)\n    def enable(on):\n        if not n.enable.wait_for_service(timeout_sec=1.):return False\n        future=n.enable.call_async(SetBool.Request(data=on));end=time.monotonic()+1.5\n        while not future.done() and time.monotonic()<end:rclpy.spin_once(n,timeout_sec=.02)\n        return bool(future.done() and future.result() and future.result().success)\n    try:\n        spin_for(3.)\n        print('PREFLIGHT',json.dumps({'drive':n.drive,'lane':n.lane,'wheel':n.core.wheel}),flush=True)\n        lane=n.lane or {};wheel=n.core.wheel or {};wall=time.monotonic()\n        assert not interrupted[0], 'interrupted'\n        assert n.drive.get('state')=='disarmed' and str(n.drive.get('fw'))=='9','base must be disarmed FW9'\n        assert wall-n.drive_wall<.8 and wall-n.wheel_wall<.15,'fresh base and wheel feedback required'\n        assert abs(wheel.get('vx',math.inf))<.03 and abs(wheel.get('wz',math.inf))<.05,'car must be stationary'\n        assert n.now()-lane.get('stamp',-math.inf)<.15 and lane.get('confidence',0)>=.7,'fresh confident lane required'\n        assert abs(lane['lateral_offset_m'])<=.10 and abs(lane['heading_err_rad'])<=math.radians(5),'centered aligned start required'\n        publishers=n.get_publishers_info_by_topic('/cmd_vel')\n        assert len(publishers)==1 and publishers[0].node_name==n.get_name(),'another command publisher is present'\n        if not args.execute:\n            result['preflight_passed']=True;print('CHECK ONLY PASSED; no arm/motion',flush=True);return\n        armed=enable(True)\n        assert armed,'arm request failed'\n        arm_deadline=time.monotonic()+1.5\n        while n.drive.get('state')!='armed' and time.monotonic()<arm_deadline and not interrupted[0]:\n            rclpy.spin_once(n,timeout_sec=.02)\n        assert n.drive.get('state')=='armed','armed readback missing'\n        ok,reason=n.core.start(n.now(),time.monotonic());assert ok,reason\n        n.start_s=n.core.position(n.now());n.started_wall=time.monotonic();n.running=True\n        result['executed']=True;print('CAMERA CHECK START: 50%, limit 0.5 m / 1.5 s',flush=True)\n        deadline=time.monotonic()+2.\n        while n.running and time.monotonic()<deadline and not interrupted[0]:rclpy.spin_once(n,timeout_sec=.01)\n        n.running=False;n.publish(0.,0.)\n        result['stop_reason']=n.reason or 'outer motion deadline'\n    finally:\n        n.running=False;n.publish(0.,0.)\n        disarmed=enable(False)\n        spin_for(.8)\n        result.update(disarm_acknowledged=disarmed,final_drive=n.drive,rows=n.rows,\n                      final_velocity_mps=None if n.core.wheel is None else n.core.wheel['vx'])\n        log.parent.mkdir(exist_ok=True);log.write_text(json.dumps(result,indent=2)+'\\n')\n        print('RESULT',json.dumps({k:v for k,v in result.items() if k!='rows'}),'LOG',log,flush=True)\n        n.destroy_node();rclpy.try_shutdown()\n\n\nif __name__=='__main__':main()\n"
+    },
+    "v2": {
+      "sha256": "17fde208d73583358f31307806fb32509012f8db9fe6ffc247a5103de0d581fa",
+      "source": "\"\"\"One bounded camera-steered forward verification, never a full race.\"\"\"\nimport argparse\nimport json\nimport math\nimport pathlib\nimport signal\nimport time\n\n\ndef limit_reason(distance, elapsed, lane_age, wheel_age, offset, heading, confidence):\n    values = (distance, elapsed, lane_age, wheel_age, offset, heading, confidence)\n    if not all(math.isfinite(v) for v in values): return 'nonfinite observation'\n    if abs(distance) >= .5: return '0.5 m command-distance limit'\n    if elapsed >= 1.5: return '1.5 s motion-time limit'\n    if lane_age > .20 or wheel_age > .15: return 'stale camera or wheel feedback'\n    if confidence < .5: return 'lane lost'\n    if abs(offset) > .15 or abs(heading) > math.radians(8): return 'lane error limit'\n    return ''\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument('--execute', action='store_true')\n    parser.add_argument('--self-test', action='store_true')\n    args = parser.parse_args()\n    if args.self_test:\n        good = [.1, .5, .03, .03, .04, .01, .7]\n        assert not limit_reason(*good)\n        for index, value in ((0,.5),(0,-.5),(1,1.5),(2,.201),(3,.151),(4,.151),(5,.15),(6,.49),(0,float('nan'))):\n            case=good.copy();case[index]=value;assert limit_reason(*case),case\n        brief=good.copy();brief[2]=.19;assert not limit_reason(*brief)\n        print('Bound/freshness/error self-checks PASS');return\n    import numpy as np\n    import rclpy\n    from rclpy.node import Node\n    from rclpy.qos import QoSProfile,ReliabilityPolicy,qos_profile_sensor_data\n    from rclpy.signals import SignalHandlerOptions\n    from sensor_msgs.msg import Image\n    from nav_msgs.msg import Odometry\n    from geometry_msgs.msg import TwistStamped\n    from std_msgs.msg import String\n    from std_srvs.srv import SetBool\n    from robot_perception.lane import CameraModel,LaneDetector\n    from robot_description.camera_geometry import load_cameras\n    from robot_navigation.race import Race\n\n    root=pathlib.Path(__file__).resolve().parent\n    cfg=root/'johnny/config'\n    geometry=json.loads((cfg/'robot_geometry.json').read_text())\n    cameras=load_cameras(cfg/'camera_geometry.json',root/'simulation/coppeliasim/config/camera_mounts.json',cfg/'robot_geometry.json')\n    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)\n    interrupted=[False]\n    for sig in (signal.SIGINT,signal.SIGTERM):signal.signal(sig,lambda *_:interrupted.__setitem__(0,True))\n\n    class Trial(Node):\n        def __init__(self):\n            super().__init__('bounded_camera_verification')\n            self.core=Race(geometry,cameras,28.96,speed_fraction=.5,tape_distance_bias_m=0.)\n            self.detector=LaneDetector(CameraModel.from_config(cfg,'front'),tile_seams=True)\n            self.drive={};self.drive_wall=-math.inf;self.lane=None;self.wheel_wall=-math.inf\n            self.running=False;self.started_wall=None;self.start_s=None;self.reason='';self.rows=[]\n            self.command=self.create_publisher(TwistStamped,'/cmd_vel',10)\n            self.mode=self.create_publisher(String,'/drive/steer_mode',10)\n            self.enable=self.create_client(SetBool,'/drive/enable')\n            self.create_subscription(String,'/drive/status',self.status,10)\n            self.create_subscription(Odometry,'/wheel/odometry',self.wheel,qos_profile_sensor_data)\n            self.create_subscription(Image,'/camera_wide/front/image_raw',self.image,QoSProfile(depth=1,reliability=ReliabilityPolicy.BEST_EFFORT))\n            self.create_timer(.04,self.tick)\n        def now(self):return self.get_clock().now().nanoseconds/1e9\n        def status(self,m):\n            self.drive=json.loads(m.data);self.drive_wall=time.monotonic()\n        def wheel(self,m):\n            stamp=m.header.stamp.sec+m.header.stamp.nanosec/1e9\n            if -.05 <= self.now()-stamp <= .15:\n                self.core.wheel_input(stamp,m.twist.twist.linear.x,m.twist.twist.angular.z,time.monotonic())\n                self.wheel_wall=time.monotonic()\n        def image(self,m):\n            stamp=m.header.stamp.sec+m.header.stamp.nanosec/1e9\n            if m.encoding!='bgr8' or not -.05 <= self.now()-stamp <= .10:return\n            image=np.frombuffer(m.data,np.uint8).reshape(m.height,m.step//3,3)[:,:m.width]\n            result=self.detector.detect(image)\n            self.lane=dict(stamp=stamp,camera='front',**result)\n            self.core.lane_input(self.lane,self.now(),time.monotonic())\n        def publish(self,v,w):\n            self.mode.publish(String(data='front'))\n            m=TwistStamped();m.header.stamp=self.get_clock().now().to_msg();m.header.frame_id='base_link'\n            m.twist.linear.x=float(v);m.twist.angular.z=float(w);self.command.publish(m)\n        def tick(self):\n            now=self.now();wall=time.monotonic()\n            if not self.running:self.publish(0.,0.);return\n            # Match the production controller: low-confidence images do not\n            # refresh the accepted lane, which expires after 0.2 seconds.\n            lane=self.core.lanes.get('front',{})\n            reason=limit_reason(self.core.position(now)-self.start_s,wall-self.started_wall,\n                now-lane.get('stamp',-math.inf),wall-self.wheel_wall,\n                lane.get('lateral_offset_m',math.inf),lane.get('heading_err_rad',math.inf),lane.get('confidence',0.))\n            if wall-self.drive_wall>.8 or self.drive.get('state')!='armed':reason=reason or 'drive feedback not armed/fresh'\n            if interrupted[0]:reason='interrupted'\n            if reason:self.reason=reason;self.running=False;self.publish(0.,0.);return\n            cmd=self.core.tick(now,wall)\n            if cmd.state=='FAULT' or cmd.vx<0:self.reason=cmd.reason or 'unexpected controller state';self.running=False;self.publish(0.,0.);return\n            self.publish(min(.835,max(0.,cmd.vx)),cmd.wz)\n            self.rows.append(dict(t=wall-self.started_wall,distance=self.core.position(now)-self.start_s,\n                                  v=self.core.wheel['vx'],command=cmd.vx,wz=cmd.wz,lane=dict(lane),\n                                  raw_confidence=None if self.lane is None else self.lane['confidence']))\n\n    n=Trial();armed=False;result={'executed':False};log=pathlib.Path.home()/'test_logs'/time.strftime('camera_verify_%Y%m%d_%H%M%S.json')\n    def spin_for(seconds):\n        end=time.monotonic()+seconds\n        while time.monotonic()<end and not interrupted[0]:rclpy.spin_once(n,timeout_sec=.02)\n    def enable(on):\n        if not n.enable.wait_for_service(timeout_sec=1.):return False\n        future=n.enable.call_async(SetBool.Request(data=on));end=time.monotonic()+1.5\n        while not future.done() and time.monotonic()<end:rclpy.spin_once(n,timeout_sec=.02)\n        return bool(future.done() and future.result() and future.result().success)\n    try:\n        spin_for(3.)\n        print('PREFLIGHT',json.dumps({'drive':n.drive,'lane':n.lane,'wheel':n.core.wheel}),flush=True)\n        lane=n.lane or {};wheel=n.core.wheel or {};wall=time.monotonic()\n        assert not interrupted[0], 'interrupted'\n        assert n.drive.get('state')=='disarmed' and str(n.drive.get('fw'))=='9','base must be disarmed FW9'\n        assert wall-n.drive_wall<.8 and wall-n.wheel_wall<.15,'fresh base and wheel feedback required'\n        assert abs(wheel.get('vx',math.inf))<.03 and abs(wheel.get('wz',math.inf))<.05,'car must be stationary'\n        assert n.now()-lane.get('stamp',-math.inf)<.15 and lane.get('confidence',0)>=.7,'fresh confident lane required'\n        assert abs(lane['lateral_offset_m'])<=.10 and abs(lane['heading_err_rad'])<=math.radians(5),'centered aligned start required'\n        publishers=n.get_publishers_info_by_topic('/cmd_vel')\n        assert len(publishers)==1 and publishers[0].node_name==n.get_name(),'another command publisher is present'\n        if not args.execute:\n            result['preflight_passed']=True;print('CHECK ONLY PASSED; no arm/motion',flush=True);return\n        armed=enable(True)\n        assert armed,'arm request failed'\n        arm_deadline=time.monotonic()+1.5\n        while n.drive.get('state')!='armed' and time.monotonic()<arm_deadline and not interrupted[0]:\n            rclpy.spin_once(n,timeout_sec=.02)\n        assert n.drive.get('state')=='armed','armed readback missing'\n        ok,reason=n.core.start(n.now(),time.monotonic());assert ok,reason\n        n.start_s=n.core.position(n.now());n.started_wall=time.monotonic();n.running=True\n        result['executed']=True;print('CAMERA CHECK START: 50%, limit 0.5 m / 1.5 s',flush=True)\n        deadline=time.monotonic()+2.\n        while n.running and time.monotonic()<deadline and not interrupted[0]:rclpy.spin_once(n,timeout_sec=.01)\n        n.running=False;n.publish(0.,0.)\n        result['stop_reason']=n.reason or 'outer motion deadline'\n    finally:\n        n.running=False;n.publish(0.,0.)\n        disarmed=enable(False)\n        spin_for(.8)\n        result.update(disarm_acknowledged=disarmed,final_drive=n.drive,rows=n.rows,\n                      final_odometry_distance_m=None if n.start_s is None else n.core.position(n.now())-n.start_s,\n                      final_velocity_mps=None if n.core.wheel is None else n.core.wheel['vx'])\n        log.parent.mkdir(exist_ok=True);log.write_text(json.dumps(result,indent=2)+'\\n')\n        print('RESULT',json.dumps({k:v for k,v in result.items() if k!='rows'}),'LOG',log,flush=True)\n        n.destroy_node();rclpy.try_shutdown()\n\n\nif __name__=='__main__':main()\n"
+    },
+    "v3": {
+      "sha256": "7c1d6bef958558a9ac8f171757ebd5c9ee92934a10c2bd5385b024746ddec2da",
+      "source": "\"\"\"One bounded camera-steered forward verification, never a full race.\"\"\"\nimport argparse\nimport json\nimport math\nimport pathlib\nimport signal\nimport time\n\n\ndef limit_reason(distance, elapsed, lane_age, wheel_age, offset, heading, confidence):\n    values = (distance, elapsed, lane_age, wheel_age, offset, heading, confidence)\n    if not all(math.isfinite(v) for v in values): return 'nonfinite observation'\n    if abs(distance) >= .5: return '0.5 m command-distance limit'\n    if elapsed >= 1.5: return '1.5 s motion-time limit'\n    if lane_age > .20 or wheel_age > .15: return 'stale camera or wheel feedback'\n    if confidence < .5: return 'lane lost'\n    if abs(offset) > .15 or abs(heading) > math.radians(8): return 'lane error limit'\n    return ''\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument('--execute', action='store_true')\n    parser.add_argument('--self-test', action='store_true')\n    args = parser.parse_args()\n    if args.self_test:\n        good = [.1, .5, .03, .03, .04, .01, .7]\n        assert not limit_reason(*good)\n        for index, value in ((0,.5),(0,-.5),(1,1.5),(2,.201),(3,.151),(4,.151),(5,.15),(6,.49),(0,float('nan'))):\n            case=good.copy();case[index]=value;assert limit_reason(*case),case\n        brief=good.copy();brief[2]=.19;assert not limit_reason(*brief)\n        print('Bound/freshness/error self-checks PASS');return\n    import numpy as np\n    import rclpy\n    from rclpy.node import Node\n    from rclpy.qos import QoSProfile,ReliabilityPolicy,qos_profile_sensor_data\n    from rclpy.signals import SignalHandlerOptions\n    from sensor_msgs.msg import Image\n    from nav_msgs.msg import Odometry\n    from geometry_msgs.msg import TwistStamped\n    from std_msgs.msg import String\n    from std_srvs.srv import SetBool\n    from robot_perception.lane import CameraModel,LaneDetector\n    from robot_description.camera_geometry import load_cameras\n    from robot_navigation.race import Race\n\n    root=pathlib.Path(__file__).resolve().parent\n    cfg=root/'johnny/config'\n    geometry=json.loads((cfg/'robot_geometry.json').read_text())\n    cameras=load_cameras(cfg/'camera_geometry.json',root/'simulation/coppeliasim/config/camera_mounts.json',cfg/'robot_geometry.json')\n    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)\n    interrupted=[False]\n    for sig in (signal.SIGINT,signal.SIGTERM):signal.signal(sig,lambda *_:interrupted.__setitem__(0,True))\n\n    class Trial(Node):\n        def __init__(self):\n            super().__init__('bounded_camera_verification')\n            self.core=Race(geometry,cameras,28.96,speed_fraction=.5,tape_distance_bias_m=0.)\n            self.detector=LaneDetector(CameraModel.from_config(cfg,'front'),tile_seams=True)\n            self.drive={};self.drive_wall=-math.inf;self.lane=None;self.wheel_wall=-math.inf\n            self.running=False;self.started_wall=None;self.start_s=None;self.reason='';self.rows=[]\n            self.command=self.create_publisher(TwistStamped,'/cmd_vel',10)\n            self.mode=self.create_publisher(String,'/drive/steer_mode',10)\n            self.enable=self.create_client(SetBool,'/drive/enable')\n            self.create_subscription(String,'/drive/status',self.status,10)\n            self.create_subscription(Odometry,'/wheel/odometry',self.wheel,qos_profile_sensor_data)\n            self.create_subscription(Image,'/camera_wide/front/image_raw',self.image,QoSProfile(depth=1,reliability=ReliabilityPolicy.BEST_EFFORT))\n            self.create_timer(.04,self.tick)\n        def now(self):return self.get_clock().now().nanoseconds/1e9\n        def status(self,m):\n            self.drive=json.loads(m.data);self.drive_wall=time.monotonic()\n        def wheel(self,m):\n            stamp=m.header.stamp.sec+m.header.stamp.nanosec/1e9\n            if -.05 <= self.now()-stamp <= .15:\n                self.core.wheel_input(stamp,m.twist.twist.linear.x,m.twist.twist.angular.z,time.monotonic())\n                self.wheel_wall=time.monotonic()\n        def image(self,m):\n            stamp=m.header.stamp.sec+m.header.stamp.nanosec/1e9\n            if m.encoding!='bgr8' or not -.05 <= self.now()-stamp <= .10:return\n            image=np.frombuffer(m.data,np.uint8).reshape(m.height,m.step//3,3)[:,:m.width]\n            result=self.detector.detect(image)\n            self.lane=dict(stamp=stamp,camera='front',**result)\n            self.core.lane_input(self.lane,self.now(),time.monotonic())\n        def publish(self,v,w):\n            self.mode.publish(String(data='front'))\n            m=TwistStamped();m.header.stamp=self.get_clock().now().to_msg();m.header.frame_id='base_link'\n            m.twist.linear.x=float(v);m.twist.angular.z=float(w);self.command.publish(m)\n        def tick(self):\n            now=self.now();wall=time.monotonic()\n            if not self.running:self.publish(0.,0.);return\n            # Match the production controller: low-confidence images do not\n            # refresh the accepted lane, which expires after 0.2 seconds.\n            lane=self.core.lanes.get('front',{})\n            reason=limit_reason(self.core.position(now)-self.start_s,wall-self.started_wall,\n                now-lane.get('stamp',-math.inf),wall-self.wheel_wall,\n                lane.get('lateral_offset_m',math.inf),lane.get('heading_err_rad',math.inf),lane.get('confidence',0.))\n            if wall-self.drive_wall>.8 or self.drive.get('state')!='armed':reason=reason or 'drive feedback not armed/fresh'\n            if interrupted[0]:reason='interrupted'\n            if reason:self.reason=reason;self.running=False;self.publish(0.,0.);return\n            cmd=self.core.tick(now,wall)\n            if cmd.state=='FAULT' or cmd.vx<0:self.reason=cmd.reason or 'unexpected controller state';self.running=False;self.publish(0.,0.);return\n            self.publish(min(.835,max(0.,cmd.vx)),cmd.wz)\n            self.rows.append(dict(t=wall-self.started_wall,distance=self.core.position(now)-self.start_s,\n                                  v=self.core.wheel['vx'],command=cmd.vx,wz=cmd.wz,lane=dict(lane),\n                                  raw_confidence=None if self.lane is None else self.lane['confidence']))\n\n    n=Trial();armed=False;result={'executed':False};log=pathlib.Path.home()/'test_logs'/time.strftime('camera_verify_%Y%m%d_%H%M%S.json')\n    def spin_for(seconds):\n        end=time.monotonic()+seconds\n        while time.monotonic()<end and not interrupted[0]:rclpy.spin_once(n,timeout_sec=.02)\n    def enable(on):\n        if not n.enable.wait_for_service(timeout_sec=1.):return False\n        future=n.enable.call_async(SetBool.Request(data=on));end=time.monotonic()+1.5\n        while not future.done() and time.monotonic()<end:rclpy.spin_once(n,timeout_sec=.02)\n        return bool(future.done() and future.result() and future.result().success)\n    try:\n        readiness_deadline=time.monotonic()+5.\n        while time.monotonic()<readiness_deadline and not interrupted[0]:\n            rclpy.spin_once(n,timeout_sec=.02)\n            if n.drive and n.lane and n.core.wheel and time.monotonic()-n.drive_wall<.8:\n                break\n        print('PREFLIGHT',json.dumps({'drive':n.drive,'lane':n.lane,'wheel':n.core.wheel}),flush=True)\n        lane=n.lane or {};wheel=n.core.wheel or {};wall=time.monotonic()\n        assert not interrupted[0], 'interrupted'\n        assert n.drive.get('state')=='disarmed' and str(n.drive.get('fw'))=='9','base must be disarmed FW9'\n        assert wall-n.drive_wall<.8 and wall-n.wheel_wall<.15,'fresh base and wheel feedback required'\n        assert abs(wheel.get('vx',math.inf))<.03 and abs(wheel.get('wz',math.inf))<.05,'car must be stationary'\n        assert n.now()-lane.get('stamp',-math.inf)<.15 and lane.get('confidence',0)>=.7,'fresh confident lane required'\n        assert abs(lane['lateral_offset_m'])<=.10 and abs(lane['heading_err_rad'])<=math.radians(5),'centered aligned start required'\n        publishers=n.get_publishers_info_by_topic('/cmd_vel')\n        assert len(publishers)==1 and publishers[0].node_name==n.get_name(),'another command publisher is present'\n        if not args.execute:\n            result['preflight_passed']=True;print('CHECK ONLY PASSED; no arm/motion',flush=True);return\n        armed=enable(True)\n        assert armed,'arm request failed'\n        arm_deadline=time.monotonic()+1.5\n        while n.drive.get('state')!='armed' and time.monotonic()<arm_deadline and not interrupted[0]:\n            rclpy.spin_once(n,timeout_sec=.02)\n        assert n.drive.get('state')=='armed','armed readback missing'\n        ok,reason=n.core.start(n.now(),time.monotonic());assert ok,reason\n        n.start_s=n.core.position(n.now());n.started_wall=time.monotonic();n.running=True\n        result['executed']=True;print('CAMERA CHECK START: 50%, limit 0.5 m / 1.5 s',flush=True)\n        deadline=time.monotonic()+2.\n        while n.running and time.monotonic()<deadline and not interrupted[0]:rclpy.spin_once(n,timeout_sec=.01)\n        n.running=False;n.publish(0.,0.)\n        result['stop_reason']=n.reason or 'outer motion deadline'\n    finally:\n        n.running=False;n.publish(0.,0.)\n        disarmed=enable(False)\n        spin_for(.8)\n        result.update(disarm_acknowledged=disarmed,final_drive=n.drive,rows=n.rows,\n                      final_odometry_distance_m=None if n.start_s is None else n.core.position(n.now())-n.start_s,\n                      final_velocity_mps=None if n.core.wheel is None else n.core.wheel['vx'])\n        log.parent.mkdir(exist_ok=True);log.write_text(json.dumps(result,indent=2)+'\\n')\n        print('RESULT',json.dumps({k:v for k,v in result.items() if k!='rows'}),'LOG',log,flush=True)\n        n.destroy_node();rclpy.try_shutdown()\n\n\nif __name__=='__main__':main()\n"
+    },
+    "final": {
+      "sha256": "335383c560d7e12a563b25745b1e84d931ebd873fba912b3f843f988a0d93e87",
+      "source": "\"\"\"One bounded camera-steered forward verification, never a full race.\"\"\"\nimport argparse\nimport json\nimport math\nimport pathlib\nimport signal\nimport time\n\n\ndef limit_reason(distance, elapsed, lane_age, wheel_age, offset, heading, confidence):\n    values = (distance, elapsed, lane_age, wheel_age, offset, heading, confidence)\n    if not all(math.isfinite(v) for v in values): return 'nonfinite observation'\n    if abs(distance) >= .5: return '0.5 m command-distance limit'\n    if elapsed >= 1.5: return '1.5 s motion-time limit'\n    if lane_age > .20 or wheel_age > .15: return 'stale camera or wheel feedback'\n    if confidence < .5: return 'lane lost'\n    if abs(offset) > .25 or abs(heading) > math.radians(12): return 'lane error limit'\n    return ''\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument('--execute', action='store_true')\n    parser.add_argument('--self-test', action='store_true')\n    args = parser.parse_args()\n    if args.self_test:\n        good = [.1, .5, .03, .03, .04, .01, .7]\n        assert not limit_reason(*good)\n        for index, value in ((0,.5),(0,-.5),(1,1.5),(2,.201),(3,.151),(4,.251),(5,.211),(6,.49),(0,float('nan'))):\n            case=good.copy();case[index]=value;assert limit_reason(*case),case\n        brief=good.copy();brief[2]=.19;assert not limit_reason(*brief)\n        print('Bound/freshness/error self-checks PASS');return\n    import numpy as np\n    import rclpy\n    from rclpy.node import Node\n    from rclpy.qos import QoSProfile,ReliabilityPolicy,qos_profile_sensor_data\n    from rclpy.signals import SignalHandlerOptions\n    from sensor_msgs.msg import Image\n    from nav_msgs.msg import Odometry\n    from geometry_msgs.msg import TwistStamped\n    from std_msgs.msg import String\n    from std_srvs.srv import SetBool\n    from robot_perception.lane import CameraModel,LaneDetector\n    from robot_description.camera_geometry import load_cameras\n    from robot_navigation.race import Race\n\n    root=pathlib.Path(__file__).resolve().parent\n    cfg=root/'johnny/config'\n    geometry=json.loads((cfg/'robot_geometry.json').read_text())\n    cameras=load_cameras(cfg/'camera_geometry.json',root/'simulation/coppeliasim/config/camera_mounts.json',cfg/'robot_geometry.json')\n    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)\n    interrupted=[False]\n    for sig in (signal.SIGINT,signal.SIGTERM):signal.signal(sig,lambda *_:interrupted.__setitem__(0,True))\n\n    class Trial(Node):\n        def __init__(self):\n            super().__init__('bounded_camera_verification')\n            self.core=Race(geometry,cameras,28.96,speed_fraction=.5,tape_distance_bias_m=0.)\n            self.detector=LaneDetector(CameraModel.from_config(cfg,'front'),tile_seams=True)\n            self.drive={};self.drive_wall=-math.inf;self.lane=None;self.wheel_wall=-math.inf\n            self.running=False;self.started_wall=None;self.start_s=None;self.reason='';self.rows=[]\n            self.error_since=None\n            self.command=self.create_publisher(TwistStamped,'/cmd_vel',10)\n            self.mode=self.create_publisher(String,'/drive/steer_mode',10)\n            self.enable=self.create_client(SetBool,'/drive/enable')\n            self.create_subscription(String,'/drive/status',self.status,10)\n            self.create_subscription(Odometry,'/wheel/odometry',self.wheel,qos_profile_sensor_data)\n            self.create_subscription(Image,'/camera_wide/front/image_raw',self.image,QoSProfile(depth=1,reliability=ReliabilityPolicy.BEST_EFFORT))\n            self.create_timer(.04,self.tick)\n        def now(self):return self.get_clock().now().nanoseconds/1e9\n        def status(self,m):\n            self.drive=json.loads(m.data);self.drive_wall=time.monotonic()\n        def wheel(self,m):\n            stamp=m.header.stamp.sec+m.header.stamp.nanosec/1e9\n            if -.05 <= self.now()-stamp <= .15:\n                self.core.wheel_input(stamp,m.twist.twist.linear.x,m.twist.twist.angular.z,time.monotonic())\n                self.wheel_wall=time.monotonic()\n        def image(self,m):\n            stamp=m.header.stamp.sec+m.header.stamp.nanosec/1e9\n            if m.encoding!='bgr8' or not -.05 <= self.now()-stamp <= .10:return\n            image=np.frombuffer(m.data,np.uint8).reshape(m.height,m.step//3,3)[:,:m.width]\n            result=self.detector.detect(image)\n            self.lane=dict(stamp=stamp,camera='front',**result)\n            self.core.lane_input(self.lane,self.now(),time.monotonic())\n        def publish(self,v,w):\n            self.mode.publish(String(data='front'))\n            m=TwistStamped();m.header.stamp=self.get_clock().now().to_msg();m.header.frame_id='base_link'\n            m.twist.linear.x=float(v);m.twist.angular.z=float(w);self.command.publish(m)\n        def tick(self):\n            now=self.now();wall=time.monotonic()\n            if not self.running:self.publish(0.,0.);return\n            # Match the production controller: low-confidence images do not\n            # refresh the accepted lane, which expires after 0.2 seconds.\n            lane=self.core.lanes.get('front',{})\n            reason=limit_reason(self.core.position(now)-self.start_s,wall-self.started_wall,\n                now-lane.get('stamp',-math.inf),wall-self.wheel_wall,\n                lane.get('lateral_offset_m',math.inf),lane.get('heading_err_rad',math.inf),lane.get('confidence',0.))\n            if reason=='lane error limit':\n                if self.error_since is None:self.error_since=wall\n                if wall-self.error_since < .12:reason=''\n            else:self.error_since=None\n            if wall-self.drive_wall>.8 or self.drive.get('state')!='armed':reason=reason or 'drive feedback not armed/fresh'\n            if interrupted[0]:reason='interrupted'\n            if reason:self.reason=reason;self.running=False;self.publish(0.,0.);return\n            cmd=self.core.tick(now,wall)\n            if cmd.state=='FAULT' or cmd.vx<0:self.reason=cmd.reason or 'unexpected controller state';self.running=False;self.publish(0.,0.);return\n            self.publish(min(.835,max(0.,cmd.vx)),cmd.wz)\n            self.rows.append(dict(t=wall-self.started_wall,distance=self.core.position(now)-self.start_s,\n                                  v=self.core.wheel['vx'],command=cmd.vx,wz=cmd.wz,lane=dict(lane),\n                                  raw_confidence=None if self.lane is None else self.lane['confidence']))\n\n    n=Trial();armed=False;result={'executed':False};log=pathlib.Path.home()/'test_logs'/time.strftime('camera_verify_%Y%m%d_%H%M%S.json')\n    def spin_for(seconds):\n        end=time.monotonic()+seconds\n        while time.monotonic()<end and not interrupted[0]:rclpy.spin_once(n,timeout_sec=.02)\n    def enable(on):\n        if not n.enable.wait_for_service(timeout_sec=1.):return False\n        future=n.enable.call_async(SetBool.Request(data=on));end=time.monotonic()+1.5\n        while not future.done() and time.monotonic()<end:rclpy.spin_once(n,timeout_sec=.02)\n        return bool(future.done() and future.result() and future.result().success)\n    try:\n        readiness_deadline=time.monotonic()+5.\n        while time.monotonic()<readiness_deadline and not interrupted[0]:\n            rclpy.spin_once(n,timeout_sec=.02)\n            if n.drive and n.lane and n.core.wheel and time.monotonic()-n.drive_wall<.8:\n                break\n        print('PREFLIGHT',json.dumps({'drive':n.drive,'lane':n.lane,'wheel':n.core.wheel}),flush=True)\n        lane=n.lane or {};wheel=n.core.wheel or {};wall=time.monotonic()\n        assert not interrupted[0], 'interrupted'\n        assert n.drive.get('state')=='disarmed' and str(n.drive.get('fw'))=='9','base must be disarmed FW9'\n        assert wall-n.drive_wall<.8 and wall-n.wheel_wall<.15,'fresh base and wheel feedback required'\n        assert abs(wheel.get('vx',math.inf))<.03 and abs(wheel.get('wz',math.inf))<.05,'car must be stationary'\n        assert n.now()-lane.get('stamp',-math.inf)<.15 and lane.get('confidence',0)>=.7,'fresh confident lane required'\n        assert abs(lane['lateral_offset_m'])<=.10 and abs(lane['heading_err_rad'])<=math.radians(5),'centered aligned start required'\n        publishers=n.get_publishers_info_by_topic('/cmd_vel')\n        assert len(publishers)==1 and publishers[0].node_name==n.get_name(),'another command publisher is present'\n        if not args.execute:\n            result['preflight_passed']=True;print('CHECK ONLY PASSED; no arm/motion',flush=True);return\n        armed=enable(True)\n        assert armed,'arm request failed'\n        arm_deadline=time.monotonic()+1.5\n        while n.drive.get('state')!='armed' and time.monotonic()<arm_deadline and not interrupted[0]:\n            rclpy.spin_once(n,timeout_sec=.02)\n        assert n.drive.get('state')=='armed','armed readback missing'\n        ok,reason=n.core.start(n.now(),time.monotonic());assert ok,reason\n        n.start_s=n.core.position(n.now());n.started_wall=time.monotonic();n.running=True\n        result['executed']=True;print('CAMERA CHECK START: 50%, limit 0.5 m / 1.5 s',flush=True)\n        deadline=time.monotonic()+2.\n        while n.running and time.monotonic()<deadline and not interrupted[0]:rclpy.spin_once(n,timeout_sec=.01)\n        n.running=False;n.publish(0.,0.)\n        result['stop_reason']=n.reason or 'outer motion deadline'\n    finally:\n        n.running=False;n.publish(0.,0.)\n        disarmed=enable(False)\n        spin_for(.8)\n        result.update(disarm_acknowledged=disarmed,final_drive=n.drive,rows=n.rows,\n                      final_odometry_distance_m=None if n.start_s is None else n.core.position(n.now())-n.start_s,\n                      final_velocity_mps=None if n.core.wheel is None else n.core.wheel['vx'])\n        log.parent.mkdir(exist_ok=True);log.write_text(json.dumps(result,indent=2)+'\\n')\n        print('RESULT',json.dumps({k:v for k,v in result.items() if k!='rows'}),'LOG',log,flush=True)\n        n.destroy_node();rclpy.try_shutdown()\n\n\nif __name__=='__main__':main()\n"
+    }
+  }
+}
