@@ -1062,3 +1062,17 @@ Seed 2 passed all gates at 271.06 s with the original def913a capture. The short
 - Next: use johnny/race/SIM_SPEED_DEMO.md to replay from a clone. Existing 28.84 m/6 degree Open request is separate and untouched. No uncommitted implementation after publishing; no Pi/hardware/firmware action.
 
 - Publishing completion: implementation ec4bc46 pushed to sim/dev, task moved to Done. Four offline checks and packaged native run passed; 96 replay frames verified. Files are all directly under the already-existing johnny/race directory. Only the older Codex MPPI board row was trimmed to maintain the ten-row limit; historical results remain in this log.
+
+## 2026-12-02 — Claude: Event 2 first real-car runs (blind: IMU heading hold + wheel odometry, 43b673d)
+
+- Camera lane following failed at night: tile seams too faint (confidence 0 front even at dark_ratio 0.85-0.93);
+  exposure 25 ms / gain 80 image is bright enough, contrast is the problem. Retry seams in daylight or tape lines.
+- johnny/race/blind_race.py, base.launch safety:=false heading_hold:=true, course 28.96 m (1140 in, measured), aim
+  +0.4 m past tape. 50 %: up 0.70 m/s 42.5 s, coast 0.20 m, down 0.90 m/s, finish 75.8 s. 100 %: up ~1.51 m/s
+  20.2 s, coast 0.43 m from 1.53 m/s, down ~1.76 m/s, finish 37.8 s, rolled 0.47 m past start. Both completed.
+- Reverse leg: heading hold limit-cycles (steering +-0.06-0.09, ~3.3 s period); Johnny saw rightward drift + weave
+  near the end. Up leg: slow +-0.045 wander. Pending: Johnny's tape measurement of the turnaround overshoot.
+
+## 2026-12-02 — Codex handoff: Event 2 real tile seams
+
+- Claimed the lane detector task with explicit Johnny authorization to edit robot_perception. No J21 frames are in origin/johnny/dev at 77a3d5d. The Windows Tailscale client is on cpp.edu and SSH to the robot has not connected. Asked Johnny to sign in and stage the stationary car with cameras running. Prepare and test a local-contrast approach offline while waiting. Real-frame acceptance, exposure selection and Pi timing remain pending.
