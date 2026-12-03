@@ -29,13 +29,16 @@ class Race:
 
     def __init__(self, geometry, cameras, course_length_m, surface='pavement',
                  start_edge_gap_m=0., speed_fraction=1., target_overshoot_m=.2,
-                 tape_width_m=.05, tape_distance_bias_m=.05):
+                 tape_width_m=.05, tape_distance_bias_m=.05, race_timeout_s=120.):
         if not finite(course_length_m) or course_length_m <= 1.:
             raise ValueError('Measured/configured course_length_m > 1 is required')
         if not finite(start_edge_gap_m) or not 0 <= start_edge_gap_m <= .5:
             raise ValueError('Explicit staging gap must be 0..0.5 m')
         if not finite(speed_fraction) or not 0 < speed_fraction <= 1:
             raise ValueError('speed_fraction must be (0,1]')
+        if not finite(race_timeout_s) or race_timeout_s <= 0:
+            raise ValueError('race_timeout_s must be finite and positive')
+        self.timeout_s = race_timeout_s
         for name, value, low, high in [('target_overshoot_m', target_overshoot_m, 0., .5),
                                       ('tape_width_m', tape_width_m, .001, .2),
                                       ('tape_distance_bias_m', tape_distance_bias_m, 0., .2)]:
@@ -151,7 +154,7 @@ class Race:
             self.last_reason = reason
             return Command(self.state, self.mode, v, w, reason)
         if self.state in ('IDLE', 'DONE', 'FAULT'): return command(reason=self.last_reason)
-        if self.started is None or now < self.started or now-self.started > 120.:
+        if self.started is None or now < self.started or now-self.started > self.timeout_s:
             self.state = 'FAULT'
             return command(reason='clock reset or race timeout; reset required')
         if not self.fresh(self.wheel, now, wall):

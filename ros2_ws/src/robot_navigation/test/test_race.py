@@ -161,5 +161,21 @@ class RaceTests(unittest.TestCase):
             for bad in (float('nan'), -.01, True, 1.):
                 with self.assertRaises(ValueError): Race(self.geometry, self.cameras, 6., **{key:bad})
 
+    def test_long_slow_course_has_an_explicit_bounded_timeout(self):
+        # Even ideal constant speed needs >120 s for this requested scenario.
+        self.assertGreater(2 * 28.84 / (1.67 * .25), 120.)
+        for limit in (120., 240.):
+            self.race = Race(self.geometry, self.cameras, 28.84,
+                             speed_fraction=.25, race_timeout_s=limit)
+            self.race.started = 1.
+            self.race.state = 'UPHILL'
+            self.feed(121.04)
+            self.assertEqual(self.race.tick(121.04, 121.04).state,
+                             'FAULT' if limit == 120. else 'UPHILL')
+            self.assertEqual(self.race.tick(241.04, 241.04).state, 'FAULT')
+        for bad in (0., -1., True, float('nan'), float('inf')):
+            with self.assertRaises(ValueError):
+                Race(self.geometry, self.cameras, 28.84, race_timeout_s=bad)
+
 
 if __name__ == '__main__': unittest.main()
