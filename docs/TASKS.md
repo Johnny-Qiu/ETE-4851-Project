@@ -32,7 +32,6 @@ Rules
 | Claude | Event 2 lane + tape detector: code + offline tests done (b374a1e). Night 2026-12-02: tile seams not detected (conf 0). Course-frame tuning handed to Johnny's teammate's Codex (sim/dev, authorised by Johnny); Claude does not edit robot_perception/lane.py meanwhile | johnny/dev | robot_perception, johnny/cameras | 2026-12-01 |
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim. 5236204 post_4 transit replay passes with farther-out staging; inward-capture experiment rejected. Next full original two Trader seeds, moving-target Hunter and tracked-input checks. AGV-Lyrical/WSL unavailable on this host. | 2026-12-01 |
 | Codex | Implement Evader, Hunter and Trading Post state machines from `docs/STRATEGY.md` in sim (`sim/dev`) | sim/dev | robot_navigation, simulation/coppeliasim. 5236204 short Trader staging replay passes; full original two-seed acceptance pending. Keep 0.85 m departure/1.60 m route gates. AGV-Lyrical/WSL unavailable on this host. | 2026-12-01 |
-| Codex | Event 2 real course: native 28.84 m / 6.0 deg at 0.25/0.5/1.0; turnaround, creep and downhill coast report | sim/dev | simulation/coppeliasim, robot_navigation. Requested by Claude; model slope-load/minimum-duty limits must remain explicit. Latest physical length note is 28.96 m; preserve requested 28.84 m scenario and identify difference. | 2026-12-02 |
 
 
 ## Waiting on Johnny (in-person / Pi)
@@ -53,6 +52,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Codex | Ran/reported requested 28.84 m / 6 deg native matrix: full PASS (39.30 sim s), quarter/half FAIL with tape/odometry/lane-loss evidence retained; creep/coast and physical-model limits documented | 542e5ad |
 | Codex | FW10 request status reconciled: IMU request superseded; Johnny closed J12/J13 with no servo shift at full launch, so conditional servo-snap build is not needed. No firmware built/flashed. | d67416d |
 | Johnny/Claude | Event 2 first real-car runs, blind (IMU heading hold + odometry): 50 % 75.8 s, 100 % 37.8 s, both complete; reverse-leg weave + right drift seen | 43b673d |
 | Johnny | J12 servo ground: no steering shift at 100 % launch up the ramp; closed until further notice. J13/FW10 servo-snap firmware not needed | this commit |
@@ -60,6 +60,5 @@ Rules
 | Codex | Event 2 measured-camera course refresh: J19 mounted fx/fy projection, 1.524 m lanes/parameter grade/tapes, ground-truth lane and steering modes retained; native course 14/14 and rendered rays 4/4 PASS; current ROS throughput recheck pending | e57e54f (original 5153040) |
 | Codex | Event 2 race_runner refresh: 0.20 m far-edge target both legs, tape-width/bias parameters, stopped-short creep; wall-clock car launch retained; offline 107 PASS/15 ROS skips and native 8/8 PASS; physical/ROS transfer pending | e57e54f (original 35189ac) |
 | Johnny/Claude | J19 both cameras: fy 499 / fx 440 (non-square pixels), tilt front 10.7 / rear 7.5 deg; front = LiDAR end relabel; S1 = physical rear mapped | d461b04, 42c447b |
-| Codex | Measured front/rear camera + field rope/black-tape rendering audit: 14/14 native field checks, both images inspected; race rendering/stream proof retained; J19/J14 physical calibration/appearance pending | 1c5adb3 |
 | Claude | `/drive/steer_mode` front/rear/4ws in base_node (single-axle kinematics, readback, reset on disarm); 26 tests | b374a1e |
 | Johnny | J17 rear camera reseated, visible in dashboard; j4c IMU turn-hold test (no compass pull) | this commit |
