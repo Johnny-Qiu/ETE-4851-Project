@@ -1205,3 +1205,33 @@ python3 simulation/coppeliasim/runtime/event_benchmark.py --sim-host 192.168.86.
 
 - Resumed both existing claimed Events rows. Replayed the original saved seed-1 full trace through the independent undock/route auditor with its recorded referee epoch, beeps, physical poses and velocities. Post_2 to post_4 exactly reproduces 1.8236090727 m route reverse, all within 0.358 m of staging, in addition to its 0.797929 m departure. At 205 s the incoming pose was (-8.447154,-4.719885,-1.481734), v=1.000201 m/s, yaw rate=0.253782 rad/s. Between GO_TO_POST at 192.06 s and capture at 235.40 s the saved Nav2 history has 14 plans and 1077 controller commands, including 340 below -0.03 m/s across 12 runs. The 204.46 s Reeds-Shepp path itself contains 0.312 m of reverse and no new path is recorded until 232.42 s. A separate live baseline is running from the original match start with one uninterrupted Nav2 process across all prior legs. Its timings may differ from the recording.
 - Before implementation: for simulated Trader GO_TO_POST/REALIGN, select a Dubins global path to the existing oriented staging goal. Preserve reversible MPPI for local correction, the stopped STAGE_STOP to DOCK handoff, direct controlled reverse after a credited trade, and the normal planner for EXIT. Test planner selection and unchanged geometry/limits, replay the known post_1 docking regression, then run both original full seeds serially. Preserve failures and assess actual pose-trace reverse, restarts and forward progress.
+
+## 2026-12-03 — Trader handoff (Claude Code for Johnny; Codex stopped at its usage limit)
+
+- **Ownership change (Johnny).** Event 4 Trader -> teammate #3's Codex on `sim/trader`. Event 3 Evader/Hunter ->
+  Johnny on `sim/event3`. Event 2 race -> teammate #2. Johnny integrates all PRs into `sim/dev`. Standing plan for
+  the Trader: `docs/TRADER_ROADMAP.md` (sessions S0–S7, gates, workflow, when to contact Johnny).
+- **Code layout.** `events.py` was split (37f49ff, bodies unchanged): `event_common.py` (shared types/geometry),
+  `evader.py`, `hunter.py`, `trader.py`. `events.py` only re-exports, so every existing import works. Full
+  `robot_navigation` suite 128 passed + 47 subtests before and after. `sim/dev` fast-forwarded to 9aeb2ab.
+- **Measured: both full Trader seeds on 64b3e0d** (Dubins `DockApproach` staging planner, MPPI REEDS_SHEPP default,
+  oracle tags + truth localization, grass). Report `simulation/coppeliasim/reports/trader_dubins_staging_acceptance_20261203.json`.
+  Raw runs `/opt/agv-lyrical/runs/trader_dubins_full.3mXmZF` (Johnny's machine). Order post_3 -> post_1 -> post_2 -> post_4 -> exit.
+  - Seed run 1: FAIL. 308.14 s, 4 trades, 0 contacts, 0 restarts, departures 0.796–0.797 m. Route reverse by leg
+    0.241 / 0.150 / **1.605 (into post_4, limit 1.60)** / 0. Staging-zone max 0.42 m (limit 1.10).
+  - Seed run 2: PASS. 271.16 s, 4 trades, 0 contacts, 0 restarts, departures 0.794–0.799 m, route reverse
+    0.193 / 0.262 / 0.196 / 0.
+  - Post_1 fix holds in both (0 restarts). The Dubins planner reduced seed 1's post_4 leg from 1.824 m to 1.605 m.
+    No Nav2 BackUp recovery ran. Seed 1 shows two controller "Failed to make progress" aborts. Whether they fall in
+    the post_4 leg has not been checked.
+- **Next (roadmap S1):** replay the seed-1 post_2 -> post_4 leg with `replay_trader_leg.py` and attribute each
+  reverse run. Then A/B Trader-only MPPI tuning (`config/mppi_trader.json`, e.g. add `PreferForwardCritic`, which is
+  not in the critic list today), progress-checker tolerances, or departure heading. Do not move staging goals out
+  (5236204 rejected). Do not change the 1.60 m gate.
+- **Commands used.** Isolated build so the shared install stayed untouched:
+  `colcon --log-base /opt/agv-lyrical/trader/colcon-log build --build-base /opt/agv-lyrical/trader/build --install-base /opt/agv-lyrical/trader/install --packages-up-to robot_navigation --symlink-install`,
+  then `event_benchmark.py --sim-host 192.168.86.53 --roles trader --n 2 --seed 20261201 --output "$(mktemp -d /opt/agv-lyrical/runs/trader_dubins_full.XXXXXX)"`.
+  In a git worktree, export `GIT_DIR`/`GIT_WORK_TREE` (Linux paths) or `event_match.py`'s `git rev-parse` fails.
+- **Event 3 baseline on the same day** (Johnny, isolated build, seed 20261201 n=2): evader_01 FAIL (hit at 73.7 s),
+  evader_02 PASS (extracted 105.1 s), hunter_01 FAIL (valid hit, 18 collision steps), hunter_02 PASS.
+- Uncommitted files: none.
