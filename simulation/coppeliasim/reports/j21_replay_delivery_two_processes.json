@@ -1,0 +1,38 @@
+{
+  "duration_s": 20.0,
+  "input_fps": 30.0,
+  "counts": {
+    "published_front": 600,
+    "published_rear": 600,
+    "received_rear": 389,
+    "usable_rear": 389,
+    "tape_rear": 0,
+    "received_front": 463,
+    "usable_front": 463,
+    "tape_front": 0
+  },
+  "rates_hz": {
+    "published_front": 30.0,
+    "published_rear": 30.0,
+    "received_rear": 19.45,
+    "received_front": 23.15
+  },
+  "age_ms": {
+    "rear": {
+      "mean": 43.58289113081513,
+      "p95": 81.01053237915038
+    },
+    "front": {
+      "mean": 29.334770680503762,
+      "p95": 46.07543945312499
+    }
+  },
+  "source_sha256": {
+    "lane.py": "70099f9a6683dc54f6342134941425fad329f5ca55d319340cf1ed8c84505ce4",
+    "lane_node.py": "d8b7cdcbee678d00694d5d6eb1d1fc7286c6d1b4b482062d7beed30e6a5df609"
+  },
+  "ros_domain_id": "117",
+  "architecture": "Two single-camera LaneNode processes, matching lane.launch.py",
+  "scope": "Recorded J21 images through actual LaneNode and DDS; no physical camera/tape or actuator validation.",
+  "rate_passed": false
+}

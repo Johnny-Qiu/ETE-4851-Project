@@ -1,0 +1,32 @@
+{
+  "field_centre_front.png": {
+    "operator_label": "Reported centered; both overlays confirmed on actual seams"
+  },
+  "field_centre_rear.png": {
+    "operator_label": "Reported centered; both overlays confirmed on actual seams"
+  },
+  "field_left03_front.png": {
+    "operator_label": "Estimated left shift; NOT a measured 0.30 m label"
+  },
+  "field_left03_rear.png": {
+    "operator_label": "Estimated left shift; NOT a measured 0.30 m label"
+  },
+  "field_measured_left03_front.png": {
+    "operator_label": "Operator confirmed measured 0.30 m left of lane center"
+  },
+  "field_measured_left03_rear.png": {
+    "operator_label": "Operator confirmed measured 0.30 m left of lane center"
+  },
+  "field_glare_right03_front.png": {
+    "operator_label": "Operator confirmed measured 0.30 m right; direct headlights invalidated test"
+  },
+  "field_glare_right03_rear.png": {
+    "operator_label": "Operator confirmed measured 0.30 m right; direct headlights invalidated test"
+  },
+  "field_clear_right03_front.png": {
+    "operator_label": "Same measured right pose after headlight glare cleared; rear partly occluded by vehicle"
+  },
+  "field_clear_right03_rear.png": {
+    "operator_label": "Same measured right pose after headlight glare cleared; rear partly occluded by vehicle"
+  }
+}

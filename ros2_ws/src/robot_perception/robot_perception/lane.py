@@ -181,6 +181,15 @@ class LaneDetector:
             gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
         else:
             gray = (0.114 * img[..., 0] + 0.587 * img[..., 1] + 0.299 * img[..., 2]).astype(np.uint8)
+        if self.tile_seams:
+            road = gray[self.cam.v0:min(self.cam.h, int(self.cam.horizon_row) + 165)]
+            # Clipped concrete has lost the weak contrast this mode relies on.
+            # Fail closed before a bright cluttered view supplies a false pair
+            # or sends an unbounded number of texture votes through Hough.
+            if np.mean(road >= 252) > .02:
+                self.last = None
+                return {'lateral_offset_m': 0., 'heading_err_rad': 0., 'lane_width_m': self.lane_w,
+                        'confidence': 0., 'tape_distance_m': None}
         if self.tile_seams and (lines := self._thin_image_seams(gray)) is not None:
             self._tile_tape(gray, lines)
             return lines

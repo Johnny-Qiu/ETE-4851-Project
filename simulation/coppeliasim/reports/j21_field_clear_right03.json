@@ -1,0 +1,58 @@
+{
+  "scope": "Stationary read-only camera observation; no driving publishers",
+  "elapsed_s": 7.020581075001246,
+  "raw_counts": {
+    "front": 171,
+    "rear": 149
+  },
+  "cameras": {
+    "front": {
+      "samples": 25,
+      "usable": 17,
+      "median_offset_m": -0.08128000000000002,
+      "median_heading_deg": 0.7638975699799159,
+      "median_luma": 177.64614991830067,
+      "median_clipped_fraction": 0.0,
+      "last": {
+        "lateral_offset_m": -0.0533086419753086,
+        "heading_err_rad": -0.003020515930542308,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null,
+        "detector_ms": 22.154621001391206,
+        "age_ms": 30.70807456970215,
+        "mean_luma": 176.62468341503268,
+        "clipped_fraction": 0.0
+      }
+    },
+    "rear": {
+      "samples": 25,
+      "usable": 17,
+      "median_offset_m": -0.08299009900990106,
+      "median_heading_deg": 3.513786315091223,
+      "median_luma": 185.5811785130719,
+      "median_clipped_fraction": 3.0637254901960784e-05,
+      "last": {
+        "lateral_offset_m": 0.0,
+        "heading_err_rad": 0.0,
+        "lane_width_m": 1.524,
+        "confidence": 0.0,
+        "tape_distance_m": null,
+        "detector_ms": 41.696475997014204,
+        "age_ms": 71.94089889526367,
+        "mean_luma": 185.2421568627451,
+        "clipped_fraction": 2.0424836601307188e-05
+      }
+    }
+  },
+  "operator_label": "Same measured right pose after headlight glare cleared; rear partly occluded by vehicle",
+  "control_readback": {
+    "auto_exposure": 1,
+    "exposure_time_absolute": 6500,
+    "gain": 100,
+    "brightness": 255,
+    "note": "Readback only, unchanged during this session; actual effective shutter not validated."
+  },
+  "observed_detector_sha256": "70099f9a6683dc54f6342134941425fad329f5ca55d319340cf1ed8c84505ce4",
+  "observed_variant": "Temporary staged detector with 10-percent clipping gate; final offline regression tightens this to 2 percent."
+}

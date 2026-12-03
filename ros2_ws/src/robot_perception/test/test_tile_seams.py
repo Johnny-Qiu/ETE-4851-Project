@@ -51,6 +51,17 @@ class TileSeamTests(unittest.TestCase):
         self.assertLess(result['confidence'], 0.5)
         self.assertIsNone(result['tape_distance_m'])
 
+    def test_clipped_ground_rejects_lane_and_clears_previous_overlay(self):
+        camera = CameraModel.from_config(CONFIG, 'front')
+        detector = LaneDetector(camera, tile_seams=True)
+        image = self.make_frame(camera)
+        self.assertGreaterEqual(detector.detect(image)['confidence'], .5)
+        image[camera.v0:camera.v0 + 5] = 255
+        result = detector.detect(image)
+        self.assertEqual(result['confidence'], 0.)
+        self.assertIsNone(result['tape_distance_m'])
+        self.assertIsNone(detector.last)
+
     def test_dark_tape_still_detected_among_faint_seams(self):
         camera = CameraModel.from_config(CONFIG, 'front')
         image = self.make_frame(camera, offset=0.30, tape=3.)
@@ -103,7 +114,9 @@ class TileSeamTests(unittest.TestCase):
                 # Future captures may include real tape and need their own labels.
                 if batch.name != '20261202':
                     continue
-                for path in sorted(batch.glob('*.png')):
+                # Exposure-sweep labels apply to the original J21 filenames.
+                # Later field/occlusion captures have separate labelled tests.
+                for path in sorted(batch.glob('*_e*_g*.png')):
                     name = path.stem.rsplit('_', 3)[1]
                     detector = LaneDetector(front if name == 'front' else rear, tile_seams=True)
                     result = detector.detect(cv2.imread(str(path)))
