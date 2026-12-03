@@ -998,3 +998,13 @@ Seed 2 passed all gates at 271.06 s with the original def913a capture. The short
   Pi startup check: race_runner IDLE/front, base disarmed, safety False. No driving yet.
 - Real-car risks for Codex's core: lane_width gate +-0.05 m vs the detector's smoothed width; tape plane gate 0.75 m
   over ~25 m of wheel odometry (3 % drift uses it all); creep 0.15 m/s uphill; no active brake downhill.
+
+## 2026-12-02 — Claude: Event 2 first real-car runs (blind: IMU heading hold + wheel odometry, 43b673d)
+
+- Camera lane following failed at night: tile seams too faint (confidence 0 front even at dark_ratio 0.85-0.93);
+  exposure 25 ms / gain 80 image is bright enough, contrast is the problem. Retry seams in daylight or tape lines.
+- johnny/race/blind_race.py, base.launch safety:=false heading_hold:=true, course 28.96 m (1140 in, measured), aim
+  +0.4 m past tape. 50 %: up 0.70 m/s 42.5 s, coast 0.20 m, down 0.90 m/s, finish 75.8 s. 100 %: up ~1.51 m/s
+  20.2 s, coast 0.43 m from 1.53 m/s, down ~1.76 m/s, finish 37.8 s, rolled 0.47 m past start. Both completed.
+- Reverse leg: heading hold limit-cycles (steering +-0.06-0.09, ~3.3 s period); Johnny saw rightward drift + weave
+  near the end. Up leg: slow +-0.045 wander. Pending: Johnny's tape measurement of the turnaround overshoot.
