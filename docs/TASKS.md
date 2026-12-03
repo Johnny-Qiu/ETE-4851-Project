@@ -29,7 +29,6 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
-| Codex | Publish full-speed continuous-reversal CoppeliaSim demo, replay, scene and checks in existing johnny/race (user-confirmed destination; no new folder) | sim/dev | johnny/race (explicit user authorization), shared notes/board | 2026-12-02 |
 | Claude | Event 2 real-car demo today: race_car.launch (base safety off + lane_node + race_runner), johnny/race/race_go.py (check / arm / start / log / disarm), Pi build; course 19 tiles ~28.8 m, 10 ft rise | johnny/dev | robot_bringup, johnny/race | 2026-12-02 |
 | Claude | Event 2 lane + tape detector: code + offline tests done (b374a1e); pending Pi build/rate check, J19 focal, J20 real-lane tuning | johnny/dev | robot_perception, johnny/cameras | 2026-12-01 |
 | Codex | Events 3/4: pursuit (tag), hiding, docking, scoring behaviours | sim/dev | robot_navigation, simulation/coppeliasim. Evader and Hunter each 2/2 oracle PASS. Trader def913a fixed the post_1 replay (two realignments to zero). Both full seeds traded four and exited; seed 2 passed. Seed 1 used 1.824 m reverse into post_4 vs 1.60 m limit. Test inward capture on that approach. | 2026-12-01 |
@@ -54,6 +53,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Codex | Published portable full-speed continuous-reversal simulation, scene, replay, result and four offline checks directly in existing johnny/race; no new directory; fresh native run PASS (8.10 sim s) | ec4bc46 |
 | Codex | Event 2 measured-camera course refresh: J19 mounted fx/fy projection, 1.524 m lanes/parameter grade/tapes, ground-truth lane and steering modes retained; native course 14/14 and rendered rays 4/4 PASS; current ROS throughput recheck pending | e57e54f (original 5153040) |
 | Codex | Event 2 race_runner refresh: 0.20 m far-edge target both legs, tape-width/bias parameters, stopped-short creep; wall-clock car launch retained; offline 107 PASS/15 ROS skips and native 8/8 PASS; physical/ROS transfer pending | e57e54f (original 35189ac) |
 | Johnny/Claude | J19 both cameras: fy 499 / fx 440 (non-square pixels), tilt front 10.7 / rear 7.5 deg; front = LiDAR end relabel; S1 = physical rear mapped | d461b04, 42c447b |
@@ -61,6 +61,5 @@ Rules
 | Codex | Measured front/rear camera + field rope/black-tape rendering audit: 14/14 native field checks, both images inspected; race rendering/stream proof retained; J19/J14 physical calibration/appearance pending | 1c5adb3 |
 | Codex | EKF/heading replay bench: actual real-car Replay + unchanged robot_localization config, 13/13 real/native replays PASS; 8-case native heading-hold quality failures and slip rejection measured, Claude follow-up recorded | 9431bc2 |
 | Codex | Wall-clock event_runner + simulator-free car launch; all Nav2 active, clock parameters false, single command authority, explicit start/heartbeat/reset host-side PASS; no hardware test | 79c24df |
-| Codex | MPPI simulation tuning: selected profile, 28/28 repeated grass/pavement cases PASS with final resting-pose, timing and zero-contact gates; truth localization, real-car/EKF transfer pending | bc6806c |
 | Claude | `/drive/steer_mode` front/rear/4ws in base_node (single-axle kinematics, readback, reset on disarm); 26 tests | b374a1e |
 | Johnny | J17 rear camera reseated, visible in dashboard; j4c IMU turn-hold test (no compass pull) | this commit |
