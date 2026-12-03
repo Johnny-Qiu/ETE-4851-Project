@@ -1169,3 +1169,34 @@ Seed 2 passed all gates at 271.06 s with the original def913a capture. The short
 - Started the UNCHANGED installed published camera stack, course 28.96 / fraction 0.5 / debug false, DISARMED, and ran race_go.py --check under a 10 s timeout. Terminal consistently showed front/rear confidence 0.00 despite arriving image/lane messages at approximately 25–30 Hz, zero wheel velocity, IDLE and disarmed. A current front snapshot confirms the camera still views the ramp/faint tile seams. The cameras are producing images; the old published lane detector is not recognizing them in this configuration. This check did not enable the staged opt-in detector and did not arm/move the car.
 - The timeout/interrupt left that latest check CSV empty, so no CSV sample count or complete recording is claimed. Observations are from the actual terminal readout and snapshot. Saved scope/limitations in reports/camera_baseline_identification_20261202.json and camera_published_front_20261202.png. Then stopped only our published-stack launch through normal shutdown; base/race exited, lane_node emitted a shutdown-time callback conversion exception. Physical camera/Pi/motor cutoff switches untouched.
 - User was told there is no need to remain outside while baseline identification continues. Do not ask for another outdoor session or run a different full controller under the claim it reproduces the teammate setup. Need the actual command/configuration or Claude history from the teammate's machine to settle that provenance; current evidence supports only the checks above. Real-camera row stays In progress, all physical drive processes from this session stopped/disarmed. No installed files or real-car source changed. Unrelated Event2_Speed_Demo.ttt modification remains preserved.
+
+## 2026-12-03 — Codex handoff — Trader post_1 realignment fixed, post_4 navigation still open
+
+- **Done.** Retained the stopped staging handoff and forward docking controller from def913a in 608cd11. The saved seed-1 post_1 replay reproduced two docking restarts on the old controller and zero on the fix. On the refreshed camera scene, the latest replay credited the trade at 10.80 s, with zero restarts, approach reverse, or contacts. The replay checker now detects a return to staging even when the one-tick REALIGN message falls between status samples. See simulation/coppeliasim/reports/trader_seed1_post1_replay.json.
+- **Full matches.** The retained controller completed four trades and exited on both original seeds, in 291.72 s and 271.06 s. Zero contacts, out-of-bounds events or docking restarts. All eight departures satisfied 0.85 m. Seed 1 used 0.623 m approaching post_1 (previously 4.945 m), but used 1.824 m approaching post_4 against 1.60 m. Seed 2 passed all gates. Raw data: /opt/agv-lyrical/runs/trader_staging_20261202/full. Report: trader_staging_first_acceptance.json.
+- **Rejected experiment.** Moving every staging goal 0.25 m outward (5236204) improved the short post_4 transit, but failed both full seeds. Seed 1 used 3.239 m approaching post_1 and restarted docking once. Seed 2 moved in reverse 14.643 m from the target staging point, beyond the permitted zone. Both completed four trades and exited, with zero contacts. Raw data under the sibling final directory; report trader_offset_staging_acceptance.json. The branch uses the original staging goal again.
+- **Current scene verification.** Two initial runs with the refreshed J19 camera scene stopped before the event because the sensor publication queue filled. 45dbad1 applies the centered axis-aligned calibration crop with Pillow's bicubic resize. An isolated 640 x 360 test measured about 1.9 ms/image versus 17.1 ms for the general affine call. The live post_1 replay passed at 30 Hz front/rear, 25 Hz wheel/IMU, 10 Hz scan, RTF 0.984 and passing delivery. The navigation package built; 11 targeted event/fixture tests passed and 8 camera tests plus 2 subtests passed. Only the short replay ran on the refreshed scene. Full-match results above used the recorded earlier scene. Oracle tags were gated by simulated LiDAR with truth localization. No real perception, hardware or firmware tests. No Pi access. The session's local pacer was stopped.
+- **Half-done / next.** Both combined Events rows stay In progress. For Trader, isolate the incoming Nav2 shunting before the first post_4 DOCK, between the second-to-last departure and the stage stop at 235.40 s in full/trader_01_seed20261201. The cold-start 205 s transit used only 0.991 m with the retained controller and does not reproduce the full excess. Preserve incoming heading, velocity and planner history when reproducing it. Keep the stopped docking entry, both reverse gates, MPPI bc6806c, Nav2 1.5.2 equivalent opposite-phase radius 0.39651 m and J6 0.21 s. No Hunter or Evader changes in this work.
+
+From the repo root in AGV-Lyrical:
+
+```bash
+source /opt/agv-lyrical/environment.bash
+(cd ros2_ws && colcon --log-base /opt/agv-lyrical/colcon-log build --build-base /opt/agv-lyrical/build --install-base /opt/agv-lyrical/install --packages-select robot_navigation --symlink-install --event-handlers console_direct+)
+source /opt/agv-lyrical/install/setup.bash
+python3 -m pytest -q ros2_ws/src/robot_navigation/test/test_simulation_fixtures.py ros2_ws/src/robot_navigation/test/test_calibration_events.py ros2_ws/src/robot_navigation/test/test_trader_departure.py -k 'staging or tag_servo or trade or corrective or docking or occupied or restart'
+python3 -m pytest -q ros2_ws/src/robot_navigation/test/test_camera_geometry.py
+```
+
+With the dedicated Windows simulator stopped on port 23010, start the pacer from Windows PowerShell at the repo root:
+
+```powershell
+& "$env:USERPROFILE/.codex/tools/agv-python/python.exe" simulation/coppeliasim/runtime/native_pacer.py --port 23010
+```
+
+In the sourced AGV-Lyrical shell, use a fresh output directory for each run:
+
+```bash
+python3 simulation/coppeliasim/runtime/event_match.py --sim-host 192.168.86.53 --scenario simulation/coppeliasim/runtime/trader_seed1_post1_approach.json --tuning-file ros2_ws/src/robot_navigation/config/mppi_tuned.json --output "$(mktemp -d /opt/agv-lyrical/runs/post1.XXXXXX)"
+python3 simulation/coppeliasim/runtime/event_benchmark.py --sim-host 192.168.86.53 --roles trader --n 2 --seed 20261201 --output "$(mktemp -d /opt/agv-lyrical/runs/trader_acceptance.XXXXXX)"
+```
