@@ -1263,3 +1263,104 @@ python3 simulation/coppeliasim/runtime/event_benchmark.py --sim-host 192.168.86.
 - Reverse PI gains 1.25/0.55 with 0.75 integral limit. Forward gains/limit remain 2.5/1.5/0.4. The opt-in hold target survives stops while the correction and accumulator go to zero. New arm, disarm, steering-mode change and invalid heading clear the reference. The existing launch enables retention for `heading_fallback:=true`; standalone base can opt in with `heading_hold_keep_target:=true`. Signed yaw recovery across ±180° and legacy recapture are tested.
 - Actual code and measured geometry in a reproducible 25 Hz 4WS plant with J6=0.21 s and 0.06 s latency. Timing-only model did not weave. An explicitly fitted stress model with extra unmeasured effective lag/soft response produced 0.16179 steering peak-to-peak and 3.50 s period at −1.67 m/s with legacy gains. New gains gave 0.000995 and peak yaw 0.13° after 8 s. At logged −1.764 m/s, fitted swing reduced from 0.16152 to 0.000975. All 108 varied tuned stress cases were below 0.02 past 12 s. Worst lateral displacement was still 1.30 m at 20 s. The plant fit is a stress reproduction of the observed steering signature. The actual source of the weave and on-ramp lane containment remain unverified.
 - Navigation and hardware suite: 150 passed, 16 skipped, 47 subtests. Focused Pi isolated workspace: 32 passed and one dashboard-copy skip, launch argument check and synthetic ROS start/trim/fallback/fault smoke passed. No physical run or installation to the car. Report, exact reproduction command and limitations in `simulation/coppeliasim/EKF_HEADING_BENCH.md`. Existing demo scene local edit left unstaged.
+
+## 2026-12-03 — Johnny's Event 2 camera and heading-hold session
+
+Codex checkpoint while the native comparison runs. The isolated 28.96 m,
+6.0° scene has faint longitudinal seams and black end tapes. The native
+runner uses the real tile-seam detector on calibrated JPEGs, hybrid race
+core, real wheel odometry and heading hold, with the scoring truth kept
+out of the controller. Both speed cases start 1° off aim and drop the
+camera stream for one second on the intended return leg. Focused offline
+tests passed (77 passed, 1 skipped, 1 known field xfail, 72 subtests).
+Native case results will be appended when both runs complete.
+
+These are Pi commands for a supervised session. Build from one `sim/dev`
+revision in an isolated checkout. The base and camera detector load their
+default measurements from the primary Pi checkout's `johnny/config`.
+Verify those files agree before using the same setup on the course.
+
+```bash
+cd "$HOME/ETE-4851-Project"
+git fetch origin sim/dev
+git worktree add --detach "$HOME/ete4851-race-simdev" origin/sim/dev
+cd "$HOME/ete4851-race-simdev"
+diff -qr "$HOME/ETE-4851-Project/johnny/config" johnny/config
+source /opt/ros/lyrical/setup.bash
+colcon build --base-paths ros2_ws/src --symlink-install --packages-select \
+  robot_description robot_hardware robot_perception robot_navigation robot_bringup
+source install/setup.bash
+```
+
+Stop the dashboard and any previous drive launch before opening the
+serial port. Leave an already-working wide camera publisher running.
+If it isn't running, start only the cameras in their own terminal:
+
+```bash
+cd "$HOME/ete4851-race-simdev"
+EXPOSURE=100 GAIN=30 BRIGHTNESS=128 bash johnny/cameras/start_cameras_wide.sh
+```
+
+The exposure is the tested daylight setting. Place the front tire edge
+at the start line with the robot centered and pointing straight uphill.
+Keep the local motor cutoff ready. The existing race launch runs with
+LiDAR safety disabled for this course. The 28.96 m length is measured.
+The nominal 0.05 m tape width and camera tape distance still need field
+verification, so tape remains observation-only.
+
+**1. Disarmed check.** Start the half-speed configuration in its own terminal:
+
+```bash
+cd "$HOME/ete4851-race-simdev"
+source /opt/ros/lyrical/setup.bash
+source install/setup.bash
+ros2 launch robot_bringup race_car.launch.py course_length_m:=28.96 \
+  speed_fraction:=0.5 heading_fallback:=true tile_seams:=true \
+  target_overshoot_m:=0.4 use_confirmed_tape:=false debug:=false \
+  config_dir:="$PWD/johnny/config" \
+  camera_mounts_file:="$PWD/simulation/coppeliasim/config/camera_mounts.json"
+```
+
+In a second terminal run the read-only camera and wheel check:
+
+```bash
+cd "$HOME/ete4851-race-simdev"
+source /opt/ros/lyrical/setup.bash
+source install/setup.bash
+python3 johnny/race/race_go.py --check
+```
+
+Verify `IDLE`, `disarmed`, fresh wheel/IMU feedback and plausible camera
+offset and heading signs. Stop the logger with Ctrl+C after the check.
+
+**2. Half-speed track run.** Use the existing launcher above. In the same
+logger terminal, after the track and course checks pass:
+
+```bash
+python3 johnny/race/race_go.py --timeout 90
+```
+
+Review the log and observe that both tapes were crossed, the car stopped
+before reversing, stayed in the lane, and came to rest at the finish.
+Save the CSV/JSON from `~/test_logs`.
+
+**3. Full-speed track run.** Advance only once the half-speed track run and
+the full-speed sim checks pass. Stop the half-speed launch with Ctrl+C
+before starting the new one. Restage the car and repeat `--check` before
+arming:
+
+```bash
+ros2 launch robot_bringup race_car.launch.py course_length_m:=28.96 \
+  speed_fraction:=1.0 heading_fallback:=true tile_seams:=true \
+  target_overshoot_m:=0.4 use_confirmed_tape:=false debug:=false \
+  config_dir:="$PWD/johnny/config" \
+  camera_mounts_file:="$PWD/simulation/coppeliasim/config/camera_mounts.json"
+```
+
+In the logger terminal:
+
+```bash
+python3 johnny/race/race_go.py --check
+# Ctrl+C to close the readout after checking the disarmed state.
+python3 johnny/race/race_go.py --timeout 90
+```

@@ -20,8 +20,12 @@ from robot_navigation.race_geometry import course_spec,course_point
 def main():
     p=argparse.ArgumentParser();p.add_argument('--length-m',type=float,required=True);p.add_argument('--grade-deg',type=float,required=True)
     p.add_argument('--lanes',type=int,default=3);p.add_argument('--margin-m',type=float,default=3.);p.add_argument('--tape-width-m',type=float,default=.05)
+    p.add_argument('--tile-seams', action='store_true',
+                   help='Render faint longitudinal tile seams and keep the cross-course tapes black')
     p.add_argument('--port',type=int,default=23010);p.add_argument('--output',required=True);p.add_argument('--report',required=True)
     a=p.parse_args();course=course_spec(a.length_m,a.grade_deg,lanes=a.lanes,margin_m=a.margin_m,tape_width_m=a.tape_width_m)
+    if a.tile_seams:
+        course['longitudinal_marking'] = 'faint 0.05 m seam'
     s=RemoteAPIClient(port=a.port).require('sim')
     if s.getSimulationState()!=s.simulation_stopped:raise RuntimeError('Dedicated simulator must be stopped')
     original=ROOT/'simulation/coppeliasim/scenes/AGV_Events34_Lyrical.ttt';output=Path(a.output).resolve()
@@ -51,7 +55,8 @@ def main():
             cube(f'RaceTile_{j}_{i}',[length-.002,tile-.002,.001],[lo+length/2,y,.0006],[color,color,color-.015])
     for j in range(a.lanes+1):
         y=(j-a.lanes/2)*tile
-        cube('RaceLaneLine'+str(j),[total,a.tape_width_m,.0008],[a.length_m/2,y,.0015],[.015,.015,.015])
+        colour, seam_width = ([.56,.56,.545],.05) if a.tile_seams else ([.015,.015,.015],a.tape_width_m)
+        cube('RaceLaneLine'+str(j),[total,seam_width,.0008],[a.length_m/2,y,.0015],colour)
     for name,distance in (('Start',0.),('Turn',a.length_m)):
         cube('Race'+name+'Tape',[a.tape_width_m,width,.0008],[distance,0.,.0017],[.005,.005,.005])
     cfg=s.unpackTable(s.readCustomDataBlock(body,'LYRICAL_CONFIG'));cfg['race']=course
