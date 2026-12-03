@@ -79,6 +79,12 @@ def calibrate_simulator_image(image, camera):
     sx, sy = native / fx, native / fy
     if sx == sy == 1.:
         return image
+    if sx <= 1. and sy <= 1.:
+        # The native render covers the calibrated view. A floating-point
+        # crop box uses Pillow's separable resampler for this axis-aligned map.
+        left, top = width * (1 - sx) / 2, height * (1 - sy) / 2
+        return image.resize((width, height), Image.Resampling.BICUBIC,
+                            box=(left, top, width - left, height - top))
     return image.transform((width, height), Image.Transform.AFFINE,
                            (sx, 0., width / 2 * (1 - sx),
                             0., sy, height / 2 * (1 - sy)),
