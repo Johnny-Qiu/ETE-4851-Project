@@ -1620,3 +1620,17 @@ Order of work when resumed:
 5. Routes: straight lines to sampled crossing points along both safe-zone boundary half-lines (0.3-6 m from the
    centre), scored by worst-point time margin plus a turning cost; replan at 2 Hz with hysteresis.
 6. Unit tests for each, then scorecard before/after, then re-render the videos.
+
+## 2026-12-04 — Claude (laptop): Hunter search ideas for the desktop (Johnny asked)
+
+The current search is the fixed event_node tour (0,0) → (-5,5) → (0,0) → (5,5) → (0,0) → (-5,-5) → (0,0) → (5,-5)
+after a slow (0.6, 0.6) sweep goal 63-70 s; it ignores where the cover is. Suggested instead:
+- Search targets = viewpoints that see behind each cover (cinder block / post), the side away from the origin,
+  not fixed points. Order them by travel time from the current pose.
+- Outside-in while the Evader is pinned: it must stay put 1 min from arrival (arrival ~0:10-0:50), so check far
+  cover first, early. Then shrink toward the centre; the Evader must be moving by ~arrival + 2 min, and every
+  escape converges on the origin, so late in the round guard the centre and the crossings near it.
+- Sim finding (match2d, LiDAR sees any footprint corner): a 0.41 m cinder block cannot hide a 0.40 m car; the
+  Hunter saw the Evader at 1:00.05 in every checked seed regardless of tour. Search matters for an Evader behind a
+  post (0.81 m face) or beyond LiDAR range, so prioritise post shadows and the far field.
+- Try in the sim: `python simulation/match2d/scorecard.py` (Hunter styles in match2d.hunter_search_points).
