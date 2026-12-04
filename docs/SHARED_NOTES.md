@@ -1025,3 +1025,18 @@ Seed 2 passed all gates at 271.06 s with the original def913a capture. The short
   slip-speed dependent (anchored pull ~30/38/46 N at 50/75/100 % duty), so compare J18 scale readings per duty.
 - Seen on the car 2026-12-03: CMDERR 008 on ~half the telemetry lines with nothing sending (cleared after the USB
   re-enumerated); later IMU CAL 0/3/0/0 with H exactly 180.0 - check heading responds before a pull.
+
+## 2026-12-03 — Claude (with James): Event 1 real-car practice pulls + high_school_demo.py
+
+- 7 pulls, 100 % for 5 s, rope on the 6.2 mm bolt (88 mm), heading hold on, 5 s countdown. Logs:
+  ~/test_logs/tug_20261203_2320..2327*.csv on the Pi. Rear servo stayed at 1500 us on every frame in front mode.
+- Front-only (x5): heading swung LEFT at pull start every time, max 8 / 12 / 17 / 63 / 82 deg; front steering
+  pinned at the 8 deg limit most of each pull. Run 3 jumped 82 deg in 0.2 s while throttle was still ramping
+  (physically implausible) with a CAL change -> likely magnetometer disturbance from motor current (H is NDOF,
+  mag-fused); other runs built up over ~1 s (possibly real yaw). Not separated yet: needs an eyewitness / chalk
+  line and a --no-hold run.
+- Rear-only (`--steer-mode rear`, x2, front at 1500 us every frame): max 2.3 deg (steering <= 20 % of limit),
+  then 37 deg (steering pinned) -> large run-to-run spread; no conclusion on front vs rear yet.
+- tug.py bug (not fixed): --countdown sleeps / the Enter prompt blocks without sending frames, so the board's
+  250 ms command timeout disarms it (CMDERR 002) and tug.py re-arms at the start of the pull (~0.16 s lost).
+- high_school_demo.py = tug.py with demo defaults: 100 % for 5 s after a 5 s countdown, rear steers, front centred.

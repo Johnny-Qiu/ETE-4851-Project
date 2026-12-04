@@ -102,6 +102,13 @@ class Tug(unittest.TestCase):
         self.assertTrue(all(q2 == REAR_CENTER for _, _, q2 in board.steer_log))
         self.assertTrue(any(q1 != 1500 for _, q1, _ in board.steer_log))  # front did steer
 
+    def test_rear_mode_locks_front(self):
+        _, board, _ = run(lambda t: 90.0 + min(10.0, max(0.0, (t - 0.5) * 20)), steer_mode='rear', fault_at=1.5,
+                          duration=4.0)
+        self.assertTrue(all(q1 == 1500 for _, q1, _ in board.steer_log))  # front never moves (also after re-arm)
+        _, _, p2 = board.steer_log[-1]
+        self.assertGreater(p2, REAR_CENTER)  # same rear direction as 4ws for this correction
+
     def test_4ws_mode_steers_rear_opposite_phase(self):
         _, board, _ = run(lambda t: 90.0 + min(10.0, max(0.0, (t - 0.5) * 20)), steer_mode='4ws')
         _, p1, p2 = board.steer_log[-1]

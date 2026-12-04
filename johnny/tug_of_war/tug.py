@@ -36,6 +36,8 @@ from robot_hardware.protocol import Control  # noqa: E402
 
 CONFIG = REPO / 'johnny/config'
 STOP_FILE = Path.home() / 'tug_stop'
+STEER_TEXT = {'front': 'front axle only, rear servo centred', 'rear': 'rear axle only, front servo centred',
+              '4ws': 'both axles'}
 
 
 class TugController:
@@ -153,7 +155,7 @@ def run(args, port, clock=time.monotonic, sleep=time.sleep, wait_for_go=None, lo
                 phase = 'pull'
                 print(f'PULL {args.duty:.0f} % for up to {args.duration:.0f} s; hold heading '
                       f'{"off" if args.no_hold else "on"}; steering '
-                      f'{"front axle only, rear servo centred" if args.steer_mode == "front" else "both axles"}. '
+                      f'{STEER_TEXT[args.steer_mode]}. '
                       f'Stop: Ctrl+C or touch ~/tug_stop', flush=True)
             elif phase == 'rearm':
                 if c.state == 'armed':
@@ -208,8 +210,9 @@ def main(argv=None):
     ap.add_argument('--countdown', type=float, default=0, help='start after N s instead of waiting for Enter')
     ap.add_argument('--reverse', action='store_true', help='pull by driving backwards (rope on the front)')
     ap.add_argument('--no-hold', action='store_true', help='steering stays centred')
-    ap.add_argument('--steer-mode', choices=('front', '4ws'), default='front',
-                    help='front (default): only the front axle steers, rear servo held centred; 4ws: both axles')
+    ap.add_argument('--steer-mode', choices=('front', 'rear', '4ws'), default='front',
+                    help='front (default): only the front axle steers, rear servo held centred; rear: only the rear '
+                         'axle steers, front servo held centred; 4ws: both axles')
     ap.add_argument('--kp', type=float, default=0.8, help='steering rad per rad of heading error')
     ap.add_argument('--ki', type=float, default=0.3)
     ap.add_argument('--max-steer-deg', type=float, default=8.0, help='max axle angle for corrections (lock 15.84)')
