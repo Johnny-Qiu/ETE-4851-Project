@@ -25,6 +25,16 @@ def oracle_track(now,configuration):
     if now<configuration['spawn_at_s']:return None
     speed=configuration['speed_mps'];moving=max(0.,now-configuration['move_at_s'])
     if not math.isfinite(speed) or speed<=0:raise ValueError('Scenario speed must be positive')
+    deploy=configuration.get('deploy_points')
+    if deploy and now<configuration['move_at_s']:
+        # Optional scripted deployment drive (ends at points[0]); opponent.lua matches.
+        dspeed=configuration.get('deploy_speed_mps',speed);dmoving=max(0.,now-configuration['deploy_at_s'])
+        position,direction,finished=route_state(deploy,dmoving*dspeed)
+        if not finished:
+            vx,vy=(0.,0.) if dmoving==0 else (dspeed*direction[0],dspeed*direction[1])
+            yaw=math.atan2(vy,vx) if vx or vy else configuration['parked_yaw']
+            return Track(configuration['id'],*position,vx=vx,vy=vy,seen=now,yaw=yaw,
+                         length=configuration['length_m'],width=configuration['width_m'],moving_for=dmoving)
     position,direction,finished=route_state(configuration['points'],moving*speed)
     vx,vy=(0.,0.) if moving==0 or finished else (speed*direction[0],speed*direction[1])
     yaw=math.atan2(vy,vx) if vx or vy else configuration['parked_yaw']
@@ -86,8 +96,9 @@ def segment_hits_polygon(a,b,polygon):
 def oracle_detectable(own_pose,target_xy,detection_range_m,occluders=()):
     """Oracle sensing gate for search tests: None means always detected.
 
-    Covers occlude; posts (8 in) do not hide a taller Evader. A test fixture,
-    not a model of the LiDAR or camera.
+    Only the given occluders block the line (covers; posts too when the
+    scenario says so: our 7.4 in LiDAR plane is below the 8 in post walls).
+    A test fixture, not a model of the LiDAR or camera.
     """
     if detection_range_m is None:return True
     if math.dist(own_pose[:2],target_xy)>detection_range_m:return False

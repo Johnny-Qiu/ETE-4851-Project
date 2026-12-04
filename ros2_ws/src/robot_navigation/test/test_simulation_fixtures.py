@@ -109,3 +109,11 @@ class OracleDetection(unittest.TestCase):
         self.assertFalse(oracle_detectable((0,0,0),(4,-4),3.,[]))           # out of range
         self.assertFalse(oracle_detectable((2.5,-2.5,0),(4,-4),3.,[cover]))  # behind the cover
         self.assertTrue(oracle_detectable((5,-1.5,0),(4,-4),3.,[cover]))    # seen from the side
+
+    def test_scripted_deployment_drive_ends_parked_at_the_first_point(self):
+        cfg=dict(id='e',spawn_at_s=0.,move_at_s=80.,speed_mps=.8,points=[[2.,0.],[2.,5.]],parked_yaw=1.,
+                 length_m=.4,width_m=.25,deploy_points=[[0.,0.],[2.,0.]],deploy_at_s=5.,deploy_speed_mps=.5)
+        self.assertEqual(oracle_track(4.,cfg).xy,(0.,0.))
+        moving=oracle_track(6.,cfg);self.assertAlmostEqual(moving.x,.5);self.assertAlmostEqual(moving.vx,.5)
+        parked=oracle_track(20.,cfg);self.assertEqual((parked.xy,parked.vx,parked.yaw),((2.,0.),0.,1.))
+        self.assertAlmostEqual(oracle_track(82.,cfg).y,1.6)

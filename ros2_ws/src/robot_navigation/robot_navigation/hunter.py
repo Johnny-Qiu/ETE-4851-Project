@@ -33,14 +33,17 @@ class Hunter:
         if not candidates:
             if holding:return Decision('SHOT_WAIT',velocity=(0.,0.))
             self.state='SEARCH'
-            if o.now<70:
-                return Decision('SEARCH',goal=(.6,.6,math.pi/2),speed_limit=.3)
             if not self.search_points:
                 # An Ackermann arc sweeps sensors; no in-place rotation/perimeter tour.
                 return Decision('SEARCH',goal=(.6,.6,math.pi/2),speed_limit=.3)
             ring=self.search_points
             if self.search_index is None:
-                self.search_index=min(range(len(ring)),key=lambda i:distance(o.pose,ring[i]))
+                # Nearest viewpoint, ties (e.g. all four from the origin) broken
+                # toward the one we already face: an Ackermann car's cheapest.
+                def cost(i):
+                    turn=abs(wrap(math.atan2(ring[i][1]-o.pose[1],ring[i][0]-o.pose[0])-o.pose[2]))
+                    return distance(o.pose,ring[i])+.5*turn
+                self.search_index=min(range(len(ring)),key=cost)
             q=ring[self.search_index%len(ring)]
             if distance(o.pose,q)<.5:
                 self.search_index+=1;q=ring[self.search_index%len(ring)]

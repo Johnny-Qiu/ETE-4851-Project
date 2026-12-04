@@ -95,6 +95,12 @@ def test_parked_target_is_approached_from_its_nearer_centreline():
     assert goal[0] > -1.5 and abs(goal[1] - 4.) < 1e-6 and abs(abs(goal[2]) - math.pi) < 1e-6
 
 
+def test_search_starts_with_the_zone_the_hunter_faces():
+    for yaw, first in ((-math.pi / 4, (5., -5.)), (3 * math.pi / 4, (-5., 5.)), (math.pi / 4, (5., 5.))):
+        hunter = Hunter(length=.34, width=.28)
+        assert hunter.tick(Observation(80., (0., 0., yaw))).goal[:2] == first
+
+
 def test_cinder_block_is_never_a_target():
     hunter = Hunter(length=.34, width=.28)
     block = Track('cover_0', 2.6, 2., seen=80., length=.41, width=.2, grey_block=True)

@@ -1566,4 +1566,11 @@ rate work. The pre-existing local demo scene edit remains unstaged.
   Next: remove the prediction, keep the 2 s goal hold.- **Sideways prediction removed (this commit), 2 s goal hold kept.** Run hunter_flee.UEMLNx / hunter_regress.voe0CQ:
   side_slow PASS (83.2 s), side_fast PASS (77.8 s, 0.447 m) + FAIL (extracted), mirror_fast PASS (77.0 s) + valid hit
   at 77.0 s but 2 collision steps (acceptance FAIL), regression PASS (67.5 / 66.6 s). Fast cases: 3/4 valid hits
-  (0/4 with the prediction). The contact in mirror_fast_2 is unexamined: check whether it precedes the hit.
+  (0/4 with the prediction). The contact in mirror_fast_2 is unexamined: check whether it precedes the hit.- **Hunter search start + demo scenario (this commit):** the search starts at 63 s toward the ring viewpoint it faces
+  (ties broken by heading); the old slow creep to (0.6,0.6) until 70 s is gone. Opt-in fixtures: a scripted Evader
+  deployment drive (`deploy_points/deploy_at_s/deploy_speed_mps`, same rule in `opponent.lua` and `oracle_track`) and
+  `oracle_posts_occlude` (posts block the oracle line: our 7.4 in LiDAR plane is below the 8 in walls).
+  Scenario `hunter_demo_post_hide.json`: Evader deploys into the post_3 pocket; Hunter starts facing zone IV,
+  searches, spots it at 70.3 s as it bolts round the post, valid hit 93.9 s (0.375 m), 0 contacts (run hunter_demo.RldENY,
+  recorded with a camera, so RTF < 1 and the harness timing gate fails; not a benchmark). Clip:
+  C:\Users\johnn\Projects\hunter_demo_post_hide.mp4 (not in git).

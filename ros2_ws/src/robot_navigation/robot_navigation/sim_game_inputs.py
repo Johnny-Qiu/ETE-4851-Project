@@ -22,7 +22,7 @@ from robot_description.geometry import load_geometry,load_mount
 from .events import TradingPost,corners,wrap,BOUND
 from .parameters import render
 from .game_inputs import tracker_tracks
-from .simulation_fixtures import oracle_track,oracle_tags,shot_geometry,oracle_detectable
+from .simulation_fixtures import oracle_track,oracle_tags,shot_geometry,oracle_detectable,post_rectangles
 
 
 class SimulationGameInputs(Node):
@@ -35,6 +35,7 @@ class SimulationGameInputs(Node):
         self.occluders=[corners((c['x'],c['y'],c['yaw']),c['length_m'],c['width_m']) for c in self.scenario.get('covers',[])]
         self.geometry=load_geometry(get('geometry_file'));self.mount=load_mount(get('lidar_mount_file'))
         self.posts=json.loads(Path(get('posts_file')).read_text());camera=json.loads(Path(get('camera_geometry_file')).read_text())
+        self.post_occluders=[r for post in self.posts for r in post_rectangles(post)]
         self.fov=math.radians(camera['horizontal_fov_deg_estimate'])
         share=Path(get_package_share_directory('robot_navigation'));cad=Path(get_package_share_directory('robot_description'))/'meshes/cad_manifest.json'
         parameters=render((share/'config/nav2_initial.yaml').read_text(),self.geometry,json.loads(cad.read_text()))
@@ -135,7 +136,8 @@ class SimulationGameInputs(Node):
                 # Opt-in (scenario oracle_detection_range_m): a hidden Evader is only
                 # reported once in range with a clear line past the covers, so the
                 # Hunter's search actually runs. Unset keeps the omniscient oracle.
-                if target and oracle_detectable(self.pose,target.xy,self.scenario.get('oracle_detection_range_m'),self.occluders):
+                blockers=self.occluders+(self.post_occluders if self.scenario.get('oracle_posts_occlude') else [])
+                if target and oracle_detectable(self.pose,target.xy,self.scenario.get('oracle_detection_range_m'),blockers):
                     data['tracks'].append(asdict(target))
                 for i,cover in enumerate(self.scenario.get('covers',[])):
                     data['tracks'].append(dict(id='cover_'+str(i),x=cover['x'],y=cover['y'],yaw=cover['yaw'],length=cover['length_m'],width=cover['width_m'],seen=elapsed,grey_block=True))

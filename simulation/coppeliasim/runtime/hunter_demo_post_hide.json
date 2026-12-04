@@ -1,0 +1,65 @@
+{
+  "name": "hunter_demo_post_hide",
+  "role": "hunter",
+  "start_pose": [
+    0.0,
+    0.0,
+    -0.7853981633974483
+  ],
+  "maximum_wall_s": 190.0,
+  "note": "Demo/QA: the Evader deploys from the centre around post_3 (zone IV) and backs into its pocket, hidden from our 7.4 in LiDAR by the 8 in walls (oracle: 10 m range, posts and covers occlude). The Hunter starts facing zone IV. At 68 s, as the Hunter closes in, the Evader bolts north around the outside of the post and west into zone II. Timed, not reactive.",
+  "oracle_detection_range_m": 10.0,
+  "oracle_posts_occlude": true,
+  "opponent": {
+    "id": "scripted_evader",
+    "spawn_at_s": 0.0,
+    "deploy_at_s": 3.0,
+    "deploy_speed_mps": 0.8,
+    "deploy_points": [
+      [
+        0.7,
+        -0.7
+      ],
+      [
+        6.3,
+        -9.2
+      ],
+      [
+        8.75,
+        -8.75
+      ],
+      [
+        7.907,
+        -7.907
+      ]
+    ],
+    "move_at_s": 68.0,
+    "speed_mps": 0.8,
+    "points": [
+      [
+        7.907,
+        -7.907
+      ],
+      [
+        8.75,
+        -8.75
+      ],
+      [
+        9.6,
+        -7.0
+      ],
+      [
+        9.6,
+        1.5
+      ],
+      [
+        -0.3,
+        1.5
+      ]
+    ],
+    "parked_yaw": -0.7853981633974483,
+    "length_m": 0.4,
+    "width_m": 0.25,
+    "height_m": 0.3
+  }
+}
