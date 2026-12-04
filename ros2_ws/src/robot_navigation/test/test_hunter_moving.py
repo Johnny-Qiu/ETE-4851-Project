@@ -47,7 +47,8 @@ def test_fleeing_target_is_cut_off_on_its_way_into_the_opposite_zone():
     target = Track('flee', 3., -1.5, vx=-.8, seen=80., moving_for=2.)
     goal = hunter.tick(Observation(80., (2., .5, -1.57), tracks=[target])).goal
     assert abs(goal[1] + 1.5) < 1e-6 and 0. <= goal[0] < target.x
-    assert abs(abs(goal[2]) - 0.) < 1e-6  # faces the oncoming target (east)
+    # Arrive along our travel direction (Ackermann-reachable), not turned to face it.
+    assert abs(goal[2] - math.atan2(goal[1] - .5, goal[0] - 2.)) < 1e-6
     # Small track motion keeps the active goal (no cancel/stop/replan churn).
     target = Track('flee', 2.92, -1.47, vx=-.8, seen=80.1, moving_for=2.)
     assert hunter.tick(Observation(80.1, (2., .45, -1.57), tracks=[target])).goal == goal

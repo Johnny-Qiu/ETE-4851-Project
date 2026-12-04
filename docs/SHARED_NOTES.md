@@ -1520,3 +1520,22 @@ rate work. The pre-existing local demo scene edit remains unstaged.
   away from the Hunter (tests intercept + ladder), an Evader hidden behind a cover (search), tracker perception mode
   instead of oracle, and the real-car `los` cost: the margin also hides a genuine obstacle within ~7 cm of either body.
 - Ownership: Evader = Johnny's laptop session, Hunter = Claude (desktop), both on sim/event3. Pull before pushing.
+## 2026-12-04 — Claude: Hunter vs a fleeing Evader (Event 3)
+
+- **New timed scenarios** `simulation/coppeliasim/runtime/hunter_flee_{side_slow,side_fast,mirror_fast}.json`: Evader hides
+  deep in a zone (±4,4), flees at 66 s through a side zone to the diagonally opposite zone (0.5 / 0.8 / 0.8 m/s).
+  Run with `event_match.py --scenario <file> --tuning-file ros2_ws/src/robot_navigation/config/mppi_tuned.json`.
+- **Before (a3750d6):** 0/3. The linear lead trailed the Evader around its corner, and every goal change makes
+  `event_node` cancel, zero and replan (≈1 s at zero velocity each), so a goal that follows the target crawled ~0.3 m/s.
+- **575e7ea + this commit (`hunter.py` only):** cut-off at the Evader's safe-zone crossing (x=0 and/or y=0), first point
+  on its straight path we reach first (0.6 m/s effective + 1 s replan, strategy tunables), else guard the crossing;
+  sideways motion counts, only targets clearly moving away are led. Goal hysteresis 0.4 m (cut-off: position only).
+  Cut-off goals arrive along the travel direction, not turned toward the Evader.
+- **Sim (oracle, truth localization, grass, /opt/agv-lyrical/event3; runs hunter_flee.0DSiQi, hunter_regress.VnAEic):**
+  side_slow PASS (hit 83.6 s, 0.39 m), side_fast PASS (77.8 s, 0.42 m, last-chance rung), mirror_fast **FAIL**
+  (extracted 78.0 s), regression seeds PASS (68.8 s, 66.2 s; were 75.4 / 70.2 s), 0 contacts throughout.
+- **mirror_fast cause:** the Evader slides sideways along y=4 at 0.8 m/s, so the cut-off point slides with it: 7 goal
+  changes in 12 s, each ≈1 s at zero velocity (e.g. 70.2-71.3 s, 73.4-74.4 s), plus MPPI reverse shunts on the >90°
+  turn from the Hunter's east-facing start. Fix options: (a) `event_node` preempts the active NavigateToPose goal
+  instead of cancel+zero+resend (shared with Evader; Trader on sim/trader has its own copy, so a merge conflict), or
+  (b) Hunter-only: a minimum hold time per goal / aim at the predicted crossing instead of the current one.

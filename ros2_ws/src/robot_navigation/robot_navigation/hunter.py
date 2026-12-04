@@ -65,7 +65,7 @@ class Hunter:
             self.shots.append(gap);self.last_shot=o.now
             return Decision('SHOOT',velocity=(0.,0.),beep_s=.5,result='shot_attempt')
         cut=self.cut_off(o.pose,target,(sx,sy))
-        if cut is not None:return Decision('INTERCEPT',goal=self.steady(cut),speed_limit=self.speed)
+        if cut is not None:return Decision('INTERCEPT',goal=self.steady(cut,heading=False),speed_limit=self.speed)
         # Intercept a predicted position we can reach first, preferring the
         # diagonal escape crossing over a trailing straight chase.
         intercept=None
@@ -107,16 +107,21 @@ class Hunter:
             q=(target.x+f*(entry[0]-target.x),target.y+f*(entry[1]-target.y))
             if distance(pose,q)/self.intercept_speed+self.replan_s<=s/speed:
                 point=q;break
-        # Face the oncoming Evader so the front sensors hold the track.
-        return (*point,math.atan2(target.y-point[1],target.x-point[0]))
+        # Arrive along our own direction of travel: an Ackermann car told to
+        # turn and face the oncoming Evader shuffled ~1 m in 12 s
+        # (hunter_flee_mirror_fast). Already there: face the Evader.
+        if distance(pose,point)<.3:return (*point,math.atan2(target.y-point[1],target.x-point[0]))
+        return (*point,math.atan2(point[1]-pose[1],point[0]-pose[0]))
 
-    def steady(self,goal):
+    def steady(self,goal,heading=True):
         """Keep the active Nav2 goal unless the new one moved meaningfully.
 
         event_node cancels, stops and replans on every changed goal, so a goal
         that follows a moving target every tick stalls the car (fleeing-opponent
-        runs averaged ~0.3 m/s).
+        runs averaged ~0.3 m/s). Travel-direction headings change as we drive,
+        so cut-off goals compare position only.
         """
         last=self.goal
-        if last is not None and distance(goal,last)<self.goal_hysteresis_m and abs(wrap(goal[2]-last[2]))<.5:return last
+        if (last is not None and distance(goal,last)<self.goal_hysteresis_m
+                and (not heading or abs(wrap(goal[2]-last[2]))<.5)):return last
         self.goal=goal;return goal
