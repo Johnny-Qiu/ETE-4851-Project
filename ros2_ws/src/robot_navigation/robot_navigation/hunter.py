@@ -1,7 +1,7 @@
 """Event 3 Hunter strategy core. See event_common.py for shared types and geometry."""
 import math
 
-from .event_common import Decision, corners, distance, exterior_gap, inside, wrap, zone
+from .event_common import BOUND, Decision, corners, distance, exterior_gap, inside, wrap, zone
 
 
 class Hunter:
@@ -13,6 +13,7 @@ class Hunter:
         # Nav2 replanning (fleeing-opponent sim runs averaged well under 1 m/s),
         # time to start a new goal, and goal-change hysteresis.
         self.intercept_speed=.6;self.replan_s=1.;self.goal_hysteresis_m=.4;self.goal=None
+        self.goal_hold_s=2.;self.goal_jump_m=1.5;self.goal_time=-math.inf
 
     def tick(self,o):
         if not inside(o.pose,0):return Decision('DONE',velocity=(0.,0.),result='out_of_bounds')
@@ -65,7 +66,7 @@ class Hunter:
             self.shots.append(gap);self.last_shot=o.now
             return Decision('SHOOT',velocity=(0.,0.),beep_s=.5,result='shot_attempt')
         cut=self.cut_off(o.pose,target,(sx,sy))
-        if cut is not None:return Decision('INTERCEPT',goal=self.steady(cut,heading=False),speed_limit=self.speed)
+        if cut is not None:return Decision('INTERCEPT',goal=self.steady(cut,o.now,heading=False),speed_limit=self.speed)
         # Intercept a predicted position we can reach first, preferring the
         # diagonal escape crossing over a trailing straight chase.
         intercept=None
@@ -83,7 +84,7 @@ class Hunter:
         support=(abs(math.cos(relative))*target.length+abs(math.sin(relative))*target.width)/2
         stand_off=self.length/2+support+.25
         goal=(intercept[0]-stand_off*math.cos(heading),intercept[1]-stand_off*math.sin(heading),heading)
-        return Decision('INTERCEPT',goal=self.steady(goal),speed_limit=self.speed)
+        return Decision('INTERCEPT',goal=self.steady(goal,o.now),speed_limit=self.speed)
 
     def cut_off(self,pose,target,home):
         """Block a fleeing Evader on its way into the diagonally opposite zone.
@@ -100,7 +101,17 @@ class Hunter:
         if speed<=.05 or to_entry<.3:return None
         # Sideways motion (e.g. along y=4 through a side zone) still ends at
         # an axis crossing: only a target clearly moving away is led instead.
-        if (target.vx*(entry[0]-target.x)+target.vy*(entry[1]-target.y))<-.05*speed*to_entry:return None
+        along=(target.vx*(entry[0]-target.x)+target.vy*(entry[1]-target.y))/(speed*to_entry)
+        if along<-.05:return None
+        if along<.5:
+            # Mostly sideways: its crossing slides with it, and each goal change
+            # costs ~1 s stopped (hunter_flee_mirror_fast: 7 changes in 12 s).
+            # Aim at the crossing from where it will be when we get there.
+            tau=min(4.,distance(pose,entry)/self.intercept_speed);lim=BOUND-.5
+            ahead=(max(-lim,min(lim,target.x+target.vx*tau)),max(-lim,min(lim,target.y+target.vy*tau)))
+            entry=(ahead[0] if ahead[0]*sx<0 else 0.,ahead[1] if ahead[1]*sy<0 else 0.)
+            to_entry=distance(target.xy,entry)
+            if to_entry<.3:return None
         point=entry
         for i in range(1,int(to_entry/.1)+1):
             s=i*.1;f=s/to_entry
@@ -113,15 +124,18 @@ class Hunter:
         if distance(pose,point)<.3:return (*point,math.atan2(target.y-point[1],target.x-point[0]))
         return (*point,math.atan2(point[1]-pose[1],point[0]-pose[0]))
 
-    def steady(self,goal,heading=True):
+    def steady(self,goal,now,heading=True):
         """Keep the active Nav2 goal unless the new one moved meaningfully.
 
         event_node cancels, stops and replans on every changed goal, so a goal
         that follows a moving target every tick stalls the car (fleeing-opponent
         runs averaged ~0.3 m/s). Travel-direction headings change as we drive,
-        so cut-off goals compare position only.
+        so cut-off goals compare position only. A goal is also held for
+        goal_hold_s unless the new one is a jump (target turned).
         """
         last=self.goal
-        if (last is not None and distance(goal,last)<self.goal_hysteresis_m
-                and (not heading or abs(wrap(goal[2]-last[2]))<.5)):return last
-        self.goal=goal;return goal
+        if last is not None:
+            moved=distance(goal,last)
+            if moved<self.goal_hysteresis_m and (not heading or abs(wrap(goal[2]-last[2]))<.5):return last
+            if moved<self.goal_jump_m and now-self.goal_time<self.goal_hold_s:return last
+        self.goal=goal;self.goal_time=now;return goal

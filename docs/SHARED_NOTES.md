@@ -1538,4 +1538,10 @@ rate work. The pre-existing local demo scene edit remains unstaged.
   changes in 12 s, each ≈1 s at zero velocity (e.g. 70.2-71.3 s, 73.4-74.4 s), plus MPPI reverse shunts on the >90°
   turn from the Hunter's east-facing start. Fix options: (a) `event_node` preempts the active NavigateToPose goal
   instead of cancel+zero+resend (shared with Evader; Trader on sim/trader has its own copy, so a merge conflict), or
-  (b) Hunter-only: a minimum hold time per goal / aim at the predicted crossing instead of the current one.
+  (b) Hunter-only: a minimum hold time per goal / aim at the predicted crossing instead of the current one.- **Goal hold + predicted sideways crossing (this commit):** goals held >= 2 s unless they jump > 1.5 m; a mostly
+  sideways Evader (> 60° off its entry direction) is cut off at the crossing predicted for when we arrive.
+  Sim (runs hunter_flee.9pA6v6, hunter_regress.PL0GtW): side_slow PASS (82.2 s), mirror_fast **PASS** (77.4 s, 0.405 m),
+  side_fast **FAIL** (passed in the two earlier runs), regression seeds PASS (69.3 / 66.2 s). Both 0.8 m/s cases end
+  within ~1 s of extraction. side_fast lost because the Hunter was at (2.3,2.3) facing NE, closing on the parked
+  Evader, when it bolted: the cut-off goal lay behind it, and the Ackermann turn-around spent ~10 s reversing
+  (0.4-0.6 m/s). Next idea: don't commit deep toward a hidden Evader (see Johnny's search direction below).
