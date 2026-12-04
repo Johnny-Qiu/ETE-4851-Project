@@ -1478,3 +1478,19 @@ rate work. The pre-existing local demo scene edit remains unstaged.
   −1.794 rad (staging yaw +0.785) at 0.99 m/s. MPPI then issued 18 reverse runs, and route start -> capture took 57.2 s.
   Seed 2 arrived at −1.295 rad: 2 reverse runs, 22.6 s. The roadmap's next step is arrival shaping (pre-staging
   waypoint) in `trader.py`, then a Trader-only forward-preference MPPI candidate.
+
+## 2026-12-03 — Trader: the simulator runs on the Mac (correction to the S0 handoff)
+
+- **Correction (Johnny):** there is no Windows PC for the Trader. The S0 handoff on `sim/trader` (5f1e925, "S0 moves
+  to a Windows PC with WSL2") is superseded. Teammate #3 leads Event 4 on a 2022 Apple-silicon MacBook and runs the
+  simulator there: CoppeliaSim 4.10 natively on macOS, ROS 2 Lyrical + Nav2 in an Ubuntu 26.04 ARM64 UTM VM, and
+  one repo clone on macOS shared into the VM. Full steps: `docs/TRADER_ROADMAP.md` section 4B. S0 restarts there.
+- **Opt-in portability changes** (Johnny's WSL default unchanged; verified in AGV-Lyrical: both guards pass by
+  default, the VM flag is refused inside WSL, and the default scene path is unchanged):
+  - `install_lyrical.sh` / `build.sh`: `AGV_LYRICAL_VM=1` allows a dedicated non-WSL Ubuntu 26.04 VM. Architecture
+    amd64 or arm64.
+  - `acceptance.windows_path` (used by `event_match.py`): `AGV_SIM_HOST_REPO=<repo root as the simulator host sees
+    it>` remaps scene paths for a non-Windows simulator host.
+- Not yet verified on a Mac: arm64 availability of every `ros-lyrical-*` package in `install_lyrical.sh`, CoppeliaSim
+  headless camera rendering on macOS, and real-time timing gates in a VM. The roadmap says to record each one and use
+  the SIM REQUEST fallback (section 5) if it is blocked.
