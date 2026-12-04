@@ -18,6 +18,27 @@ def test_intercept_leads_a_crossing_target_and_rejects_a_stale_track():
     assert stale.beep_s == 0.
 
 
+def test_parked_target_in_range_is_shot_without_waiting_for_it_to_move():
+    # hunter_01/02 seed 20261201: stopped at stand-off ~0.19 m from a parked
+    # Evader and held fire ~5 s because the gap never shrank.
+    hunter = Hunter(length=.34, width=.28)
+    target = Track('parked', 3., 2., seen=0., length=.4, width=.25)
+    clear = lambda a, b: True
+    states = []
+    for step in range(3):
+        now = 82. + step / 25
+        target.seen = now
+        states.append(hunter.tick(Observation(now, (2.43, 2., 0.), tracks=[target], line_of_sight=clear)).state)
+    assert 'SHOOT' in states
+    # A moving target holding a steady gap still needs to close first.
+    hunter = Hunter(length=.34, width=.28)
+    for step in range(3):
+        now = 82. + step / 25
+        moving = Track('pacing', 3. + .02 * step, 2., vx=.5, seen=now, moving_for=2.)
+        decision = hunter.tick(Observation(now, (2.43 + .02 * step, 2., 0.), tracks=[moving], line_of_sight=clear))
+        assert decision.state != 'SHOOT'
+
+
 def test_moving_closing_gap_with_occlusion_and_track_dropout():
     # Scenario dimensions, not new robot measurements. For these aligned
     # rectangles the independently known exterior gap is centre distance-.37.

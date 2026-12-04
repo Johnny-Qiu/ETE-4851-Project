@@ -104,3 +104,14 @@ class EventLifecycle(unittest.TestCase):
         for cost,expected in ((0,True),(99,True),(100,False),(-1,False)):
             data=[0]*20;data[10]=cost;grid.data=data
             self.assertEqual(EventNode.los(stub,(.025,.025,0.),(.975,.025)),expected)
+
+    def test_line_of_sight_ignores_the_targets_own_marked_outline(self):
+        # hunter_01 seed 20261201: the LiDAR return on the target's near face
+        # marks cell 15 (0.75-0.80 m) although the body starts at 0.775 m.
+        from nav_msgs.msg import OccupancyGrid
+        grid=OccupancyGrid();grid.header.frame_id='map';grid.info.resolution=.05
+        grid.info.width=20;grid.info.height=1;grid.info.origin.orientation.w=1.
+        stub=SimpleNamespace(map=grid,map_wall=time.monotonic(),own_size=(.4,.3),input={'tracks':[dict(x=.975,y=.025)]})
+        for cell,expected in ((15,True),(13,False)):
+            data=[0]*20;data[cell]=100;grid.data=data
+            self.assertEqual(EventNode.los(stub,(.025,.025,0.),(.975,.025)),expected)

@@ -39,6 +39,13 @@ class Hunter:
         previous=self.previous.get(target.id);self.previous[target.id]=(o.now,gap)
         if holding:return Decision('SHOT_WAIT',velocity=(0.,0.))
         closing=previous is not None and o.now>previous[0] and gap<previous[1]-.001
+        # A parked Evader never closes the gap: for the first shot a steady
+        # gap on a stationary target is as good as a closing one (hunter
+        # seeds 20261201 idled ~5 s in range until the Evader moved). Later
+        # ladder shots still require closing.
+        stationary=math.hypot(target.vx,target.vy)<=.05
+        closing=closing or (not self.shots and stationary and previous is not None
+                            and o.now>previous[0] and gap<=previous[1]+.001)
         sx,sy=self.hidden_zone[target.id]
         safe_distance=math.hypot(max(0,target.x*sx),max(0,target.y*sy))
         if target.x*sx<0 and target.y*sy<0:return Decision('DONE',velocity=(0.,0.),result='evader_extracted')

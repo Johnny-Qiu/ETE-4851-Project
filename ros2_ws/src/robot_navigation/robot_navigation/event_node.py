@@ -105,21 +105,25 @@ class EventNode(Node):
         # Costmap origin rotation is normally zero; reject rather than misindex.
         if abs(grid.info.origin.orientation.z)>1e-6:return False
         length=math.dist(a[:2],b[:2]);n=max(1,math.ceil(length/(grid.info.resolution/2)))
+        # Ignore occupied cells belonging to the two endpoint footprints.
+        # A LiDAR return on a body's surface marks its whole cell, which can
+        # reach one cell diagonal beyond the rectangle; without this margin
+        # the target's own outline occludes it (hunter_01 seed 20261201).
+        target=min(self.input.get('tracks',[]),key=lambda t:math.hypot(t['x']-b[0],t['y']-b[1]),default=None)
+        footprints=[(a[0],a[1],a[2],*self.own_size)]
+        if target:footprints.append((target['x'],target['y'],target.get('yaw',0),target.get('length',.4),target.get('width',.25)))
+        margin=grid.info.resolution*math.sqrt(2)
         for i in range(n+1):
             f=i/n;x=a[0]+(b[0]-a[0])*f;y=a[1]+(b[1]-a[1])*f
             col=math.floor((x-grid.info.origin.position.x)/grid.info.resolution)
             row=math.floor((y-grid.info.origin.position.y)/grid.info.resolution)
             if not (0<=col<grid.info.width and 0<=row<grid.info.height):return False
             cost=grid.data[row*grid.info.width+col]
-            # Ignore occupied cells belonging to the two endpoint footprints.
             # Inflation cost alone does not occlude sight; unknown space does.
-            target=min(self.input.get('tracks',[]),key=lambda t:math.hypot(t['x']-b[0],t['y']-b[1]),default=None)
-            footprints=[(a[0],a[1],a[2],*self.own_size)]
-            if target:footprints.append((target['x'],target['y'],target.get('yaw',0),target.get('length',.4),target.get('width',.25)))
             endpoint=False
             for px,py,yaw,length,width in footprints:
                 dx,dy=x-px,y-py;c,s=math.cos(yaw),math.sin(yaw)
-                if abs(c*dx+s*dy)<=length/2 and abs(-s*dx+c*dy)<=width/2:endpoint=True
+                if abs(c*dx+s*dy)<=length/2+margin and abs(-s*dx+c*dy)<=width/2+margin:endpoint=True
             # Nav2 1.5.2 publishes inscribed inflation as 99 and lethal as 100.
             if not endpoint and (cost<0 or cost>=100):return False
         return True
