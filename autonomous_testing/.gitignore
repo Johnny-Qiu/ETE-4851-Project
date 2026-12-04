@@ -8,4 +8,3 @@ log/
 .env
 *.pem
 *.key
-!firmware/fw7/Vehicle_Drive.bin

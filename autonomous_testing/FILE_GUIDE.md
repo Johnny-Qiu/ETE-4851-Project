@@ -13,28 +13,6 @@ Paths are relative to `autonomous_testing/`. Every bundled file is listed below.
 | `diagnostics/reset_014_live_probe.py` | Authenticated dashboard HTTP Stop/Reset checks; intended only with allow_motion=false. Uses its historical /tmp log path. |
 | `diagnostics/route_diagnostic.py` | Read-only map/pose/drive/exploration and candidate-planning diagnostic snapshot. |
 | `diagnostics/stationary_013_probe.py` | Read-only ROS topic/status probe used for 0.13 stationary validation. |
-| `firmware/fw7/build_vehicle.m` | Historical MATLAB helper for build vehicle. Supports original model setup/build/inspection. |
-| `firmware/fw7/current_ina219.c` | Generated hardware-base support implementation for current_ina219. |
-| `firmware/fw7/current_ina219.h` | Generated hardware-base declarations/configuration for current_ina219. |
-| `firmware/fw7/START_HERE.txt` | Historical release/setup/validation notes: FW=7 independent GPIO/configuration diagnostics. This is NOT a confirmed repair.. Read the bundle validation record for the latest overall status. |
-| `firmware/fw7/test_vehicle_protocol.m` | MATLAB regression tests for the corresponding motor, IMU or vehicle command/model behavior. |
-| `firmware/fw7/Upload_Vehicle.ps1` | Explicit ST-LINK firmware upload/verification script; requires disconnected motor power/BEC. |
-| `firmware/fw7/VALIDATION.txt` | Historical release/setup/validation notes: ARM compilation/linking passed. Both IRQ vectors verified in binary. FW=7 and diagnostic format verified. Existing dashboard parser accepts extra fields. Telemetry insertion and 254-byte length within 256-byte UART TX buffer verified. Not physically tested or flashed.. Read the bundle validation record for the latest overall status. |
-| `firmware/fw7/vehicle_command.m` | Historical MATLAB helper for vehicle command. Supports original model setup/build/inspection. |
-| `firmware/fw7/vehicle_crc16.m` | Historical MATLAB helper for vehicle crc16. Supports original model setup/build/inspection. |
-| `firmware/fw7/Vehicle_Drive.bin` | Compiled FW7 Nucleo firmware reference. Uploader writes this image; no automatic flash occurs during Pi installation. |
-| `firmware/fw7/Vehicle_Drive_generated.c` | Generated hardware-base support implementation for Vehicle_Drive_generated. |
-| `firmware/fw7/vehicle_io.c` | Generated hardware-base support implementation for vehicle_io. |
-| `firmware/fw7/vehicle_io.h` | Generated hardware-base declarations/configuration for vehicle_io. |
-| `firmware/fw7/vehicle_text.m` | Historical MATLAB helper for vehicle text. Supports original model setup/build/inspection. |
-| `firmware/motor_imu/bno055_controller.m` | Historical MATLAB helper for bno055 controller. Supports original model setup/build/inspection. |
-| `firmware/motor_imu/bno055_text.m` | Historical MATLAB helper for bno055 text. Supports original model setup/build/inspection. |
-| `firmware/motor_imu/build_motor_imu.m` | Historical MATLAB helper for build motor imu. Supports original model setup/build/inspection. |
-| `firmware/motor_imu/inspect_motor_model.m` | Historical MATLAB helper for inspect motor model. Supports original model setup/build/inspection. |
-| `firmware/motor_imu/INSTRUCTIONS.txt` | Historical release/setup/validation notes: MOTOR + BNO055 ORIENTATION TEST. Read the bundle validation record for the latest overall status. |
-| `firmware/motor_imu/Motor_IMU_Test.slx` | Original Simulink motor plus BNO055 test model; a build input, not the current autonomous Pi program. |
-| `firmware/motor_imu/open_motor_imu.m` | Historical MATLAB helper for open motor imu. Supports original model setup/build/inspection. |
-| `firmware/motor_imu/test_motor_imu.m` | MATLAB regression tests for the corresponding motor, IMU or vehicle command/model behavior. |
 | `firmware/pi_motor_imu/build_pi_motor_imu.m` | Historical MATLAB helper for build pi motor imu. Supports original model setup/build/inspection. |
 | `firmware/pi_motor_imu/hardware/Core/Inc/main.h` | Generated hardware-base declarations/configuration for main. |
 | `firmware/pi_motor_imu/hardware/Core/Inc/stm32_assert.h` | Generated hardware-base declarations/configuration for stm32_assert. |
@@ -123,12 +101,6 @@ Paths are relative to `autonomous_testing/`. Every bundled file is listed below.
 | `outputs/slam_explorer/Update-Cameras.ps1` | Older camera-update upload/install helper. Retained for history; use Update-Autonomy.ps1 for current installation. |
 | `outputs/slam_explorer_pi.zip` | Versioned installable Pi release archive; includes that release's source, tests and notes. Current default archive is 0.17. |
 | `README.md` | Bundle overview, capability limits, dependency/build scope and entry links. |
-| `releases/slam_explorer_pi_0.12.zip` | Versioned installable Pi release archive; includes that release's source, tests and notes. Current default archive is 0.17. |
-| `releases/slam_explorer_pi_0.13.1.zip` | Versioned installable Pi release archive; includes that release's source, tests and notes. Current default archive is 0.17. |
-| `releases/slam_explorer_pi_0.14.zip` | Versioned installable Pi release archive; includes that release's source, tests and notes. Current default archive is 0.17. |
-| `releases/slam_explorer_pi_0.15.zip` | Versioned installable Pi release archive; includes that release's source, tests and notes. Current default archive is 0.17. |
-| `releases/slam_explorer_pi_0.16.zip` | Versioned installable Pi release archive; includes that release's source, tests and notes. Current default archive is 0.17. |
-| `releases/slam_explorer_pi_0.17.zip` | Versioned installable Pi release archive; includes that release's source, tests and notes. Current default archive is 0.17. |
 | `START_COMMANDS.md` | Complete installation and three-terminal sensor/navigation launch instructions. |
 | `VALIDATION.md` | Version-by-version validation record, including the unresolved final 0.17 route check. |
 | `FILE_GUIDE.md` | This per-file explanation index. |
