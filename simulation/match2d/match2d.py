@@ -35,12 +35,14 @@ from robot_navigation.hunter import Hunter  # noqa: E402
 SHOT_RANGE = 0.457  # 18 in, rule limit
 POST_XY = 7.763542982482911  # config/event_posts.json
 POST_SIZE = (0.812, 0.406)
-HUNTER_SEARCH = [(0., 0.), (-5., 5.), (0., 0.), (5., 5.), (0., 0.), (-5., -5.), (0., 0.), (5., -5.)]  # event_node.py
+HUNTER_SEARCH = [(0., 0.), (-5., 5.), (0., 0.), (5., 5.), (0., 0.), (-5., -5.), (0., 0.), (5., -5.)]  # old event_node.py tour
 
 
 def hunter_search_points(style, rng):
     """Sim-only Hunter search patterns (same Hunter class, different tours) so the Evader is not tuned to one."""
-    if style == 'tour':      # event_node.py default
+    if style == 'spiral':    # hunter.py default (outward spiral from ahead of the Hunter), no fixed tour
+        return None
+    if style == 'tour':      # old event_node.py tour (hunter.py now spirals, style 'spiral')
         return HUNTER_SEARCH
     if style == 'guard':     # circles the centre, where every escape converges
         return [(1.4, 1.4), (-1.4, 1.4), (-1.4, -1.4), (1.4, -1.4)]
@@ -401,7 +403,7 @@ class Match:
         covers = [tuple(p) for p in self.posts] + ([] if cfg.evader_scans else [tuple(b) for b in self.blocks])
         self.evader_sm = (evader_factory or (lambda covers: Evader(covers, **cfg.evader_kwargs)))(covers)
         points = hunter_search_points(cfg.hunter_style, random.Random(cfg.seed + 7919))
-        self.hunter_sm = (hunter_factory or (lambda car: Hunter(points, length=car.length,
+        self.hunter_sm = (hunter_factory or (lambda car: Hunter(**({} if points is None else {'search_points': points}), length=car.length,
                                                                 width=car.width)))(cfg.hunter)
         self.evader = Car('evader', cfg.evader)
         self.hunter = Car('hunter', cfg.hunter, active=False)
@@ -550,7 +552,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--blocks', type=int, default=3)
-    ap.add_argument('--hunter', default='tour', choices=HUNTER_STYLES)
+    ap.add_argument('--hunter', default='tour', choices=HUNTER_STYLES + ('spiral',))
     ap.add_argument('--lidar', type=float, default=10.)
     a = ap.parse_args()
     m = Match(MatchConfig(seed=a.seed, n_blocks=a.blocks, hunter_style=a.hunter, lidar_range=a.lidar))

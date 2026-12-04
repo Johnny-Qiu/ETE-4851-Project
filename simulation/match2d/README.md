@@ -30,6 +30,12 @@ Known optimism / pessimism: the stand-in planner is better than real MPPI on gra
 centre-to-centre, which favours the Evader. `hunter_sees_blocks` is off by default (see SHARED_NOTES 2026-12-04:
 the current Hunter parks beside cinder blocks).
 
+## Hunter benchmark
+
+`python simulation/match2d/hunter_bench.py --seeds 40 default ring` scores Hunter variants (search pattern,
+`@attr=value` overrides) over LiDAR 6/10 m x 1/3/5 blocks against the real Evader, with `hunter_sees_blocks` on.
+`match2d.py --hunter spiral` runs the real default Hunter (the other styles pass fixed tours).
+
 ## Tuning knobs
 
 - `MatchConfig`: seed, `n_blocks`, `lidar_range`, `track_noise`, car sizes/speeds, `evader_kwargs`.

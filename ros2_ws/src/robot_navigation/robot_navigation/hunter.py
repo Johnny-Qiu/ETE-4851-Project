@@ -1,7 +1,8 @@
 """Event 3 Hunter strategy core. See event_common.py for shared types and geometry."""
 import math
+from dataclasses import replace
 
-from .event_common import Decision, corners, distance, exterior_gap, inside, wrap, zone
+from .event_common import BOUND, Decision, corners, distance, exterior_gap, inside, wrap, zone
 
 
 # Search viewpoints visited around the field (adjacent zones in turn), never
@@ -10,9 +11,35 @@ from .event_common import Decision, corners, distance, exterior_gap, inside, wra
 SEARCH_RING=((-5.,5.),(5.,5.),(5.,-5.),(-5.,-5.))
 
 
+def spiral_points(r0=1.5,dr=3.,per_turn=4,r_max=11.,start=0.,turn=1,back_in=True):
+    """Search viewpoints on an outward Archimedean spiral from near the origin.
+
+    Starts r0 from the centre at angle `start` (the heading we already face, so
+    the Ackermann car rolls straight into it) and grows dr per revolution with
+    per_turn points a turn, to r_max. Near cover is checked first, while the
+    Evader must stay parked; back_in then spirals in again toward the centre,
+    where every late escape converges. Strategy shape, not measurements.
+    """
+    step=2*math.pi/per_turn;pts=[];i=0
+    while True:
+        r=r0+dr*i/per_turn
+        if r>r_max:break
+        a=start+turn*i*step;pts.append((r*math.cos(a),r*math.sin(a)));i+=1
+    if back_in and len(pts)>1:
+        # Same pitch on the way in, continuing round the same way (no reversal).
+        a0=start+turn*(i-1)*step;r_last=r0+dr*(i-1)/per_turn
+        for j in range(1,i):
+            pts.append(((r_last-dr*j/per_turn)*math.cos(a0+turn*j*step),(r_last-dr*j/per_turn)*math.sin(a0+turn*j*step)))
+    return pts
+
+
 class Hunter:
-    def __init__(self, search_points=SEARCH_RING,speed=1.5,length=.4,width=.3,feedback_rate_hz=25):
-        self.search_points=list(search_points);self.search_index=None;self.speed=speed;self.length=length;self.width=width
+    def __init__(self, search_points=None,speed=1.5,length=.4,width=.3,feedback_rate_hz=25,spiral=None):
+        # search_points=None: outward spiral (spiral_points, kwargs in `spiral`)
+        # rotated at the first SEARCH tick to start ahead of our heading.
+        self.spiral=dict(spiral or {}) if search_points is None else None
+        self.search_points=[] if search_points is None else list(search_points)
+        self.search_index=None;self.speed=speed;self.length=length;self.width=width
         self.shot_wait_s=.5+2/feedback_rate_hz  # full beep plus two feedback periods
         self.shots=[];self.previous={};self.hidden_zone={};self.state='START'
         # Strategy tunables, not measurements: effective chase speed including
@@ -25,6 +52,10 @@ class Hunter:
         self.horizon_s=12.;self.reach_m=.5
         # event_node replaces our Nav2 goal in place instead of cancel+stop.
         self.preempt_goals=True
+        # Target memory: after losing sight (occluded by cover while it flees)
+        # keep chasing its dead-reckoned position this long instead of resuming
+        # the search tour. Never shoots without a fresh track. Strategy tunable.
+        self.memory_s=4.;self.lost=None;self.rejoin_m=3.
 
     def tick(self,o):
         if not inside(o.pose,0):return Decision('DONE',velocity=(0.,0.),result='out_of_bounds')
@@ -37,7 +68,15 @@ class Hunter:
         holding=bool(self.shots and o.now-self.last_shot<self.shot_wait_s)
         if not candidates:
             if holding:return Decision('SHOT_WAIT',velocity=(0.,0.))
+            if self.lost is not None and o.now-self.lost.seen<self.memory_s:
+                ghost=self.predicted(self.lost,o.now)
+                sx,sy=self.hidden_zone[self.lost.id]
+                if not (ghost.x*sx<0 and ghost.y*sy<0):
+                    self.state='REACQUIRE';return self.pursue(o,ghost,'REACQUIRE')
             self.state='SEARCH'
+            if self.spiral is not None and not self.search_points:
+                self.search_points=spiral_points(**{'start':o.pose[2],**self.spiral})
+                self.search_index=0
             if not self.search_points:
                 # An Ackermann arc sweeps sensors; no in-place rotation/perimeter tour.
                 return Decision('SEARCH',goal=(.6,.6,math.pi/2),speed_limit=.3)
@@ -60,7 +99,13 @@ class Hunter:
             moving=math.hypot(t.vx,t.vy)>.05 and t.moving_for>=1
             return (10 if moving else 1 if t.grey_block else 4)/max(.5,distance(t.xy,o.pose)/self.speed)
         target=max(candidates,key=rank)
+        if target.id not in self.hidden_zone and self.lost is not None and self.lost.id!=target.id:
+            # A re-acquired Evader often gets a new track id, possibly already
+            # in a side zone: keep the home zone it hid in, not where it is now.
+            if distance(target.xy,self.predicted(self.lost,o.now).xy)<self.rejoin_m:
+                self.hidden_zone[target.id]=self.hidden_zone[self.lost.id]
         self.hidden_zone.setdefault(target.id,zone(target.xy))
+        self.lost=replace(target)
         own=corners(o.pose,self.length,self.width)
         gap=exterior_gap(own,corners((*target.xy,target.yaw),target.length,target.width))
         previous=self.previous.get(target.id);self.previous[target.id]=(o.now,gap)
@@ -87,10 +132,19 @@ class Hunter:
         if closing and (ladder or last_chance) and o.line_of_sight(o.pose,target.xy):
             self.shots.append(gap);self.last_shot=o.now
             return Decision('SHOOT',velocity=(0.,0.),beep_s=.5,result='shot_attempt')
-        cut=self.cut_off(o.pose,target,(sx,sy))
-        if cut is not None:return Decision('INTERCEPT',goal=self.steady(cut,o.now,heading=False),speed_limit=self.speed)
+        return self.pursue(o,target,'INTERCEPT')
+
+    def predicted(self,track,now):
+        """Dead-reckoned copy of a lost track at `now`, kept inside the field."""
+        dt=max(0.,now-track.seen);x=track.x+track.vx*dt;y=track.y+track.vy*dt
+        lim=BOUND-.5;return replace(track,x=max(-lim,min(lim,x)),y=max(-lim,min(lim,y)))
+
+    def pursue(self,o,target,state):
+        """Nav2 goal toward a target (seen now, or remembered while lost)."""
+        cut=self.cut_off(o.pose,target,self.hidden_zone[target.id])
+        if cut is not None:return Decision(state,goal=self.steady(cut,o.now,heading=False),speed_limit=self.speed)
         if math.hypot(target.vx,target.vy)<=.05:
-            return Decision('INTERCEPT',goal=self.steady(self.centreline_side(o.pose,target),o.now),speed_limit=self.speed)
+            return Decision(state,goal=self.steady(self.centreline_side(o.pose,target),o.now),speed_limit=self.speed)
         # Intercept a predicted position we can reach first, preferring the
         # diagonal escape crossing over a trailing straight chase.
         intercept=None
@@ -108,7 +162,7 @@ class Hunter:
         support=(abs(math.cos(relative))*target.length+abs(math.sin(relative))*target.width)/2
         stand_off=self.length/2+support+.25
         goal=(intercept[0]-stand_off*math.cos(heading),intercept[1]-stand_off*math.sin(heading),heading)
-        return Decision('INTERCEPT',goal=self.steady(goal,o.now),speed_limit=self.speed)
+        return Decision(state,goal=self.steady(goal,o.now),speed_limit=self.speed)
 
     def centreline_side(self,pose,target):
         """Shot-range goal on the parked Evader's side facing the nearer centreline.

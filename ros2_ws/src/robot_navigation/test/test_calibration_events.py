@@ -125,6 +125,8 @@ class EventRules(unittest.TestCase):
         self.assertEqual(hunter.tick(observation(65.1,.5)).beep_s,0)
         self.assertEqual(len(hunter.shots),3)
         stale=Observation(66,(0,0,0),tracks=[Track('old',.5,0,seen=65)])
+        self.assertEqual(hunter.tick(stale).state,'REACQUIRE')  # remembered, not shot at
+        stale=Observation(65.1+hunter.memory_s+.1,(0,0,0),tracks=[Track('old',.5,0,seen=65)])
         self.assertEqual(hunter.tick(stale).state,'SEARCH')
 
     def test_hunter_cannot_spin_or_sweep_perimeter(self):

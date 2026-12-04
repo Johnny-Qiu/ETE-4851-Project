@@ -60,8 +60,10 @@ noise model.
   explicitly falls back to an exposed inner-zone location. It respects the
   stationary minute, reacts to discovery, evaluates both side-zone routes and
   reselects at 1 Hz. It reports missed deployment and extraction timeouts.
-- Hunter starts at 1:00, initially scans via a forward arc, ranks tracks, searches
-  from central viewpoints, predicts an intercept and enforces freshness, closing
+- Hunter starts at 1:00, ranks tracks, searches on an outward spiral from the
+  origin (starting ahead of its heading, then back in toward the centre), keeps
+  chasing a lost target's dead-reckoned position for 4 s (REACQUIRE, no shots),
+  predicts an intercept and enforces freshness, closing
   gap, line of sight, shot spacing and the three-shot limit. Its search/viewpoint
   and constant-velocity intercept heuristics still need scenario evaluation;
   shadow-region extraction and camera block classification are perception inputs.

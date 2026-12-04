@@ -1815,3 +1815,26 @@ the one that covers most of the body from the Hunter at its spawn after 1 min. I
   `outputs/slam_explorer_pi.zip`). `pi_motor_imu` kept (3 HAL files differ).
 - New repo `CLAUDE.md` with "Where files go". Desktop now has only ETE-4851-Project in Projects (Trader worktree removed).
   Laptop: add the same section to your private CLAUDE.md if it is not there.
+
+## 2026-12-04 — Claude (desktop): Hunter spiral search + REACQUIRE (match2d Hunter 59 % -> 79 %)
+
+Johnny's choice: search close to the origin first, then spiral out. hunter.py before this used a fixed ring of
+(+-5, +-5) viewpoints, not a spiral.
+- `spiral_points()`: viewpoints from 1.5 m, +3 m radius per turn, 4 per turn, to 11 m, then back in toward the
+  centre (late escapes converge there). Built at the first SEARCH tick so the first point is straight ahead of the
+  Hunter's heading. `Hunter(search_points=...)` still takes a fixed tour (`SEARCH_RING` = the old ring).
+- New state REACQUIRE: when the target drops out of view (it ran behind cover), keep chasing its dead-reckoned
+  position for `memory_s` = 4 s with the same cut-off/intercept goals, never shooting without a fresh track. A
+  re-acquired track with a new id within 3 m of the prediction keeps the zone the Evader hid in (it used to take
+  the side zone it was crossing as its home, so the cut-off aimed at the wrong zone).
+- Finding: the Hunter discovers the Evader at a median of ~65 s (2-5 s after it starts) in almost every match, so
+  search order matters less than the chase. Losses were mostly: seen, Evader runs behind a block, Hunter drops to
+  the next tour point.
+- `simulation/match2d/hunter_bench.py` (new; LiDAR 6/10 m x 1/3/5 blocks, Hunter sees blocks, 240 matches per
+  variant). Seeds 5000+: old ring 59.2 %, spiral 6/turn + memory 76.2 %, spiral 4/turn + memory 79.2 % (default),
+  spiral 2.5 m pitch 80.0 % (within noise, ~+-3 %). Seeds 4000+: ring 58.3 %, spiral alone 62.5 %, + memory 67.1 %,
+  4/turn + memory 72.1 %. memory_s 2/4/8 s: 66.2/67.1/67.1 %.
+- `match2d.py --hunter spiral` runs the real default Hunter; the scorecard's styles still pass fixed tours
+  (laptop: add 'spiral' to HUNTER_STYLES when you next re-baseline the Evader).
+- Tests: 150 passed, 17 skipped (two stale-track tests now expect REACQUIRE, then SEARCH after memory_s; new spiral
+  and zone carry-over tests). Not yet run in CoppeliaSim or on the car.

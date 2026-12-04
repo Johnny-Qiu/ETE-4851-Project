@@ -2,6 +2,7 @@
 import math
 
 from robot_navigation.events import Hunter, Observation, Track, corners, exterior_gap
+from robot_navigation.hunter import SEARCH_RING, spiral_points
 
 
 def test_intercept_leads_a_crossing_target_and_rejects_a_stale_track():
@@ -14,8 +15,12 @@ def test_intercept_leads_a_crossing_target_and_rejects_a_stale_track():
     assert decision.goal[1] > target.y
     assert decision.beep_s == 0.
     stale = hunter.tick(Observation(80.4, (2., 2., 0.), tracks=[target]))
-    assert stale.state == 'SEARCH'
-    assert stale.beep_s == 0.
+    # A stale track is never shot at; it is chased on its dead-reckoned line
+    # (REACQUIRE) for memory_s, then the search resumes.
+    assert stale.state == 'REACQUIRE' and stale.beep_s == 0.
+    assert stale.goal[1] > target.y
+    later = hunter.tick(Observation(80. + hunter.memory_s + .1, (2., 2., 0.), tracks=[target]))
+    assert later.state == 'SEARCH' and later.beep_s == 0.
 
 
 def test_parked_target_in_range_is_shot_without_waiting_for_it_to_move():
@@ -82,7 +87,7 @@ def test_target_fleeing_sideways_through_a_side_zone_is_still_cut_off():
 
 
 def test_search_goes_around_the_ring_without_returning_to_the_centre():
-    hunter = Hunter(length=.34, width=.28)
+    hunter = Hunter(SEARCH_RING, length=.34, width=.28)
     pose = (4., 3., 0.)
     goals = []
     for step in range(4):
@@ -112,7 +117,7 @@ def test_parked_target_is_approached_from_its_nearer_centreline():
 
 def test_search_starts_with_the_zone_the_hunter_faces():
     for yaw, first in ((-math.pi / 4, (5., -5.)), (3 * math.pi / 4, (-5., 5.)), (math.pi / 4, (5., 5.))):
-        hunter = Hunter(length=.34, width=.28)
+        hunter = Hunter(SEARCH_RING, length=.34, width=.28)
         assert hunter.tick(Observation(80., (0., 0., yaw))).goal[:2] == first
 
 
@@ -180,3 +185,40 @@ def test_moving_closing_gap_with_occlusion_and_track_dropout():
     assert shots[0][1] - shots[1][1] >= .08
     # A beep requests a shot; it does not fabricate referee confirmation.
     assert hunter.tick(Observation(88.1, (2., 2., 0.))).result != 'valid_hit'
+
+
+def test_default_search_spirals_out_from_ahead_of_the_hunter():
+    for yaw in (0., math.pi / 2, -3 * math.pi / 4):
+        hunter = Hunter(length=.34, width=.28)
+        pose = (0., 0., yaw)
+        goals = []
+        for step in range(12):
+            goal = hunter.tick(Observation(64. + step, pose)).goal
+            goals.append(goal)
+            pose = goal  # arrive
+        first = goals[0]
+        assert math.hypot(*first[:2]) < 2.5  # starts close to the origin
+        assert abs(math.atan2(first[1], first[0]) - yaw) < 1e-6  # straight ahead
+        radii = [math.hypot(*g[:2]) for g in goals]
+        assert all(b > a for a, b in zip(radii, radii[1:]))  # outward
+        assert all(max(abs(v) for v in g[:2]) < 14. for g in goals)  # never the perimeter
+
+
+def test_spiral_comes_back_in_toward_the_centre():
+    pts = spiral_points(r0=1.5, dr=3., per_turn=6, r_max=11.)
+    radii = [math.hypot(*p) for p in pts]
+    peak = radii.index(max(radii))
+    assert max(radii) <= 11. and radii[-1] < 3.
+    assert all(b < a for a, b in zip(radii[peak:], radii[peak + 1:]))
+
+
+def test_reacquired_evader_keeps_the_zone_it_hid_in():
+    # Hid in zone I, ran west behind cover, comes back as a new track id
+    # already across x=0: its goal is still zone III, not zone II's opposite.
+    hunter = Hunter(length=.34, width=.28)
+    first = Track('a', 1., 3., vx=-1., seen=80., moving_for=2.)
+    hunter.tick(Observation(80., (3., 0., math.pi), tracks=[first]))
+    assert hunter.tick(Observation(81., (3., 0., math.pi))).state == 'REACQUIRE'
+    again = Track('b', -.8, 3., vx=-1., seen=82., moving_for=2.)
+    hunter.tick(Observation(82., (2., 0., math.pi), tracks=[again]))
+    assert hunter.hidden_zone['b'] == (1, 1)
