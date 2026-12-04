@@ -1698,3 +1698,18 @@ the one that covers most of the body from the Hunter at its spawn after 1 min. I
 - Tests: 4 new in test_evader.py; test_forward_navigation (first tick is SCAN) and one calibration test (FLEE or
   FLEE_BACKOUT) updated. 135 pass.
 - event_node: grey_block tracks must carry yaw/length/width for the face choice; bare points become 0.45 m squares.
+
+## 2026-12-04 — Claude (laptop): video of the Evader sensing the Hunter and fleeing; backout finding
+
+- `simulation/match2d/videos/event3_coppelia_lidar_detect_flee.mp4` (16 s, seed 17, CoppeliaSim): Evader's 1° LiDAR
+  fan drawn into the frame (red rays = hits on the Hunter), the Hunter velocity as tracked (yellow), and the live
+  HIDE→FLEE rule: "Hunter at 4.8 m, heading at us 0.1 / 1.0 s" → "FLEE (discovered: Hunter heading at us for 1 s)".
+  Slow motion from 3 s before the trigger. Outcome: Hunter shot at 1:10.4.
+- evader.py: `flee_reason` records why HIDE ended (log it on the car too); `approach_s` exposes the 1 s timer; the
+  timer now resets when the Hunter drops out of view (it had to be continuous but was not reset on loss).
+- Finding: 8 seeds where the heading trigger led to an escape in 2D all became Hunter wins in CoppeliaSim. The
+  nose-in hide starts FLEE with a ~1.7 s reverse (FLEE_BACKOUT) and the CoppeliaSim plant's speed lag makes that
+  costly. Next: hide poses that exit forward (approach clear AND exit clear), or start backing out on the first
+  sighting instead of after the 1 s confirmation.
+- coppelia_match.py: closes the scene after each run (a modified scene left loaded made the next loadScene hang
+  on a dialog → zmq.error.Again).

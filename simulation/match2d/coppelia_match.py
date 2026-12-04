@@ -25,7 +25,8 @@ from match2d import BOUND, CarConfig, Match, MatchConfig
 ROOT = Path(__file__).resolve().parents[2]
 SCENE = ROOT / 'simulation/coppeliasim/scenes/AGV_Events34_Lyrical.ttt'
 CTRL_DT = 0.04          # 25 Hz, the car's command rate
-CAPTURE_DT = 0.2        # sim seconds between recorded frames
+CAPTURE_DT = 0.1        # sim seconds between recorded frames from 58 s (0.4 s before)
+LIDAR_RAYS, LIDAR_RANGE = 360, 10.   # 1 deg like a real 2D LiDAR; every 4th miss is drawn
 RES = (1280, 720)
 
 
@@ -59,6 +60,46 @@ class CoppeliaMatch(Match):
         self.cam = sim.createVisionSensor(1 + 2, [RES[0], RES[1], 0, 0], [.05, 80, math.radians(55), .1, .1, .1,
                                                                         .62, .75, .9, 0, 0])
         self.cmd = {'evader': (0., 0.), 'hunter': (0., 0.)}
+
+    def lidar(self):
+        """Evader's 2D LiDAR (from its centre, as the match logic uses): ray ends and whether they hit the Hunter."""
+        x, y = self.evader.pose[:2]
+        hunter = (*self.hunter.pose, self.cfg.hunter.length, self.cfg.hunter.width) if self.hunter.active else None
+        rays = []
+        for i in range(LIDAR_RAYS):
+            a = 2 * math.pi * i / LIDAR_RAYS
+            end = (x + LIDAR_RANGE * math.cos(a), y + LIDAR_RANGE * math.sin(a))
+            best, hit = 1., False
+            for box, is_h in [(b, False) for b in self.obstacles] + ([(hunter, True)] if hunter else []):
+                t = ray_box_t((x, y), end, box)
+                if t is not None and t < best:
+                    best, hit = t, is_h
+            rays.append(((x + best * (end[0] - x), y + best * (end[1] - y)), hit))
+        return rays
+
+    def sensing_lines(self, eye, x, y, z):
+        """LiDAR rays (red where they hit the Hunter) and the tracked Hunter velocity, projected into the image."""
+        W, H = RES
+        f = (W / 2) / math.tan(math.radians(55) / 2)
+        def proj(p):
+            v = np.subtract(p, eye)
+            pz = v @ z
+            return None if pz < .2 else (W / 2 - f * (v @ x) / pz, H / 2 - f * (v @ y) / pz)
+        lines = []
+        ex, ey = self.evader.pose[:2]
+        a = proj((ex, ey, .12))
+        for i, ((px, py), hit) in enumerate(self.lidar()):
+            if not hit and i % 4:
+                continue
+            b = proj((px, py, .12))
+            if a and b:
+                lines.append((a, b, (255, 60, 40) if hit else (90, 255, 210), 4 if hit else 1))
+        for tr in self.last_tracks['evader']:
+            if not tr.grey_block and math.hypot(tr.vx, tr.vy) > .05:  # tracked Hunter velocity, 1.5 s ahead
+                p, q = proj((tr.x, tr.y, .3)), proj((tr.x + 1.5 * tr.vx, tr.y + 1.5 * tr.vy, .3))
+                if p and q:
+                    lines.append((p, q, (255, 230, 40), 6))
+        return lines
 
     def _place(self, name, pose):
         sim = self.sim
@@ -117,7 +158,49 @@ class CoppeliaMatch(Match):
         sim.handleVisionSensor(self.cam)
         raw, res = sim.getVisionSensorImg(self.cam)
         img = np.frombuffer(raw, dtype=np.uint8).reshape(res[1], res[0], 3)[::-1]
+        self.last_lines = self.sensing_lines(eye, x, y, z)
         return img
+
+
+def ray_box_t(a, b, box):
+    """Entry parameter (0..1) of segment a-b into an oriented box, or None."""
+    cx, cy, yaw, L, W = box
+    c, s = math.cos(-yaw), math.sin(-yaw)
+    x0, y0 = (a[0] - cx) * c - (a[1] - cy) * s, (a[0] - cx) * s + (a[1] - cy) * c
+    x1, y1 = (b[0] - cx) * c - (b[1] - cy) * s, (b[0] - cx) * s + (b[1] - cy) * c
+    t0, t1 = 0., 1.
+    for p, q in ((x0 - x1, x0 + L / 2), (x1 - x0, L / 2 - x0), (y0 - y1, y0 + W / 2), (y1 - y0, W / 2 - y0)):
+        if p == 0:
+            if q < 0:
+                return None
+            continue
+        r = q / p
+        if p < 0:
+            t0 = max(t0, r)
+        else:
+            t1 = min(t1, r)
+        if t0 > t1:
+            return None
+    return t0
+
+
+def sensing_text(m):
+    """What the Evader's LiDAR tracker and HIDE->FLEE rule are doing right now (one line)."""
+    e = m.evader_sm
+    if e.state == 'SCAN' or (m.t < 2 and e.state == 'DEPLOY'):
+        return 'Evader LiDAR: scanning for cinder blocks', (200, 230, 255)
+    if e.state.startswith('FLEE') and e.flee_reason:
+        return f'Evader: FLEE  ({e.flee_reason})', (255, 120, 100)
+    if not m.hunter.active:
+        return 'Evader LiDAR: watching for the Hunter (spawns at 1:00)', (200, 230, 255)
+    hunters = [t for t in m.last_tracks['evader'] if not t.grey_block]
+    if not hunters:
+        return 'Evader LiDAR: Hunter not in view', (200, 230, 255)
+    h = hunters[0]
+    d = math.hypot(h.x - m.evader.pose[0], h.y - m.evader.pose[1])
+    if e.approach_s > 0:
+        return f'Evader LiDAR: Hunter at {d:.1f} m, heading at us {min(e.approach_s, 1.):.1f} / 1.0 s', (255, 225, 80)
+    return f'Evader LiDAR: Hunter seen at {d:.1f} m, not heading at us', (200, 230, 255)
 
 
 def wrap_rate(a, b, dt):
@@ -147,19 +230,25 @@ def minimap(d, m, history, x0, y0, size=250):
 
 
 def overlay(img, f, result_text, speedup, m=None, history=()):
-    im = Image.fromarray(img)
+    im = Image.fromarray(img).convert('RGBA')
+    layer = Image.new('RGBA', im.size, (0, 0, 0, 0))
+    dl = ImageDraw.Draw(layer)
+    for p, q, col, width in f.get('lines', []):
+        dl.line((p, q), fill=(*col, 110 if width == 1 else 255), width=width)
+    im = Image.alpha_composite(im, layer).convert('RGB')
     d = ImageDraw.Draw(im)
     if m is not None:
-        minimap(d, m, history, im.width - 265, 98)
+        minimap(d, m, history, im.width - 265, 134)
     try:
         font = ImageFont.truetype('arial.ttf', 26)
         small = ImageFont.truetype('arial.ttf', 22)
         big = ImageFont.truetype('arialbd.ttf', 46)
     except OSError:
         font = small = big = ImageFont.load_default()
-    d.rectangle((0, 0, im.width, 84), fill=(18, 22, 30))
+    d.rectangle((0, 0, im.width, 120), fill=(18, 22, 30))
+    d.text((16, 84), f['sense'], fill=f['sense_col'], font=font)
     mm, ss = divmod(f['t'], 60)
-    d.text((16, 8), f'CoppeliaSim  Event 3 Search & Destroy   clock {int(mm)}:{ss:04.1f} / 3:00   ~{speedup:.0f}x',
+    d.text((16, 8), f'CoppeliaSim  Event 3 Search & Destroy   clock {int(mm)}:{ss:04.1f} / 3:00   ~{speedup:.1f}x' if speedup < 1.95 else f'CoppeliaSim  Event 3 Search & Destroy   clock {int(mm)}:{ss:04.1f} / 3:00   ~{speedup:.0f}x',
            fill='white', font=font)
     d.text((16, 46), f"Evader (blue): {f['es']:<16}   Hunter (red): {f['hs']:<14}   shots {f['shots']}/3",
            fill=(220, 225, 235), font=small)
@@ -205,8 +294,11 @@ def main():
             m.send()
             for _ in range(steps):
                 sim.step()
-            if not captured or m.t - captured[-1]['t'] >= CAPTURE_DT - 1e-6 or m.result:
-                captured.append(dict(t=m.t, img=m.frame(), es=m.state['evader'], hs=m.state['hunter'],
+            every = CAPTURE_DT if m.t >= 58 else 4 * CAPTURE_DT
+            if not captured or m.t - captured[-1]['t'] >= every - 1e-6 or m.result:
+                sense, col = sensing_text(m)
+                img = m.frame()
+                captured.append(dict(t=m.t, img=img, lines=m.last_lines, es=m.state['evader'], hs=m.state['hunter'], sense=sense, sense_col=col,
                                      shots=len(m.shots), ep=m.evader.pose[:2],
                                      hp=m.hunter.pose[:2] if m.hunter.active else None))
         for _ in range(int(1.0 / CAPTURE_DT)):  # a second after the end, both cars stopped
@@ -215,29 +307,40 @@ def main():
             for _ in range(round(CAPTURE_DT / sim.getSimulationTimeStep())):
                 sim.step()
             m.sync()
-            captured.append(dict(captured[-1], t=captured[-1]['t'], img=m.frame()))
+            img = m.frame()
+            captured.append(dict(captured[-1], t=captured[-1]['t'], img=img, lines=m.last_lines))
     finally:
         sim.stopSimulation()
+        while sim.getSimulationState() != sim.simulation_stopped:
+            time.sleep(.1)
+        sim.closeScene()  # unsaved changes left loaded make the next loadScene show a blocking dialog
     print(f'result {m.result} at {m.t:.1f} s sim, {time.time() - wall:.0f} s wall, {len(captured)} frames')
     for t, e in m.events:
         print(f'{t:7.2f}  {e}')
 
-    # Video: deployment 25 % of the clip, the hunt the rest, then a 1.5 s hold on the result.
-    n = int(a.seconds * a.fps)
-    hold = int(1.5 * a.fps)
-    n_dep = int(.25 * (n - hold))
-    n_hunt = n - hold - n_dep
+    # Video: deployment fast, the hunt fast, slow motion from 3 s before the flee trigger to 2 s after it,
+    # the chase, then a 2 s hold on the result. --seconds is ignored when there is a flee trigger.
     end = captured[-1]['t']
     spawn = m.cfg.hunter_spawn_s
-    times = list(np.linspace(0, spawn, n_dep, endpoint=False)) + list(np.linspace(spawn, end, n_hunt))
+    tf = next((c['t'] for c in captured if c['es'].startswith('FLEE')), None)
+    if tf is None:
+        segs = [(0, spawn, 3.), (spawn, end, a.seconds - 4.5)]
+    else:
+        a0, a1 = max(spawn, tf - 3.), min(end, tf + 2.)
+        segs = [(0, spawn, 3.), (spawn, a0, 3.), (a0, a1, 6.), (a1, end, max(2., (end - a1) / 2.5))]
+    times, speeds = [], []
+    for t0, t1, dur in segs:
+        k = max(1, int(dur * a.fps)) if t1 > t0 else 0
+        times += list(np.linspace(t0, t1, k, endpoint=False))
+        speeds += [(t1 - t0) / max(dur, 1e-6)] * k
+    hold = int(2 * a.fps)
     ts = np.array([c['t'] for c in captured])
     text = {'hunter_wins_hit': 'HUNTER WINS: valid shot', 'evader_wins_extracted': 'EVADER WINS: reached safe zone',
             'hunter_wins_timeout': 'HUNTER WINS: time out'}.get(m.result, m.result)
     w = imageio.get_writer(a.out, fps=a.fps, macro_block_size=1)
-    for i, t in enumerate(times):
+    for t, speed in zip(times, speeds):
         j = int(np.argmin(abs(ts - t)))
         c = captured[j]
-        speed = spawn / (n_dep / a.fps) if t < spawn else (end - spawn) / (n_hunt / a.fps)
         w.append_data(overlay(c['img'], c, None, speed, m, captured[:j + 1]))
     for _ in range(hold):
         w.append_data(overlay(captured[-1]['img'], captured[-1], text, 1, m, captured))

@@ -416,6 +416,7 @@ class Match:
         self.state = {'evader': 'DEPLOY', 'hunter': '-'}
         self.goal = {'evader': None, 'hunter': None}
         self.sees = {'evader': False, 'hunter': False}
+        self.last_tracks = {'evader': [], 'hunter': []}
         self.beep_until = -1.
         self.contacts = 0
         self.discovered = None   # time the Hunter first went for a visible Evader
@@ -435,6 +436,7 @@ class Match:
         tracks = self.trackers[name].observe(self.t, car, other, self.posts, self.blocks,
                                              include_blocks=(self.cfg.hunter_sees_blocks if name == 'hunter' else self.cfg.evader_scans))
         self.sees[name] = any(not tr.grey_block for tr in tracks)
+        self.last_tracks[name] = tracks
         o = Observation(now=self.t, pose=car.pose, tracks=tracks, hit_confirmed=self.hit,
                         line_of_sight=self.los, linear_speed_mps=car.v, angular_speed_rps=car.w)
         d = sm.tick(o)

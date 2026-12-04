@@ -97,6 +97,8 @@ class Evader:
         self.route = []
         self.route_score = -math.inf
         self.discovery_since = None
+        self.approach_s = 0.
+        self.flee_reason = None
         self.last_hunter = None   # (time, x, y)
         self.align_radius = align_radius
         self.align_goal = None
@@ -371,9 +373,18 @@ class Evader:
         return None if now < 60 else (0., 0.)  # unseen: assume it guards the centre (worst case)
 
     def _should_flee(self, o, hunter):
+        """True when HIDE must end; the reason is kept in self.flee_reason (logged / shown in the sim video)."""
+        reason = self._flee_reason(o, hunter)
+        if reason:
+            self.flee_reason = reason
+        return reason is not None
+
+    def _flee_reason(self, o, hunter):
         elapsed = o.now - self.arrive
         approaching = False
+        self.approach_s = 0.
         if hunter and o.now >= 60:
+            # LiDAR track of the Hunter: is its velocity pointed at us (within 30 deg)?
             dx, dy = o.pose[0] - hunter.x, o.pose[1] - hunter.y
             v = math.hypot(hunter.vx, hunter.vy)
             toward = v > .05 and (hunter.vx * dx + hunter.vy * dy) > math.cos(math.pi / 6) * v * math.hypot(dx, dy)
@@ -382,20 +393,26 @@ class Evader:
                     self.discovery_since = o.now
             else:
                 self.discovery_since = None
-            approaching = self.discovery_since is not None and o.now - self.discovery_since >= 1
+            self.approach_s = o.now - self.discovery_since if self.discovery_since is not None else 0.
+            approaching = self.approach_s >= 1
+        else:
+            self.discovery_since = None  # lost sight: the 1 s must be continuous
         dist = distance(hunter.xy, o.pose) if hunter else math.inf
-        if approaching or dist < self.close_radius:
-            return True  # discovered: allowed any time
+        if approaching:
+            return 'discovered: Hunter heading at us for 1 s'
+        if dist < self.close_radius:
+            return 'discovered: Hunter within %.0f m' % self.close_radius
         if elapsed < 60:
-            return False  # stationary minute
+            return None  # stationary minute
         escape = abs(o.pose[0]) + abs(o.pose[1]) + .6
         deadline = min(self.arrive + 120 - self.leave_margin_s, 180 - escape / self.speed - self.leave_margin_s)
-        if o.now >= deadline or dist < self.threat_radius:
-            return True
+        if o.now >= deadline:
+            return 'leave deadline'
+        if dist < self.threat_radius:
+            return 'Hunter within %.0f m' % self.threat_radius
         if hunter:
             score, _ = self.best_route(o.pose, hunter.xy)
-            return score[0] >= self.go_margin_s
-        if self.unseen_go_s is not None and o.now >= 60 + self.unseen_go_s and \
-                (self.last_hunter is None or o.now - self.last_hunter[0] >= self.unseen_go_s):
-            return True
-        return False
+            return 'escape route open' if score[0] >= self.go_margin_s else None
+        if self.unseen_go_s is not None and o.now >= 60 + self.unseen_go_s and                 (self.last_hunter is None or o.now - self.last_hunter[0] >= self.unseen_go_s):
+            return 'minute over, Hunter not in view'
+        return None
