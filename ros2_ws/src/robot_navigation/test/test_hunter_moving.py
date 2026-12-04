@@ -39,6 +39,38 @@ def test_parked_target_in_range_is_shot_without_waiting_for_it_to_move():
         assert decision.state != 'SHOOT'
 
 
+def test_fleeing_target_is_cut_off_on_its_way_into_the_opposite_zone():
+    # Hid in zone I, now fleeing west through zone IV toward zone III: it must
+    # cross x=0 at y=-1.5. Block that path instead of trailing it.
+    hunter = Hunter(length=.34, width=.28)
+    hunter.hidden_zone['flee'] = (1, 1)
+    target = Track('flee', 3., -1.5, vx=-.8, seen=80., moving_for=2.)
+    goal = hunter.tick(Observation(80., (2., .5, -1.57), tracks=[target])).goal
+    assert abs(goal[1] + 1.5) < 1e-6 and 0. <= goal[0] < target.x
+    assert abs(abs(goal[2]) - 0.) < 1e-6  # faces the oncoming target (east)
+    # Small track motion keeps the active goal (no cancel/stop/replan churn).
+    target = Track('flee', 2.92, -1.47, vx=-.8, seen=80.1, moving_for=2.)
+    assert hunter.tick(Observation(80.1, (2., .45, -1.57), tracks=[target])).goal == goal
+
+
+def test_target_fleeing_sideways_through_a_side_zone_is_still_cut_off():
+    # hunter_flee_mirror_fast: hid in zone II, runs east along y=4 through
+    # zone I before turning south into zone IV. Guard its y=0 crossing, do not
+    # chase ahead along y=4.
+    hunter = Hunter(length=.34, width=.28)
+    hunter.hidden_zone['flee'] = (-1, 1)
+    target = Track('flee', .8, 4., vx=.8, seen=72., moving_for=2.)
+    goal = hunter.tick(Observation(72., (-.5, .8, 1.5), tracks=[target])).goal
+    assert goal[1] < 2. and abs(goal[0] - target.x) < .5
+
+
+def test_target_moving_away_from_its_safe_zone_is_still_led():
+    hunter = Hunter(length=.34, width=.28)
+    target = Track('wander', 3., 3., vx=.5, seen=80., moving_for=2.)
+    goal = hunter.tick(Observation(80., (1., 1., 0.), tracks=[target])).goal
+    assert goal[0] > target.x - 1.  # toward/ahead of the target, not back at the origin
+
+
 def test_moving_closing_gap_with_occlusion_and_track_dropout():
     # Scenario dimensions, not new robot measurements. For these aligned
     # rectangles the independently known exterior gap is centre distance-.37.

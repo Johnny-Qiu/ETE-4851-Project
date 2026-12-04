@@ -1,7 +1,7 @@
 """Event 3 Hunter strategy core. See event_common.py for shared types and geometry."""
 import math
 
-from .event_common import Decision, corners, distance, exterior_gap, inside, zone
+from .event_common import Decision, corners, distance, exterior_gap, inside, wrap, zone
 
 
 class Hunter:
@@ -9,6 +9,10 @@ class Hunter:
         self.search_points=list(search_points);self.speed=speed;self.length=length;self.width=width
         self.shot_wait_s=.5+2/feedback_rate_hz  # full beep plus two feedback periods
         self.shots=[];self.previous={};self.hidden_zone={};self.search_index=0;self.state='START'
+        # Strategy tunables, not measurements: effective chase speed including
+        # Nav2 replanning (fleeing-opponent sim runs averaged well under 1 m/s),
+        # time to start a new goal, and goal-change hysteresis.
+        self.intercept_speed=.6;self.replan_s=1.;self.goal_hysteresis_m=.4;self.goal=None
 
     def tick(self,o):
         if not inside(o.pose,0):return Decision('DONE',velocity=(0.,0.),result='out_of_bounds')
@@ -60,6 +64,8 @@ class Hunter:
         if closing and (ladder or last_chance) and o.line_of_sight(o.pose,target.xy):
             self.shots.append(gap);self.last_shot=o.now
             return Decision('SHOOT',velocity=(0.,0.),beep_s=.5,result='shot_attempt')
+        cut=self.cut_off(o.pose,target,(sx,sy))
+        if cut is not None:return Decision('INTERCEPT',goal=self.steady(cut),speed_limit=self.speed)
         # Intercept a predicted position we can reach first, preferring the
         # diagonal escape crossing over a trailing straight chase.
         intercept=None
@@ -77,4 +83,40 @@ class Hunter:
         support=(abs(math.cos(relative))*target.length+abs(math.sin(relative))*target.width)/2
         stand_off=self.length/2+support+.25
         goal=(intercept[0]-stand_off*math.cos(heading),intercept[1]-stand_off*math.sin(heading),heading)
-        return Decision('INTERCEPT',goal=goal,speed_limit=self.speed)
+        return Decision('INTERCEPT',goal=self.steady(goal),speed_limit=self.speed)
+
+    def cut_off(self,pose,target,home):
+        """Block a fleeing Evader on its way into the diagonally opposite zone.
+
+        Entering that zone means crossing x=0 and/or y=0, so its entry point is
+        known from where it is now. Stand on the straight path to that entry
+        at the first point we reach before it does; otherwise guard the entry.
+        Returns None (lead the target instead) if it moves clearly away.
+        """
+        sx,sy=home
+        speed=math.hypot(target.vx,target.vy)
+        entry=(target.x if target.x*sx<0 else 0.,target.y if target.y*sy<0 else 0.)
+        to_entry=distance(target.xy,entry)
+        if speed<=.05 or to_entry<.3:return None
+        # Sideways motion (e.g. along y=4 through a side zone) still ends at
+        # an axis crossing: only a target clearly moving away is led instead.
+        if (target.vx*(entry[0]-target.x)+target.vy*(entry[1]-target.y))<-.05*speed*to_entry:return None
+        point=entry
+        for i in range(1,int(to_entry/.1)+1):
+            s=i*.1;f=s/to_entry
+            q=(target.x+f*(entry[0]-target.x),target.y+f*(entry[1]-target.y))
+            if distance(pose,q)/self.intercept_speed+self.replan_s<=s/speed:
+                point=q;break
+        # Face the oncoming Evader so the front sensors hold the track.
+        return (*point,math.atan2(target.y-point[1],target.x-point[0]))
+
+    def steady(self,goal):
+        """Keep the active Nav2 goal unless the new one moved meaningfully.
+
+        event_node cancels, stops and replans on every changed goal, so a goal
+        that follows a moving target every tick stalls the car (fleeing-opponent
+        runs averaged ~0.3 m/s).
+        """
+        last=self.goal
+        if last is not None and distance(goal,last)<self.goal_hysteresis_m and abs(wrap(goal[2]-last[2]))<.5:return last
+        self.goal=goal;return goal
