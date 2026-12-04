@@ -58,6 +58,8 @@ class BaseNode(Node):
         p('surface', 'pavement')
         p('safety', True)
         p('heading_hold', False)
+        p('heading_hold_blend', False)
+        p('heading_hold_keep_target', False)
         p('imu_yaw_variance', 0.001)     # rad^2; EKF fuses it differentially (turn rate). Replay of J1/J2: 0.001 makes
         #                                  the EKF follow the IMU turning (J1 circles +-5-10 %), not the wheel kinematics.
         p('imu_yaw_offset_rad', 0.0)
@@ -70,7 +72,9 @@ class BaseNode(Node):
         self.max_speed = self.get_parameter('max_speed').value or self.model.top_speed
         self.mount = load_mount(cfg)
         self.safety = SafetyReflex(self.mount, surface) if self.get_parameter('safety').value else None
-        self.hold = HeadingHold() if self.get_parameter('heading_hold').value else None
+        self.hold = (HeadingHold(keep_target_on_stop=self.get_parameter('heading_hold_keep_target').value)
+                     if self.get_parameter('heading_hold').value else None)
+        self.hold_blend = self.get_parameter('heading_hold_blend').value
         self.odom = WheelOdometry(self.geometry['encoder_counts_per_meter'], self.setup['encoder_forward_sign'])
 
         import serial
@@ -138,6 +142,8 @@ class BaseNode(Node):
         if req.data:
             try:
                 self.control.request_arm(time.monotonic())
+                if self.hold:
+                    self.hold.reset()
                 res.success, res.message = True, 'Arming at zero throttle'
             except ValueError as exc:
                 res.success, res.message = False, str(exc)
@@ -182,7 +188,9 @@ class BaseNode(Node):
                 self.reason = f'Safety limit {limit:.2f} m/s'
         delta = self.model.delta_for(v, wz, self.delta)
         if self.hold:
-            delta += self.hold.correction(v, wz, self.yaw, dt, self.model)
+            # In the race, bounded camera steering is feed-forward over the
+            # same straight heading reference. A camera dropout removes trim.
+            delta += self.hold.correction(v, 0.0 if self.hold_blend else wz, self.yaw, dt, self.model)
         self.delta = max(-self.model.lock, min(self.model.lock, delta))
         self.throttle = self.model.ramp(self.throttle, self.model.throttle_for(v), dt)
         self.control.drive(round(self.throttle * 100, 1))
@@ -247,6 +255,7 @@ class BaseNode(Node):
     def publish_status(self):
         f = self.fields
         status = dict(state=self.control.state, reason=self.reason, throttle=round(self.throttle, 3),
+                      heading_hold=bool(self.hold), heading_hold_blend=bool(self.hold and self.hold_blend),
                       steering=round(self.control.steering, 3), steer_mode=self.model.mode,
                       v=round(self.odom.v, 3),
                       slipping=self.odom.slipping, cmd_age=round(time.monotonic() - self.cmd_time, 2)

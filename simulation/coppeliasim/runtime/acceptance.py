@@ -35,7 +35,17 @@ ROOT=Path(__file__).resolve().parents[3]
 
 
 def windows_path(path):
+    """Path of a repo file as the CoppeliaSim host sees it.
+
+    WSL: /mnt/c/... -> C:/... (unchanged default). Other hosts (e.g. macOS CoppeliaSim with ROS in a Linux VM):
+    set AGV_SIM_HOST_REPO to the repo root as the simulator host sees it, and repo paths are remapped onto it.
+    """
     value=str(path.resolve())
+    host_repo=os.environ.get('AGV_SIM_HOST_REPO')
+    if host_repo:
+        try:relative=Path(value).relative_to(ROOT)
+        except ValueError:return value
+        return host_repo.rstrip('/')+'/'+relative.as_posix()
     if value.startswith('/mnt/') and len(value)>7:return value[5].upper()+':'+value[6:]
     return value
 

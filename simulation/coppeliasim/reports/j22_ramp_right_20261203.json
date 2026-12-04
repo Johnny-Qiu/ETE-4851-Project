@@ -1,0 +1,422 @@
+{
+  "reference": "Distance to first tape edge from each lens",
+  "initial": {
+    "front": {
+      "gain": 30,
+      "brightness": 128,
+      "auto_exposure": 1,
+      "exposure_time_absolute": 100
+    },
+    "rear": {
+      "gain": 30,
+      "brightness": 128,
+      "auto_exposure": 1,
+      "exposure_time_absolute": 100
+    }
+  },
+  "runs": [
+    {
+      "requested": null,
+      "readback": {
+        "front": {
+          "gain": 30,
+          "brightness": 128,
+          "auto_exposure": 1,
+          "exposure_time_absolute": 100
+        },
+        "rear": {
+          "gain": 30,
+          "brightness": 128,
+          "auto_exposure": 1,
+          "exposure_time_absolute": 100
+        }
+      },
+      "cameras": {
+        "front": {
+          "samples": [
+            {
+              "lateral_offset_m": -0.2326881363275327,
+              "heading_err_rad": 0.012680249060819158,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 123.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": -0.22628264758497307,
+              "heading_err_rad": 0.009547719998760026,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 123.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": -0.24988663967611346,
+              "heading_err_rad": 0.01817479782657395,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 123.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": -0.20949689041389674,
+              "heading_err_rad": -0.002617188378359139,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 123.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": -0.2270673543063435,
+              "heading_err_rad": 0.006948643378466977,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 123.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": -0.2768804552249604,
+              "heading_err_rad": 0.035323650831942395,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 123.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": -0.2286500328299409,
+              "heading_err_rad": 0.005760098653869893,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 123.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": -0.21308724832214765,
+              "heading_err_rad": 3.571481716958688e-05,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 123.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": -0.24805965712020628,
+              "heading_err_rad": 0.018235426762100895,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 123.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": -0.22970072490607962,
+              "heading_err_rad": 0.007726926533497065,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 123.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": -0.2097775641905808,
+              "heading_err_rad": -0.002084552545882311,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 123.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": -0.2584757709251102,
+              "heading_err_rad": 0.023313756740884584,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 123.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": -0.20949689041389674,
+              "heading_err_rad": -0.002617188378359139,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 123.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": -0.20097034400949,
+              "heading_err_rad": -0.008164202656414803,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 123.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": -0.20930863016973467,
+              "heading_err_rad": -0.0013126717516376962,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 123.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": -0.06837954798073353,
+              "heading_err_rad": -0.09193152199911765,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 123.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": -0.2152105629985287,
+              "heading_err_rad": -0.0002625965316321809,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 123.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": -0.2460671250437012,
+              "heading_err_rad": 0.016787629365202925,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 123.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": -0.26653410740203176,
+              "heading_err_rad": 0.026349619855851946,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 123.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": -0.2865531197301856,
+              "heading_err_rad": 0.03545194979444327,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 123.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": -0.25053496805387665,
+              "heading_err_rad": 0.01765614924026087,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 123.0,
+              "ground_clipped_fraction": 0.0
+            }
+          ],
+          "usable_count": 21,
+          "median_ground_luma": 123.0,
+          "expected_offset_m": -0.3,
+          "median_offset_m": -0.2286500328299409,
+          "offset_passed": true,
+          "expected_tape_m": null,
+          "median_tape_m": null,
+          "tape_passed": true
+        },
+        "rear": {
+          "samples": [
+            {
+              "lateral_offset_m": 0.13940674955595034,
+              "heading_err_rad": 0.10806277594708968,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 131.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": 0.1718302055406612,
+              "heading_err_rad": 0.10841767547988881,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 131.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": 0.2977283120376597,
+              "heading_err_rad": 0.07249606874041743,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 131.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": 0.13586847457627116,
+              "heading_err_rad": 0.15147654545072298,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 131.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": 0.2926954320838857,
+              "heading_err_rad": 0.08140995067767154,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 131.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": 0.11698508626571791,
+              "heading_err_rad": 0.14191563247756722,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 131.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": 0.27220021074815604,
+              "heading_err_rad": 0.08967977808248837,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 131.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": 0.2640811641061814,
+              "heading_err_rad": 0.06409090909090902,
+              "lane_width_m": 1.4498847148895266,
+              "confidence": 0.878419807889643,
+              "tape_distance_m": null,
+              "ground_median_luma": 131.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": 0.29170969267139485,
+              "heading_err_rad": 0.07833069726823312,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 131.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": 0.012119284294234589,
+              "heading_err_rad": 0.2259284860386026,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 131.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": 0.2899908435389722,
+              "heading_err_rad": 0.07742071738888356,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 131.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": 0.2746744186046511,
+              "heading_err_rad": 0.08625479736632427,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 131.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": 0.3010314540059347,
+              "heading_err_rad": 0.0741051256510217,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 131.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": 0.28111459968602825,
+              "heading_err_rad": 0.08482314455571047,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 131.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": 0.043711407517955436,
+              "heading_err_rad": 0.20712266064163745,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 131.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": 0.04618181818181821,
+              "heading_err_rad": 0.17831974006787238,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 131.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": 0.28926345496855976,
+              "heading_err_rad": 0.0800998502013292,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 131.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": 0.04329545454545458,
+              "heading_err_rad": 0.18972094356710173,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 132.0,
+              "ground_clipped_fraction": 0.0
+            },
+            {
+              "lateral_offset_m": 0.10145917911115088,
+              "heading_err_rad": 0.15782582264566966,
+              "lane_width_m": 1.524,
+              "confidence": 0.7,
+              "tape_distance_m": null,
+              "ground_median_luma": 132.0,
+              "ground_clipped_fraction": 0.0
+            }
+          ],
+          "usable_count": 19,
+          "median_ground_luma": 131.0,
+          "expected_offset_m": 0.3,
+          "median_offset_m": 0.2640811641061814,
+          "offset_passed": false,
+          "expected_tape_m": null,
+          "median_tape_m": null,
+          "tape_passed": true
+        }
+      }
+    }
+  ]
+}

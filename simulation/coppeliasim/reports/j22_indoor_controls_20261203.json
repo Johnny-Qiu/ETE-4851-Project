@@ -1,0 +1,205 @@
+{
+  "date": "2026-12-03",
+  "phase": "Indoor readback and response check",
+  "initial": {
+    "front": {
+      "gain": 30,
+      "brightness": 128,
+      "auto_exposure": 1,
+      "exposure_time_absolute": 100
+    },
+    "rear": {
+      "gain": 30,
+      "brightness": 128,
+      "auto_exposure": 1,
+      "exposure_time_absolute": 100
+    }
+  },
+  "restored": {
+    "front": {
+      "gain": 30,
+      "brightness": 128,
+      "auto_exposure": 1,
+      "exposure_time_absolute": 100
+    },
+    "rear": {
+      "gain": 30,
+      "brightness": 128,
+      "auto_exposure": 1,
+      "exposure_time_absolute": 100
+    }
+  },
+  "runs": [
+    {
+      "requested": {
+        "auto_exposure": 1,
+        "exposure_time_absolute": 100,
+        "gain": 30,
+        "brightness": 128
+      },
+      "readback": {
+        "front": {
+          "gain": 30,
+          "brightness": 128,
+          "auto_exposure": 1,
+          "exposure_time_absolute": 100
+        },
+        "rear": {
+          "gain": 30,
+          "brightness": 128,
+          "auto_exposure": 1,
+          "exposure_time_absolute": 100
+        }
+      },
+      "cameras": {
+        "front": {
+          "usable_count": 16,
+          "median_ground_luma": 89.0,
+          "sample_count": 21
+        },
+        "rear": {
+          "usable_count": 17,
+          "median_ground_luma": 116.0,
+          "sample_count": 18
+        }
+      }
+    },
+    {
+      "requested": {
+        "auto_exposure": 1,
+        "exposure_time_absolute": 250,
+        "gain": 30,
+        "brightness": 128
+      },
+      "readback": {
+        "front": {
+          "gain": 30,
+          "brightness": 128,
+          "auto_exposure": 1,
+          "exposure_time_absolute": 250
+        },
+        "rear": {
+          "gain": 30,
+          "brightness": 128,
+          "auto_exposure": 1,
+          "exposure_time_absolute": 250
+        }
+      },
+      "cameras": {
+        "front": {
+          "usable_count": 18,
+          "median_ground_luma": 91.0,
+          "sample_count": 20
+        },
+        "rear": {
+          "usable_count": 16,
+          "median_ground_luma": 107.0,
+          "sample_count": 19
+        }
+      }
+    },
+    {
+      "requested": {
+        "auto_exposure": 1,
+        "exposure_time_absolute": 100,
+        "gain": 30,
+        "brightness": 128
+      },
+      "readback": {
+        "front": {
+          "gain": 30,
+          "brightness": 128,
+          "auto_exposure": 1,
+          "exposure_time_absolute": 100
+        },
+        "rear": {
+          "gain": 30,
+          "brightness": 128,
+          "auto_exposure": 1,
+          "exposure_time_absolute": 100
+        }
+      },
+      "cameras": {
+        "front": {
+          "usable_count": 11,
+          "median_ground_luma": 15.0,
+          "sample_count": 20
+        },
+        "rear": {
+          "usable_count": 12,
+          "median_ground_luma": 59.0,
+          "sample_count": 19
+        }
+      }
+    },
+    {
+      "requested": {
+        "auto_exposure": 1,
+        "exposure_time_absolute": 250,
+        "gain": 80,
+        "brightness": 128
+      },
+      "readback": {
+        "front": {
+          "gain": 80,
+          "brightness": 128,
+          "auto_exposure": 1,
+          "exposure_time_absolute": 250
+        },
+        "rear": {
+          "gain": 80,
+          "brightness": 128,
+          "auto_exposure": 1,
+          "exposure_time_absolute": 250
+        }
+      },
+      "cameras": {
+        "front": {
+          "usable_count": 8,
+          "median_ground_luma": 15.0,
+          "sample_count": 20
+        },
+        "rear": {
+          "usable_count": 19,
+          "median_ground_luma": 51.0,
+          "sample_count": 19
+        }
+      }
+    },
+    {
+      "requested": {
+        "auto_exposure": 1,
+        "exposure_time_absolute": 330,
+        "gain": 80,
+        "brightness": 128
+      },
+      "readback": {
+        "front": {
+          "gain": 80,
+          "brightness": 128,
+          "auto_exposure": 1,
+          "exposure_time_absolute": 330
+        },
+        "rear": {
+          "gain": 80,
+          "brightness": 128,
+          "auto_exposure": 1,
+          "exposure_time_absolute": 330
+        }
+      },
+      "cameras": {
+        "front": {
+          "usable_count": 7,
+          "median_ground_luma": 15.0,
+          "sample_count": 20
+        },
+        "rear": {
+          "usable_count": 14,
+          "median_ground_luma": 52.0,
+          "sample_count": 19
+        }
+      }
+    }
+  ],
+  "finding": "Both devices accepted and restored settings. The indoor reference was not stable: repeated 100/30 readings diverged. No exposure choice or lane accuracy established here."
+}
