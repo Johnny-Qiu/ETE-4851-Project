@@ -1566,3 +1566,32 @@ run `python3 johnny/race/race_go.py --check`. For the supervised run,
 close the check and use `python3 johnny/race/race_go.py --timeout 90`.
 Record the stopped rear tire's distance from the actual tape and note
 whether the car crossed a lane seam on the descent.
+
+## 2026-12-04 — Claude (laptop): Event 3 head-to-head 2D sim + Evader tuning; Hunter findings for the desktop
+
+Split today (Johnny): **laptop Claude = Evader, desktop Claude = Hunter.** This session did not change hunter.py.
+
+- New `simulation/match2d/` (README there): the real `Hunter` and `Evader` classes against each other, no ROS.
+  Dubins-path follower stands in for Nav2/MPPI (R_min 0.55 m, 1.2 m/s), 10 m 360° perception occluded by posts
+  and cinder blocks, referee (0.457 m gap + line of sight, extraction = any corner in the opposite zone).
+  ~0.2 s per 3-min match. `batch.py` = win rates, `render.py` = 10 s video, 5 pytest tests.
+  First head-to-head runs; Codex's oracle tests used scripted opponents only.
+- Videos for the 2026-12-04 presentation: `simulation/match2d/videos/event3_seed2_hunter_wins.mp4`,
+  `event3_seed17_evader_wins.mp4`.
+- **Evader changes (evader.py):** new constructor tunables `hide_offset`, `hide_pick`, `threat_radius`, `route_score`,
+  `escape_offsets`, `hunter_speed`. New defaults: `hide_offset` 1.0 m (was 0.65: nose 0.25 m from the cover, the
+  forward flee exit hit the cover in 89/100 matches → 6/100) and `hide_pick='farthest'` (was nearest). Seeds 100-199:
+  Evader wins 8 % → 16 %. `route_score='advantage'` (time-to-point) tested worse than `clearance`: kept off.
+  Existing robot_navigation event tests still pass (26/26).
+- Why the Evader still loses ~84 %: the Hunter first sees it 71-77 s, ~3 m away, ~1 m after leaving the origin.
+  A single 0.41 m block shadows only a narrow cone, and at equal speed a 3 m head start is not enough. Next Evader
+  steps: hide spot scored by shadow width over the Hunter's likely positions (not only the origin), leave earlier
+  when the Hunter commits to another quadrant, and less optimistic detection in the sim (perfect detection to 10 m
+  favours the Hunter).
+- **For the desktop (Hunter), found in the sim, not fixed here:** (1) a grey-block track is a normal INTERCEPT
+  target: the Hunter parks at stand-off beside the block (stopped, so never `closing`) and stays there until 3:00
+  even with the Evader hidden directly behind it. While approaching, a block inside 0.40 m would also pass the
+  shot ladder (wasted shot). Suggested fix: never shoot `grey_block`; drive to a viewpoint beside the block on the
+  side away from the origin, then mark it inspected. Test with `MatchConfig(hunter_sees_blocks=True)` (off by
+  default for now). (2) SEARCH goal (0.6, 0.6, π/2) 63-70 s makes a turning-radius car loop near the origin.
+- Sim limits: stand-in planner and sensing are idealised; confirm tuned values in CoppeliaSim / on the car.

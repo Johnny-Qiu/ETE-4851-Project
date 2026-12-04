@@ -5,15 +5,30 @@ from .event_common import Decision, distance, inside, wrap, zone
 
 
 class Evader:
-    def __init__(self, covers=(), speed=1.5, align_radius=None, straight_approach=False):
+    def __init__(self, covers=(), speed=1.5, align_radius=None, straight_approach=False,
+                 hide_offset=1.0, hide_pick='farthest', threat_radius=4., route_score='clearance',
+                 escape_offsets=((.3,.3),(1.5,.3),(.3,1.5),(1.5,1.5)), hunter_speed=None):
+        # Tunables. hide_offset 1.0 (was 0.65: nose 0.25 m from the cover, forward exit hit it in 89/100 sim
+        # matches) and hide_pick farthest (was nearest) chosen in simulation/match2d, seeds 100-199: Evader
+        # wins 8 % -> 16 %, contact matches 89 -> 6. Other defaults are the original behaviour.
+        #   hide_offset    m beyond the cover's centre, away from the origin
+        #   hide_pick      'nearest' (smallest escape) or 'farthest' (largest escape still <= 11 m)
+        #   threat_radius  visible Hunter closer than this -> FLEE
+        #   route_score    'clearance' (closest approach to the Hunter's straight-line prediction) or
+        #                  'advantage' (min over the route of Hunter time-to-point minus our time-to-point)
+        #   escape_offsets crossing points (ex, ey) inside the safe zone that the routes aim for
+        self.hide_offset=hide_offset;self.threat_radius=threat_radius;self.route_score=route_score
+        self.escape_offsets=tuple(escape_offsets);self.hunter_speed=hunter_speed or speed
         candidates=[]
         for c in covers:
             norm=math.hypot(*c)
-            if norm:candidates.append((c[0]+.65*c[0]/norm,c[1]+.65*c[1]/norm))
+            if norm:candidates.append((c[0]+hide_offset*c[0]/norm,c[1]+hide_offset*c[1]/norm))
         candidates=[p for p in candidates if inside(p) and min(abs(p[0]),abs(p[1]))>=.5
                     and distance((0,0),p)/.6<55 and abs(p[0])+abs(p[1])+.6<=11]
         # No suitable cover is observable: explicit exposed fallback in the inner half.
-        self.hide=min(candidates,key=lambda p:abs(p[0])+abs(p[1])) if candidates else (3.5,3.5)
+        l1=lambda p:abs(p[0])+abs(p[1])
+        pick=max if hide_pick=='farthest' else min
+        self.hide=pick(candidates,key=l1) if candidates else (3.5,3.5)
         self.home=zone(self.hide);self.speed=speed;self.state='DEPLOY';self.arrive=None
         self.last_route=-math.inf;self.route=[];self.discovery_since=None
         self.align_radius=align_radius;self.align_goal=None;self.align_active=False;self.align_done=align_radius is None
@@ -77,7 +92,7 @@ class Evader:
                 if toward:
                     if self.discovery_since is None:self.discovery_since=o.now
                 else:self.discovery_since=None
-                threat=distance(hunter.xy,o.pose)<4 or (self.discovery_since is not None and o.now-self.discovery_since>=1)
+                threat=distance(hunter.xy,o.pose)<self.threat_radius or (self.discovery_since is not None and o.now-self.discovery_since>=1)
             elapsed=o.now-self.arrive
             away=hunter and distance(hunter.xy,o.pose)>6 and ((o.pose[0]-hunter.x)*hunter.vx+(o.pose[1]-hunter.y)*hunter.vy)<0
             escape_distance=abs(o.pose[0])+abs(o.pose[1])+.6
@@ -92,12 +107,22 @@ class Evader:
                 # A hunter parked at the origin cannot defend the whole plane.
                 # Candidate offsets are explicit strategy choices, not geometry.
                 routes=[]
-                for ex,ey in ((.3,.3),(1.5,.3),(.3,1.5),(1.5,1.5)):
+                for ex,ey in self.escape_offsets:
                     end=(-sx*ex,-sy*ey)
                     routes.extend([[(end[0],o.pose[1]),end],[(o.pose[0],end[1]),end]])
                 def clearance(route):
                     travel=sum(distance(a,b) for a,b in zip([o.pose]+route,route))
                     if not hunter:return (0.,-travel)
+                    if self.route_score=='advantage':
+                        # Equal-speed pursuit: we are safe where we arrive first. Score the worst point.
+                        worst=math.inf;elapsed=0.;previous=o.pose
+                        for target in route:
+                            length=distance(previous,target);steps=max(1,int(length/.25))
+                            for i in range(steps+1):
+                                f=i/steps;q=(previous[0]+f*(target[0]-previous[0]),previous[1]+f*(target[1]-previous[1]))
+                                worst=min(worst,distance(q,hunter.xy)/self.hunter_speed-(elapsed+f*length/self.speed))
+                            elapsed+=length/self.speed;previous=target
+                        return (worst,-travel)
                     closest=math.inf;elapsed=0.;previous=o.pose
                     for target in route:
                         length=distance(previous,target);steps=max(1,int(length/.25))
