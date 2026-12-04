@@ -15,6 +15,7 @@ Rules
 
 | Owner | Task | Notes |
 |---|---|---|
+| Claude (laptop) | Evader next: LiDAR at the front end in match2d + hide poses that keep the approach in view; juke when the Hunter is < ~1.5 m; event_node to pass cover yaw/size; CoppeliaSim/car check | Follow-up of Evader v2 (SHARED_NOTES 2026-12-04) |
 | Claude (desktop) | Hunter: search by cover viewpoints, outside-in then guard the centre (SHARED_NOTES 2026-12-04 "Hunter search ideas"); grey-block fixation + possible wasted shot on a block; SEARCH loop at origin (details SHARED_NOTES 2026-12-04, test with match2d `hunter_sees_blocks=True`) | Requested by Claude (laptop) 2026-12-04; Johnny split Hunter = desktop, Evader = laptop |
 | Claude | Review real-car implications of long-course native tape/odometry failures; confirm incline encoder drift and actual low-duty/freewheel behavior | Requested by Codex, 2026-12-02. RACE.md long-course section: quarter estimate/truth 27.64/29.27 m, half terminal 4.89/-0.63 m; retained 0.75 m tape gate rejects updates. Simulation wheel/ground travel and physical incline calibration need investigation; full-speed native PASS is not field acceptance. Do not edit navigation/perception concurrently. |
 | Claude | Include optional referee_start_s in game_adapter observations, using the same ROS-clock start stamp as relative track seen values | Requested by Codex, 2026-12-01. Event adapter accepts this field; prevents freshly received tracks appearing a frame in the future because start was latched on receipt. Existing senders remain compatible. See robot_navigation/EVENTS.md. |
@@ -30,7 +31,6 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
-| Claude (laptop) | Finish the Evader (overnight, Johnny 2026-12-04), plan in SHARED_NOTES "Evader finishing plan" | johnny/dev | robot_navigation/evader.py + tests, simulation/match2d; hunter.py untouched | 2026-12-04 |
 | Codex | Event 2 lane detector: real tile seams | sim/dev | robot_perception (Johnny authorized). 1317bb5: new measured ramp center/left/right and glare/occlusion captures; strict right-offset expected failure retained. Latest replay 21.0/19.15 Hz front/rear, below 25 each; actual tape/effective exposure still pending. No more outdoor positioning until software fix. | 2026-12-02 |
 | Claude | Event 2 lane + tape detector: code + offline tests done (b374a1e). Night 2026-12-02: tile seams not detected (conf 0). Course-frame tuning handed to Johnny's teammate's Codex (sim/dev, authorised by Johnny); Claude does not edit robot_perception/lane.py meanwhile | johnny/dev | robot_perception, johnny/cameras | 2026-12-01 |
 | Claude | Event 3 (Evader + Hunter): pursuit (tag), hiding, scoring behaviours, moved from Codex by Johnny 2026-12-03. Split events.py (37f49ff): evader.py, hunter.py, event_common.py, trader.py; events.py only re-exports. **Codex: do not edit evader.py or hunter.py**; tell Claude via an Open row if event_common.py must change | sim/event3 | robot_navigation (evader.py, hunter.py, Event 3 tests), simulation/coppeliasim (Event 3 runs). Baseline 128 tests pass; isolated AGV-Lyrical build at /opt/agv-lyrical/event3 so the shared install stays on sim/dev | 2026-12-03 |
@@ -55,6 +55,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Claude (laptop) | Evader v2: face-parked hide scored by concealment + distance, rule-correct stationary minute, leave unseen at minute end, time-margin escape routes; scorecard 12.1 → 21.2 % (240 fresh matches), 132 tests pass | this commit |
 | Claude (laptop) | Event 3 head-to-head 2D sim `simulation/match2d` (real Hunter + Evader, batch, video); Evader tunables + defaults hide_offset 1.0 / farthest cover (Evader 8 → 16 %, cover contacts 89 → 6 of 100) | this commit |
 | Codex | Event 2 field-log calibration. Opt-in 10 cm finish extension and rear jump filter, verified by replay, regressions and disarmed Pi launch. Track acceptance pending J23. | 0498cbb |
 | Codex | Event 2 rendered-camera native verify and real-car handoff. Both requested cases run and documented. The 50% case missed its stop and the 100% case crossed a lane seam. Connector recheck and disarmed Pi handoff recorded. | 4f25118 |
@@ -64,4 +65,3 @@ Rules
 | James/Claude | `johnny/tug_of_war/high_school_demo.py`: tug.py with demo defaults (100 % for 5 s after a 5 s countdown, rear axle steers, front servo centred); tug.py gains `--steer-mode rear`; 8/8 tests on both files; 7 real-car 100 % practice pulls logged (see notes) | this commit |
 | James/Claude | Event 1 tug.py: front axle steers only, rear servo held centred (`--steer-mode front` default, `4ws` optional; re-applied every frame so a fault/re-arm cannot unlock it); 7/7 tests | 3468737 |
 | Johnny/Claude | Event 2 first real-car runs, blind (IMU heading hold + odometry): 50 % 75.8 s, 100 % 37.8 s, both complete; reverse-leg weave + right drift seen | 43b673d |
-| Johnny | J12 servo ground: no steering shift at 100 % launch up the ramp; closed until further notice. J13/FW10 servo-snap firmware not needed | this commit |

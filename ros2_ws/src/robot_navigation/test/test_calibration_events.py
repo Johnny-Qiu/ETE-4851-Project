@@ -64,22 +64,31 @@ class EventRules(unittest.TestCase):
         self.assertAlmostEqual(exterior_gap(corners((0,0,0),.4,.2),corners((1,0,0),.4,.2)),.6)
         self.assertEqual(exterior_gap(corners((0,0,0),.4,.2),corners((0,0,math.pi/4),.4,.2)),0)
 
-    def test_evader_waits_then_leaves_before_deadline(self):
-        e=Evader();p=(*e.hide,math.atan2(-e.hide[1],-e.hide[0]))
+    def test_evader_waits_the_stationary_minute_then_leaves_unseen(self):
+        e=Evader();p=(*e.hide,e.hide_yaw)
         self.assertEqual(e.tick(Observation(10,p)).state,'HIDE')
-        self.assertEqual(e.tick(Observation(80,p)).state,'HIDE')
-        self.assertEqual(e.tick(Observation(110,p)).state,'FLEE')
-        self.assertEqual(e.tick(Observation(115,(-.1,-.1,0))).result,'extracted')
+        self.assertEqual(e.tick(Observation(69,p)).state,'HIDE')   # stationary minute from arrival
+        self.assertEqual(e.tick(Observation(70.1,p)).state,'FLEE') # Hunter not in view: leave now
+        self.assertEqual(e.tick(Observation(75,(-.1,-.1,0))).result,'extracted')
 
-    def test_evader_discovery_and_route_avoids_hunter(self):
-        e=Evader();p=(*e.hide,math.atan2(-e.hide[1],-e.hide[0]));e.tick(Observation(10,p))
-        h=Track('hunter',3.5,.2,seen=63)
-        out=e.tick(Observation(63,p,tracks=[h]))
+    def test_evader_waits_with_hunter_in_view_then_leaves_by_the_deadline(self):
+        e=Evader();p=(*e.hide,e.hide_yaw);e.tick(Observation(10,p))
+        parked=lambda t:Track('hunter',-.5,-.5,seen=t)  # guarding the centre: no safe route
+        self.assertEqual(e.tick(Observation(80,p,tracks=[parked(80)])).state,'HIDE')
+        self.assertEqual(e.tick(Observation(126,p,tracks=[parked(126)])).state,'FLEE')  # arrive + 120 - 5 s
+
+    def test_evader_only_leaves_the_stationary_minute_when_discovered(self):
+        e=Evader();p=(*e.hide,e.hide_yaw);e.tick(Observation(10,p))
+        parked=Track('hunter',3.5,.2,seen=63)  # 3.3 m away but not coming: not discovered
+        self.assertEqual(e.tick(Observation(63,p,tracks=[parked])).state,'HIDE')
+        coming=lambda t,y:Track('hunter',3.5,y,vy=1.,seen=t,moving_for=1)
+        self.assertEqual(e.tick(Observation(64,p,tracks=[coming(64,.5)])).state,'HIDE')  # < 1 s approaching
+        out=e.tick(Observation(65.1,p,tracks=[coming(65.1,1.6)]))
         self.assertEqual(out.state,'FLEE')
-        self.assertLess(out.goal[0],0) # escape via II, away from hunter below us
+        self.assertLess(out.goal[0],0) # escape via II, away from the Hunter below us
 
     def test_cover_is_not_a_hunter_and_waits_for_the_stationary_minute(self):
-        e=Evader([(3.,3.)]);p=(*e.hide,math.atan2(-e.hide[1],-e.hide[0]))
+        e=Evader([(3.,3.)]);p=(*e.hide,e.hide_yaw)
         self.assertEqual(e.tick(Observation(10,p)).state,'HIDE')
         cover=Track('cover',3.,3.,seen=63,grey_block=True)
         self.assertEqual(e.tick(Observation(63,p,tracks=[cover])).state,'HIDE')

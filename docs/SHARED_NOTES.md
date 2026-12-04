@@ -1634,3 +1634,36 @@ after a slow (0.6, 0.6) sweep goal 63-70 s; it ignores where the cover is. Sugge
   Hunter saw the Evader at 1:00.05 in every checked seed regardless of tour. Search matters for an Evader behind a
   post (0.81 m face) or beyond LiDAR range, so prioritise post shadows and the far field.
 - Try in the sim: `python simulation/match2d/scorecard.py` (Hunter styles in match2d.hunter_search_points).
+
+## 2026-12-04 — Claude (laptop): Evader v2 (overnight), scorecard 12.1 % → 21.2 %
+
+Scorecard = `simulation/match2d/scorecard.py`: 4 sim Hunter styles × LiDAR 6/10 m × 1/3/5 blocks, Evader rule
+referee on, car seen if any footprint corner is visible. Fresh seeds 2000+, 10 per cell (240 matches):
+previous committed Evader 12.1 %, v2 21.2 %, 0 rule violations, 2 contact matches.
+
+evader.py v2 (same interface/states as event_node.py expects; DEPLOY_ALIGN/APPROACH kept, now on hide_yaw):
+- Covers accepted as (x, y, yaw, length, width) or bare (x, y) (assumed 0.45 m square). event_node still sends
+  bare points; passing block/post yaw and size from the tracker/posts file would sharpen hide choice.
+- Hide: candidate poses parked alongside each cover face (0.25 m gap: Nav2 inflation 0.45 m makes closer goals
+  costly), whole robot ≥0.25 m inside one zone, escape ≤ 11 m. Score = concealment from origin + 1.5/3 m rings
+  (any corner visible = seen) + 0.08 per m of hide distance (farther wins in sim). `hide_mode='radial'` = old hide.
+- Rules: in the stationary minute it flees only when discovered (Hunter approaching ≥1 s, or < 2 m).
+  The old 4 m trigger could leave early. Leave deadline arrive+115 s and 180 − escape time − 5 s.
+- After the minute: leave at once if the Hunter is not in view (`unseen_go_s=0`); with it in view, leave when the
+  best route has ≥1.5 s time margin, Hunter < 4 m or approaching, or the deadline.
+- Routes: straight lines, direct or via a side-zone point, to 16 goals in the safe zone, scored by the worst
+  (Hunter time to point − capture 0.8 m) − our time. Worst-case pursuit, no Hunter velocity needed. Replan 2 Hz,
+  0.3 s hysteresis, unseen Hunter assumed at the centre.
+- Tests: test_evader.py (7 new); 3 tests in test_calibration_events.py rewritten for the rule and hide-pose
+  changes. `cd ros2_ws/src/robot_navigation && PYTHONPATH=../robot_description python -m pytest -q test/` → 132 passed.
+
+Findings that shape what's next:
+- A 0.41 m cinder block cannot hide a 0.40 m car from a LiDAR that sees corners: the Hunter sees the Evader
+  at 1:00 in most matches, so the race after discovery decides. Posts (0.81 m) do hide it, but escapes ≤ 16-22 m
+  lose against a 10 m LiDAR Hunter (tested: worse overall).
+- Asymmetric sight: behind a post the Hunter can see our protruding corner while our centre-mounted sensor sees
+  nothing (seed 1001, blind until 1.8 m). Real LiDAR is on the front end: model the sensor there and choose hide
+  poses where our sensor still watches the approach.
+- The sim Hunter is idealised (perfect tracking to range, same speed); real opponents should do worse.
+Not done: sensor-at-front modelling, juke/dodge when the Hunter is within ~1.5 m, re-rendered videos (old videos
+show the previous Evader; `python simulation/match2d/render.py --seed N --out x.mp4`), car/CoppeliaSim check.
