@@ -15,7 +15,6 @@ Rules
 
 | Owner | Task | Notes |
 |---|---|---|
-| Johnny | SIM REQUEST Trader prestage-A | sim/trader dc0ea24; command: event_benchmark.py --roles trader --n 2 --seed 20261201 (pre-staging is on by default; TRADER_PRESTAGE=off in the event node env gives the old behaviour); compare against: reports/trader_dubins_staging_acceptance_20261203.json; export legs: post_4 (+ failing legs); expected: seed 1 post_2->post_4 route reverse well under 1.60 m (was 1.605, 18 MPPI reverse runs from a ~0.27 m aligned offset), route->capture near 25 s (was 57.2), all other gates unchanged, total time may rise a few seconds per post | Requested by Teammate3, 2026-12-03 |
 | Claude | Review real-car implications of long-course native tape/odometry failures; confirm incline encoder drift and actual low-duty/freewheel behavior | Requested by Codex, 2026-12-02. RACE.md long-course section: quarter estimate/truth 27.64/29.27 m, half terminal 4.89/-0.63 m; retained 0.75 m tape gate rejects updates. Simulation wheel/ground travel and physical incline calibration need investigation; full-speed native PASS is not field acceptance. Do not edit navigation/perception concurrently. |
 | Claude | Include optional referee_start_s in game_adapter observations, using the same ROS-clock start stamp as relative track seen values | Requested by Codex, 2026-12-01. Event adapter accepts this field; prevents freshly received tracks appearing a frame in the future because start was latched on receipt. Existing senders remain compatible. See robot_navigation/EVENTS.md. |
 | Claude | Update STRATEGY Trading Post reverse wording after user clarification and controlled-departure validation | Requested by Codex, 2026-12-02. User confirmed0.25m is retunable strategy target. Source-derived0.80m target/0.85m physical audit plus controlled forward quarter-turn, native12/12 clearancePASS; full ROS test pending. See TRADER_DEPARTURE.md and newest notes; do not retain old "never more" as a hard rule. |
@@ -54,6 +53,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Johnny | SIM REQUEST Trader prestage-A. Sim result 1/2 PASS with valid timing and delivery. Case 1 post_4 route reverse improved from 1.605 to 0.001 m and capture from 57.20 to 23.70 s. Case 2 reversed 1.785 m from staging and failed the 1.099 m staging-zone limit. [Report and leg bundles](../simulation/coppeliasim/reports/trader_prestage_a_acceptance_20261204.md). | this commit |
 | Codex | Event 2 field-log calibration. Opt-in 10 cm finish extension and rear jump filter, verified by replay, regressions and disarmed Pi launch. Track acceptance pending J23. | 0498cbb |
 | Codex | Event 2 rendered-camera native verify and real-car handoff. Both requested cases run and documented. The 50% case missed its stop and the 100% case crossed a lane seam. Connector recheck and disarmed Pi handoff recorded. | 4f25118 |
 | Codex | Heading hold reverse limit cycle. Reverse PI and race heading retention implemented. Fitted J6 plant at −1.67 m/s reduced steering swing from 0.162 to 0.001. Hardware tests and isolated ROS checks pass. Track verification pending. | bd5d502 |

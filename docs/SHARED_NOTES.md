@@ -1544,3 +1544,42 @@ whether the car crossed a lane seam on the descent.
 - Commands: `source .venv/bin/activate; export PYTHONPATH="$PWD/ros2_ws/src/robot_navigation:$PWD/ros2_ws/src/robot_description"; python3 -m pytest -q ros2_ws/src/robot_navigation/test`; `python3 simulation/coppeliasim/runtime/trader_leg_analysis.py simulation/coppeliasim/reports/trader_legs/*`
 - Uncommitted files: none   Unpushed commits: none
 - Needs Johnny: SIM REQUEST Trader prestage-A (section 5); no section 7 item yet.
+
+## 2026-12-04 — Codex handoff (Evader + Trader prestage-A)
+
+- Trader reference request complete on sim/trader. Candidate dc0ea24 was tested at 58b01a3 on the native Windows simulator with ROS 2 Lyrical in WSL2. Both cases had valid timing and delivery, four credited trades and exit, zero contacts and zero docking restarts. Case 1 passed in 290.40 s (baseline 308.14 s). Case 2 finished in 290.44 s (baseline 271.16 s) and failed the staging-zone gate.
+- On post_2 → post_4, case 1 route reverse went from 1.605 to 0.001 m and capture time went from 57.20 to 23.70 s. Case 2 route reverse went from 0.196 to 0.002 m and capture time went from 22.58 to 24.54 s. Case 2 reversed above 0.03 m/s at 1.785 m from staging, beyond the 1.099 m limit. The [report and replay-verified bundles](../simulation/coppeliasim/reports/trader_prestage_a_acceptance_20261204.md) contain the full leg comparison.
+- The benchmark output is at /opt/agv-lyrical/runs/trader_prestage_a.4HTYZH. Startup log retained under /opt/agv-lyrical/runs/trader_prestage_a.8dDICZ, where WSL Git failed to resolve the Windows worktree pointer before stepping. The environment exports below corrected that path for the successful attempt. Teammate3 can inspect the failed case 2 post_4 bundle before judging the candidate.
+
+On Windows, with port 23010 free, from the Trader worktree:
+
+~~~powershell
+$simExe = 'C:/Program Files/CoppeliaRobotics/CoppeliaSimEdu/coppeliaSim.exe'
+Start-Process -FilePath $simExe -WorkingDirectory (Split-Path -Parent $simExe) -ArgumentList '-h','-GzmqRemoteApi.rpcPort=23010','-GwsRemoteApi.port=23060' -WindowStyle Hidden
+Start-Process -FilePath "$env:USERPROFILE/.codex/tools/agv-python/python.exe" -WorkingDirectory (Get-Location).Path -ArgumentList 'simulation/coppeliasim/runtime/native_pacer.py','--port','23010' -WindowStyle Hidden
+~~~
+
+In AGV-Lyrical, build the isolated Trader packages:
+
+~~~bash
+source /opt/agv-lyrical/environment.bash
+cd /mnt/c/Users/johnn/Projects/ETE-4851-trader/ros2_ws
+colcon --log-base /opt/agv-lyrical/trader/colcon-log build \
+  --build-base /opt/agv-lyrical/trader/build \
+  --install-base /opt/agv-lyrical/trader/install \
+  --packages-up-to robot_navigation --symlink-install --event-handlers console_direct+
+~~~
+
+From the repo root in AGV-Lyrical, run both cases. At this revision the benchmark wrapper selects ros2_ws/src/robot_navigation/config/mppi_tuned.json for each match.
+
+~~~bash
+cd /mnt/c/Users/johnn/Projects/ETE-4851-trader
+source /opt/agv-lyrical/environment.bash
+source /opt/agv-lyrical/trader/install/setup.bash
+export GIT_DIR=/mnt/c/Users/johnn/Projects/ETE-4851-Project/.git/worktrees/ETE-4851-trader
+export GIT_WORK_TREE=/mnt/c/Users/johnn/Projects/ETE-4851-trader
+unset TRADER_PRESTAGE
+run_dir=$(mktemp -d /opt/agv-lyrical/runs/trader_prestage_a.XXXXXX)
+python3 simulation/coppeliasim/runtime/event_benchmark.py \
+  --roles trader --n 2 --seed 20261201 --sim-host 192.168.86.53 --output "$run_dir"
+~~~
