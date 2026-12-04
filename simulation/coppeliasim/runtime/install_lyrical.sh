@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
 # Only the NEW distro is authorized. Never run against the Jazzy fallback.
 set -euo pipefail
-test "${WSL_DISTRO_NAME:-}" = AGV-Lyrical || { echo 'Requires separate AGV-Lyrical distro'; exit 2; }
-case "$(uname -r)" in *microsoft-standard*WSL2*) ;; *) echo 'WSL 2 required: enable firmware virtualization/Virtual Machine Platform, then convert ONLY AGV-Lyrical'; exit 2;; esac
+# Hosts: the WSL2 distro AGV-Lyrical (Johnny's PC, default), or a dedicated Ubuntu 26.04 Linux VM (e.g. UTM on an
+# Apple-silicon Mac) when AGV_LYRICAL_VM=1 is set explicitly. Never run against the Jazzy fallback or a shared machine.
+if [ "${AGV_LYRICAL_VM:-}" = 1 ]; then
+  ! grep -qi microsoft /proc/version || { echo 'AGV_LYRICAL_VM=1 is for a non-WSL Linux VM'; exit 2; }
+else
+  test "${WSL_DISTRO_NAME:-}" = AGV-Lyrical || { echo 'Requires separate AGV-Lyrical distro (or AGV_LYRICAL_VM=1 in a dedicated Linux VM)'; exit 2; }
+  case "$(uname -r)" in *microsoft-standard*WSL2*) ;; *) echo 'WSL 2 required: enable firmware virtualization/Virtual Machine Platform, then convert ONLY AGV-Lyrical'; exit 2;; esac
+fi
 test "$(id -u)" = 0
 . /etc/os-release
 test "$ID" = ubuntu && test "$VERSION_ID" = 26.04 && test "$VERSION_CODENAME" = resolute
-test "$(dpkg --print-architecture)" = amd64
+case "$(dpkg --print-architecture)" in amd64|arm64) ;; *) echo "Unsupported architecture"; exit 2;; esac
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y --no-install-recommends curl ca-certificates gnupg locales software-properties-common

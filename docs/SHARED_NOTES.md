@@ -1463,6 +1463,38 @@ rate work. The pre-existing local demo scene edit remains unstaged.
 - Camera steering was active in 430 of 439 uphill driving samples and 288 of 371 full-speed return driving samples (88.6% together). Peak confidence-qualified camera offset estimates were 0.206 m uphill and 0.708 m downhill. These estimates cannot establish physical lane containment. Johnny observed clean uphill tracking, a larger lane excursion on the descent than in the half-speed trial, and a stop slightly short of the bottom tape. No measured tape gap was available. The physical finish and lane-containment criteria were missed despite the controller reporting `DONE`.
 - Pi logs: `~/test_logs/race_20261203_144501.csv` and `~/test_logs/race_20261203_144501.json`. CSV SHA-256 `68eee77b080125bd52c2f6d80b98ddf9f2dc1e18bc1df20a68565dbe6c88788c`. The temporary launch and camera processes stopped. The pre-existing local demo scene edit remains unstaged.
 
+## 2026-12-03 — Trader handoff addendum: macOS developer, offline leg bundles
+
+- Teammate #3 works on a MacBook: no ROS/Nav2/CoppeliaSim. `docs/TRADER_ROADMAP.md` was rewritten for that.
+  The Trader core, departure policy, `calibration.Plant`, the audits and `replay_trader_leg.py` are pure Python.
+  Simulator runs go through **SIM REQUEST** rows for Johnny (roadmap section 5), and Johnny pushes the reports and
+  leg bundles back to `sim/trader`.
+- Without ROS sourced (plain Python + pytest/pyyaml/pillow), the whole `robot_navigation` suite passes or skips. Only
+  `test_bridge_stream`, `test_event_lifecycle` and `test_simulation_referee` skip.
+- New `simulation/coppeliasim/runtime/export_trader_leg.py` crops a full match to one leg (`result.json` plus
+  `trace.json.gz`). `replay_trader_leg.py` now reads either a plain or a gzip trace. Four bundles were committed under
+  `simulation/coppeliasim/reports/trader_legs/` (seed 1/2, post_1/post_4). Each replays identically to its full trace.
+- Post_4 leg: the Dubins global plan had 0 m reverse in both seeds. Seed 1 arrived ≤4 m from staging at heading
+  −1.794 rad (staging yaw +0.785) at 0.99 m/s. MPPI then issued 18 reverse runs, and route start -> capture took 57.2 s.
+  Seed 2 arrived at −1.295 rad: 2 reverse runs, 22.6 s. The roadmap's next step is arrival shaping (pre-staging
+  waypoint) in `trader.py`, then a Trader-only forward-preference MPPI candidate.
+
+## 2026-12-03 — Trader: the simulator runs on the Mac (correction to the S0 handoff)
+
+- **Correction (Johnny):** there is no Windows PC for the Trader. The S0 handoff on `sim/trader` (5f1e925, "S0 moves
+  to a Windows PC with WSL2") is superseded. Teammate #3 leads Event 4 on a 2022 Apple-silicon MacBook and runs the
+  simulator there: CoppeliaSim 4.10 natively on macOS, ROS 2 Lyrical + Nav2 in an Ubuntu 26.04 ARM64 UTM VM, and
+  one repo clone on macOS shared into the VM. Full steps: `docs/TRADER_ROADMAP.md` section 4B. S0 restarts there.
+- **Opt-in portability changes** (Johnny's WSL default unchanged; verified in AGV-Lyrical: both guards pass by
+  default, the VM flag is refused inside WSL, and the default scene path is unchanged):
+  - `install_lyrical.sh` / `build.sh`: `AGV_LYRICAL_VM=1` allows a dedicated non-WSL Ubuntu 26.04 VM. Architecture
+    amd64 or arm64.
+  - `acceptance.windows_path` (used by `event_match.py`): `AGV_SIM_HOST_REPO=<repo root as the simulator host sees
+    it>` remaps scene paths for a non-Windows simulator host.
+- Not yet verified on a Mac: arm64 availability of every `ros-lyrical-*` package in `install_lyrical.sh`, CoppeliaSim
+  headless camera rendering on macOS, and real-time timing gates in a VM. The roadmap says to record each one and use
+  the SIM REQUEST fallback (section 5) if it is blocked.
+
 ## 2026-12-03 — Codex handoff for speed-race accuracy corrections
 
 - Added two opt-in settings to the hybrid race. `finish_odom_extension_m:=0.10` moves the wheel-based downhill finish plane 10 cm farther down the ramp for crossing, coast and creep decisions. That is an initial calibration from the approximately 2.5–7.6 cm physical shortfalls. A confirmed tape plane takes precedence when enabled. The timing model and uphill turnaround use their existing references.

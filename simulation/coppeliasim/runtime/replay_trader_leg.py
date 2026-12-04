@@ -1,5 +1,6 @@
 """Replay a completed inter-post leg from its uninterrupted ROS match recording."""
 import argparse
+import gzip
 import json
 import math
 from pathlib import Path
@@ -19,7 +20,12 @@ def planned_reverse(poses):
 
 def replay(directory, target, posts):
     result = json.loads((directory / 'result.json').read_text())
-    trace = json.loads((directory / 'trace.json').read_text())
+    plain = directory / 'trace.json'
+    if plain.exists():
+        trace = json.loads(plain.read_text())
+    else:  # bundle from export_trader_leg.py
+        with gzip.open(directory / 'trace.json.gz', 'rt') as handle:
+            trace = json.load(handle)
     referee = result['referee']
     epoch = referee['referee_start_s']
     trades = [b for b in referee['beeps'] if b.get('completed') and b.get('valid')]
