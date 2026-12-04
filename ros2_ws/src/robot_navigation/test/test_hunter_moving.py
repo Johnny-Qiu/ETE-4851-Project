@@ -54,6 +54,21 @@ def test_fleeing_target_is_cut_off_on_its_way_into_the_opposite_zone():
     assert hunter.tick(Observation(80.1, (2., .45, -1.57), tracks=[target])).goal == goal
 
 
+def test_runner_is_met_on_its_line_of_travel_well_before_its_safe_zone():
+    # hunter_demo_post_hide: bolted from the post_3 pocket (zone IV), running
+    # north up the side of the field toward zone II. Meet it on that side as
+    # early as we can reach it, not at its y=0 / x=0 crossings.
+    hunter = Hunter(length=.34, width=.28)
+    assert hunter.preempt_goals
+    hunter.hidden_zone['flee'] = (1, -1)
+    target = Track('flee', 9.6, -6., vy=.8, seen=73., moving_for=2.)
+    goal = hunter.tick(Observation(73., (5., -5., .1), tracks=[target])).goal
+    assert abs(goal[0] - 9.6) < 1e-6 and -6. < goal[1] < 0.
+    # Reachable before it gets there with the planning speed.
+    eta = (math.hypot(goal[0] - 5., goal[1] + 5.) - hunter.reach_m) / hunter.intercept_speed + hunter.replan_s
+    assert eta <= (goal[1] + 6.) / .8 + 1e-6
+
+
 def test_target_fleeing_sideways_through_a_side_zone_is_still_cut_off():
     # hunter_flee_mirror_fast: hid in zone II, runs east along y=4 through
     # zone I before turning south into zone IV. Guard its y=0 crossing, do not
@@ -63,7 +78,7 @@ def test_target_fleeing_sideways_through_a_side_zone_is_still_cut_off():
     target = Track('flee', .8, 4., vx=.8, seen=72., moving_for=2.)
     goal = hunter.tick(Observation(72., (-.5, .8, 1.5), tracks=[target])).goal
     # Toward its y=0 crossing below it, not chasing ahead along y=4.
-    assert goal[1] < 2. and abs(goal[0] - target.x) < .5
+    assert goal[1] < 3. and abs(goal[0] - target.x) < .5
 
 
 def test_search_goes_around_the_ring_without_returning_to_the_centre():

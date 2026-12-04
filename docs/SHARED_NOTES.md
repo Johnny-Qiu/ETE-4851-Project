@@ -1574,3 +1574,16 @@ rate work. The pre-existing local demo scene edit remains unstaged.
   searches, spots it at 70.3 s as it bolts round the post, valid hit 93.9 s (0.375 m), 0 contacts (run hunter_demo.RldENY,
   recorded with a camera, so RTF < 1 and the harness timing gate fails; not a benchmark). Clip:
   C:\Users\johnn\Projects\hunter_demo_post_hide.mp4 (not in git).
+### 2026-12-04 Claude (desktop): Hunter earlier intercept, goal preemption, reactive demo Evader
+- `event_node`: opt-in `core.preempt_goals` (Hunter only) sends a changed Nav2 goal without cancel+zero (Nav2
+  preempts it). Before: ~1 s stop per goal change, 9 stops in one chase. Trader/Evader paths unchanged.
+- `Hunter.earliest_on_track`: meet the Evader at the first point on its current line we reach first
+  (planning 1.2 m/s, 1 s replan, 0.5 m shot reach), trusted only up to the next axis it still has to cross and only
+  if it gets there within 12 s; else the old entry-path cut-off. `intercept_speed` 0.6 -> 1.2.
+- Reactive scripted Evader (opt-in `flee_when_hunter_within_m`, `flee_reaction_s`): sim referee decides the move time,
+  passes it to `opponent.lua` as `opponent_move_at_s` in the referee authority (bridge_math.referee_state).
+- Sim, all valid hits, 0 contacts (before -> after): side_slow 81.6 -> 68.1 s; side_fast -> 67.9 s; mirror_fast -> 77.0 s;
+  search_hidden 74.5 -> 70.3 s; regression seeds 67.5/66.6 s; demo_post_hide 93.9 -> 81.9 s (met at (9.6,-2), before
+  the Evader's y=0 crossing). Runs hunter_flee.r7c25H, hunter_regress.xhXw1e, hunter_demo.XCnb77 (clip run, RTF<1).
+- Seen in the demo: ~3 s lost after reaching (5,-5) (turned toward the next viewpoint, then reversed once the Evader
+  appeared). One run per case; not yet repeated.

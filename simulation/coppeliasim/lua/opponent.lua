@@ -22,10 +22,12 @@ function sysCall_actuation()
     local referee=raw and sim.unpackTable(raw) or {};local elapsed=-1
     if referee.active then elapsed=math.min(sim.getSimulationTime(),referee.stop_s or math.huge)-referee.start_s end
     local active=elapsed>=cfg.spawn_at_s
+    -- A reactive opponent's move time is decided by the referee (sim_game_inputs).
+    local move_at=referee.opponent_move_at_s or cfg.move_at_s
     local x,y=cfg.points[1][1],cfg.points[1][2];local vx,vy=0,0;local yaw=cfg.parked_yaw
     if active then
         local deployed=true
-        if cfg.deploy_points and elapsed<cfg.move_at_s then
+        if cfg.deploy_points and elapsed<move_at then
             local speed=cfg.deploy_speed_mps or cfg.speed_mps;local moving=math.max(0,elapsed-cfg.deploy_at_s)
             local dx,dy,dvx,dvy,finished=along(cfg.deploy_points,moving*speed,speed)
             if not finished then
@@ -34,7 +36,7 @@ function sysCall_actuation()
             end
         end
         if deployed then
-            local moving=math.max(0,elapsed-cfg.move_at_s)
+            local moving=math.max(0,elapsed-move_at)
             local fx,fy,fvx,fvy,finished=along(cfg.points,moving*cfg.speed_mps,cfg.speed_mps)
             x,y=fx,fy
             if moving>0 and not finished then vx,vy=fvx,fvy;yaw=math.atan(vy,vx) end

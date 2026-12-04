@@ -18,8 +18,13 @@ class Hunter:
         # Strategy tunables, not measurements: effective chase speed including
         # Nav2 replanning (fleeing-opponent sim runs averaged well under 1 m/s),
         # time to start a new goal, and goal-change hysteresis.
-        self.intercept_speed=.6;self.replan_s=1.;self.goal_hysteresis_m=.4;self.goal=None
+        self.intercept_speed=1.2;self.replan_s=1.;self.goal_hysteresis_m=.4;self.goal=None
         self.goal_hold_s=2.;self.goal_jump_m=1.5;self.goal_time=-math.inf
+        # Horizon of the straight-line prediction; reach: we only need to get
+        # within shot range of the point, not onto it.
+        self.horizon_s=12.;self.reach_m=.5
+        # event_node replaces our Nav2 goal in place instead of cancel+stop.
+        self.preempt_goals=True
 
     def tick(self,o):
         if not inside(o.pose,0):return Decision('DONE',velocity=(0.,0.),result='out_of_bounds')
@@ -146,17 +151,41 @@ class Hunter:
         # chooses, and predicting 3 m ahead sent the Hunter the wrong way
         # (side_fast 0/4 with it, 3/3 without). The 2 s goal hold limits churn.
         if (target.vx*(entry[0]-target.x)+target.vy*(entry[1]-target.y))<-.05*speed*to_entry:return None
-        point=entry
-        for i in range(1,int(to_entry/.1)+1):
-            s=i*.1;f=s/to_entry
-            q=(target.x+f*(entry[0]-target.x),target.y+f*(entry[1]-target.y))
-            if distance(pose,q)/self.intercept_speed+self.replan_s<=s/speed:
-                point=q;break
+        point=self.earliest_on_track(pose,target,home)
+        if point is None:
+            point=entry
+            for i in range(1,int(to_entry/.1)+1):
+                s=i*.1;f=s/to_entry
+                q=(target.x+f*(entry[0]-target.x),target.y+f*(entry[1]-target.y))
+                if distance(pose,q)/self.intercept_speed+self.replan_s<=s/speed:
+                    point=q;break
         # Arrive along our own direction of travel: an Ackermann car told to
         # turn and face the oncoming Evader shuffled ~1 m in 12 s
         # (hunter_flee_mirror_fast). Already there: face the Evader.
         if distance(pose,point)<.3:return (*point,math.atan2(target.y-point[1],target.x-point[0]))
         return (*point,math.atan2(point[1]-pose[1],point[0]-pose[0]))
+
+    def earliest_on_track(self,pose,target,home):
+        """First point on the Evader's current line of travel we reach before it.
+
+        Meet it as early as possible instead of guarding its safe-zone entry:
+        a run up the side of the field (hunter_demo_post_hide) is met on that
+        side, not at the centre 15 s later. The line is trusted only up to the
+        next axis it still has to cross (it may turn there), and only if it
+        gets there within the horizon: a runner parallel to that axis
+        (hunter_flee_mirror_fast along y=4) is not chased ahead; None then,
+        and cut_off guards the entry path instead.
+        """
+        sx,sy=home;points=[]
+        for i in range(1,int(self.horizon_s/.1)+1):
+            t=i*.1;q=(target.x+target.vx*t,target.y+target.vy*t)
+            if not inside(q):return None
+            if (target.x*sx>0 and q[0]*sx<=0) or (target.y*sy>0 and q[1]*sy<=0):break
+            points.append((t,q))
+        else:return None
+        for t,q in points:
+            if max(0.,distance(pose,q)-self.reach_m)/self.intercept_speed+self.replan_s<=t:return q
+        return None
 
     def steady(self,goal,now,heading=True):
         """Keep the active Nav2 goal unless the new one moved meaningfully.

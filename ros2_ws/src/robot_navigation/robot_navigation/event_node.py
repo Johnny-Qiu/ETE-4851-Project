@@ -152,6 +152,10 @@ class EventNode(Node):
                 self.goal_handle=handle;self.goal_result_future=handle.get_result_async()
             else:self.goal_handle=None;self.goal_key=None
         if self.goal_result_future and self.goal_result_future.done():
+            if self.goal_future is not None:
+                # The goal being preempted ended (aborted) before its replacement
+                # was accepted: keep driving on the last command, wait for the new one.
+                self.goal_result_future=None;return
             try:
                 result=self.goal_result_future.result()
                 if result.status!=4:self.get_logger().warning('Navigation ended with status '+str(result.status))
@@ -221,8 +225,14 @@ class EventNode(Node):
             if decision.geofence and not inside(decision.goal):self.cancel();self.zero();return
             key=tuple(round(v,2) for v in decision.goal)
             if self.goal_key!=key and now-self.last_goal_time>=1.:
-                self.cancel();self.zero()
-                if self.goal_handle or self.cancel_future or self.goal_future:return
+                # Opt-in (core.preempt_goals, Hunter): replace the active goal
+                # without cancel+stop; Nav2 preempts it, so a chase does not
+                # sit ~1 s at zero per goal change. Other cores keep cancel+zero.
+                preempt=bool(getattr(self.core,'preempt_goals',False) and self.goal_handle
+                             and self.cancel_future is None and self.goal_future is None)
+                if not preempt:
+                    self.cancel();self.zero()
+                    if self.goal_handle or self.cancel_future or self.goal_future:return
                 if not self.action.server_is_ready():return
                 goal=NavigateToPose.Goal();goal.pose=PoseStamped();goal.pose.header.frame_id='map';goal.pose.header.stamp=self.get_clock().now().to_msg()
                 goal.pose.pose.position.x,goal.pose.pose.position.y=decision.goal[:2]
