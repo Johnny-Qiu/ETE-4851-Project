@@ -576,3 +576,6 @@ Caveats / follow-ups:
 - simulation/match2d: ROS-free head-to-head of the real Hunter/Evader classes; batch win rates; render.py 10 s video.
 - Evader defaults changed: hide_offset 1.0 m, hide_pick farthest (sim: 8 -> 16 % wins, contacts 89 -> 6 /100).
 - Hunter issues handed to desktop via SHARED_NOTES + TASKS Open row; hunter.py untouched here.
+- 2026-12-04 overnight: Evader v2 committed (3251cc6): sim scorecard 12.1 -> 21.2 %. Rule decision: in the
+  stationary minute flee only when discovered (Hunter approaching >= 1 s or < 2 m). Hide gap 0.25 m from cover
+  because Nav2 inflation is 0.45 m. Next: LiDAR-at-front sim + hide poses that keep the approach in view.
