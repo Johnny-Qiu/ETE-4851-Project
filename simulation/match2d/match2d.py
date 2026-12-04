@@ -38,6 +38,26 @@ POST_SIZE = (0.812, 0.406)
 HUNTER_SEARCH = [(0., 0.), (-5., 5.), (0., 0.), (5., 5.), (0., 0.), (-5., -5.), (0., 0.), (5., -5.)]  # event_node.py
 
 
+def hunter_search_points(style, rng):
+    """Sim-only Hunter search patterns (same Hunter class, different tours) so the Evader is not tuned to one."""
+    if style == 'tour':      # event_node.py default
+        return HUNTER_SEARCH
+    if style == 'guard':     # circles the centre, where every escape converges
+        return [(1.4, 1.4), (-1.4, 1.4), (-1.4, -1.4), (1.4, -1.4)]
+    if style == 'square':    # corners of the inner square
+        return [(4., 4.), (-4., 4.), (-4., -4.), (4., -4.)]
+    if style == 'shuffle':   # random viewpoints 2-7 m out, back through the centre
+        pts = []
+        for _ in range(6):
+            r, a = rng.uniform(2, 7), rng.uniform(0, 2 * math.pi)
+            pts += [(r * math.cos(a), r * math.sin(a)), (0., 0.)]
+        return pts
+    raise ValueError(style)
+
+
+HUNTER_STYLES = ('tour', 'guard', 'square', 'shuffle')
+
+
 # ---------------------------------------------------------------- configuration
 @dataclass
 class CarConfig:
@@ -62,6 +82,8 @@ class MatchConfig:
     # intercept target and parks beside it (see SHARED_NOTES 2026-12-04). Turn on to test a Hunter fix.
     hunter_sees_blocks: bool = False
     hunter: CarConfig = field(default_factory=CarConfig)
+    hunter_style: str = 'tour'      # see hunter_search_points
+    rule_checks: bool = True        # Evader rule violations end the match as a Hunter win
     evader_kwargs: dict = field(default_factory=dict)  # extra Evader(...) tunables, e.g. {'threat_radius': 6}
     evader: CarConfig = field(default_factory=CarConfig)
 
@@ -314,15 +336,17 @@ class Tracker:
         self.history = {}
         self.moving_since = {}
 
-    def visible(self, a, b, occluders):
-        if math.hypot(b[0] - a[0], b[1] - a[1]) > self.cfg.lidar_range:
-            return False
-        return not any(seg_hits_box(a, b, box) for box in occluders)
+    def visible(self, a, b, occluders, footprint=None):
+        """b is seen if its centre or any footprint corner has a clear ray inside range (LiDAR-like)."""
+        for p in [b] + (footprint or []):
+            if math.hypot(p[0] - a[0], p[1] - a[1]) <= self.cfg.lidar_range and                     not any(seg_hits_box(a, p, box) for box in occluders):
+                return True
+        return False
 
     def observe(self, now, me, other, posts, blocks, include_blocks):
         tracks = []
         occluders = posts + blocks
-        if other.active and self.visible(me.pose[:2], other.pose[:2], occluders):
+        if other.active and self.visible(me.pose[:2], other.pose[:2], occluders, other.footprint()):
             n = self.cfg.track_noise
             x, y = other.pose[0] + self.rng.gauss(0, n), other.pose[1] + self.rng.gauss(0, n)
             hist = self.history.setdefault(other.name, [])
@@ -372,10 +396,12 @@ class Match:
         self.posts, self.blocks = make_field(self.rng, cfg.n_blocks)
         self.obstacles = self.posts + self.blocks
         # Same constructor arguments as event_node.py (posts + grey blocks as cover; fixed search tour).
-        covers = [(p[0], p[1]) for p in self.posts] + [(b[0], b[1]) for b in self.blocks]
+        # Covers as (x, y, yaw, length, width); the Evader also accepts bare (x, y) as event_node.py sends today.
+        covers = [tuple(p) for p in self.posts] + [tuple(b) for b in self.blocks]
         self.evader_sm = (evader_factory or (lambda covers: Evader(covers, **cfg.evader_kwargs)))(covers)
-        self.hunter_sm = (hunter_factory or (lambda cfg: Hunter(HUNTER_SEARCH, length=cfg.length,
-                                                                width=cfg.width)))(cfg.hunter)
+        points = hunter_search_points(cfg.hunter_style, random.Random(cfg.seed + 7919))
+        self.hunter_sm = (hunter_factory or (lambda car: Hunter(points, length=car.length,
+                                                                width=car.width)))(cfg.hunter)
         self.evader = Car('evader', cfg.evader)
         self.hunter = Car('hunter', cfg.hunter, active=False)
         self.nav = {'evader': GoalFollower(cfg.evader), 'hunter': GoalFollower(cfg.hunter)}
@@ -391,6 +417,8 @@ class Match:
         self.sees = {'evader': False, 'hunter': False}
         self.beep_until = -1.
         self.contacts = 0
+        self.discovered = None   # time the Hunter first went for a visible Evader
+        self.violation = None
 
     # referee helpers
     def los(self, a, b):
@@ -456,7 +484,11 @@ class Match:
             self.log(f'hunter: SHOT {len(self.shots)} gap {gap:.2f} m los={los} -> {"HIT" if valid else "miss"}')
             if valid:
                 self.hit = True
+        if self.discovered is None and self.sees['hunter'] and self.state['hunter'] in ('INTERCEPT', 'SHOOT', 'SHOT_WAIT'):
+            self.discovered = self.t
+            self.log('referee: evader discovered')
         self._drive('evader', self.evader, de)
+        self.check_rules()
         if dh is not None:
             self._drive('hunter', self.hunter, dh)
         self.frames.append(Frame(self.t, self.hunter.pose if self.hunter.active else None, self.evader.pose,
@@ -466,10 +498,30 @@ class Match:
         self.result = self.referee()
         return self.result
 
+    def check_rules(self):
+        """Evader rules (STRATEGY.md section 1): one zone at 1:00, stationary 1 min from arrival unless discovered,
+        leave within 1 min after the stationary minute unless discovered. Arrival = the state machine's own."""
+        if not self.cfg.rule_checks or self.violation:
+            return
+        arrive = self.evader_sm.arrive
+        if abs(self.t - self.cfg.hunter_spawn_s) < self.cfg.dt / 2:
+            fp = self.evader.footprint()
+            if arrive is None or len({(c[0] > 0, c[1] > 0) for c in fp}) != 1:
+                self.violation = 'evader_not_deployed_in_one_zone'
+        if arrive is not None and self.discovered is None:
+            if self.t < arrive + 60 and abs(self.evader.v) > 0.05:
+                self.violation = 'evader_moved_in_stationary_minute'
+            if self.t > arrive + 120 and self.evader_sm.state in ('HIDE', 'DEPLOY'):
+                self.violation = 'evader_left_late'
+        if self.violation:
+            self.log(f'referee: RULE {self.violation}')
+
     def referee(self):
         """Independent of the state machines' own DONE results."""
         if self.hit:
             return 'hunter_wins_hit'
+        if self.violation:
+            return 'hunter_wins_rule_' + self.violation
         for car in (self.evader, self.hunter):
             if car.active and any(max(abs(c[0]), abs(c[1])) > BOUND for c in car.footprint()):
                 return f'{car.name}_out_of_bounds'
@@ -494,8 +546,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--blocks', type=int, default=3)
+    ap.add_argument('--hunter', default='tour', choices=HUNTER_STYLES)
+    ap.add_argument('--lidar', type=float, default=10.)
     a = ap.parse_args()
-    m = Match(MatchConfig(seed=a.seed, n_blocks=a.blocks))
+    m = Match(MatchConfig(seed=a.seed, n_blocks=a.blocks, hunter_style=a.hunter, lidar_range=a.lidar))
     m.run()
     for t, e in m.events:
         print(f'{t:7.2f}  {e}')

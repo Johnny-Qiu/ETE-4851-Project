@@ -21,7 +21,7 @@ class Evader:
         self.escape_offsets=tuple(escape_offsets);self.hunter_speed=hunter_speed or speed
         candidates=[]
         for c in covers:
-            norm=math.hypot(*c)
+            norm=math.hypot(c[0],c[1])
             if norm:candidates.append((c[0]+hide_offset*c[0]/norm,c[1]+hide_offset*c[1]/norm))
         candidates=[p for p in candidates if inside(p) and min(abs(p[0]),abs(p[1]))>=.5
                     and distance((0,0),p)/.6<55 and abs(p[0])+abs(p[1])+.6<=11]
