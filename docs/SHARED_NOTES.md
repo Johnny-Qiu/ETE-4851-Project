@@ -1235,3 +1235,19 @@ python3 simulation/coppeliasim/runtime/event_benchmark.py --sim-host 192.168.86.
 - **Event 3 baseline on the same day** (Johnny, isolated build, seed 20261201 n=2): evader_01 FAIL (hit at 73.7 s),
   evader_02 PASS (extracted 105.1 s), hunter_01 FAIL (valid hit, 18 collision steps), hunter_02 PASS.
 - Uncommitted files: none.
+
+## 2026-12-03 — Trader handoff addendum: macOS developer, offline leg bundles
+
+- Teammate #3 works on a MacBook: no ROS/Nav2/CoppeliaSim. `docs/TRADER_ROADMAP.md` was rewritten for that.
+  The Trader core, departure policy, `calibration.Plant`, the audits and `replay_trader_leg.py` are pure Python.
+  Simulator runs go through **SIM REQUEST** rows for Johnny (roadmap section 5), and Johnny pushes the reports and
+  leg bundles back to `sim/trader`.
+- Without ROS sourced (plain Python + pytest/pyyaml/pillow), the whole `robot_navigation` suite passes or skips. Only
+  `test_bridge_stream`, `test_event_lifecycle` and `test_simulation_referee` skip.
+- New `simulation/coppeliasim/runtime/export_trader_leg.py` crops a full match to one leg (`result.json` plus
+  `trace.json.gz`). `replay_trader_leg.py` now reads either a plain or a gzip trace. Four bundles were committed under
+  `simulation/coppeliasim/reports/trader_legs/` (seed 1/2, post_1/post_4). Each replays identically to its full trace.
+- Post_4 leg: the Dubins global plan had 0 m reverse in both seeds. Seed 1 arrived ≤4 m from staging at heading
+  −1.794 rad (staging yaw +0.785) at 0.99 m/s. MPPI then issued 18 reverse runs, and route start -> capture took 57.2 s.
+  Seed 2 arrived at −1.295 rad: 2 reverse runs, 22.6 s. The roadmap's next step is arrival shaping (pre-staging
+  waypoint) in `trader.py`, then a Trader-only forward-preference MPPI candidate.
