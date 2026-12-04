@@ -1555,4 +1555,12 @@ rate work. The pre-existing local demo scene edit remains unstaged.
   120 s. Sim run hunter_flee.NKv4Lp: SEARCH 63-87.7 s, found, valid hit 92.6 s (0.369 m), 0 contacts.
 - Same batch: side_slow PASS (81.6 s), side_fast FAIL, mirror_fast FAIL, regression PASS (68.6 / 66.3 s).
   Over four runs the two 0.8 m/s fleeing cases each pass about half the time, always within ~1 s of extraction:
-  run-to-run variance in the Ackermann turn-around, not a regression (they never use SEARCH and have no covers).
+  run-to-run variance in the Ackermann turn-around, not a regression (they never use SEARCH and have no covers).- **Centreline approach (Johnny's direction, this commit):** a parked Evader is approached from the side facing its
+  nearer centreline (x=0 or y=0; near-equal: the side we reach first), stopping in shot range between it and that
+  line, facing it. Run hunter_flee.vtzvLK / hunter_regress.mBu2j5: search_hidden PASS (92.3 s), side_slow PASS (82.4 s),
+  regression PASS (67.8 / 66.4 s); side_fast FAIL x2, mirror_fast FAIL x2 (one shot at 0.463 m, just outside 0.457).
+  In the fast cases the Evader bolts at 66 s, before the approach completes, so the approach side never mattered.
+- **Fast-case tally across all batches:** cut-off without the sideways prediction (575e7ea, 992ae0c): side_fast 3/3,
+  mirror 0/3. With it (ebda7b4 onward): side_fast 0/4, mirror 1/4. The prediction extrapolates a south-running
+  Evader to (0,-2.5)..(0,-3.8), then jumps back to (0,-1.5) when it turns, sending the Hunter reversing the wrong way.
+  Next: remove the prediction, keep the 2 s goal hold.

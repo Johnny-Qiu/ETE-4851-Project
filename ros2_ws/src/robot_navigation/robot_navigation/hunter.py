@@ -81,6 +81,8 @@ class Hunter:
             return Decision('SHOOT',velocity=(0.,0.),beep_s=.5,result='shot_attempt')
         cut=self.cut_off(o.pose,target,(sx,sy))
         if cut is not None:return Decision('INTERCEPT',goal=self.steady(cut,o.now,heading=False),speed_limit=self.speed)
+        if math.hypot(target.vx,target.vy)<=.05:
+            return Decision('INTERCEPT',goal=self.steady(self.centreline_side(o.pose,target),o.now),speed_limit=self.speed)
         # Intercept a predicted position we can reach first, preferring the
         # diagonal escape crossing over a trailing straight chase.
         intercept=None
@@ -99,6 +101,28 @@ class Hunter:
         stand_off=self.length/2+support+.25
         goal=(intercept[0]-stand_off*math.cos(heading),intercept[1]-stand_off*math.sin(heading),heading)
         return Decision('INTERCEPT',goal=self.steady(goal,o.now),speed_limit=self.speed)
+
+    def centreline_side(self,pose,target):
+        """Shot-range goal on the parked Evader's side facing the nearer centreline.
+
+        Its escape must cross x=0 or y=0; the nearer line is its shortest way
+        out, so park between it and that line, facing it. If it bolts we are
+        already across its route instead of behind it (hunter_flee_side_fast
+        lost ~10 s turning round after a head-on approach). Near-equal lines:
+        take the side we reach first.
+        """
+        sides=[]
+        for axis in (0,1):
+            sign=1 if target.xy[axis]>=0 else -1
+            heading=(sign*math.pi/2 if axis else (0. if sign>0 else math.pi))
+            relative=heading-target.yaw
+            support=(abs(math.cos(relative))*target.length+abs(math.sin(relative))*target.width)/2
+            stand_off=self.length/2+support+.25
+            goal=(target.x-stand_off*math.cos(heading),target.y-stand_off*math.sin(heading),heading)
+            sides.append((abs(target.xy[axis]),distance(pose,goal),goal))
+        near,far=sorted(sides,key=lambda s:s[0])
+        if far[0]-near[0]<.5:near=min(sides,key=lambda s:s[1])
+        return near[2]
 
     def cut_off(self,pose,target,home):
         """Block a fleeing Evader on its way into the diagonally opposite zone.

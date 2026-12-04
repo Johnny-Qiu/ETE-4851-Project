@@ -1,7 +1,7 @@
 """Temporal moving-target policy fixtures; no navigation/ROS or hit oracle."""
 import math
 
-from robot_navigation.events import Hunter, Observation, Track
+from robot_navigation.events import Hunter, Observation, Track, corners, exterior_gap
 
 
 def test_intercept_leads_a_crossing_target_and_rejects_a_stale_track():
@@ -77,6 +77,22 @@ def test_search_goes_around_the_ring_without_returning_to_the_centre():
     assert goals[0] == (5., 5.)          # nearest viewpoint first
     assert all(math.hypot(*g) > 5. for g in goals)  # never back to the origin
     assert len(set(goals)) == 4          # every zone in turn
+
+
+def test_parked_target_is_approached_from_its_nearer_centreline():
+    # Parked at (4, 1.5): y=0 is its nearest way out, so stand south of it,
+    # facing north, between it and that line; not head-on from the origin.
+    hunter = Hunter(length=.34, width=.28)
+    target = Track('parked', 4., 1.5, seen=70., yaw=math.pi)
+    goal = hunter.tick(Observation(70., (0., 0., 0.), tracks=[target])).goal
+    assert abs(goal[0] - 4.) < 1e-6 and goal[1] < 1.5 and abs(goal[2] - math.pi / 2) < 1e-6
+    gap = exterior_gap(corners(goal, .34, .28), corners((*target.xy, target.yaw), target.length, target.width))
+    assert .2 < gap < .4
+    # Mirror in zone II nearer x=0: east of it, facing west.
+    hunter = Hunter(length=.34, width=.28)
+    target = Track('parked', -1.5, 4., seen=70.)
+    goal = hunter.tick(Observation(70., (0., 0., 0.), tracks=[target])).goal
+    assert goal[0] > -1.5 and abs(goal[1] - 4.) < 1e-6 and abs(abs(goal[2]) - math.pi) < 1e-6
 
 
 def test_cinder_block_is_never_a_target():
