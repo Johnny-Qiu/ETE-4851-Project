@@ -20,8 +20,9 @@ class FakeBoard:
     """Answers protocol v5 frames like FW9: op 0 disarm, 1 arm, 2 drive; telemetry every 40 ms of fake time.
     heading(t) gives H (deg, clockwise +). fault_at: fake time at which the board disarms itself once."""
 
-    def __init__(self, clock, heading, fault_at=None):
+    def __init__(self, clock, heading, fault_at=None, glitch_at=()):
         self.clock, self.heading, self.fault_at = clock, heading, fault_at
+        self.glitch_at = list(glitch_at)  # fake times at which a line arrives glued to a truncated one
         self.armed, self.duties, self.pulses, self.next_line = False, (0, 0), (0, 0), 0.0
         self.max_duty, self.steer_log, self.frames = 0.0, [], 0
 
@@ -43,6 +44,9 @@ class FakeBoard:
         out = b''
         while self.clock.t >= self.next_line:
             h = self.heading(self.next_line) % 360
+            if self.glitch_at and self.next_line >= self.glitch_at[0]:
+                self.glitch_at.pop(0)
+                out += b'H=+3'  # seen on the car 2026-12-03: 'H=+3H=+328.6 ...' crashed float()
             out += (f'H=+{h:05.1f} R=+000.0 P=-006.0 CAL=0/3/3/2 VALID=1 ERR=000 DRIVE=1 FW=9 '
                     f'S1={self.pulses[0]:04d} S2={self.pulses[1]:04d} E1=00000 E2=00000 ARM={int(self.armed)} '
                     f'D1={self.duties[0]:+06.1f} D2={self.duties[1]:+06.1f} CMDERR=000\n').encode()
@@ -70,7 +74,7 @@ def args(**kw):
 
 def run(heading, **kw):
     clock = Clock()
-    board = FakeBoard(clock, heading, kw.pop('fault_at', None))
+    board = FakeBoard(clock, heading, kw.pop('fault_at', None), kw.pop('glitch_at', ()))
     with tempfile.TemporaryDirectory() as d:
         why, path = tug.run(args(**kw), board, clock=clock, sleep=clock.sleep, wait_for_go=lambda: None, log_dir=d)
         rows = Path(path).read_text().splitlines()
@@ -101,6 +105,13 @@ class Tug(unittest.TestCase):
         self.assertTrue([t for t, _, _ in board.steer_log if t > 2.0], 'kept pulling after the re-arm')
         self.assertTrue(all(q2 == REAR_CENTER for _, _, q2 in board.steer_log))
         self.assertTrue(any(q1 != 1500 for _, q1, _ in board.steer_log))  # front did steer
+
+    def test_damaged_heading_line_is_skipped(self):
+        # glued line before arming (where it crashed on the car) and again mid-pull
+        why, board, rows = run(lambda t: 90.0, glitch_at=[0.0, 1.0])
+        self.assertEqual(why, 'duration reached')
+        self.assertEqual(board.max_duty, 100.0)
+        self.assertFalse(board.armed)
 
     def test_rear_mode_locks_front(self):
         _, board, _ = run(lambda t: 90.0 + min(10.0, max(0.0, (t - 0.5) * 20)), steer_mode='rear', fault_at=1.5,

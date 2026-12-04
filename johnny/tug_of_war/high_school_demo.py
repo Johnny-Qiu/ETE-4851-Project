@@ -124,7 +124,10 @@ def run(args, port, clock=time.monotonic, sleep=time.sleep, wait_for_go=None, lo
                 if line.startswith('H=') and ' CMDERR=' in line:
                     fields = parse(line)
                     if fields.get('VALID') == '1' and fields.get('ERR') == '000' and 'H' in fields:
-                        yaw = compass_to_yaw(float(fields['H']))
+                        try:
+                            yaw = compass_to_yaw(float(fields['H']))
+                        except ValueError:  # damaged serial line (two lines run together): keep last heading
+                            pass
             if c.check_link(now) and phase in ('pull', 'arming'):
                 phase = 'rearm' if phase == 'pull' else 'wait_disarmed'
             if phase == 'pull' and c.state == 'disarmed':   # board disarmed itself (fault / timeout)
