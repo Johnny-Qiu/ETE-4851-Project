@@ -1723,3 +1723,11 @@ the one that covers most of the body from the Hunter at its spawn after 1 min. I
   `outputs/slam_explorer_pi.zip`). `pi_motor_imu` kept (3 HAL files differ).
 - New repo `CLAUDE.md` with "Where files go". Desktop now has only ETE-4851-Project in Projects (Trader worktree removed).
   Laptop: add the same section to your private CLAUDE.md if it is not there.
+## 2026-12-04 — Claude (laptop): Evader v4 + tuning log
+
+Evader progression now lives in `docs/EVADER_TUNING_LOG.md` (every version, what changed, why, measured effect,
+how to reproduce). v4: discovery after 0.3 s of the Hunter heading at us within 8 m; FLEE_BACKOUT reverses on
+full lock toward the route; grid escape planner around covers that penalises arriving after the Hunter, being in
+its line of sight and passing within 1.2 m of it. Scorecard 18.3 % → 26.7 % (240 matches). STRATEGY.md 1A
+rewritten to the implemented state machine. Video: `simulation/match2d/videos/event3_v4_seed17_around_block.mp4`.
+Hunter (desktop) untouched.

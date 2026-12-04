@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from robot_navigation.evader import Evader, _box_corners
+from robot_navigation.evader import Evader, _box_corners, _seg_hits_box
 from robot_navigation.events import Observation, Track
 
 BLOCK = (3., -4., .3, .41, .20)
@@ -78,6 +78,50 @@ class EvaderFlee(unittest.TestCase):
         e.tick(Observation(20, p))
         near = Track('hunter', p[0] - 1., p[1] - 1., seen=62)
         self.assertEqual(e.tick(Observation(62, p, tracks=[near])).state, 'FLEE')
+
+
+
+class EvaderV4(unittest.TestCase):
+    FACE = (-3., -4., math.atan2(-4., -3.) + math.pi / 2, .41, .20)  # 16 in face toward the origin
+
+    def test_escape_route_keeps_away_from_the_hunter_and_clear_of_cover(self):
+        e = Evader([self.FACE])
+        pose = (*e.hide, e.hide_yaw)
+        hunter = (0., -2.5)
+        cost, route = e.plan_escape(pose, hunter)
+        self.assertTrue(route)
+        pts, prev = [], pose[:2]
+        for q in route:
+            pts += [(prev[0] + f / 10 * (q[0] - prev[0]), prev[1] + f / 10 * (q[1] - prev[1])) for f in range(11)]
+            prev = q
+        sx, sy = e.home
+        self.assertLess(route[-1][0] * sx, 0)
+        self.assertLess(route[-1][1] * sy, 0)
+        self.assertGreater(min(math.dist(p, hunter) for p in pts), 1.)
+        self.assertFalse(any(_seg_hits_box(a, b, self.FACE) for a, b in zip(pts, pts[1:])))
+
+    def test_backout_steers_the_nose_toward_the_route(self):
+        e = Evader([self.FACE])
+        p = (*e.hide, e.hide_yaw)
+        e.tick(Observation(10., p))
+        d = e.tick(Observation(70.1, p))
+        self.assertEqual(d.state, 'FLEE_BACKOUT')
+        want = math.atan2(e.route[0][1] - p[1], e.route[0][0] - p[0])
+        err = math.atan2(math.sin(want - p[2]), math.cos(want - p[2]))
+        self.assertLess(d.velocity[0], 0)
+        self.assertGreater(d.velocity[1] * err, 0)  # yaw rate turns the nose toward the route
+
+    def test_discovered_after_0_3_s_of_approach_within_8_m_only(self):
+        for start, expect in ((6., 'FLEE'), (9.5, 'HIDE')):
+            e = Evader()
+            p = (*e.hide, e.hide_yaw)
+            e.tick(Observation(20., p))
+            ux, uy = -math.cos(math.atan2(p[1], p[0])), -math.sin(math.atan2(p[1], p[0]))
+            def hunter(t, d):
+                return Track('hunter', p[0] + ux * d, p[1] + uy * d, vx=-ux, vy=-uy, seen=t, moving_for=1)
+            e.tick(Observation(63., p, tracks=[hunter(63., start)]))
+            d = e.tick(Observation(63.35, p, tracks=[hunter(63.35, start - .35)]))
+            self.assertTrue(d.state.startswith(expect), (start, d.state))
 
 
 if __name__ == '__main__':

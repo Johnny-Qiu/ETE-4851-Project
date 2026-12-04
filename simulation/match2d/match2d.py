@@ -419,6 +419,7 @@ class Match:
         self.last_tracks = {'evader': [], 'hunter': []}
         self.beep_until = -1.
         self.contacts = 0
+        self.contacts_by = {}
         self.discovered = None   # time the Hunter first went for a visible Evader
         self.violation = None
 
@@ -451,7 +452,8 @@ class Match:
             nav.set_goal(None)
             self.goal[name] = None
             vx, wz = d.velocity if d.velocity is not None and d.state != 'DONE' else (0., 0.)
-            tv, k = vx, (wz / vx if abs(vx) > 1e-3 else 0.)   # direct command (e.g. reverse out of a hide)
+            kmax = 1 / car.cfg.min_turn_radius
+            tv, k = vx, (max(-kmax, min(kmax, wz / vx)) if abs(vx) > 1e-3 else 0.)  # direct command, e.g. backout
         else:
             g = d.goal
             if g is not None:
@@ -467,6 +469,7 @@ class Match:
         if hit_obstacle or hit_car:
             car.pose, car.v = before, 0.
             self.contacts += 1
+            self.contacts_by[name] = self.contacts_by.get(name, 0) + 1
             # Nav2 backup-recovery stand-in: reverse a little and replan (forward contact only).
             if tv >= 0 and nav.reverse_left <= 0:
                 nav.reverse_left, nav.path = 0.5, []

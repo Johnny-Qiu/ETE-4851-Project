@@ -129,34 +129,45 @@ straight chase never closes; position beats speed.
 
 ### 1A. Evader
 
+Updated 2026-12-04 to the implemented state machine (v4, `robot_navigation/evader.py`); history and measured
+effect of each change in `docs/EVADER_TUNING_LOG.md`.
+
 ```
-DEPLOY  (0:00)
-  choose hide spot H (rules below); drive there; on arrival record t_arrive
-  park facing the origin (front LiDAR then watches the Hunter's start), back to the cover
+SCAN    (0:00, 1 s at the origin, stationary)
+  collect the cinder blocks the LiDAR tracker reports (position, yaw, length, width); posts are known
+DEPLOY
+  hide pose H = the pose behind a cover that hides the most of our body from the Hunter's spawn
+  (origin + its first 1 m), robust to 7 cm / 0.1 rad parking error, + a little for distance from the origin
+  (a farther shadow survives the Hunter's first moves). A block hides us fully only with its 16 in face
+  toward the origin. Approach must be clear for the last 1.2 m -> we park nose-in toward the cover.
+  on arrival (stopped) record t_arrive
 HIDE    (stationary)
-  track the Hunter from 1:00
-  IF Hunter track is heading toward us (bearing to us within 30° (tune) of its velocity, for ≥ 1 s)
-     OR Hunter within 4 m (tune)                       -> FLEE
-  IF t_now >= t_arrive + 60 s AND Hunter is far (> 6 m (tune)) and moving away -> FLEE
-  IF t_now >= t_arrive + 60 s + 40 s (tune: leave margin to reach the line by 3:00) -> FLEE
+  track the Hunter with the LiDAR from 1:00
+  discovered = Hunter heading at us (velocity within 30 deg of the bearing to us) for 0.3 s (tune) while
+               within 8 m, OR Hunter within 2 m                           -> FLEE at once (rules allow it)
+  stationary minute (t_arrive .. +60 s): only "discovered" may end HIDE
+  after it: Hunter heading at us for 0.1 s, OR within 4 m, OR a route with >= 1.5 s time margin exists,
+            OR Hunter not in view                                          -> FLEE
+  leave deadline: t_arrive + 115 s, and early enough to reach the safe zone before 3:00
 FLEE
-  two routes: through each of the two side zones (e.g. from I: via II or via IV)
-  pick the route whose closest approach to the Hunter's predicted path is largest
-  goal = a point 0.3 m inside the safe zone across the chosen border; drive at max speed
-  re-pick the route every 1 s if the Hunter moves to block it
+  if the nose is at the cover: FLEE_BACKOUT = reverse on full lock so the nose swings toward the escape
+  route (stops when it points within ~30 deg of the route and the way ahead is clear; <= 1.2 m, 3 s)
+  route = grid search (0.5 m) from us into the safe zone, around covers (0.5 m clearance), minimising
+          travel time + penalty where the Hunter could get there within 1.5 s of us
+          + penalty for every second the Hunter has a clear line of sight to us
+  -> it prefers going around the far side of our cover and keeping covers between us and the Hunter
+     (no line of sight = no valid shot, and the Hunter must drive around)
+  replan every 0.5 s; switch route only if the new one is 0.3 s better
 DONE    when the safe-zone plane is crossed
 ```
 
 Hide-spot rules:
-- Reachable before 0:55 with margin (any spot on the field is, at ≥ 0.6 m/s).
-- Escape length ≤ 11 m (tune): ~10–18 s at 0.6–1.0 m/s. Shorter is still better, the run is when we get caught.
-- Prefer behind a cinder block or post **relative to the origin** (blocks the Hunter's first look). Note posts are
-  only 8 in tall: they hide us only from LiDARs mounted below that.
-- Avoid the post corners themselves as a default: they are the first places hunters check, and the escape from a
-  post is 10.8 m through the centre.
-- Stay ≥ 0.5 m from both centerlines and the boundary so the whole robot is inside one zone.
-- Starting choice (sim to confirm): ~4–5 m from the origin, on the side of a cover object away from the origin,
-  near the middle of the zone's inner half. On competition day pick the best cinder block that fits these rules.
+- Reachable before 0:55 with margin.
+- Escape length ≤ 11 m (tune). Hiding behind posts (escapes 16-22 m) tested worse against a 10 m LiDAR Hunter.
+- Hiding needs the Hunter's LiDAR to be below the 8 in block / post height. A 0.41 m block only just covers our
+  0.40 m car, so the Hunter usually sees us within its first metre of driving: the escape decides the round.
+- Stay ≥ 0.25 m (whole footprint) from both centerlines and ≥ 0.5 m from the boundary so the whole robot is in
+  one zone.
 
 ### 1B. Hunter
 

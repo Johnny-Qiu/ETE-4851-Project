@@ -72,7 +72,10 @@ class Evader:
                  park_error=(.07, .10),
                  car_length=.40, car_width=.30, max_escape=11., escape_weight=-.8,
                  sensor_range=10., threat_radius=4., close_radius=2., go_margin_s=1.5, unseen_go_s=0.,
-                 leave_margin_s=5., capture_radius=.8, hunter_speed=None, replan_s=.5, hysteresis_s=.3):
+                 leave_margin_s=5., capture_radius=.8, hunter_speed=None, replan_s=.5, hysteresis_s=.3,
+                 route_mode='grid', grid_m=.5, safe_margin_s=1.5, margin_weight=3., exposure_weight=2.,
+                 cover_inflate=.5, keep_out_m=1.2, keep_out_cost=3., discover_s=.3, discover_range=8., react_s=.1, turn_radius=.45,
+                 backout_speed=.6, backout_max_m=1.2):
         # hide_mode 'shadow' (scored poses behind covers, see module doc) or 'radial' (original: hide_offset m
         # beyond the cover centre, facing the origin). hide_gap: min footprint-to-cover clearance (Nav2 inflation
         # 0.45 m makes the cost high this close, not lethal). unknown_cover_size: square assumed for bare (x, y).
@@ -86,7 +89,13 @@ class Evader:
         self.boxes = [_box(c, unknown_cover_size) for c in covers]
         self.spawn_views, self.scan_s, self.scan_until, self.scanned = tuple(spawn_views), scan_s, None, {}
         self.park_error = park_error  # (lateral m, yaw rad) the hide must tolerate: Nav2 goal tolerance
-        self.backout_m, self.backout_speed, self.backout_from = .7, .5, None
+        self.backout_from = None
+        # v4 (see docs/EVADER_TUNING_LOG.md): fast reaction, steering backout, obstacle-aware grid escape planner.
+        self.route_mode, self.grid_m, self.safe_margin_s = route_mode, grid_m, safe_margin_s
+        self.margin_weight, self.exposure_weight, self.cover_inflate = margin_weight, exposure_weight, cover_inflate
+        self.keep_out_m, self.keep_out_cost = keep_out_m, keep_out_cost  # s per grid step within the Hunter's reach
+        self.discover_s, self.discover_range, self.react_s = discover_s, discover_range, react_s
+        self.turn_radius, self.backout_speed, self.backout_max_m = turn_radius, backout_speed, backout_max_m
         self.hide_mode, self.hide_gap, self.hide_offset = hide_mode, hide_gap, hide_offset
         self.hide, self.hide_yaw = self._choose_hide(hide_mode, hide_gap, hide_offset)
         self.hidden = self.hidden_fraction(*self.hide, self.hide_yaw)
@@ -297,6 +306,110 @@ class Evader:
     def best_route(self, pose, hunter_xy):
         return max(((self.score_route(pose, r, hunter_xy), r) for r in self._routes(pose)), key=lambda z: z[0])
 
+    def _exposed(self, q, hunter_xy):
+        """Hunter has a clear line of sight to q (no cover in between) within sensor range."""
+        return distance(q, hunter_xy) <= self.sensor_range and \
+            not any(_seg_hits_box(hunter_xy, q, b) for b in self.boxes)
+
+    def _step_cost(self, q, t_us, dt, hunter_xy):
+        """Penalty seconds for being at q at time t_us for dt seconds."""
+        if hunter_xy is None:
+            return 0.
+        margin = max(0., distance(q, hunter_xy) - self.capture_radius) / self.hunter_speed - t_us
+        cost = self.margin_weight * max(0., self.safe_margin_s - margin) * dt
+        if self._exposed(q, hunter_xy):
+            cost += self.exposure_weight * dt
+        if distance(q, hunter_xy) < self.keep_out_m:  # inside the Hunter's reach now: avoid unless no other way
+            cost += self.keep_out_cost
+        return cost
+
+    def plan_escape(self, pose, hunter_xy):
+        """Grid Dijkstra from pose into the safe zone. Returns (cost, waypoints) or (inf, [])."""
+        import heapq
+        sx, sy = self.home
+        g = self.grid_m
+        lim = 15.24 - .6
+        xs = sorted((pose[0], -sx * 5.))
+        ys = sorted((pose[1], -sy * 5.))
+        x0, x1 = max(-lim, xs[0] - 2.5), min(lim, xs[1] + 2.5)
+        y0, y1 = max(-lim, ys[0] - 2.5), min(lim, ys[1] + 2.5)
+        nx, ny = int((x1 - x0) / g) + 1, int((y1 - y0) / g) + 1
+        cell = lambda i, j: (x0 + i * g, y0 + j * g)
+        free = {}
+        # Full clearance everywhere except within 1.2 m of the start, where the hide itself sits close to its
+        # cover: there only 0.2 m, so the planner can lead out of the hide instead of failing.
+        infl = lambda q: .2 if distance(q, pose) < 1.2 else self.cover_inflate
+        def is_free(i, j):
+            if (i, j) not in free:
+                q = cell(i, j)
+                free[(i, j)] = not any(_seg_hits_box(q, q, b, infl(q)) for b in self.boxes)
+            return free[(i, j)]
+        si = min(nx - 1, max(0, round((pose[0] - x0) / g)))
+        sj = min(ny - 1, max(0, round((pose[1] - y0) / g)))
+        best = {(si, sj): 0.}
+        prev = {}
+        times = {(si, sj): 0.}
+        heap = [(0., si, sj)]
+        goal = None
+        while heap:
+            c, i, j = heapq.heappop(heap)
+            if c > best.get((i, j), math.inf) + 1e-9:
+                continue
+            q = cell(i, j)
+            if q[0] * sx < -.3 and q[1] * sy < -.3:
+                goal = (i, j)
+                break
+            for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+                a, b = i + di, j + dj
+                if not (0 <= a < nx and 0 <= b < ny) or not is_free(a, b):
+                    continue
+                r = cell(a, b)
+                if any(_seg_hits_box(q, r, bx, min(infl(q), infl(r))) for bx in self.boxes):
+                    continue
+                step = distance(q, r) / self.speed
+                if (i, j) == (si, sj):  # first move: time to turn onto it (forward arc of turn_radius)
+                    step += abs(wrap(math.atan2(r[1] - pose[1], r[0] - pose[0]) - pose[2])) * self.turn_radius / self.speed
+                t = times[(i, j)] + step
+                nc = c + step + self._step_cost(r, t, step, hunter_xy)
+                if nc < best.get((a, b), math.inf) - 1e-9:
+                    best[(a, b)], times[(a, b)], prev[(a, b)] = nc, t, (i, j)
+                    heapq.heappush(heap, (nc, a, b))
+        if goal is None:
+            return math.inf, []
+        path = [goal]
+        while path[-1] in prev:
+            path.append(prev[path[-1]])
+        pts = [cell(i, j) for i, j in reversed(path)][1:]
+        # string-pull: drop points while the shortcut stays clear of covers
+        out, k = [], 0
+        anchor = pose[:2]
+        while k < len(pts):
+            far = k
+            while far + 1 < len(pts) and not any(_seg_hits_box(anchor, pts[far + 1], b,
+                                                               min(infl(anchor), infl(pts[far + 1])))
+                                                 for b in self.boxes) and far - k < 6:
+                far += 1
+            out.append(pts[far])
+            anchor, k = pts[far], far + 1
+        return best[goal], out
+
+    def path_cost(self, pose, route, hunter_xy):
+        """Cost of an existing waypoint route under the planner's cost (for switching hysteresis)."""
+        cost, t, prev = 0., abs(wrap(math.atan2(route[0][1] - pose[1], route[0][0] - pose[0]) - pose[2])) * \
+            self.turn_radius / self.speed, pose[:2]
+        for target in route:
+            length = distance(prev, target)
+            if any(_seg_hits_box(prev, target, b, self.cover_inflate) for b in self.boxes):
+                cost += 5.
+            n = max(1, int(length / self.grid_m))
+            for i in range(1, n + 1):
+                q = (prev[0] + i / n * (target[0] - prev[0]), prev[1] + i / n * (target[1] - prev[1]))
+                dt = length / n / self.speed
+                t += dt
+                cost += dt + self._step_cost(q, t, dt, hunter_xy)
+            prev = target
+        return cost + t * 0.
+
     # ------------------------------------------------------------------ main tick
     def tick(self, o):
         if o.hit_confirmed:
@@ -340,27 +453,40 @@ class Evader:
                 self.backout_t = o.now
             else:
                 return Decision('HIDE', velocity=(0., 0.))
-        if self.state == 'FLEE' and getattr(self, 'backout_from', None) is not None:
-            # Parked nose-in behind the cover: reverse straight out before taking a route.
-            if distance(o.pose, self.backout_from) < self.backout_m and o.now - self.backout_t < 4.:
-                return Decision('FLEE_BACKOUT', velocity=(-self.backout_speed, 0.))
-            self.backout_from = None
         if self.state == 'FLEE':
             sx, sy = self.home
             if o.pose[0] * sx < 0 and o.pose[1] * sy < 0:
                 return Decision('DONE', velocity=(0., 0.), result='extracted')
             hunter_xy = self._hunter_estimate(o.now)
             if not self.route or o.now - self.last_route >= self.replan_s:
-                score, route = self.best_route(o.pose, hunter_xy)
-                current = self.score_route(o.pose, self.route, hunter_xy) if self.route else (-math.inf, 0)
-                if not self.route or score[0] > current[0] + self.hysteresis_s:
-                    self.route, self.route_score = list(route), score[0]
+                if self.route_mode == 'grid':
+                    cost, route = self.plan_escape(o.pose, hunter_xy)
+                    if route and (not self.route or cost < self.path_cost(o.pose, self.route, hunter_xy) - self.hysteresis_s):
+                        self.route, self.route_score = list(route), -cost
+                    if not self.route:  # boxed in: fall back to the straight routes
+                        self.route = list(self.best_route(o.pose, hunter_xy)[1])
                 else:
-                    self.route_score = current[0]
+                    score, route = self.best_route(o.pose, hunter_xy)
+                    current = self.score_route(o.pose, self.route, hunter_xy) if self.route else (-math.inf, 0)
+                    if not self.route or score[0] > current[0] + self.hysteresis_s:
+                        self.route, self.route_score = list(route), score[0]
+                    else:
+                        self.route_score = current[0]
                 self.last_route = o.now
             if len(self.route) > 1 and distance(o.pose, self.route[0]) < .5:
                 self.route.pop(0)
             q = self.route[0]
+            if self.backout_from is not None:
+                # Nose-in behind the cover: reverse on full lock so the nose swings toward the first waypoint,
+                # until it points within ~30 deg of it and the way ahead is clear (or backout_max_m / 3 s).
+                want = math.atan2(q[1] - o.pose[1], q[0] - o.pose[0])
+                err = wrap(want - o.pose[2])
+                done = (abs(err) < .5 and not self.nose_blocked(o.pose, .8, .3)) or \
+                    distance(o.pose, self.backout_from) > self.backout_max_m or o.now - self.backout_t > 3.
+                if not done:
+                    wz = math.copysign(self.backout_speed / self.turn_radius, err)  # yaw rate toward the waypoint
+                    return Decision('FLEE_BACKOUT', velocity=(-self.backout_speed, wz))
+                self.backout_from = None
             if len(self.route) == 1:  # aim past the crossing so the plane is broken with momentum
                 d = math.atan2(q[1] - o.pose[1], q[0] - o.pose[0])
                 return Decision('FLEE', goal=(q[0] + .5 * math.cos(d), q[1] + .5 * math.sin(d), d), speed_limit=self.speed)
@@ -394,12 +520,16 @@ class Evader:
             else:
                 self.discovery_since = None
             self.approach_s = o.now - self.discovery_since if self.discovery_since is not None else 0.
-            approaching = self.approach_s >= 1
+            dist_h = distance(hunter.xy, o.pose)
+            # Stationary minute: the rules allow leaving once discovered, so a short confirmation (discover_s)
+            # and only when it is close enough to really be coming for us. After the minute: react_s.
+            need = self.discover_s if elapsed < 60 else self.react_s
+            approaching = self.approach_s >= need and (elapsed >= 60 or dist_h <= self.discover_range)
         else:
             self.discovery_since = None  # lost sight: the 1 s must be continuous
         dist = distance(hunter.xy, o.pose) if hunter else math.inf
         if approaching:
-            return 'discovered: Hunter heading at us for 1 s'
+            return 'discovered: Hunter heading at us (%.1f s)' % self.approach_s
         if dist < self.close_radius:
             return 'discovered: Hunter within %.0f m' % self.close_radius
         if elapsed < 60:
