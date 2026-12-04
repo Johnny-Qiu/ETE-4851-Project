@@ -1595,3 +1595,28 @@ Split today (Johnny): **laptop Claude = Evader, desktop Claude = Hunter.** This 
   side away from the origin, then mark it inspected. Test with `MatchConfig(hunter_sees_blocks=True)` (off by
   default for now). (2) SEARCH goal (0.6, 0.6, π/2) 63-70 s makes a turning-radius car loop near the origin.
 - Sim limits: stand-in planner and sensing are idealised; confirm tuned values in CoppeliaSim / on the car.
+
+## 2026-12-04 — Claude (laptop): Evader finishing plan (paused before starting, to save usage)
+
+Baseline: robot_navigation tests 124 passed / 16 skipped with
+`cd ros2_ws/src/robot_navigation && PYTHONPATH=../robot_description python -m pytest -q test/`
+(PYTHONPATH is what made test_forward_navigation "fail" earlier, not yaml alone). match2d: Evader 16 % wins.
+
+Order of work when resumed:
+1. Sim realism first (simulation/match2d): car visible if any footprint corner is visible (now centre ray only,
+   flatters the Evader); referee checks Evader rules (moved during stationary minute while undiscovered, whole
+   robot in one zone at 1:00, still parked at arrive+120 s); Hunter styles via search points (event_node tour,
+   centre guard ring 1.4 m, inner-square corners 4 m, per-seed shuffled) x LiDAR 6/10 m x 1/3/5 blocks ->
+   one scorecard script, so the Evader is not tuned to one Hunter.
+2. Rules: before arrive+60 flee only when discovered (Hunter approaching within 30 deg for >= 1 s, or < ~2 m).
+   The current 4 m proximity trigger can move the car early if arrival was late; this changes the expectation in
+   test_evader_discovery_and_route_avoids_hunter (Hunter parked 3.3 m away at 63 s, arrival 10 s).
+3. Hide spot: accept covers as (x, y[, yaw, length, width]) (backward compatible with event_node's points);
+   park parallel to the cover's long side, close, on the far side from the centre, nose toward the escape:
+   wider shadow and a straight forward exit with no turn. Score candidates by occlusion over likely Hunter
+   positions (centre disc ~3 m) minus escape length.
+4. Flee timing after the minute: leave when the best route has a positive time margin (Hunter time to the route
+   minus ours, with ~0.8 m capture radius), or the Hunter is out of sight / moving away; keep the leave deadline.
+5. Routes: straight lines to sampled crossing points along both safe-zone boundary half-lines (0.3-6 m from the
+   centre), scored by worst-point time margin plus a turning cost; replan at 2 Hz with hysteresis.
+6. Unit tests for each, then scorecard before/after, then re-render the videos.
