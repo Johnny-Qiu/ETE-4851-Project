@@ -140,7 +140,7 @@ def main():
     out=Path(a.output);out.mkdir(parents=True,exist_ok=True)
     source=ROOT/'johnny/test_logs/2026-11-30_outdoor'
     cases=[dict(name=f'j2_tape_{i}',file=str(source/'j2_distance.csv.gz'),t0=t0,t1=t1,tape_m=tape) for i,t0,t1,tape in [(1,1705.,1725.,4.616),(2,1854.,1873.,4.394),(3,1941.,1962.,4.877)]]
-    cases += [dict(name='j1_circles',file=str(source/'j1_circles.csv.gz'),t0=454.,t1=490.),dict(name='j4c_hand_turns',file=str(ROOT/'johnny/test_logs/j4c_turn_hold.csv'))]
+    cases += [dict(name='j1_circles',file=str(source/'j1_circles.csv.gz'),t0=454.,t1=490.),dict(name='j4c_hand_turns',file=str(ROOT/'johnny/test_logs/2026-12-01_j4c_turn_hold/j4c_turn_hold.csv'))]
     if a.native_inputs:
         for directory in sorted(Path(a.native_inputs).iterdir()):
             if directory.is_dir():cases.append(dict(name='native_'+directory.name,file=str(directory/'telemetry.csv'),truth_file=str(directory/'truth.json')))

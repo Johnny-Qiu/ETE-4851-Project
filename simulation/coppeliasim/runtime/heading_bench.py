@@ -27,7 +27,7 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--output',required=True);p.add_argument('--port',type=int,default=23010);a=p.parse_args()
     out=Path(a.output).resolve();out.mkdir(parents=True,exist_ok=True)
     g=json.loads((ROOT/'johnny/config/robot_geometry.json').read_text());setup=json.loads((ROOT/'johnny/config/drive_setup.json').read_text())
-    with (ROOT/'johnny/test_logs/j4c_turn_hold.csv').open() as f:heading_offset=float(next(csv.DictReader(f))['H'])
+    with (ROOT/'johnny/test_logs/2026-12-01_j4c_turn_hold/j4c_turn_hold.csv').open() as f:heading_offset=float(next(csv.DictReader(f))['H'])
     s=RemoteAPIClient(port=a.port).require('sim');scene=ROOT/'simulation/coppeliasim/scenes/AGV_Events34_Lyrical.ttt'
     if s.getSimulationState()!=s.simulation_stopped:raise RuntimeError('Dedicated simulator must be stopped')
     runs=[]

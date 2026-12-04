@@ -632,4 +632,4 @@ The immediate development priority is STM32 actuator control, encoder feedback, 
 
 ## Autonomous testing implementation
 
-The [autonomous testing files](autonomous_testing/README.md) include the tested dashboard source, FW7 reference, release archives, startup commands, file guide and validation record. See that record for the implementation scope and unresolved navigation limits.
+The [autonomous testing files](autonomous_testing/README.md) include the tested dashboard source, the 0.17 Pi archive, startup commands, file guide and validation record. See that record for the implementation scope and unresolved navigation limits.

@@ -14,7 +14,8 @@ ROOT=Path(__file__).resolve().parents[4]
 class ForwardNavigation(unittest.TestCase):
     def test_backwards_start_uses_forward_arc_goals_and_stopped_handoffs(self):
         g=json.loads((ROOT/'johnny/config/robot_geometry.json').read_text());core=Evader([(3.,3.)],align_radius=turning_radius(g),straight_approach=True)
-        pose=(0.,0.,-2.2);decision=core.tick(Observation(0.,pose))
+        pose=(0.,0.,-2.2);self.assertEqual(core.tick(Observation(0.,pose)).state,'SCAN')  # 1 s cover scan at the start
+        decision=core.tick(Observation(1.,pose))
         self.assertEqual(decision.state,'DEPLOY_ALIGN');self.assertIsNone(decision.velocity)
         dx,dy=decision.goal[0]-pose[0],decision.goal[1]-pose[1]
         self.assertGreater(dx*math.cos(pose[2])+dy*math.sin(pose[2]),0.)
@@ -33,7 +34,8 @@ class ForwardNavigation(unittest.TestCase):
 
     def test_alignment_only_hands_back_to_validated_navigation_without_staging(self):
         g=json.loads((ROOT/'johnny/config/robot_geometry.json').read_text());core=Evader([(3.,3.)],align_radius=turning_radius(g))
-        decision=core.tick(Observation(0.,(0.,0.,-2.2)))
+        self.assertEqual(core.tick(Observation(0.,(0.,0.,-2.2))).state,'SCAN')
+        decision=core.tick(Observation(1.,(0.,0.,-2.2)))
         for i in range(4):
             self.assertIsNone(decision.velocity)
             decision=core.tick(Observation(1.+i,decision.goal))

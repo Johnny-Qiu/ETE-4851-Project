@@ -345,7 +345,8 @@ use the normal launch and logger:
 ```bash
 ros2 launch robot_bringup race_car.launch.py course_length_m:=28.96 \
   speed_fraction:=0.5 heading_fallback:=true tile_seams:=true \
-  target_overshoot_m:=0.4 debug:=false
+  target_overshoot_m:=0.4 debug:=false \
+  finish_odom_extension_m:=0.10 filter_rear_lane_jumps:=true
 ```
 
 In a second terminal with the same ROS workspace sourced:
@@ -374,6 +375,18 @@ real-car ramp launch retains the existing LiDAR-disabled configuration.
   coast estimate uses about 0.47 m at 1.76 m/s from the logged full-speed
   return. This estimate and the trim gains need track verification. Use a
   longer runner and logger timeout for low-speed runs exceeding 90 seconds.
+- For the Dec. 3 ramp setup, add `finish_odom_extension_m:=0.10` to the
+  real-car launch to move the wheel-based finish reference 10 cm farther
+  downhill. This is an initial field calibration based on stops about
+  2.5 and 7.6 cm short at half speed and a slight shortfall at full speed.
+  The adjustment only applies to the heading-fallback mode's wheel-based
+  finish. An enabled and confirmed tape plane takes precedence. Verify
+  the physical stop with the next supervised half-speed run.
+- `filter_rear_lane_jumps:=true` screens reverse-camera offset jumps.
+  Two coherent images are required to acquire or confirm a shifted
+  lane. A suspect sample leaves the previously accepted correction
+  available only for its original 0.2 s lease. A low-confidence frame
+  clears it immediately. Heading hold covers the gaps at the same speed.
 
 The heading fallback launch also sets `heading_hold_keep_target:=true`
 on the base. The first straight command captures the reference. The

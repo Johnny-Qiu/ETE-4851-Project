@@ -28,12 +28,17 @@ class RaceNode(Node):
                             ('course_length_m', 0.), ('surface', 'pavement'), ('start_edge_gap_m', 0.), ('speed_fraction', 1.),
                             ('target_overshoot_m', .2), ('tape_width_m', .05), ('tape_distance_bias_m', .05),
                             ('race_timeout_s', 120.), ('heading_fallback', False),
-                            ('use_confirmed_tape', False)]:
+                            ('use_confirmed_tape', False), ('finish_odom_extension_m', 0.),
+                            ('filter_rear_lane_jumps', False)]:
             self.declare_parameter(name, value)
         p = lambda name: self.get_parameter(name).value
         self.heading_fallback = p('heading_fallback')
         core_type = HeadingRace if self.heading_fallback else Race
-        options = {'use_confirmed_tape': p('use_confirmed_tape')} if self.heading_fallback else {}
+        options = {}
+        if self.heading_fallback:
+            options = dict(use_confirmed_tape=p('use_confirmed_tape'),
+                           finish_odom_extension_m=p('finish_odom_extension_m'),
+                           filter_rear_lane_jumps=p('filter_rear_lane_jumps'))
         self.core = core_type(
             load_geometry(p('geometry_file')),
             load_cameras(p('camera_geometry_file'), p('camera_mounts_file'), p('geometry_file')),
