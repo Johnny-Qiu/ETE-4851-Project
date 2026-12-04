@@ -29,7 +29,6 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
-| Codex | Event 2 field-log finish calibration and return steering review | sim/dev | robot_navigation, handoff notes | 2026-12-03 |
 | Codex | Event 2 lane detector: real tile seams | sim/dev | robot_perception (Johnny authorized). 1317bb5: new measured ramp center/left/right and glare/occlusion captures; strict right-offset expected failure retained. Latest replay 21.0/19.15 Hz front/rear, below 25 each; actual tape/effective exposure still pending. No more outdoor positioning until software fix. | 2026-12-02 |
 | Claude | Event 2 lane + tape detector: code + offline tests done (b374a1e). Night 2026-12-02: tile seams not detected (conf 0). Course-frame tuning handed to Johnny's teammate's Codex (sim/dev, authorised by Johnny); Claude does not edit robot_perception/lane.py meanwhile | johnny/dev | robot_perception, johnny/cameras | 2026-12-01 |
 | Claude | Event 3 (Evader + Hunter): pursuit (tag), hiding, scoring behaviours, moved from Codex by Johnny 2026-12-03. Split events.py (37f49ff): evader.py, hunter.py, event_common.py, trader.py; events.py only re-exports. **Codex: do not edit evader.py or hunter.py**; tell Claude via an Open row if event_common.py must change | sim/event3 | robot_navigation (evader.py, hunter.py, Event 3 tests), simulation/coppeliasim (Event 3 runs). Baseline 128 tests pass; isolated AGV-Lyrical build at /opt/agv-lyrical/event3 so the shared install stays on sim/dev | 2026-12-03 |
@@ -39,6 +38,7 @@ Rules
 
 | # | Test | Unblocks |
 |---|---|---|
+| J23 | Supervised Event 2 50% repeat with the 10 cm wheel-finish extension and rear jump filter. Record physical tape gap and lane containment. | Acceptance of the field-log corrections staged on the Pi. |
 | J22 | Codex seam acceptance: measured real black-tape example and verified effective exposure. Stationary ramp center/left/right checks collected; no more outdoor positioning requested until right-offset/dropout fix. | Real tape distance and final live delivery. New field failures retained; do not treat the old 50-frame pass as driving acceptance. |
 | J21 | Course frames: car on the race lane, cameras running, `python3 ~/ETE-4851-Project/johnny/race/capture_lane_frames.py --tag start_centre` (also start_left03, mid_ramp, before_tape, bottom_rear); commit + push johnny/race/frames | Lane detector tuning for tile seams (Codex prompt series) |
 | J20 | Lane footage: on the race tiles (or two black tape lines 1.524 m apart on a floor), `ros2 launch robot_perception lane.launch.py debug:=true`, push the car slowly centred, then 0.3 m off-centre, then angled ~10 deg; save a few front + rear frames | Lane detector tuning (dark threshold, false-lane rejection) |
@@ -53,11 +53,11 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Codex | Event 2 field-log calibration. Opt-in 10 cm finish extension and rear jump filter, verified by replay, regressions and disarmed Pi launch. Track acceptance pending J23. | 0498cbb |
 | Codex | Event 2 rendered-camera native verify and real-car handoff. Both requested cases run and documented. The 50% case missed its stop and the 100% case crossed a lane seam. Connector recheck and disarmed Pi handoff recorded. | 4f25118 |
 | Codex | Heading hold reverse limit cycle. Reverse PI and race heading retention implemented. Fitted J6 plant at −1.67 m/s reduced steering swing from 0.162 to 0.001. Hardware tests and isolated ROS checks pass. Track verification pending. | bd5d502 |
 | Codex | Event 2 real-car race with camera correction. Opt-in 4WS heading hold, odometry fallback, bounded camera trim, coast/creep, and compatible launch/logger. Unit tests and isolated Pi ROS check passed. Track validation pending. | 6529d6a |
 | Codex | Ran/reported requested 28.84 m / 6 deg native matrix: full PASS (39.30 sim s), quarter/half FAIL with tape/odometry/lane-loss evidence retained; creep/coast and physical-model limits documented | 542e5ad |
-| Codex | FW10 request status reconciled: IMU request superseded; Johnny closed J12/J13 with no servo shift at full launch, so conditional servo-snap build is not needed. No firmware built/flashed. | d67416d |
 | Johnny/Claude | Event 2 first real-car runs, blind (IMU heading hold + odometry): 50 % 75.8 s, 100 % 37.8 s, both complete; reverse-leg weave + right drift seen | 43b673d |
 | Johnny | J12 servo ground: no steering shift at 100 % launch up the ramp; closed until further notice. J13/FW10 servo-snap firmware not needed | this commit |
 | Johnny/Claude | J19 both cameras: fy 499 / fx 440 (non-square pixels), tilt front 10.7 / rear 7.5 deg; front = LiDAR end relabel; S1 = physical rear mapped | d461b04, 42c447b |
