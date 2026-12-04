@@ -81,6 +81,38 @@ def test_wheel_or_imu_loss_stops_and_latches_fault():
     assert race.tick(.32, .32).vx == 0.
 
 
+def test_rear_jump_falls_back_and_recovers_at_the_same_speed():
+    race = make_race(filter_rear_lane_jumps=True)
+    feedback(race, 0.)
+    assert race.start(0., 0.)[0]
+    race.state, race.s = 'RETURN', 20.
+
+    def receive(step, offset, confidence=.7):
+        now = step / 25
+        feedback(race, now, -.98)
+        accepted = race.lane_input(lane(now, 'rear', lateral_offset_m=offset, confidence=confidence), now, now)
+        command = race.tick(now, now)
+        assert command.vx == pytest.approx(-.835)
+        return accepted, command
+
+    assert receive(1, .08)[0] is False
+    accepted, previous = receive(2, .09)
+    assert accepted
+    accepted, command = receive(3, -.56)
+    assert not accepted and command.wz == previous.wz
+    assert receive(4, .10)[0] is True
+    assert receive(5, -.48)[0] is False
+    accepted, command = receive(6, -.47, confidence=.2)
+    assert not accepted and command.wz == 0. and command.reason == 'heading hold'
+    assert receive(7, -.46)[0] is False
+    accepted, command = receive(8, -.44)
+    assert accepted and command.wz > 0.
+
+    assert advance(race, 9, 15, -.98).wz == 0.
+    assert receive(16, -.41)[0] is False
+    assert receive(17, -.40)[0] is True
+
+
 @pytest.mark.parametrize('use_tape', [False, True])
 def test_repeat_tape_with_one_metre_odom_error_and_latched_release(use_tape):
     race = make_race(use_confirmed_tape=use_tape)
@@ -143,6 +175,33 @@ def test_downhill_releases_before_crossing_and_waits_for_rest():
     assert advance(race, 2, 2, -.20).state == 'FINISH'
     assert race.finish_s == .08
     assert advance(race, 3, 11).state == 'DONE'
+
+
+@pytest.mark.parametrize('confirmed', [False, True])
+def test_finish_extension_uses_creep_for_wheel_only_and_respects_confirmed_tape(confirmed):
+    race = make_race(use_confirmed_tape=confirmed, finish_odom_extension_m=.10)
+    feedback(race, 0.)
+    assert race.start(0., 0.)[0]
+    race.state = 'RETURN'
+    plane = race.nominal_plane('rear')
+    tire = race.cameras['rear']['tire_edge_x_m']
+    if confirmed:
+        race.planes['rear'] = plane
+    race.s = plane + .22 - tire
+    assert advance(race, 1, 1, -1.76).state == 'FINISH'
+    assert race.endpoint == pytest.approx(plane if confirmed else plane - .10)
+
+    race.s = plane - .05 - tire  # Past the old wheel finish, short of the calibrated one.
+    stopped = advance(race, 2, 11)
+    if confirmed:
+        assert stopped.state == 'DONE' and stopped.vx == 0.
+        return
+
+    assert stopped.state == 'FINISH' and stopped.vx == -.50
+    assert race.finish_s is None
+    race.s = plane - .21 - tire
+    assert advance(race, 12, 12, -.15).vx == 0.
+    assert advance(race, 13, 22).state == 'DONE'
 
 
 def test_creep_with_no_wheel_progress_faults():
