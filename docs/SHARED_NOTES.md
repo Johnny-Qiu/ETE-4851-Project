@@ -1713,3 +1713,13 @@ the one that covers most of the body from the Hunter at its spawn after 1 min. I
   sighting instead of after the 1 s confirmation.
 - coppelia_match.py: closes the scene after each run (a modified scene left loaded made the next loadScene hang
   on a dialog → zmq.error.Again).
+
+### 2026-12-04 Claude (desktop): files reorganized (laptop: please pull)
+- Moved: `johnny/test_logs/j4c_turn_hold.csv` -> `johnny/test_logs/2026-12-01_j4c_turn_hold/` (ekf_replay_bench.py,
+  heading_bench.py updated); Hunter demo video -> `simulation/match2d/videos/event3_hunter_post_hide_intercept.mp4`;
+  clip tooling -> `simulation/coppeliasim/clips/`.
+- Removed duplicates (in git history): `autonomous_testing/firmware/fw7` and `motor_imu` (identical to
+  `Updated Files/firmware/fw7_reference` and `motor_imu`), `autonomous_testing/releases/` (0.17 stays as
+  `outputs/slam_explorer_pi.zip`). `pi_motor_imu` kept (3 HAL files differ).
+- New repo `CLAUDE.md` with "Where files go". Desktop now has only ETE-4851-Project in Projects (Trader worktree removed).
+  Laptop: add the same section to your private CLAUDE.md if it is not there.
