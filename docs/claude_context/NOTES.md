@@ -530,3 +530,49 @@ Caveats / follow-ups:
 - Cameras were labelled backwards; swapped devices everywhere in johnny/ (Updated Files/start_cameras_640.sh left as legacy).
 - Dashboard loads drive_setup.json at start (no more hand-flipping motors). J19 front: f 499 px, tilt 10.7, horizon 85.
 - Mock lane measured ~1.3 m wide vs 60 in intended: re-measure. S1 servo physical end unverified.
+
+## 2026-12-02 — Event 2 demo day
+- Field: 19 tiles x 59.5-60 in, 10 ft rise -> course ~28.84 m (assumed tapes at tile ends), ~6 deg.
+- Race on the real car runs with LiDAR safety OFF (reverse cap 0.4 m/s + slope = obstacle); human on Ctrl+C.
+- race_car.launch.py + johnny/race/race_go.py (2857302); staged speed_fraction 0.25 -> 0.5 -> 0.75 -> 1.0.
+- Night: tile seams invisible to the lane detector (contrast, not brightness). Blind runner (43b673d) completed
+  50 % 75.8 s and 100 % 37.8 s. J12 closed (no shift at 100 %), J13/FW10 dropped.
+- Camera integration + race finishing handed to Johnny's teammate's Codex (sim/dev), incl. robot_perception
+  lane.py (Johnny authorised). Claude stays off lane.py meanwhile. Frames first: J21 capture_lane_frames.py.
+
+## 2026-12-03 — Motor mount FEA setup (V5 Motor Mount, ASA)
+
+- Johnny: drivetrain is motor D-shaft -> driveshaft -> double cardan -> differential. Torque reacted through the 6 motor
+  face screws into the mount. Mount is 3D-printed ASA, slots onto the top + side faces of the 20x20 chassis extrusion,
+  motor diagonally offset. Size for the 50:1 tug motor (worst case).
+- Read from V5 Motor Mount.stl (STL frame, mm): flange 2.0 mm thick, tilted 15 deg; 6x M3 clearance (3.5-3.6) on a 31 mm
+  bolt circle (Pololu 37D pattern), centre ~(17.2, 6.7, 18.5); motor axis dir (-0.259, 0.966, 0), body on +dir side.
+  Extrusion occupies x[-20,0] z[-20.8,-0.8]. Chassis bolts: 2x M5 (5.4) top at (-9.7,-25.2), (-10.0,9.0); 1x M5 side at
+  y 11.1 z -10.8. Top plate 2.8 mm. Motor body clears extrusion top by ~0.8 mm. Part volume 17.3 cm3.
+- Load cases: A stall 2.45 N*m about motor axis (gearbox 250 kg*mm instantaneous cap); B shock 10 g on ~0.19 kg motor at
+  CG ~30 mm from face (~19 N, ~0.56 N*m bending on the 2 mm flange); C = A+B. Hand check: 26 N per M3 screw, ~4 MPa
+  bearing -> torque case is mild; shock/bending of the thin flange is the likely governing case.
+- Pending: G-code (layer direction, walls, infill), motor mass check, which FEA tool, whether the motor rear is supported.
+- 2026-12-03 FEA RESULT (own voxel hex8 FEA, 0.5 mm, files in fea_motor_mount/): STL flange is 2.00 mm, not 3 mm as Johnny
+  remembered; G-code infill paths agree. Printed on the big diagonal rib face (build dir in STL frame (0,0.683,-0.731)),
+  PolyMaker ASA, 3 walls, 15 % adaptive cubic, 0.2 mm, 10.8 g (model 11.7 g with walls solid + infill at 5 % stiffness).
+  BCs: M5 washer rings fixed, rest of extrusion contact compression-only (iterated); load via 6 screw zones (RBE3).
+  Worst case (2.45 N*m stall + 10 g bump), averaged over 1 mm: von Mises ~13 MPa, across-layer tension ~6 MPa;
+  single-voxel corner peaks ~20 MPa. Hot spot: flange lower edge under the lower screws where it meets the block.
+  Motor CG moves <= 0.4 mm, flange tilt <= 0.6 deg. Verdict: SF ~3 vs typical ASA (~40 MPa XY / ~20 MPa Z), ~1.5 if
+  the coarse mesh under-reads bending by 2x. Normal driving loads are ~1/8 of this. Design left unchanged (user's call).
+
+## 2026-12-04 — Tug test: 15 lbf pull before slip
+- Johnny: robot pulled ~15 lbf (66.7 N) before the wheels slipped. Split evenly over 2 axles: 33 N per axle -> 1.80 N*m
+  at the axle -> 0.48 N*m (~49 kg*mm) per 50:1 motor, ~0.53 N*m / 54 kg*mm allowing ~90 % axle-gear efficiency.
+  Current ~0.7-0.8 A per motor. Motors at ~20 % of stall and ~half the 100 kg*mm gearbox continuous rating.
+- Traction-limited, not motor-limited. 66.7 N at 3.9 kg would need mu ~1.7 -> robot was probably heavier (ballast)
+  or the scale caught a jerk; weight during the test unknown.
+- Headroom: 25 %-of-stall-current guideline ~17-18 lbf sustained; gearbox continuous ~30 lbf (short bouts, ~1.4 A);
+  stall ~70 lbf (seconds only, burns motors). Getting more pull needs weight or grip. 30 lbf at mu ~1 needs ~13.6 kg.
+  Motor mount at 15 lbf sees ~20 % of its FEA stall case; at 30 lbf ~40 % -> fine.
+
+## 2026-12-04 — Event 3 2D sim (laptop = Evader, desktop = Hunter)
+- simulation/match2d: ROS-free head-to-head of the real Hunter/Evader classes; batch win rates; render.py 10 s video.
+- Evader defaults changed: hide_offset 1.0 m, hide_pick farthest (sim: 8 -> 16 % wins, contacts 89 -> 6 /100).
+- Hunter issues handed to desktop via SHARED_NOTES + TASKS Open row; hunter.py untouched here.
