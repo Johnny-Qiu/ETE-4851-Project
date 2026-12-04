@@ -82,7 +82,8 @@ class CoppeliaMatch(Match):
         if d.velocity is not None or d.state == 'DONE' or not car.active:
             nav.set_goal(None)
             self.goal[name] = None
-            tv, k = 0., 0.
+            vx, wz = d.velocity if d.velocity is not None and d.state != 'DONE' and car.active else (0., 0.)
+            tv, k = vx, (wz / vx if abs(vx) > 1e-3 else 0.)
         else:
             g = d.goal
             if g is not None:

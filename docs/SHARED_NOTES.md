@@ -1677,3 +1677,24 @@ show the previous Evader; `python simulation/match2d/render.py --seed N --out x.
   Evader deploys by 0:08.5, Hunter placed 1:00 and intercepts, Evader flees 1:04.9 and extracts 1:13.2.
 - Gotchas: a car parked outside the grass falls and freezes (the Hunter now waits in a field corner until 1:00);
   `zmq.error.Again` = a CoppeliaSim dialog, restart the dedicated instance.
+
+## 2026-12-04 — Claude (laptop): Evader hides by scanning blocks and shadowing the Hunter's spawn (Johnny's spec)
+
+Johnny: the Evader hid behind a block's 8 in end. Spec: scan the field for the middle cinder blocks, hide behind
+the one that covers most of the body from the Hunter at its spawn after 1 min. Implemented in evader.py:
+- SCAN (new state, first 1 s at the origin, match start only): grey_block tracks (x, y, yaw, length, width) from
+  the LiDAR tracker become covers; posts stay as given covers.
+- Hide = best of a pose grid behind each cover (distance behind, ±0.15 m lateral, 8 headings), ≥0.15 m clear of
+  the cover. Score = share of body points (corners + 3×3) hidden from the spawn and a 1 m ring around it (its
+  first moves), worst case over parking error (7 cm, 0.1 rad), + 0.08 per m from the origin. Assumes the Hunter
+  LiDAR is below 8 in. A 16 in face toward the origin hides us fully; an 8 in end at best 62 %.
+- Reachability: the last 1.2 m of the approach must be clear, so the car parks nose toward the block; FLEE then
+  starts with FLEE_BACKOUT (reverse 0.7 m at 0.5 m/s via a direct velocity Decision, which event_node sends).
+- Hiding from the spawn alone (origin ± 0.5 m) scored 11.7 %: the shadow of a near block sweeps away at the
+  Hunter's first move. With the 1 m ring and the distance term: 18.3 % on the 240-match scorecard (seeds 2000+);
+  v2 was 21.2 % (difference ≈ 1 standard error). 0 deployment misses; the race after discovery still decides.
+- match2d: the Evader gets only the posts up front and sees blocks through its own tracker (`evader_scans`); a
+  direct velocity Decision is now driven (was treated as stop) in match2d and coppelia_match.
+- Tests: 4 new in test_evader.py; test_forward_navigation (first tick is SCAN) and one calibration test (FLEE or
+  FLEE_BACKOUT) updated. 135 pass.
+- event_node: grey_block tracks must carry yaw/length/width for the face choice; bare points become 0.45 m squares.

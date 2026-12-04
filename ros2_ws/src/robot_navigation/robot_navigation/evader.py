@@ -7,9 +7,16 @@ discovered; if undiscovered, leave within 1 min after the stationary minute; win
 diagonally opposite zone before 3:00.
 
 Decisions, all tunable in the constructor:
-- Hide pose: around every cover, candidate poses parked alongside each face, scored by concealment from where the
-  Hunter will be (origin and rings around it) minus escape length. Parked alongside a face, the cover shadows a
-  wide angle and the escape starts straight ahead, with no turn next to the cover.
+- SCAN (first scan_s at the origin, match start only): collect the cinder blocks the LiDAR tracker reports
+  (grey_block tracks with yaw/length/width) and add them to the covers given at construction.
+- Hide pose ('shadow' mode): behind each cover, a grid of parking poses (distance behind, lateral offset, heading),
+  at least hide_gap from the cover. Each is scored by the fraction of our body (corners plus a 3x3 grid) hidden from
+  the Hunter's spawn (spawn_views: the origin and a 1 m ring around it, i.e. its first moves) by the covers, worst
+  case over parking
+  errors (park_error: 7 cm sideways, 0.1 rad). The last 1.2 m of the approach must be clear, so the car parks
+  nose toward the cover; FLEE then starts with FLEE_BACKOUT, reversing straight out backout_m. The best hidden fraction wins;
+  distance from the origin and a straight exit only break ties. A cinder block hides us best when its long
+  (16 in) face points at the origin. Assumes the Hunter's LiDAR is below the 8 in block height.
 - HIDE -> FLEE: in the stationary minute only when discovered (Hunter approaching us for >= 1 s, or within
   close_radius). After it: when discovered, when the best escape route has a time margin over the Hunter of at
   least go_margin_s, when the Hunter has not been seen for unseen_go_s after 1:00 + its start delay, or at the
@@ -60,12 +67,15 @@ def _seg_hits_box(a, b, box, inflate=0.):
 
 class Evader:
     def __init__(self, covers=(), speed=1.5, align_radius=None, straight_approach=False,
-                 hide_mode='faces', hide_gap=.25, hide_offset=1.0, unknown_cover_size=.45,
-                 car_length=.40, car_width=.30, max_escape=11., escape_weight=-.08,
+                 hide_mode='shadow', hide_gap=.15, hide_offset=1.0, unknown_cover_size=.45,
+                 scan_s=1.0, spawn_views=((0., 0.),) + tuple((math.cos(i * math.pi / 4), math.sin(i * math.pi / 4)) for i in range(8)),
+                 park_error=(.07, .10),
+                 car_length=.40, car_width=.30, max_escape=11., escape_weight=-.8,
                  sensor_range=10., threat_radius=4., close_radius=2., go_margin_s=1.5, unseen_go_s=0.,
                  leave_margin_s=5., capture_radius=.8, hunter_speed=None, replan_s=.5, hysteresis_s=.3):
-        # hide_mode 'faces' (park alongside a cover face, scored) or 'radial' (original: hide_offset m beyond the
-        # cover centre, facing the origin). unknown_cover_size: assumed square for covers given as bare (x, y).
+        # hide_mode 'shadow' (scored poses behind covers, see module doc) or 'radial' (original: hide_offset m
+        # beyond the cover centre, facing the origin). hide_gap: min footprint-to-cover clearance (Nav2 inflation
+        # 0.45 m makes the cost high this close, not lethal). unknown_cover_size: square assumed for bare (x, y).
         self.speed = speed
         self.hunter_speed = hunter_speed or speed
         self.car = (car_length, car_width)
@@ -74,7 +84,12 @@ class Evader:
         self.capture_radius, self.replan_s, self.hysteresis_s = capture_radius, replan_s, hysteresis_s
         self.max_escape, self.escape_weight = max_escape, escape_weight
         self.boxes = [_box(c, unknown_cover_size) for c in covers]
+        self.spawn_views, self.scan_s, self.scan_until, self.scanned = tuple(spawn_views), scan_s, None, {}
+        self.park_error = park_error  # (lateral m, yaw rad) the hide must tolerate: Nav2 goal tolerance
+        self.backout_m, self.backout_speed, self.backout_from = .7, .5, None
+        self.hide_mode, self.hide_gap, self.hide_offset = hide_mode, hide_gap, hide_offset
         self.hide, self.hide_yaw = self._choose_hide(hide_mode, hide_gap, hide_offset)
+        self.hidden = self.hidden_fraction(*self.hide, self.hide_yaw)
         self.home = zone(self.hide)
         self.state = 'DEPLOY'
         self.arrive = None
@@ -101,48 +116,103 @@ class Evader:
             return False
         return not any(_seg_hits_box(fp[i], fp[(i + 1) % 4], b, .05) for b in self.boxes for i in range(4))
 
-    def concealment(self, x, y, yaw):
-        """Weighted share of likely Hunter viewpoints that cannot see any part of us (origin weighted most)."""
-        views = [((0., 0.), 3.)]
-        for r, n, w in ((1.5, 8, 1.), (3., 12, .5)):
-            views += [((r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n)), w) for i in range(n)]
-        pts = [(x, y)] + _box_corners((x, y, yaw, *self.car))
-        hidden = total = 0.
-        for v, w in views:
-            total += w
-            if all(distance(v, p) > self.sensor_range or any(_seg_hits_box(v, p, b) for b in self.boxes) for p in pts):
-                hidden += w
-        return hidden / total
+    def body_points(self, x, y, yaw):
+        L, W = self.car
+        c, s_ = math.cos(yaw), math.sin(yaw)
+        local = [(a * L / 2, d * W / 2) for a in (-1, 0, 1) for d in (-1, 0, 1)]
+        local += [(a * L / 2 * .999, d * W / 2 * .999) for a in (-1, 1) for d in (-1, 1)]
+        return [(x + c * a - s_ * d, y + s_ * a + c * d) for a, d in local]
+
+    def hidden_fraction(self, x, y, yaw, views=None):
+        """Share of (spawn viewpoint, body point) rays blocked by a cover."""
+        views = views or self.spawn_views
+        pts = self.body_points(x, y, yaw)
+        blocked = sum(any(_seg_hits_box(v, p, b) for b in self.boxes) for v in views for p in pts)
+        return blocked / (len(views) * len(pts))
+
+    def robust_hidden(self, x, y, yaw):
+        """Worst hidden fraction over parking errors (sideways to the origin ray, and heading)."""
+        dl, dy = self.park_error
+        r = math.hypot(x, y) or 1.
+        nx, ny = -y / r, x / r
+        poses = [(x, y, yaw), (x + nx * dl, y + ny * dl, yaw), (x - nx * dl, y - ny * dl, yaw),
+                 (x, y, yaw + dy), (x, y, yaw - dy)]
+        return min(self.hidden_fraction(*p) for p in poses)
+
+    def approach_clear(self, x, y, yaw, length=1.2, inflate=.25):
+        """The last `length` m of a forward approach to this pose (straight along its heading) misses every cover."""
+        start = (x - length * math.cos(yaw), y - length * math.sin(yaw))
+        return not any(_seg_hits_box(start, (x, y), b, inflate) for b in self.boxes)
+
+    def nose_blocked(self, pose, length=.8, inflate=.2):
+        ahead = (pose[0] + length * math.cos(pose[2]), pose[1] + length * math.sin(pose[2]))
+        return any(_seg_hits_box(pose[:2], ahead, b, inflate) for b in self.boxes)
+
+    def _clear_of_covers(self, x, y, yaw, gap):
+        fp = _box_corners((x, y, yaw, *self.car))
+        return not any(_seg_hits_box(fp[i], fp[(i + 1) % 4], b, gap) for b in self.boxes for i in range(4))
+
+    def _shadow_candidates(self, b, gap):
+        x, y, yaw, bl, bw = b
+        r = math.hypot(x, y)
+        if r < 1.:
+            return []
+        ux, uy = x / r, y / r                       # ray from the origin through the cover
+        ray = math.atan2(uy, ux)
+        yaws = {round(wrap(a), 4) for a in (ray, ray + math.pi, ray + math.pi / 2, ray - math.pi / 2,
+                                            yaw, yaw + math.pi, yaw + math.pi / 2, yaw - math.pi / 2)}
+        out = []
+        for hy in yaws:
+            for lat in (-.15, -.075, 0., .075, .15):
+                for back in [.2 + .05 * i for i in range(17)]:   # first clear pose behind the cover, then two more
+                    px, py = x + ux * back - uy * lat, y + uy * back + ux * lat
+                    if self._clear_of_covers(px, py, hy, gap):
+                        out += [(px + ux * k, py + uy * k, hy) for k in (0., .1, .2)]
+                        break
+        return out
 
     def _choose_hide(self, mode, gap, offset):
         cands = []
-        L, W = self.car
         for b in self.boxes:
-            x, y, yaw, bl, bw = b
+            x, y = b[0], b[1]
             if mode == 'radial':
                 n = math.hypot(x, y)
                 if n:
                     cands.append((x + offset * x / n, y + offset * y / n, math.atan2(-y, -x)))
-                continue
-            c, s = math.cos(yaw), math.sin(yaw)
-            for nx, ny, half_box, along in ((-s, c, bw / 2, (c, s)), (s, -c, bw / 2, (c, s)),
-                                            (c, s, bl / 2, (-s, c)), (-c, -s, bl / 2, (-s, c))):
-                d = half_box + gap + W / 2  # car parked with its long side along this face
-                px, py = x + nx * d, y + ny * d
-                for sign in (1, -1):
-                    cands.append((px, py, math.atan2(sign * along[1], sign * along[0])))
+            else:
+                cands += self._shadow_candidates(b, gap)
         best = None
         for x, y, yaw in cands:
-            if not self._pose_ok(x, y, yaw):
+            if not self._pose_ok(x, y, yaw) or (mode != 'radial' and not self.approach_clear(x, y, yaw)):
                 continue
-            # Face toward the safe zone if possible: a straight exit is worth a little concealment.
-            toward = math.cos(wrap(yaw - math.atan2(-y, -x)))
-            score = self.concealment(x, y, yaw) - self.escape_weight * (abs(x) + abs(y)) + .05 * toward
+            hidden = 1. if mode == 'radial' else self.robust_hidden(x, y, yaw)
+            # Tie-breaks only: a little for distance (Hunter arrives later), a little for a heading that leaves
+            # sideways or toward the safe zone instead of straight back into the cover.
+            out = math.atan2(y, x)
+            exit_ok = 1. - abs(math.cos(wrap(yaw - out)))
+            # escape_weight -0.8 -> +0.08 per m from the origin: a farther shadow survives more Hunter movement
+            # (sim: 11.7 % -> 19-21 % Evader wins); hidden fraction still decides between near-equal distances.
+            score = round(hidden, 2) - self.escape_weight * .1 * (abs(x) + abs(y)) + .01 * exit_ok
             if best is None or score > best[0]:
                 best = (score, (x, y), yaw)
         if best is None:  # no usable cover: explicit exposed fallback in the inner half, facing the origin
             return (3.5, 3.5), math.atan2(-3.5, -3.5)
         return best[1], best[2]
+
+    def add_scanned_covers(self, tracks):
+        """Grey-block tracks seen during SCAN become covers (replacing any given cover within 0.3 m)."""
+        for t in tracks:
+            if t.grey_block:
+                self.scanned[t.id] = (t.x, t.y, t.yaw, t.length, t.width)
+
+    def _finish_scan(self):
+        if not self.scanned:
+            return
+        new = list(self.scanned.values())
+        self.boxes = [b for b in self.boxes if all(math.hypot(b[0] - n[0], b[1] - n[1]) > .3 for n in new)] + new
+        self.hide, self.hide_yaw = self._choose_hide(self.hide_mode, self.hide_gap, self.hide_offset)
+        self.hidden = self.hidden_fraction(*self.hide, self.hide_yaw)
+        self.home = zone(self.hide)
 
     # ------------------------------------------------------------------ deployment (forward-only starts)
     def deployment_alignment(self, o):
@@ -237,6 +307,15 @@ class Evader:
         hunter = min(hunters, key=lambda t: distance(t.xy, o.pose)) if hunters else None
         if hunter:
             self.last_hunter = (o.now, hunter.x, hunter.y)
+        if self.state == 'DEPLOY' and self.scan_s > 0 and self.scan_until is None:
+            self.scan_until = o.now + self.scan_s if o.now < 5. else o.now  # only at the match start
+        if self.state == 'DEPLOY' and self.scan_until is not None and o.now < self.scan_until:
+            self.add_scanned_covers(o.tracks)
+            return Decision('SCAN', velocity=(0., 0.))
+        if self.state == 'DEPLOY' and self.scan_until is not None and self.scanned is not None:
+            self.add_scanned_covers(o.tracks)
+            self._finish_scan()
+            self.scanned = None  # scan done: choose once
         if self.state == 'DEPLOY':
             goal = (*self.hide, self.hide_yaw)
             if distance(o.pose, self.hide) < .15 and abs(wrap(o.pose[2] - goal[2])) < .15 and abs(o.linear_speed_mps) < .03 and abs(o.angular_speed_rps) < .05:
@@ -255,8 +334,15 @@ class Evader:
         if self.state == 'HIDE':
             if self._should_flee(o, hunter):
                 self.state = 'FLEE'
+                self.backout_from = o.pose if self.nose_blocked(o.pose) else None
+                self.backout_t = o.now
             else:
                 return Decision('HIDE', velocity=(0., 0.))
+        if self.state == 'FLEE' and getattr(self, 'backout_from', None) is not None:
+            # Parked nose-in behind the cover: reverse straight out before taking a route.
+            if distance(o.pose, self.backout_from) < self.backout_m and o.now - self.backout_t < 4.:
+                return Decision('FLEE_BACKOUT', velocity=(-self.backout_speed, 0.))
+            self.backout_from = None
         if self.state == 'FLEE':
             sx, sy = self.home
             if o.pose[0] * sx < 0 and o.pose[1] * sy < 0:

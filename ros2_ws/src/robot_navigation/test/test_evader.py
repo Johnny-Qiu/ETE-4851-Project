@@ -20,11 +20,37 @@ class EvaderHide(unittest.TestCase):
         self.assertNotEqual(Evader([BLOCK]).hide, (3.5, 3.5))
         self.assertNotEqual(Evader([(3., -4.)]).hide, (3.5, 3.5))
 
-    def test_parks_alongside_a_face_beyond_the_inflation_gap(self):
+    def test_prefers_the_block_whose_long_face_points_at_the_spawn(self):
+        ray = math.atan2(-4., 3.)
+        end_on = (3., -4., ray, .41, .20)                  # 8 in end toward the origin
+        face_on = (-4., 3., math.atan2(3., -4.) + math.pi / 2, .41, .20)  # 16 in face toward the origin
+        self.assertLess(Evader([end_on], spawn_views=((0., 0.),)).hidden, .9)
+        e = Evader([end_on, face_on], spawn_views=((0., 0.),))
+        self.assertLess(math.dist(e.hide, face_on[:2]), 1.)
+        self.assertGreaterEqual(e.hidden_fraction(*e.hide, e.hide_yaw, views=((0., 0.),)), .99)
+
+    def test_hide_is_reachable_and_clear_of_the_block(self):
         e = Evader([BLOCK])
-        d = math.dist(e.hide, BLOCK[:2])
-        self.assertGreaterEqual(d, BLOCK[4] / 2 + e.car[1] / 2 + .2)
-        self.assertLess(d, 1.)
+        self.assertTrue(e.approach_clear(*e.hide, e.hide_yaw))
+        self.assertTrue(e._clear_of_covers(*e.hide, e.hide_yaw, e.hide_gap - 1e-6))
+
+    def test_scan_finds_blocks_then_deploys_behind_one(self):
+        e = Evader()  # nothing known up front
+        blk = Track('block7', 3., -4., seen=0., yaw=math.atan2(-4., 3.) + math.pi / 2, length=.41, width=.20,
+                    grey_block=True)
+        self.assertEqual(e.tick(Observation(0., (0., 0., 0.), tracks=[blk])).state, 'SCAN')
+        d = e.tick(Observation(1.05, (0., 0., 0.), tracks=[blk]))
+        self.assertEqual(d.state, 'DEPLOY')
+        self.assertLess(math.dist(e.hide, blk.xy), 1.)
+        self.assertGreaterEqual(e.hidden_fraction(*e.hide, e.hide_yaw, views=((0., 0.),)), .99)  # from the spawn
+
+    def test_flee_backs_out_of_a_nose_in_hide(self):
+        e = Evader([BLOCK])
+        p = (*e.hide, e.hide_yaw)
+        e.tick(Observation(10., p))
+        d = e.tick(Observation(70.1, p))  # minute over, Hunter unseen: leave
+        self.assertEqual(d.state, 'FLEE_BACKOUT')
+        self.assertLess(d.velocity[0], 0)
 
     def test_radial_mode_keeps_the_original_hide(self):
         e = Evader([(3., 3.)], hide_mode='radial')

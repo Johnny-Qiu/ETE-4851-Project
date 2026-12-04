@@ -84,6 +84,7 @@ class MatchConfig:
     hunter: CarConfig = field(default_factory=CarConfig)
     hunter_style: str = 'tour'      # see hunter_search_points
     rule_checks: bool = True        # Evader rule violations end the match as a Hunter win
+    evader_scans: bool = True       # Evader gets only the posts up front and finds blocks with its own LiDAR
     evader_kwargs: dict = field(default_factory=dict)  # extra Evader(...) tunables, e.g. {'threat_radius': 6}
     evader: CarConfig = field(default_factory=CarConfig)
 
@@ -397,7 +398,7 @@ class Match:
         self.obstacles = self.posts + self.blocks
         # Same constructor arguments as event_node.py (posts + grey blocks as cover; fixed search tour).
         # Covers as (x, y, yaw, length, width); the Evader also accepts bare (x, y) as event_node.py sends today.
-        covers = [tuple(p) for p in self.posts] + [tuple(b) for b in self.blocks]
+        covers = [tuple(p) for p in self.posts] + ([] if cfg.evader_scans else [tuple(b) for b in self.blocks])
         self.evader_sm = (evader_factory or (lambda covers: Evader(covers, **cfg.evader_kwargs)))(covers)
         points = hunter_search_points(cfg.hunter_style, random.Random(cfg.seed + 7919))
         self.hunter_sm = (hunter_factory or (lambda car: Hunter(points, length=car.length,
@@ -432,7 +433,7 @@ class Match:
 
     def _strategy(self, name, car, sm, other):
         tracks = self.trackers[name].observe(self.t, car, other, self.posts, self.blocks,
-                                             include_blocks=(name == 'hunter' and self.cfg.hunter_sees_blocks))
+                                             include_blocks=(self.cfg.hunter_sees_blocks if name == 'hunter' else self.cfg.evader_scans))
         self.sees[name] = any(not tr.grey_block for tr in tracks)
         o = Observation(now=self.t, pose=car.pose, tracks=tracks, hit_confirmed=self.hit,
                         line_of_sight=self.los, linear_speed_mps=car.v, angular_speed_rps=car.w)
@@ -447,7 +448,8 @@ class Match:
         if d.velocity is not None or d.state == 'DONE':
             nav.set_goal(None)
             self.goal[name] = None
-            tv, k = 0., 0.
+            vx, wz = d.velocity if d.velocity is not None and d.state != 'DONE' else (0., 0.)
+            tv, k = vx, (wz / vx if abs(vx) > 1e-3 else 0.)   # direct command (e.g. reverse out of a hide)
         else:
             g = d.goal
             if g is not None:

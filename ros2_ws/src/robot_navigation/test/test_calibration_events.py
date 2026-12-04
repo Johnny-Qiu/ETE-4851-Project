@@ -93,7 +93,7 @@ class EventRules(unittest.TestCase):
         cover=Track('cover',3.,3.,seen=63,grey_block=True)
         self.assertEqual(e.tick(Observation(63,p,tracks=[cover])).state,'HIDE')
         hunter=Track('hunter',3.,3.,seen=64)
-        self.assertEqual(e.tick(Observation(64,p,tracks=[cover,hunter])).state,'FLEE')
+        self.assertIn(e.tick(Observation(64,p,tracks=[cover,hunter])).state,('FLEE','FLEE_BACKOUT'))  # nose-in hide backs out first
 
     def test_evader_stationary_timer_waits_for_measured_stop(self):
         e=Evader();pose=(*e.hide,math.atan2(-e.hide[1],-e.hide[0]))
