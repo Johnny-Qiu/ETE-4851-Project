@@ -1494,3 +1494,8 @@ rate work. The pre-existing local demo scene edit remains unstaged.
 - Not yet verified on a Mac: arm64 availability of every `ros-lyrical-*` package in `install_lyrical.sh`, CoppeliaSim
   headless camera rendering on macOS, and real-time timing gates in a VM. The roadmap says to record each one and use
   the SIM REQUEST fallback (section 5) if it is blocked.
+
+## 2026-12-04 — Codex handoff (Evader + Trader prestage-A)
+
+- Trader request complete on `sim/trader` in `52f848c` (tested `58b01a3`, candidate `dc0ea24`). Both cases made four trades and exited with zero contacts and restarts. Case 1 passed in 290.40 s. Case 2 failed the staging-zone reverse rule in 290.44 s. The report, post_4 bundles and exact build/run commands are on that branch. View them with `git show 52f848c:simulation/coppeliasim/reports/trader_prestage_a_acceptance_20261204.md` and `git show 52f848c:docs/SHARED_NOTES.md | tail -n 43`. Teammate #3 owns follow-up. Run directory `/opt/agv-lyrical/runs/trader_prestage_a.4HTYZH`. First launch stopped before simulation in `/opt/agv-lyrical/runs/trader_prestage_a.8dDICZ` because WSL Git needed native worktree paths.
+- Evader temporarily assigned to Codex at `cc8dbba`. Next action is to rebuild into `/opt/agv-lyrical/event3`, reproduce both Evader cases and inspect the final ten seconds of case 1 before choosing a fix. Remaining work covers hiding and extraction, event scoring and tracked-input trials. Hunter remains with Claude.
