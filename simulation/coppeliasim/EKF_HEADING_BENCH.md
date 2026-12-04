@@ -95,3 +95,40 @@ case results are reused, so choose a new output after numerical source changes.
 Current local full traces: /opt/agv-lyrical/runs/ekf_replay_v1 and native inputs
 C:/Users/johnn/.codex/tools/agv-heading-bench-v2. All checks are reproducible from
 checked-in sources/logs plus freshly generated native input.
+## 2026-12-03 reverse weave comparison
+
+The 100% blind-race return log `blind_20261202_180010.csv` has 430 DOWN
+samples. Median wheel speed was −1.764 m/s. Steering ranged from −0.097 to
++0.061 (normalized commands), with a dominant period of 3.68 s after the
+first second. Forward commands ranged from −0.046 to +0.042. The log's
+heading column is empty.
+
+The separate `runtime/heading_reverse_plant.py` test runs the actual
+HeadingHold and DriveModel in 4WS at 25 Hz with a 5 ms plant step, J6
+centre-to-lock time 0.21 s and 0.06 s command latency. The timing-only
+plant settles with either set of gains. A fitted stress response adds
+0.61 s effective heading feedback lag, 0.80 yaw gain and a soft steering
+response with a 0.028 rad knee. These are proxy parameters fitted to the
+observed weave range, with no injected periodic disturbance. The log
+cannot identify the actual yaw/servo response or the cause of the weave.
+
+| Fitted stress case | Steering peak-to-peak | Dominant period | Peak heading error after 8 s |
+|---|---:|---:|---:|
+| Legacy at −1.67 m/s | 0.16179 | 3.50 s | 7.27° |
+| Tuned at −1.67 m/s | 0.00100 | Below 0.02 period-report threshold | 0.13° |
+| Legacy at −1.764 m/s | 0.16152 | 3.50 s | 7.67° |
+| Tuned at −1.764 m/s | 0.00098 | Below 0.02 period-report threshold | 0.13° |
+
+The 108 tuned stress variants cover both signs of the measured drift
+range, lag from 0.50 to 0.70 s and varied gain/knee. All remained below
+0.02 peak-to-peak after 12 s. The most adverse case still drifted 1.30 m
+laterally by 20 s. These checks establish modeled weave suppression.
+Lane containment and tuning on the real ramp need separate verification.
+
+```powershell
+python simulation/coppeliasim/runtime/heading_reverse_plant.py --output "$env:TEMP/heading_reverse_NEW.json"
+```
+
+Pass `--field-log` with the original Pi CSV to include field statistics and
+both fitted comparisons at the logged reverse speed. The checked-in report
+`reports/heading_reverse_20261203.json` includes them.
