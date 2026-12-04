@@ -21,15 +21,25 @@ class HeadingRace(Race):
     tape_window_fraction = .06
     tape_consistency_m = .15
     tape_confirmations = 3
+    max_lane_heading = .35
+    rear_offset_jump_margin_m = .15
+    rear_offset_agreement_m = .10
 
-    def __init__(self, *args, use_confirmed_tape=False, **kwargs):
+    def __init__(self, *args, use_confirmed_tape=False, finish_odom_extension_m=0.,
+                 filter_rear_lane_jumps=False, **kwargs):
+        if not finite(finish_odom_extension_m) or not 0. <= finish_odom_extension_m <= .5:
+            raise ValueError('finish_odom_extension_m must be 0..0.5 m')
         self.use_confirmed_tape = use_confirmed_tape
+        self.finish_odom_extension_m = finish_odom_extension_m
+        self.filter_rear_lane_jumps = filter_rear_lane_jumps
         super().__init__(*args, **kwargs)
 
     def reset(self):
         super().reset()
         self.imu = None
         self.last_lane_stamp = {}
+        self.rear_lane_reference = None
+        self.rear_lane_candidate = None
         self.tape_candidates = {}
         self.endpoint = None
         self.creeping = False
@@ -79,7 +89,14 @@ class HeadingRace(Race):
             valid = (.5 <= value['confidence'] <= 1.
                      and abs(value['lane_width_m'] - 1.524) <= 1.524 * self.lane_width_fraction
                      and abs(value['lateral_offset_m']) <= .762
-                     and abs(value['heading_err_rad']) <= .35)
+                     and abs(value['heading_err_rad']) <= self.max_lane_heading)
+        if camera == 'rear' and self.filter_rear_lane_jumps:
+            if not valid:
+                self.rear_lane_candidate = None
+            elif not self.accept_rear_lane_offset(stamp, value['lateral_offset_m'], now, received):
+                # A suspect frame must not refresh the last reliable frame's lease.
+                self.tape_candidates.pop(camera, None)
+                return False
         if not valid:
             self.lanes.pop(camera, None)
             self.tape_candidates.pop(camera, None)
@@ -87,6 +104,26 @@ class HeadingRace(Race):
         self.lanes[camera] = dict(value, received=received)
         self.observe_tape(camera, value, now, received)
         return True
+
+    def accept_rear_lane_offset(self, stamp, offset, now, received):
+        # Allow plausible lateral travel plus measurement noise. A jump or
+        # reacquisition needs a second independent frame at the new offset.
+        reference = self.rear_lane_reference
+        if reference is not None and 0. < stamp - reference[0] <= self.lease_s:
+            speed = abs(self.wheel['vx']) if self.fresh(self.wheel, now, received) else self.maximum
+            travel = speed * math.sin(self.max_lane_heading) * (stamp - reference[0])
+            if abs(offset - reference[1]) <= self.rear_offset_jump_margin_m + travel:
+                self.rear_lane_reference = (stamp, offset)
+                self.rear_lane_candidate = None
+                return True
+        candidate = self.rear_lane_candidate
+        self.rear_lane_candidate = (stamp, offset)
+        if (candidate is not None and 0. < stamp - candidate[0] <= self.lease_s
+                and abs(offset - candidate[1]) <= self.rear_offset_agreement_m):
+            self.rear_lane_reference = (stamp, offset)
+            self.rear_lane_candidate = None
+            return True
+        return False
 
     def nominal_plane(self, camera):
         if camera == 'front':
@@ -160,6 +197,8 @@ class HeadingRace(Race):
         plane = self.endpoint
         if plane is None:
             plane = self.nominal_plane(camera)
+            if not uphill:
+                plane -= self.finish_odom_extension_m
             if self.use_confirmed_tape:
                 plane = self.planes.get(camera, plane)
         clearance = direction * (edge - plane)

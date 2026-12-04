@@ -1472,7 +1472,7 @@ rate work. The pre-existing local demo scene edit remains unstaged.
 
 - Johnny restaged the car and confirmed that the course, adjacent lanes and runout were clear and the cutoff was at the bottom. Ran the same 28.96 m hybrid 4WS setup as the two 50% runs, changing only the speed fraction to 1.0. Tile-seam camera steering was active, with wheel odometry controlling the stops. No code or calibration changes were made.
 - Coast began at 17.75 s uphill, reverse began at 18.91 s after stopping, and downhill coast began at 33.98 s. The controller came nearly to rest and then used its existing 0.50 m/s reverse creep request. It estimated finish crossing at 35.53 s, released after creep at 35.71 s, reported `DONE` at 36.48 s, and acknowledged disarm. Median wheel speed was 1.66 m/s uphill and 1.92 m/s downhill, with a 2.20 m/s peak.
-- Camera steering was active in 430 of 439 uphill driving samples and 288 of 371 full-speed return driving samples (88.6% together). Peak confidence-qualified camera offset estimates were 0.206 m uphill and 0.708 m downhill. These estimates cannot establish physical lane containment. Johnny observed clean uphill tracking, a larger lane excursion on the descent than in the half-speed trial, and a stop slightly short of the bottom tape. No measured tape gap was available. The physical finish and lane-containment criteria were missed despite the controller reporting `DONE`..
+- Camera steering was active in 430 of 439 uphill driving samples and 288 of 371 full-speed return driving samples (88.6% together). Peak confidence-qualified camera offset estimates were 0.206 m uphill and 0.708 m downhill. These estimates cannot establish physical lane containment. Johnny observed clean uphill tracking, a larger lane excursion on the descent than in the half-speed trial, and a stop slightly short of the bottom tape. No measured tape gap was available. The physical finish and lane-containment criteria were missed despite the controller reporting `DONE`.
 - Pi logs: `~/test_logs/race_20261203_144501.csv` and `~/test_logs/race_20261203_144501.json`. CSV SHA-256 `68eee77b080125bd52c2f6d80b98ddf9f2dc1e18bc1df20a68565dbe6c88788c`. The temporary launch and camera processes stopped. The pre-existing local demo scene edit remains unstaged.
 
 ## 2026-12-03 — Trader handoff addendum: macOS developer, offline leg bundles
@@ -1506,3 +1506,32 @@ rate work. The pre-existing local demo scene edit remains unstaged.
 - Not yet verified on a Mac: arm64 availability of every `ros-lyrical-*` package in `install_lyrical.sh`, CoppeliaSim
   headless camera rendering on macOS, and real-time timing gates in a VM. The roadmap says to record each one and use
   the SIM REQUEST fallback (section 5) if it is blocked.
+
+## 2026-12-03 — Codex handoff for speed-race accuracy corrections
+
+- Added two opt-in settings to the hybrid race. `finish_odom_extension_m:=0.10` moves the wheel-based downhill finish plane 10 cm farther down the ramp for crossing, coast and creep decisions. That is an initial calibration from the approximately 2.5–7.6 cm physical shortfalls. A confirmed tape plane takes precedence when enabled. The timing model and uphill turnaround use their existing references.
+- `filter_rear_lane_jumps:=true` checks rear offset continuity against a 0.15 m baseline allowance plus plausible lateral travel. A jump or reacquisition requires two coherent fresh frames. A suspect frame cannot refresh the previously accepted correction, and low confidence still clears that correction immediately. When the camera lease expires, 4WS heading hold continues at the requested speed. Front camera steering and the IMU steering gains are unchanged.
+- Replay of changed lane snapshots from the real logger CSVs suppressed 54 of 56, 3 of 3 and 26 of 27 offset steps over 0.30 m within 0.25 s across the two 50% runs and the 100% run. Rear-camera trim samples went from 714 to 518, 730 to 706 and 310 to 221. The full-speed replay added a camera-trim gap up to 1.05 s. The snapshots use logger time and cannot measure subsequent vehicle motion or prove improved lane containment. Tune against a new supervised half-speed run before drawing a full-speed conclusion.
+- Navigation tests passed (124 passed, 16 ROS-dependent skips, 47 subtests). Regressions verify a wheel-only finish shortfall triggers the existing bounded creep, confirmed tape stays authoritative, and a suspect rear frame cannot make an immediate steering change.
+- Built all five race packages from 0498cbb in `~/ete4851-race-accuracy.LYUWDk` on the Pi. All 12 heading-race tests passed with ROS Lyrical sourced. The regular real-car launch read back 0.10 m extension, the rear filter enabled and 50% speed. It stayed IDLE with the FW9 base disarmed and all 15 observed velocity commands zero. The launch shut down and released the serial port. A powered verification run remains pending.
+
+For the next supervised half-speed measurement, keep the usual wide camera
+publisher running. In the launch terminal on the Pi:
+
+```bash
+cd ~/ete4851-race-accuracy.LYUWDk
+source /opt/ros/lyrical/setup.bash
+source install/setup.bash
+ros2 launch robot_bringup race_car.launch.py course_length_m:=28.96 \
+  speed_fraction:=0.5 heading_fallback:=true tile_seams:=true \
+  target_overshoot_m:=0.4 use_confirmed_tape:=false debug:=false \
+  finish_odom_extension_m:=0.10 filter_rear_lane_jumps:=true \
+  config_dir:="$PWD/johnny/config" \
+  camera_mounts_file:="$PWD/simulation/coppeliasim/config/camera_mounts.json"
+```
+
+In a second terminal with the same directory and setup files sourced,
+run `python3 johnny/race/race_go.py --check`. For the supervised run,
+close the check and use `python3 johnny/race/race_go.py --timeout 90`.
+Record the stopped rear tire's distance from the actual tape and note
+whether the car crossed a lane seam on the descent.
