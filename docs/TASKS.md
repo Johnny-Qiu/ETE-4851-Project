@@ -53,6 +53,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| James/Claude | Event 1 tug.py: front axle steers only, rear servo held centred (`--steer-mode front` default, `4ws` optional; re-applied every frame so a fault/re-arm cannot unlock it); 7/7 tests | this commit |
 | Johnny/Claude | Event 2 first real-car runs, blind (IMU heading hold + odometry): 50 % 75.8 s, 100 % 37.8 s, both complete; reverse-leg weave + right drift seen | 43b673d |
 | Johnny | J12 servo ground: no steering shift at 100 % launch up the ramp; closed until further notice. J13/FW10 servo-snap firmware not needed | this commit |
 | Johnny/Claude | J19 both cameras: fy 499 / fx 440 (non-square pixels), tilt front 10.7 / rear 7.5 deg; front = LiDAR end relabel; S1 = physical rear mapped | d461b04, 42c447b |
@@ -62,4 +63,3 @@ Rules
 | Codex | Wall-clock event_runner + simulator-free car launch; all Nav2 active, clock parameters false, single command authority, explicit start/heartbeat/reset host-side PASS; no hardware test | 79c24df |
 | Codex | MPPI simulation tuning: selected profile, 28/28 repeated grass/pavement cases PASS with final resting-pose, timing and zero-contact gates; truth localization, real-car/EKF transfer pending | bc6806c |
 | Claude | `/drive/steer_mode` front/rear/4ws in base_node (single-axle kinematics, readback, reset on disarm); 26 tests | b374a1e |
-| Johnny | J17 rear camera reseated, visible in dashboard; j4c IMU turn-hold test (no compass pull) | this commit |

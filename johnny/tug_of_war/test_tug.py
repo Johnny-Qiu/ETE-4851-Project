@@ -1,6 +1,7 @@
 """Tug-of-war program against a simulated FW9 board (protocol v5 frames in, telemetry lines out). No hardware.
 Run: python test_tug.py"""
 import argparse
+import json
 import math
 import struct
 import sys
@@ -12,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tug  # noqa: E402
 
 FRAME = struct.Struct('<2sBBIIhhHHH')
+REAR_CENTER = int(json.loads((tug.CONFIG / 'drive_setup.json').read_text())['rear_center_us'])
 
 
 class FakeBoard:
@@ -61,7 +63,7 @@ class Clock:
 
 def args(**kw):
     a = argparse.Namespace(duty=100.0, ramp=0.3, duration=3.0, countdown=0, reverse=False, no_hold=False,
-                           kp=0.8, ki=0.3, max_steer_deg=8.0, rearm=5)
+                           kp=0.8, ki=0.3, max_steer_deg=8.0, rearm=5, steer_mode='front')
     a.__dict__.update(kw)
     return a
 
@@ -84,13 +86,27 @@ class Tug(unittest.TestCase):
         ramp = [r for r in rows[1:] if ',pull,' in r]
         self.assertLess(float(ramp[0].split(',')[2]), 0.3)  # first pull frame is not yet full throttle
 
-    def test_yawed_right_steers_left_with_opposite_phase(self):
+    def test_yawed_right_steers_left_front_only_rear_locked(self):
         # car is pulled round to the RIGHT: compass heading increases 90 -> 100 deg
         why, board, rows = run(lambda t: 90.0 + min(10.0, max(0.0, (t - 0.5) * 20)))
         _, p1, p2 = board.steer_log[-1]
         self.assertLess(p1, 1500)   # front: A side (steering < 0 with steer_left_sign -1, front +1) = left
-        self.assertGreater(p2, 1500)  # rear opposite phase
         self.assertGreaterEqual(p1, 1500 - round(400 * 8 / 15.84) - 1)  # never more than 8 deg
+        self.assertTrue(all(q2 == REAR_CENTER for _, _, q2 in board.steer_log))  # rear never moves
+
+    def test_rear_stays_locked_after_fault_rearm(self):
+        # Control.stop() on the fault resets the steer mode to 4ws; tug.py must re-apply front-only
+        _, board, rows = run(lambda t: 90.0 + min(10.0, max(0.0, (t - 0.5) * 20)), fault_at=1.5, duration=4.0)
+        self.assertIn(',rearm,', '\n'.join(rows))
+        self.assertTrue([t for t, _, _ in board.steer_log if t > 2.0], 'kept pulling after the re-arm')
+        self.assertTrue(all(q2 == REAR_CENTER for _, _, q2 in board.steer_log))
+        self.assertTrue(any(q1 != 1500 for _, q1, _ in board.steer_log))  # front did steer
+
+    def test_4ws_mode_steers_rear_opposite_phase(self):
+        _, board, _ = run(lambda t: 90.0 + min(10.0, max(0.0, (t - 0.5) * 20)), steer_mode='4ws')
+        _, p1, p2 = board.steer_log[-1]
+        self.assertLess(p1, 1500)
+        self.assertGreater(p2, REAR_CENTER)  # rear opposite phase
 
     def test_reverse_pull_flips_correction(self):
         _, board, _ = run(lambda t: 90.0 + min(10.0, max(0.0, (t - 0.5) * 20)), reverse=True)

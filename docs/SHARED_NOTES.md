@@ -1008,3 +1008,20 @@ Seed 2 passed all gates at 271.06 s with the original def913a capture. The short
   20.2 s, coast 0.43 m from 1.53 m/s, down ~1.76 m/s, finish 37.8 s, rolled 0.47 m past start. Both completed.
 - Reverse leg: heading hold limit-cycles (steering +-0.06-0.09, ~3.3 s period); Johnny saw rightward drift + weave
   near the end. Up leg: slow +-0.045 wander. Pending: Johnny's tape measurement of the turnaround overshoot.
+
+## 2026-12-03 — Claude (with James): Event 1 tug — rear servo locked, new hitch, sim results
+
+- tug.py: the rear servo must not move during the tug (team decision). `--steer-mode front` is now the default
+  (rear held at rear_center_us), `--steer-mode 4ws` restores both axles. Set every frame because Control.stop() on
+  any disarm/link fault resets the steer mode to 4ws and tug.py re-arms mid-pull. test_tug.py: 7/7 (rear stays
+  centred incl. after a fault re-arm; 4ws still opposite phase). `--check` on the car: FW9, CMDERR 000. Not armed.
+- Hitch (built): hole on the plate centreline 1.5 in from the plate rear edge (plate 4.5 in up); a 6.2 mm bolt hangs
+  down from it (16 mm washer + nut), rope sits on the bolt 88 mm above the ground. Bolt grade not yet confirmed.
+- CoppeliaSim tug scene (two Swerve V3 cars, outside the repo for now; SIMULATION ONLY): rope at 114 mm (straight in
+  the plate) unloads the front axle to ~3 % of the weight at the ~46 N pull and heading error grows to 33-64 deg;
+  at 88 mm the front keeps ~14 % (lift-off ~62 N) and heading error is 3-6 deg typical. Front-only steering held
+  heading as well as 4ws (12 deg off-axis opponent: 4.0 vs 3.3 deg) and better against a +1 kg opponent drifting
+  sideways (35 vs 65 deg, both stalemates). Sim caveats: +x-side bias in mirror matches; Bullet friction is
+  slip-speed dependent (anchored pull ~30/38/46 N at 50/75/100 % duty), so compare J18 scale readings per duty.
+- Seen on the car 2026-12-03: CMDERR 008 on ~half the telemetry lines with nothing sending (cleared after the USB
+  re-enumerated); later IMU CAL 0/3/0/0 with H exactly 180.0 - check heading responds before a pull.
