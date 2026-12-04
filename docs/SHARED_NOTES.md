@@ -1040,3 +1040,15 @@ Seed 2 passed all gates at 271.06 s with the original def913a capture. The short
 - tug.py bug (not fixed): --countdown sleeps / the Enter prompt blocks without sending frames, so the board's
   250 ms command timeout disarms it (CMDERR 002) and tug.py re-arms at the start of the pull (~0.16 s lost).
 - high_school_demo.py = tug.py with demo defaults: 100 % for 5 s after a 5 s countdown, rear steers, front centred.
+
+## 2026-12-04 — Johnny/Claude: Event 1 hitch lowered to 2.75 in, chassis-mounted
+
+- Hitch rebuilt: the rope point is now **2.75 in (~70 mm) above the ground, mounted to the chassis**. It replaces the
+  6.2 mm bolt hanging under the plate (88 mm, 2026-12-03). Exact position along the car (relative to the rope-side
+  axle) is not recorded yet.
+- What this changes (scaled from the 2026-12-03 sim, not re-simulated): pitch load transfer is T·h/L with L =
+  0.225 m, so at the same pull the front axle loses ~20 % less load than at 88 mm (46 N pull: ~14 N instead of
+  ~18 N). Front lift-off pull scales from ~62 N to roughly 62 × 88/70 ≈ 78 N (assuming the same car weight;
+  batteries/motors added since will move it). Expect a little less heading swing than the 88 mm practice pulls.
+- Practice-pull logs ~/test_logs/tug_20261203_* were all at 88 mm: do not mix them with new pulls when choosing
+  duty/ballast (J18). The CoppeliaSim tug scene (outside the repo) still has the rope at 88/114 mm.

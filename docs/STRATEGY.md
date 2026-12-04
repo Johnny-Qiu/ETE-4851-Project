@@ -65,7 +65,9 @@ wherever the weight sits. What placement does change:
 - **Between the axles, slightly toward the end AWAY from the rope** (~60/40 static), so that under pull both axles
   carry about the same load: both keep grip and both keep steering authority for the heading corrections.
 - **Centred left/right.** Never outside the wheelbase or high up.
-- **Hitch the rope low and on the centre line**, at or near the rope-side axle.
+- **Hitch the rope low and on the centre line**, at or near the rope-side axle. Built (2026-12-04): rope point
+  **2.75 in (~70 mm) above the ground, mounted to the chassis** (was 88 mm on the bolt under the plate). A higher
+  opponent hook makes the rope slope down onto our car, which adds downforce to us; keep ours low.
 
 **Steering for corrections: opposite phase.** A sideways pull from the rope yaws the car. Opposite phase is the
 mode that creates a yaw moment (front and rear axles push the ends opposite ways), so it fixes the heading with a
