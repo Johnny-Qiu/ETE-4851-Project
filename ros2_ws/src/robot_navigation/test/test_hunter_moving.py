@@ -62,8 +62,8 @@ def test_target_fleeing_sideways_through_a_side_zone_is_still_cut_off():
     hunter.hidden_zone['flee'] = (-1, 1)
     target = Track('flee', .8, 4., vx=.8, seen=72., moving_for=2.)
     goal = hunter.tick(Observation(72., (-.5, .8, 1.5), tracks=[target])).goal
-    # Toward y=0, ahead of (not behind) where it is now, not along y=4.
-    assert goal[1] < 2. and target.x - .1 < goal[0] < 4.
+    # Toward its y=0 crossing below it, not chasing ahead along y=4.
+    assert goal[1] < 2. and abs(goal[0] - target.x) < .5
 
 
 def test_search_goes_around_the_ring_without_returning_to_the_centre():

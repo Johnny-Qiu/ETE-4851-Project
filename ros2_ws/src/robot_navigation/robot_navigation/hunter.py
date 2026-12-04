@@ -1,7 +1,7 @@
 """Event 3 Hunter strategy core. See event_common.py for shared types and geometry."""
 import math
 
-from .event_common import BOUND, Decision, corners, distance, exterior_gap, inside, wrap, zone
+from .event_common import Decision, corners, distance, exterior_gap, inside, wrap, zone
 
 
 # Search viewpoints visited around the field (adjacent zones in turn), never
@@ -139,17 +139,10 @@ class Hunter:
         if speed<=.05 or to_entry<.3:return None
         # Sideways motion (e.g. along y=4 through a side zone) still ends at
         # an axis crossing: only a target clearly moving away is led instead.
-        along=(target.vx*(entry[0]-target.x)+target.vy*(entry[1]-target.y))/(speed*to_entry)
-        if along<-.05:return None
-        if along<.5:
-            # Mostly sideways: its crossing slides with it, and each goal change
-            # costs ~1 s stopped (hunter_flee_mirror_fast: 7 changes in 12 s).
-            # Aim at the crossing from where it will be when we get there.
-            tau=min(4.,distance(pose,entry)/self.intercept_speed);lim=BOUND-.5
-            ahead=(max(-lim,min(lim,target.x+target.vx*tau)),max(-lim,min(lim,target.y+target.vy*tau)))
-            entry=(ahead[0] if ahead[0]*sx<0 else 0.,ahead[1] if ahead[1]*sy<0 else 0.)
-            to_entry=distance(target.xy,entry)
-            if to_entry<.3:return None
+        # No extrapolation of a sideways runner's crossing: it turns when it
+        # chooses, and predicting 3 m ahead sent the Hunter the wrong way
+        # (side_fast 0/4 with it, 3/3 without). The 2 s goal hold limits churn.
+        if (target.vx*(entry[0]-target.x)+target.vy*(entry[1]-target.y))<-.05*speed*to_entry:return None
         point=entry
         for i in range(1,int(to_entry/.1)+1):
             s=i*.1;f=s/to_entry

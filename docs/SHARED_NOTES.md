@@ -1563,4 +1563,7 @@ rate work. The pre-existing local demo scene edit remains unstaged.
 - **Fast-case tally across all batches:** cut-off without the sideways prediction (575e7ea, 992ae0c): side_fast 3/3,
   mirror 0/3. With it (ebda7b4 onward): side_fast 0/4, mirror 1/4. The prediction extrapolates a south-running
   Evader to (0,-2.5)..(0,-3.8), then jumps back to (0,-1.5) when it turns, sending the Hunter reversing the wrong way.
-  Next: remove the prediction, keep the 2 s goal hold.
+  Next: remove the prediction, keep the 2 s goal hold.- **Sideways prediction removed (this commit), 2 s goal hold kept.** Run hunter_flee.UEMLNx / hunter_regress.voe0CQ:
+  side_slow PASS (83.2 s), side_fast PASS (77.8 s, 0.447 m) + FAIL (extracted), mirror_fast PASS (77.0 s) + valid hit
+  at 77.0 s but 2 collision steps (acceptance FAIL), regression PASS (67.5 / 66.6 s). Fast cases: 3/4 valid hits
+  (0/4 with the prediction). The contact in mirror_fast_2 is unexamined: check whether it precedes the hit.
