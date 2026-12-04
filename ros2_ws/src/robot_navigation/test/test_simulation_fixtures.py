@@ -1,6 +1,6 @@
 import math
 import unittest
-from robot_navigation.simulation_fixtures import docking_restarts,oracle_tags,oracle_track,route_state,shot_geometry,undock_travel
+from robot_navigation.simulation_fixtures import docking_restarts,oracle_detectable,oracle_tags,oracle_track,route_state,shot_geometry,undock_travel
 from robot_navigation.events import corners
 
 POST=dict(id='fixture',opening=(0.,0.),outward=(1.,0.),yaw=math.pi,
@@ -100,3 +100,12 @@ class SimulationFixtures(unittest.TestCase):
         self.assertFalse(too_far['within_rule_range'])
         covered=shot_geometry((0.,0.,0.),(.8,0.,0.),(.4,.3),(.4,.25),[],[corners((.4,0.,.2),.1,.4)])
         self.assertTrue(covered['within_rule_range']);self.assertFalse(covered['line_of_sight'])
+
+
+class OracleDetection(unittest.TestCase):
+    def test_hidden_evader_needs_range_and_a_line_past_the_covers(self):
+        cover=corners((3.4,-3.4,math.pi/4),.8,.25)
+        self.assertTrue(oracle_detectable((0,0,0),(4,-4),None,[cover]))      # unset: omniscient
+        self.assertFalse(oracle_detectable((0,0,0),(4,-4),3.,[]))           # out of range
+        self.assertFalse(oracle_detectable((2.5,-2.5,0),(4,-4),3.,[cover]))  # behind the cover
+        self.assertTrue(oracle_detectable((5,-1.5,0),(4,-4),3.,[cover]))    # seen from the side

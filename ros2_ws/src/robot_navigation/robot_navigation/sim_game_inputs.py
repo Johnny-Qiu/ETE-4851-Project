@@ -22,7 +22,7 @@ from robot_description.geometry import load_geometry,load_mount
 from .events import TradingPost,corners,wrap,BOUND
 from .parameters import render
 from .game_inputs import tracker_tracks
-from .simulation_fixtures import oracle_track,oracle_tags,shot_geometry
+from .simulation_fixtures import oracle_track,oracle_tags,shot_geometry,oracle_detectable
 
 
 class SimulationGameInputs(Node):
@@ -132,7 +132,11 @@ class SimulationGameInputs(Node):
         if started and self.pose is not None and time.monotonic()-self.pose_wall<.3:
             elapsed=now-self.ref_start
             if self.mode=='oracle':
-                if target:data['tracks'].append(asdict(target))
+                # Opt-in (scenario oracle_detection_range_m): a hidden Evader is only
+                # reported once in range with a clear line past the covers, so the
+                # Hunter's search actually runs. Unset keeps the omniscient oracle.
+                if target and oracle_detectable(self.pose,target.xy,self.scenario.get('oracle_detection_range_m'),self.occluders):
+                    data['tracks'].append(asdict(target))
                 for i,cover in enumerate(self.scenario.get('covers',[])):
                     data['tracks'].append(dict(id='cover_'+str(i),x=cover['x'],y=cover['y'],yaw=cover['yaw'],length=cover['length_m'],width=cover['width_m'],seen=elapsed,grey_block=True))
             elif self.tracker and self.tracker.get('frame')=='map' and time.monotonic()-self.tracker_wall<.3:

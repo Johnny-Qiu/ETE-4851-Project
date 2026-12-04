@@ -1544,4 +1544,15 @@ rate work. The pre-existing local demo scene edit remains unstaged.
   side_fast **FAIL** (passed in the two earlier runs), regression seeds PASS (69.3 / 66.2 s). Both 0.8 m/s cases end
   within ~1 s of extraction. side_fast lost because the Hunter was at (2.3,2.3) facing NE, closing on the parked
   Evader, when it bolted: the cut-off goal lay behind it, and the Ackermann turn-around spent ~10 s reversing
-  (0.4-0.6 m/s). Next idea: don't commit deep toward a hidden Evader (see Johnny's search direction below).
+  (0.4-0.6 m/s). Next idea: don't commit deep toward a hidden Evader (see Johnny's search direction below).- **Ring search (Johnny's direction, this commit):** SEARCH visits the zone viewpoints around the field
+  (-5,5)->(5,5)->(5,-5)->(-5,-5), nearest first, each goal heading on to the next one. It never returns to the centre.
+  The Hunter heads centre-wards only once a found Evader moves (cut_off: its crossing is the origin while it is
+  still in its own zone). Cinder blocks (`grey_block`) are no longer targets (the parked-target first shot would have
+  spent a shot on one). `event_node` Hunter line now uses the default ring.
+- **Search test:** opt-in scenario key `oracle_detection_range_m` (`simulation_fixtures.oracle_detectable`): the oracle
+  reports the Evader only within that range with a clear line past covers (posts don't occlude). Unset = omniscient
+  as before. Scenario `hunter_search_hidden.json`: Evader at (4,-4) behind a 0.8 m cover, 3 m detection, parked until
+  120 s. Sim run hunter_flee.NKv4Lp: SEARCH 63-87.7 s, found, valid hit 92.6 s (0.369 m), 0 contacts.
+- Same batch: side_slow PASS (81.6 s), side_fast FAIL, mirror_fast FAIL, regression PASS (68.6 / 66.3 s).
+  Over four runs the two 0.8 m/s fleeing cases each pass about half the time, always within ~1 s of extraction:
+  run-to-run variance in the Ackermann turn-around, not a regression (they never use SEARCH and have no covers).

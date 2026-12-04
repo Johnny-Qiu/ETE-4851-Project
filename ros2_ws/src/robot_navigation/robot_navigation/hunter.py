@@ -4,11 +4,17 @@ import math
 from .event_common import BOUND, Decision, corners, distance, exterior_gap, inside, wrap, zone
 
 
+# Search viewpoints visited around the field (adjacent zones in turn), never
+# back through the centre: the Hunter heads for the centre only once a found
+# Evader moves (cut_off). Strategy positions, not measurements.
+SEARCH_RING=((-5.,5.),(5.,5.),(5.,-5.),(-5.,-5.))
+
+
 class Hunter:
-    def __init__(self, search_points=(),speed=1.5,length=.4,width=.3,feedback_rate_hz=25):
-        self.search_points=list(search_points);self.speed=speed;self.length=length;self.width=width
+    def __init__(self, search_points=SEARCH_RING,speed=1.5,length=.4,width=.3,feedback_rate_hz=25):
+        self.search_points=list(search_points);self.search_index=None;self.speed=speed;self.length=length;self.width=width
         self.shot_wait_s=.5+2/feedback_rate_hz  # full beep plus two feedback periods
-        self.shots=[];self.previous={};self.hidden_zone={};self.search_index=0;self.state='START'
+        self.shots=[];self.previous={};self.hidden_zone={};self.state='START'
         # Strategy tunables, not measurements: effective chase speed including
         # Nav2 replanning (fleeing-opponent sim runs averaged well under 1 m/s),
         # time to start a new goal, and goal-change hysteresis.
@@ -20,7 +26,9 @@ class Hunter:
         if o.hit_confirmed:return Decision('DONE',velocity=(0.,0.),result='valid_hit')
         if o.now>=180:return Decision('DONE',velocity=(0.,0.),result='timeout_hunter_wins')
         if o.now<63:return Decision('START',velocity=(0.,0.))
-        candidates=[t for t in o.tracks if 0<=o.now-t.seen<.3 and not t.known_post]
+        # Cinder blocks are cover to look behind, never a target to approach or
+        # shoot (a parked-target first shot would otherwise waste a shot on one).
+        candidates=[t for t in o.tracks if 0<=o.now-t.seen<.3 and not t.known_post and not t.grey_block]
         holding=bool(self.shots and o.now-self.last_shot<self.shot_wait_s)
         if not candidates:
             if holding:return Decision('SHOT_WAIT',velocity=(0.,0.))
@@ -30,10 +38,16 @@ class Hunter:
             if not self.search_points:
                 # An Ackermann arc sweeps sensors; no in-place rotation/perimeter tour.
                 return Decision('SEARCH',goal=(.6,.6,math.pi/2),speed_limit=.3)
-            q=self.search_points[self.search_index%len(self.search_points)]
-            if distance(o.pose,q)<.3:self.search_index+=1
-            # Return through the centre between candidate/shadow viewpoints.
-            return Decision('SEARCH',goal=(*q[:2],math.atan2(-q[1],-q[0])))
+            ring=self.search_points
+            if self.search_index is None:
+                self.search_index=min(range(len(ring)),key=lambda i:distance(o.pose,ring[i]))
+            q=ring[self.search_index%len(ring)]
+            if distance(o.pose,q)<.5:
+                self.search_index+=1;q=ring[self.search_index%len(ring)]
+            # Arrive heading on toward the next viewpoint, so the Ackermann car
+            # keeps rolling around the ring instead of turning back.
+            after=ring[(self.search_index+1)%len(ring)]
+            return Decision('SEARCH',goal=(*q[:2],math.atan2(after[1]-q[1],after[0]-q[0])))
         def rank(t):
             moving=math.hypot(t.vx,t.vy)>.05 and t.moving_for>=1
             return (10 if moving else 1 if t.grey_block else 4)/max(.5,distance(t.xy,o.pose)/self.speed)

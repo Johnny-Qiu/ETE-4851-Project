@@ -83,6 +83,17 @@ def segment_hits_polygon(a,b,polygon):
     return hi>=0 and lo<=1
 
 
+def oracle_detectable(own_pose,target_xy,detection_range_m,occluders=()):
+    """Oracle sensing gate for search tests: None means always detected.
+
+    Covers occlude; posts (8 in) do not hide a taller Evader. A test fixture,
+    not a model of the LiDAR or camera.
+    """
+    if detection_range_m is None:return True
+    if math.dist(own_pose[:2],target_xy)>detection_range_m:return False
+    return not any(segment_hits_polygon(own_pose,target_xy,p) for p in occluders)
+
+
 def shot_geometry(own_pose,other_pose,own_size,other_size,posts,occluders=()):
     gap=exterior_gap(corners(own_pose,*own_size),corners(other_pose,*other_size))
     polygons=[p for post in posts for p in post_rectangles(post)]+list(occluders)

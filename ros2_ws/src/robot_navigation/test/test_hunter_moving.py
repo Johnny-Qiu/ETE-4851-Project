@@ -66,6 +66,29 @@ def test_target_fleeing_sideways_through_a_side_zone_is_still_cut_off():
     assert goal[1] < 2. and target.x - .1 < goal[0] < 4.
 
 
+def test_search_goes_around_the_ring_without_returning_to_the_centre():
+    hunter = Hunter(length=.34, width=.28)
+    pose = (4., 3., 0.)
+    goals = []
+    for step in range(4):
+        goal = hunter.tick(Observation(80. + step, pose)).goal
+        goals.append(goal[:2])
+        pose = (*goal[:2], goal[2])  # arrive
+    assert goals[0] == (5., 5.)          # nearest viewpoint first
+    assert all(math.hypot(*g) > 5. for g in goals)  # never back to the origin
+    assert len(set(goals)) == 4          # every zone in turn
+
+
+def test_cinder_block_is_never_a_target():
+    hunter = Hunter(length=.34, width=.28)
+    block = Track('cover_0', 2.6, 2., seen=80., length=.41, width=.2, grey_block=True)
+    for step in range(3):
+        now = 80. + step / 25
+        block.seen = now
+        decision = hunter.tick(Observation(now, (2.2, 2., 0.), tracks=[block], line_of_sight=lambda a, b: True))
+        assert decision.state == 'SEARCH' and not decision.beep_s
+
+
 def test_goal_is_held_unless_the_target_jumps():
     hunter = Hunter(length=.34, width=.28)
     first = hunter.steady((1., 0., 0.), 80.)
