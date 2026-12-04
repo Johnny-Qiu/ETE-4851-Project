@@ -37,3 +37,17 @@ the current Hunter parks beside cinder blocks).
   `route_score` (`clearance`/`advantage`), `escape_offsets`. Defaults: hide_offset 1.0, hide_pick farthest (tuned
   here 2026-12-04, Evader 8 % -> 16 % on seeds 100-199); the rest are the original values.
 - `GoalFollower` class attributes: tolerances, lookahead, clearance, backoff.
+
+## CoppeliaSim version (`coppelia_match.py`)
+
+Same game logic, but both cars are copies of our CAD car on the Events 3/4 field scene
+(`simulation/coppeliasim/scenes/AGV_Events34_Lyrical.ttt`), driven by the native car plant (`lua/base.lua`:
+measured 15.84 deg 4WS lock, speed response, coast). Cinder blocks are added as static boxes. No ROS (runs on
+Windows); truth poses stand in for localization and the camera/LiDAR scripts are removed for speed (a full
+3-minute match is ~5 min wall, a 73 s match ~2.5 min).
+
+```
+& "C:\Program Files\CoppeliaRobotics\CoppeliaSimEdu\coppeliaSim.exe" -GzmqRemoteApi.rpcPort=23010
+python simulation/match2d/coppelia_match.py --seed 13 --out simulation/match2d/videos/event3_coppelia.mp4
+```
+If it stops with `zmq.error.Again`, CoppeliaSim is showing a dialog: close it or restart that instance.

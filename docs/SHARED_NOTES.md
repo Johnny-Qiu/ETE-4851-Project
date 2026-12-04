@@ -1667,3 +1667,13 @@ Findings that shape what's next:
 - The sim Hunter is idealised (perfect tracking to range, same speed); real opponents should do worse.
 Not done: sensor-at-front modelling, juke/dodge when the Hunter is within ~1.5 m, re-rendered videos (old videos
 show the previous Evader; `python simulation/match2d/render.py --seed N --out x.mp4`), car/CoppeliaSim check.
+
+## 2026-12-04 — Claude (laptop): Event 3 in CoppeliaSim (no ROS) + 14 s video
+
+- `simulation/match2d/coppelia_match.py`: both cars are our CAD car on AGV_Events34_Lyrical.ttt, physically driven
+  by the native plant (base.lua via TWIST_COMMAND, 25 Hz). Decisions = real Hunter (unchanged) + Evader v2 through
+  match2d's GoalFollower; visibility/referee from match2d; truth poses; sensor scripts removed for speed.
+- Video: `simulation/match2d/videos/event3_coppelia_seed13_evader_wins.mp4` (14 s, 1280x720, mini-map):
+  Evader deploys by 0:08.5, Hunter placed 1:00 and intercepts, Evader flees 1:04.9 and extracts 1:13.2.
+- Gotchas: a car parked outside the grass falls and freezes (the Hunter now waits in a field corner until 1:00);
+  `zmq.error.Again` = a CoppeliaSim dialog, restart the dedicated instance.
