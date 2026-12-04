@@ -1499,3 +1499,24 @@ rate work. The pre-existing local demo scene edit remains unstaged.
 
 - Trader request complete on `sim/trader` in `52f848c` (tested `58b01a3`, candidate `dc0ea24`). Both cases made four trades and exited with zero contacts and restarts. Case 1 passed in 290.40 s. Case 2 failed the staging-zone reverse rule in 290.44 s. The report, post_4 bundles and exact build/run commands are on that branch. View them with `git show 52f848c:simulation/coppeliasim/reports/trader_prestage_a_acceptance_20261204.md` and `git show 52f848c:docs/SHARED_NOTES.md | tail -n 43`. Teammate #3 owns follow-up. Run directory `/opt/agv-lyrical/runs/trader_prestage_a.4HTYZH`. First launch stopped before simulation in `/opt/agv-lyrical/runs/trader_prestage_a.8dDICZ` because WSL Git needed native worktree paths.
 - Evader temporarily assigned to Codex at `cc8dbba`. Next action is to rebuild into `/opt/agv-lyrical/event3`, reproduce both Evader cases and inspect the final ten seconds of case 1 before choosing a fix. Remaining work covers hiding and extraction, event scoring and tracked-input trials. Hunter remains with Claude.
+
+## 2026-12-04 — Claude: Hunter parked-target and line-of-sight fix (Event 3)
+
+- **Cause (hunter_01/02 seed 20261201, run event3_baseline.CFWMp2):** both seeds reached stand-off ~0.19 m from the
+  parked Evader at ~82 s and held fire ~5 s, firing only when the scripted Evader started moving (hunter_01: it then
+  drove into the stopped Hunter, 18 collision steps). Replaying the recorded approach through the Hunter core with
+  clear sight fires at 81.68 s (gap 0.397 m), so `EventNode.los` rejected the shot. Likely mechanism (costmap not
+  recorded in the trace): the LiDAR return on the target's face marks a cell reaching up to one cell diagonal outside
+  its rectangle, so the target occluded itself.
+- **Fix a3750d6:** `los` endpoint footprints get a one-cell-diagonal margin (resolution*sqrt 2). `hunter.py`: for the
+  first shot only, a steady gap on a stationary target (<= 0.05 m/s) counts as closing; ladder shots 2-3 still need
+  closing. Tests: `test_line_of_sight_ignores_the_targets_own_marked_outline`,
+  `test_parked_target_in_range_is_shot_without_waiting_for_it_to_move`. Suite 138 passed, 1 skipped.
+- **Sim (isolated /opt/agv-lyrical/event3, oracle, truth localization, grass; run hunter_los_fix.nQPUNP):**
+  hunter_01 PASS valid hit 75.42 s gap 0.389 m, 0 contacts (was hit 88.74 s, 18 contacts, FAIL);
+  hunter_02 PASS valid hit 70.16 s gap 0.387 m, 0 contacts (was 87.26 s). Both shots fired on the approach,
+  before the scripted Evader moved.
+- **Open for Hunter:** only the parked-then-flee-toward-origin scripted opponent is tested. Next: an opponent that flees
+  away from the Hunter (tests intercept + ladder), an Evader hidden behind a cover (search), tracker perception mode
+  instead of oracle, and the real-car `los` cost: the margin also hides a genuine obstacle within ~7 cm of either body.
+- Ownership: Evader = Johnny's laptop session, Hunter = Claude (desktop), both on sim/event3. Pull before pushing.
