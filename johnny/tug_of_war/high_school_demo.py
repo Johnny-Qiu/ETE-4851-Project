@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """HIGH SCHOOL DEMO: tug.py with the settings used in the 2026-12-03 practice runs as defaults.
 
-Defaults: 100 % pull for 5 s after a 5 s countdown, heading hold on, REAR axle steers, FRONT servo held centred
+Defaults: 100 % pull for 10 s after a 5 s countdown, heading hold on, REAR axle steers, FRONT servo held centred
 (the board disarms during the countdown and is re-armed automatically at the start of the pull; harmless).
 Same program as tug.py otherwise; every option can still be overridden.
 
     bash ~/ETE-4851-Project/johnny/stop_all.sh                  # the dashboard must not hold the serial port
-    python3 ~/ETE-4851-Project/johnny/tug_of_war/high_school_demo.py   # arms, counts down 5 s, pulls 5 s
+    python3 ~/ETE-4851-Project/johnny/tug_of_war/high_school_demo.py   # arms, counts down 5 s, pulls 10 s
     python3 high_school_demo.py --duty 50                       # gentler demo; --help for all options
     python3 high_school_demo.py --check                         # board + IMU status only, never arms
 
@@ -212,7 +212,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--duty', type=float, default=100.0, help='pull throttle %% (default 100)')
     ap.add_argument('--ramp', type=float, default=0.3, help='seconds from 0 to --duty')
-    ap.add_argument('--duration', type=float, default=5.0, help='auto stop after this many seconds of pulling (demo: 5)')
+    ap.add_argument('--duration', type=float, default=10.0, help='auto stop after this many seconds of pulling (demo: 10)')
     ap.add_argument('--countdown', type=float, default=5.0, help='start after N s (demo: 5; 0 = wait for Enter)')
     ap.add_argument('--reverse', action='store_true', help='pull by driving backwards (rope on the front)')
     ap.add_argument('--no-hold', action='store_true', help='steering stays centred')
