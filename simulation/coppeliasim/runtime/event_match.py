@@ -21,7 +21,7 @@ from std_srvs.srv import Trigger
 from geometry_msgs.msg import TwistStamped
 from coppeliasim_zmqremoteapi_client import RemoteAPIClient
 from acceptance import Monitor,ROOT,windows_path
-from robot_navigation.simulation_fixtures import undock_travel
+from robot_navigation.simulation_fixtures import docking_restarts,undock_travel
 
 
 class MatchMonitor(Monitor):
@@ -126,15 +126,20 @@ def main():
         if any(math.dist((row['x'],row['y']),scenario['start_pose'][:2])>.05 for row in monitor.samples):raise RuntimeError('Car moved before explicit start')
         staged=['staging_goal_checker.'+k for k in ('plugin','stateful','xy_goal_tolerance','yaw_goal_tolerance','trans_stopped_velocity','rot_stopped_velocity')]
         result['prestart_motion_passed']=True;result['controller_parameters']=monitor.parameter_readback(['goal_checker_plugins']+staged)
-        if a.forward_only or a.align_deployment:
+        if a.forward_only or a.align_deployment or scenario['role']=='trader':
             from rcl_interfaces.srv import GetParameters
             client=monitor.create_client(GetParameters,'/planner_server/get_parameters')
             if not monitor.wait(client.service_is_ready,5):raise RuntimeError('No planner parameter service')
-            request=GetParameters.Request();request.names=['GridBased.motion_model_for_search'];future=client.call_async(request)
+            request=GetParameters.Request();request.names=['GridBased.motion_model_for_search']
+            if scenario['role']=='trader':request.names.append('DockApproach.motion_model_for_search')
+            future=client.call_async(request)
             if not monitor.wait(future.done,5):raise RuntimeError('No planner model readback')
             result['planner_model']=future.result().values[0].string_value
+            if scenario['role']=='trader':
+                result['staging_planner_model']=future.result().values[1].string_value
+                if result['staging_planner_model']!='DUBIN':raise RuntimeError('Trader staging planner missing')
             if a.forward_only and (result['planner_model']!='DUBIN' or result['controller_parameters']['FollowPath.vx_min']!=0.):raise RuntimeError('Forward-only candidate not applied')
-            if not a.forward_only and (result['planner_model']!='REEDS_SHEPP' or result['controller_parameters']['FollowPath.vx_min']>=0.):raise RuntimeError('Validated baseline changed during alignment-only test')
+            if not a.forward_only and (result['planner_model']!='REEDS_SHEPP' or result['controller_parameters']['FollowPath.vx_min']>=0.):raise RuntimeError('Expected reversible default planner and controller')
         if scenario['role']=='trader':
             actual=result['controller_parameters']
             if actual['staging_goal_checker.plugin']!='nav2_controller::StoppedGoalChecker' or actual['staging_goal_checker.stateful'] is not False or actual['staging_goal_checker.xy_goal_tolerance']>.10 or actual['staging_goal_checker.yaw_goal_tolerance']>.06:raise RuntimeError('Stopped staging checker not configured')
@@ -177,14 +182,15 @@ def main():
         if approach_post:
             states=[t['state'] for t in monitor.transitions]
             verified=ref.get('referee_visited')==[approach_post] and core.get('visited')==[approach_post]
-            result['approach_test']=dict(post=approach_post,credited=verified,realign_count=states.count('REALIGN'))
+            restarts=docking_restarts(states)
+            result['approach_test']=dict(post=approach_post,credited=verified,realign_count=restarts)
             start=ref['referee_start_s']
             end=next((start+b['elapsed_s'] for b in ref['beeps'] if b.get('post')==approach_post and b.get('completed') and b.get('valid')),monitor.sim_time)
             staging=next(p['staging'] for p in geometry['posts'] if p['id']==approach_post)
             reverse,farthest=approach_reverse(monitor.samples,start,end,staging)
             route_ok=reverse<=policy['route_reverse_limit_m'] and farthest<=policy['staging_reverse_zone_m']
             result['approach_test'].update(route_reverse_m=reverse,reverse_max_stage_distance_m=farthest,route_passed=route_ok)
-            result['success']=bool(done and verified and route_ok and 'REALIGN' not in states and not ref.get('out_of_bounds',True)
+            result['success']=bool(done and verified and route_ok and restarts==0 and not ref.get('out_of_bounds',True)
                                    and monitor.collisions==0 and monitor.contact_messages>0 and result['timing_passed'] and result['delivery_passed'])
         elif role=='trader':result['success']=result['success'] and result['undock_passed'] and result['route_reverse_passed']
         if a.forward_only:

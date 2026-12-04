@@ -90,6 +90,21 @@ def shot_geometry(own_pose,other_pose,own_size,other_size,posts,occluders=()):
     return dict(gap_m=gap,line_of_sight=clear,within_rule_range=gap<=.4572)
 
 
+def docking_restarts(states):
+    """Count a return to staging even when status sampling misses REALIGN."""
+    docking=False
+    restarts=0
+    for state in states:
+        if state in ('DOCK','DOCK_WAIT_PERCEPTION','DOCK_TOO_CLOSE','TRADE_INVALID'):
+            docking=True
+        elif state=='REALIGN' or (docking and state in ('GO_TO_POST','STAGE_STOP')):
+            restarts+=1
+            docking=False
+        elif state=='UNDOCK' or state.startswith('DEPART_'):
+            docking=False
+    return restarts
+
+
 def undock_travel(samples,beeps,referee_start_s,limit_m=.25,minimum_turn_rad=0.,departure_geometry=None):
     """Measure actual reverse path after each accepted trade, including coast.
 

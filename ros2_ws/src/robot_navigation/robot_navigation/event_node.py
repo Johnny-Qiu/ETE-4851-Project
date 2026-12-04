@@ -60,7 +60,11 @@ class EventNode(Node):
         self.status=self.create_publisher(String,'/simulation/game_status',10)
         self.beep=self.create_publisher(String,'/simulation/beep',10)
         self.limits=self.create_publisher(SpeedLimit,'/speed_limit',10)
-        self.checker=self.create_publisher(String,'/goal_checker_selector',QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL))
+        selector_qos=QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.checker=self.create_publisher(String,'/goal_checker_selector',selector_qos)
+        self.planner=None
+        if role=='trader' and self.get_parameter('use_sim_time').value:
+            self.planner=self.create_publisher(String,'/planner_selector',selector_qos)
         self.motion=None
         self.nav_command=None;self.input={};self.input_wall=-math.inf;self.start_time=None
         self.map=None;self.map_wall=-math.inf;self.geofence=None;self.map_future=None;self.pending_fence=None
@@ -207,6 +211,9 @@ class EventNode(Node):
         self.limits.publish(SpeedLimit(percentage=False,speed_limit=speed))
         self.checker.publish(String(data=decision.goal_checker))
         if decision.goal:
+            if self.planner is not None:
+                planner_id='DockApproach' if decision.goal_checker=='staging_goal_checker' else 'GridBased'
+                self.planner.publish(String(data=planner_id))
             if decision.geofence and not inside(decision.goal):self.cancel();self.zero();return
             key=tuple(round(v,2) for v in decision.goal)
             if self.goal_key!=key and now-self.last_goal_time>=1.:

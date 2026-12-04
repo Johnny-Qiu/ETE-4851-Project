@@ -48,6 +48,18 @@ class LiveConfiguration(unittest.TestCase):
         self.assertAlmostEqual(sum(x*x for x in transformed),1.)
         self.assertAlmostEqual(transformed[2],0.)
 
+    def test_simulated_trader_staging_uses_forward_paths_with_reversible_local_control(self):
+        original=render(self.template,self.geometry,self.cad,'grass')
+        configured=event_parameters(copy.deepcopy(original),trader_staging=True)
+        planners=configured['planner_server']['ros__parameters']
+        baseline=original['planner_server']['ros__parameters']['GridBased']
+        self.assertEqual(planners['planner_plugins'],['GridBased','DockApproach'])
+        self.assertEqual(planners['GridBased'],baseline)
+        self.assertEqual(planners['DockApproach'],dict(baseline,motion_model_for_search='DUBIN'))
+        self.assertEqual(configured['controller_server']['ros__parameters']['FollowPath'],
+                         original['controller_server']['ros__parameters']['FollowPath'])
+        self.assertNotIn('DockApproach',event_parameters(original)['planner_server']['ros__parameters'])
+
     def test_event_precision_does_not_replace_measured_motion_limits(self):
         original=render(self.template,self.geometry,self.cad,'grass')
         params=event_parameters(copy.deepcopy(original))

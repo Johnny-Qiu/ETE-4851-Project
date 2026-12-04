@@ -262,6 +262,38 @@ class HeadingHoldTest(unittest.TestCase):
         self.assertIsNone(h.target)
         self.assertEqual(h.correction(1.0, 0.0, None, 0.04, m), 0.0)  # no IMU -> no hold
 
+    def test_race_keeps_launch_heading_while_stopped_and_reversing(self):
+        model = DriveModel(GEOMETRY, SETUP)
+        hold = HeadingHold(keep_target_on_stop=True)
+        start = math.radians(179.)
+        after_coast = math.radians(-179.)
+        hold.correction(1.67, 0., start, .04, model)
+        hold.correction(1.67, 0., after_coast, .04, model)
+        self.assertNotEqual(hold.integral, 0.)
+        for _ in range(20):
+            self.assertEqual(hold.correction(0., 0., after_coast, .04, model), 0.)
+        self.assertEqual(hold.target, start)
+        self.assertEqual(hold.integral, 0.)
+        reverse = hold.correction(-1.67, 0., after_coast, .04, model)
+        self.assertLess(model.yaw_rate(-1.67, reverse), 0.)
+        self.assertEqual(hold.target, start)
+        hold.reset()
+        self.assertEqual(hold.correction(-1.67, 0., after_coast, .04, model), 0.)
+        self.assertEqual(hold.target, after_coast)
+
+    def test_default_stops_recapture_and_race_turns_and_invalid_imu_reset(self):
+        model = DriveModel(GEOMETRY, SETUP)
+        hold = HeadingHold()
+        hold.correction(1.67, 0., 0., .04, model)
+        hold.correction(0., 0., .03, .04, model)
+        self.assertIsNone(hold.target)
+        self.assertEqual(hold.correction(-1.67, 0., .03, .04, model), 0.)
+        hold = HeadingHold(keep_target_on_stop=True)
+        for command, heading in ((.5, 0.), (0., None), (0., float('nan'))):
+            hold.correction(1.67, 0., 0., .04, model)
+            self.assertEqual(hold.correction(0., command, heading, .04, model), 0.)
+            self.assertIsNone(hold.target)
+
     def test_correction_is_bounded(self):
         h = HeadingHold()
         m = DriveModel(GEOMETRY, SETUP)

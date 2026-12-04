@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from robot_description.camera_geometry import load_cameras, simulator_camera_matrix, optical_rpy
+from robot_description.camera_geometry import load_cameras, simulator_camera_matrix, optical_rpy, calibrate_simulator_image
 from robot_description.frames import rotation
 from robot_navigation.race_braking import tape_braking_decision, brake_trigger_distance_m
 
@@ -22,9 +22,27 @@ class CameraGeometryTests(unittest.TestCase):
                 self.assertEqual(cam['xyz'][1:], [0., .205])
                 self.assertEqual(cam['resolution'], [640, 360])
                 self.assertEqual(cam['focal_length_px'], 499)
+                self.assertEqual(cam['focal_x_px'], 440)
+                self.assertAlmostEqual(cam['horizontal_fov_rad'], 2*math.atan(320/440))
+                self.assertAlmostEqual(cam['vertical_fov_rad'], 2*math.atan(180/499))
                 self.assertEqual(cam['horizon_row_px'], horizon)
                 self.assertAlmostEqual(cam['down_pitch_rad'], math.atan2(180 - horizon, 499))
                 self.assertAlmostEqual(math.degrees(cam['down_pitch_rad']), tilt_deg, delta=.1)
+        self.assertEqual(cameras['front']['xyz'][0], .17)
+
+    def test_native_square_pixel_image_resamples_to_measured_horizontal_and_vertical_projection(self):
+        from PIL import Image, ImageDraw
+        cam = load_cameras(GEOMETRY, MOUNTS)['front']
+        image = Image.new('RGB', (640, 360)); draw = ImageDraw.Draw(image)
+        # Independent ray (x/z=.2, y/z=.2), square-pixel native f=440.
+        draw.ellipse((406, 266, 410, 270), fill='white')
+        output = calibrate_simulator_image(image, cam)
+        points = [(x, y) for y in range(270, 290) for x in range(400, 420)
+                  if output.getpixel((x, y))[0] > 100]
+        self.assertTrue(points)
+        self.assertAlmostEqual(sum(x for x,y in points)/len(points), 320+440*.2, delta=1.)
+        self.assertAlmostEqual(sum(y for x,y in points)/len(points), 180+499*.2, delta=1.)
+        self.assertEqual(output.size, (640, 360))
 
     def test_optical_frame_and_rendering_pose_agree(self):
         for cam in load_cameras(GEOMETRY, MOUNTS).values():

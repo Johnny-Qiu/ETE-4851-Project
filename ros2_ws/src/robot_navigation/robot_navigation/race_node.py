@@ -1,5 +1,6 @@
 """Explicit-start Event 2 ROS adapter; steady safety timer in either clock mode."""
 import json
+import math
 import os
 import signal
 import time
@@ -10,23 +11,46 @@ from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from geometry_msgs.msg import TwistStamped
 from nav_msgs.msg import Odometry
+from sensor_msgs.msg import Imu
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
 
 from robot_description.camera_geometry import load_cameras
 from robot_description.geometry import load_geometry
 from .race import Race
+from .heading_race import HeadingRace
 
 
 class RaceNode(Node):
     def __init__(self, **kwargs):
         super().__init__('race_runner', **kwargs)
         for name, value in [('geometry_file', ''), ('camera_geometry_file', ''), ('camera_mounts_file', ''),
-                            ('course_length_m', 0.), ('surface', 'pavement'), ('start_edge_gap_m', 0.), ('speed_fraction', 1.)]:
+                            ('course_length_m', 0.), ('surface', 'pavement'), ('start_edge_gap_m', 0.), ('speed_fraction', 1.),
+                            ('target_overshoot_m', .2), ('tape_width_m', .05), ('tape_distance_bias_m', .05),
+                            ('race_timeout_s', 120.), ('heading_fallback', False),
+                            ('use_confirmed_tape', False), ('finish_odom_extension_m', 0.),
+                            ('filter_rear_lane_jumps', False)]:
             self.declare_parameter(name, value)
         p = lambda name: self.get_parameter(name).value
-        self.core = Race(load_geometry(p('geometry_file')), load_cameras(p('camera_geometry_file'), p('camera_mounts_file'), p('geometry_file')),
-                         p('course_length_m'), p('surface'), p('start_edge_gap_m'), p('speed_fraction'))
+        self.heading_fallback = p('heading_fallback')
+        core_type = HeadingRace if self.heading_fallback else Race
+        options = {}
+        if self.heading_fallback:
+            options = dict(use_confirmed_tape=p('use_confirmed_tape'),
+                           finish_odom_extension_m=p('finish_odom_extension_m'),
+                           filter_rear_lane_jumps=p('filter_rear_lane_jumps'))
+        self.core = core_type(
+            load_geometry(p('geometry_file')),
+            load_cameras(p('camera_geometry_file'), p('camera_mounts_file'), p('geometry_file')),
+            p('course_length_m'), p('surface'), p('start_edge_gap_m'), p('speed_fraction'),
+            p('target_overshoot_m'), p('tape_width_m'), p('tape_distance_bias_m'), p('race_timeout_s'),
+            **options)
+        self.drive_state = None
+        self.drive_seen = -math.inf
+        if self.heading_fallback:
+            # Base publishes this IMU stream reliably with each usable heading.
+            self.create_subscription(Imu, '/imu/data', self.imu, qos_profile_sensor_data)
+            self.create_subscription(String, '/drive/status', self.drive_status, 10)
         self.command = self.create_publisher(TwistStamped, '/cmd_vel', 10)
         self.mode = self.create_publisher(String, '/drive/steer_mode', 10)
         self.status = self.create_publisher(String, '/race/status', 10)
@@ -50,7 +74,33 @@ class RaceNode(Node):
         if -.05 <= self.now()-stamp <= .2:
             self.core.wheel_input(stamp, msg.twist.twist.linear.x, msg.twist.twist.angular.z, time.monotonic())
 
+    def imu(self, msg):
+        stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        q = msg.orientation
+        norm = math.hypot(q.x, q.y, q.z, q.w)
+        if -.05 <= self.now() - stamp <= .2 and .9 <= norm <= 1.1 and msg.orientation_covariance[0] >= 0:
+            self.core.imu_input(stamp, time.monotonic())
+
+    def drive_status(self, msg):
+        try:
+            state = json.loads(msg.data)
+        except ValueError:
+            return
+        if isinstance(state, dict):
+            self.drive_state = state
+            self.drive_seen = time.monotonic()
+
+    def heading_drive_ready(self, wall):
+        state = self.drive_state or {}
+        return (wall - self.drive_seen <= 1.0 and state.get('state') == 'armed'
+                and state.get('fw') == '9' and state.get('heading_hold_blend') is True
+                and state.get('steer_mode') == '4ws')
+
     def start(self, request, response):
+        if self.heading_fallback and not self.heading_drive_ready(time.monotonic()):
+            response.success = False
+            response.message = 'armed FW9 with blended 4WS heading hold required'
+            return response
         response.success, response.message = self.core.start(self.now(), time.monotonic())
         return response
 
@@ -69,12 +119,18 @@ class RaceNode(Node):
     def zero(self): self.publish(0., 0., '4ws')
 
     def tick(self):
-        now = self.now(); command = self.core.tick(now, time.monotonic())
+        now, wall = self.now(), time.monotonic()
+        if (self.heading_fallback and self.core.state not in ('IDLE', 'DONE', 'FAULT')
+                and not self.heading_drive_ready(wall)):
+            self.core.state = 'FAULT'
+            self.core.last_reason = 'drive disarmed or heading hold unavailable'
+        command = self.core.tick(now, wall)
         self.publish(command.vx, command.wz, command.mode)
         self.status.publish(String(data=json.dumps(dict(state=command.state, mode=command.mode, reason=command.reason,
             elapsed_s=None if self.core.started is None else now-self.core.started, finish_s=self.core.finish_s,
             estimated_s_m=self.core.position(now), front_tape_m=self.core.distance('front', now),
             rear_tape_m=self.core.distance('rear', now), turn_crossed=self.core.turn_crossed,
+            heading_fallback=self.heading_fallback,
             rejected_tapes=self.core.rejected_tapes, use_sim_time=self.get_parameter('use_sim_time').value))))
 
 

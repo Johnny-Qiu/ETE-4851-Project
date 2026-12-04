@@ -82,6 +82,7 @@ def main():
         launch(['ros2','launch','robot_navigation','race.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',
             f'camera_geometry_file:={ROOT}/johnny/config/camera_geometry.json',f'camera_mounts_file:={ROOT}/simulation/coppeliasim/config/camera_mounts.json',
             f'course_length_m:={course["length_m"]}', 'use_sim_time:=true','start_edge_gap_m:=0.02',f'speed_fraction:={a.speed_fraction}',
+            f'tape_width_m:={course["tape_width_m"]}', 'tape_distance_bias_m:=0.0',
             'lane_topic:=/race/lane_control'],'runner')
         if not monitor.wait(lambda:last.get('state')=='IDLE' and start.service_is_ready(),15): raise RuntimeError('Race runner not ready')
         monitor.spin(1.)
@@ -120,12 +121,16 @@ def main():
         # Timing is from the first independent truth sample reaching the plane,
         # not the controller's wheel/tape estimate or the delayed status receipt.
         returned_at = next((row['truth']['t'] for row in transitions if row['state']=='RETURN' and row['truth']), math.inf)
-        crossed = next((row for row in active if row['t']>returned_at and row['s']-g['wheelbase_m']/2-g['wheel_radius_m']<=0), None)
+        crossed = next((row for row in active if row['t']>returned_at and row['s']-guaranteed_edge(row)<=-course['tape_width_m']/2), None)
+        final = poses[-1]
+        far_turn_overshoot = None if turn_overshoot is None else turn_overshoot-course['tape_width_m']/2
+        far_finish_overshoot = g['wheelbase_m']/2+g['wheel_radius_m']-final['s']-course['tape_width_m']/2
         checks = dict(explicit_prestart_zero=result['prestart_zero_commands'],done=last.get('state')=='DONE',
             zero_contacts=monitor.collisions==0 and monitor.contact_messages>0,all_wheels_inside=max_outer<course['lane_width_m']/2,
-            turn_plane_independent=bool(endturn and endturn['s']+guaranteed_edge(endturn)>=course['length_m']),
-            finish_plane_independent=bool(finish and finish['s']-guaranteed_edge(finish)<=0.),
-            bounded_turn_overshoot=turn_overshoot is not None and 0<=turn_overshoot<=.35,
+            turn_plane_independent=bool(endturn and endturn['s']+guaranteed_edge(endturn)>=course['length_m']+course['tape_width_m']/2),
+            finish_plane_independent=bool(final and final['s']-guaranteed_edge(final)<=-course['tape_width_m']/2),
+            bounded_turn_overshoot=far_turn_overshoot is not None and .17<=far_turn_overshoot<=.45,
+            bounded_finish_rest_overshoot=.17<=far_finish_overshoot<=.45,
             stopped_before_reverse=bool(endturn and abs(endturn['vx'])<.04 and abs(endturn['wz'])<.06),
             real_time=.94<=result['real_time_factor']<=1.06,
             front_uphill_commands=any(r['v']>1. for r in monitor.commands) if a.speed_fraction==1 else True,
@@ -146,6 +151,7 @@ def main():
             arrival_gap_p95_wall_s=gaps,
             maximum_lane_centre_deviation_m=max_y,maximum_swept_footprint_edge_m=max_outer,
             turnaround_rest_overshoot_m=turn_overshoot,finish_command_overshoot_m=finish_overshoot,
+            turnaround_far_edge_overshoot_m=far_turn_overshoot,finish_rest_far_edge_overshoot_m=far_finish_overshoot,
             final_stop_rear_overshoot_m=g['wheelbase_m']/2+g['wheel_radius_m']-poses[-1]['s'],
             collision_steps=monitor.collisions,transitions=transitions,mode_readbacks=mode_checks,last_status=last,
             independent_plane_check='Conservative tire reach lower bound from full 3D truth axes, source wheelbase/radius/track/derived inner lock and actual CAD spindle sweep; nominal overshoot separately uses straight wheel envelope')

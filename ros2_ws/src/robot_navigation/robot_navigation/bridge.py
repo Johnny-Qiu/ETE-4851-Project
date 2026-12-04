@@ -27,6 +27,7 @@ from tf2_ros import TransformBroadcaster
 from coppeliasim_zmqremoteapi_client import RemoteAPIClient
 from .bridge_math import image_bgr,finite_command,ranges_front_only,command_is_fresh,relative_imu_quaternion,referee_state,world_to_body
 from robot_description.geometry import sha256,load_mount
+from robot_description.camera_geometry import calibrate_simulator_image
 from .calibration import steps_due,profile
 from .race_geometry import lane_from_truth
 
@@ -207,11 +208,13 @@ class Bridge(Node):
         images=frame.get('images')
         if images:
             for name,(h,pub,info_pub) in self.cameras.items():
-                raw=PilImage.open(io.BytesIO(images[name]['jpeg'])).convert('RGB').tobytes();width,height=images[name]['res'];msg=Image();self.stamp(msg,frame['time'],'camera_'+name+'_optical');msg.width=width;msg.height=height;msg.encoding='bgr8';msg.step=width*3
+                model=self.cfg['cameraModels'][name]
+                native=PilImage.open(io.BytesIO(images[name]['jpeg'])).convert('RGB')
+                image=calibrate_simulator_image(native,model);raw=image.tobytes();width,height=image.size;msg=Image();self.stamp(msg,frame['time'],'camera_'+name+'_optical');msg.width=width;msg.height=height;msg.encoding='bgr8';msg.step=width*3
                 # ROS's bytes setter validates every pixel in Python. Fill its
                 # native uint8 array directly to avoid 41M type checks/second.
                 msg.data.frombytes(image_bgr(raw,width,height));pub.publish(msg)
-                info=CameraInfo();info.header=msg.header;info.width=width;info.height=height;f=width/(2*math.tan(math.radians(self.cfg['cameraFovDegrees'])/2));cx=(width-1)/2;cy=(height-1)/2;info.distortion_model='plumb_bob';info.d=[0.]*5;info.k=[f,0.,cx,0.,f,cy,0.,0.,1.];info.r=[1.,0.,0.,0.,1.,0.,0.,0.,1.];info.p=[f,0.,cx,0.,0.,f,cy,0.,0.,0.,1.,0.];info_pub.publish(info)
+                info=CameraInfo();info.header=msg.header;info.width=width;info.height=height;fx=model.get('focal_x_px',model['focal_length_px']);fy=model.get('focal_y_px',model['focal_length_px']);cx=width/2;cy=height/2;info.distortion_model='plumb_bob';info.d=[0.]*5;info.k=[fx,0.,cx,0.,fy,cy,0.,0.,1.];info.r=[1.,0.,0.,0.,1.,0.,0.,0.,1.];info.p=[fx,0.,cx,0.,0.,fy,cy,0.,0.,0.,1.,0.];info_pub.publish(info)
             self.last_image=frame['time']
     def stop(self):
         if self.native_pacer:self.write('NATIVE_PACER_REQUEST',dict(run_id=self.native_run_id,action='stop'))

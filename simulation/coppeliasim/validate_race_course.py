@@ -13,6 +13,7 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'ros2_ws/src/robot_navigation'))
 from robot_navigation.race_geometry import course_point,course_position,lane_from_truth
 from robot_navigation.bridge_math import image_bgr
+from robot_description.camera_geometry import calibrate_simulator_image
 
 
 def main():
@@ -49,7 +50,8 @@ def main():
             checks[name+'_tape_visible']=observation['tape_distance_m'] is not None
             checks[name+'_centred']=abs(observation['lateral_offset_m'])<.02 and abs(observation['heading_err_rad'])<.02
             raw,res=s.getVisionSensorImg(s.getObject('/AGV/base_link/camera_'+name))
-            Image.frombytes('RGB',tuple(res),image_bgr(raw,*res),'raw','BGR').save(output/('race_'+name+'.png'))
+            image=Image.frombytes('RGB',tuple(res),image_bgr(raw,*res),'raw','BGR')
+            calibrate_simulator_image(image,cfg['cameraModels'][name]).save(output/('race_'+name+'.png'))
         report=dict(passed=all(checks.values()),checks=checks,course=course,lane_truth_hz=hz,lane_truth=observations,
                     actual_base_position=position,actual_base_orientation=orientation,collision_steps=contacts,
                     scope='Native 6 m/5 degree or explicitly supplied QA scenario, not measured field grade or full ROS/race validation')

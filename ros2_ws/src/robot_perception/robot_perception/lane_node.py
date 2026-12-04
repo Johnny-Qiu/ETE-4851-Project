@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 import rclpy
 from rclpy.node import Node
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import CompressedImage, Image
 from std_msgs.msg import String
 
@@ -25,15 +25,19 @@ class LaneNode(Node):
         self.declare_parameter('config_dir', str(Path.home() / 'ETE-4851-Project/johnny/config'))
         self.declare_parameter('cameras', ['front', 'rear'])
         self.declare_parameter('max_range', 4.0)
+        self.declare_parameter('tile_seams', False)
         self.declare_parameter('debug', False)
         cfg = self.get_parameter('config_dir').value
         self.debug = self.get_parameter('debug').value
         self.pub = self.create_publisher(String, 'race/lane', 10)
         self.det, self.dbg_pub, self.dbg_t = {}, {}, {}
+        # Keep only the latest image rather than steering from a queued frame.
+        image_qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
         for cam in self.get_parameter('cameras').value:
             self.det[cam] = LaneDetector(CameraModel.from_config(cfg, cam),
-                                         max_range=self.get_parameter('max_range').value)
-            self.create_subscription(Image, f'camera_wide/{cam}/image_raw', self.cb(cam), qos_profile_sensor_data)
+                                         max_range=self.get_parameter('max_range').value,
+                                         tile_seams=self.get_parameter('tile_seams').value)
+            self.create_subscription(Image, f'camera_wide/{cam}/image_raw', self.cb(cam), image_qos)
             if self.debug:
                 self.dbg_pub[cam] = self.create_publisher(CompressedImage, f'race/lane_debug/{cam}/compressed', 1)
                 self.dbg_t[cam] = 0.0

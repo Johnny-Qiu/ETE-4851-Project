@@ -988,6 +988,53 @@ Seed 2 passed all gates at 271.06 s with the original def913a capture. The short
 - Next: implement camera projection/mount refresh and configurable far-edge crossing, focused offline regressions, then isolated native CoppeliaSim runs with source timing and independent lane/crossing checks. Preserve the user's open Ramp.ttt scene. WSL executable currently reports not installed; verify runtime availability before claiming any new ROS launch/run result. No Pi/hardware work.
 - Uncommitted: only this claim and board update, included in the claim commit.
 
+
+## 2026-12-02 — Codex handoff: Event 2 measured-camera/crossing implementation passes first native run
+
+- Updated camera loader, saved Events/race scenes, camera-only manifest/URDF transforms and bridge projection for J19 height 0.205 m, front X +0.170 m, rear -0.110 m, horizons 85/114, fx 440/fy 499. Native square-pixel images receive a centred affine crop/resample; ROS CameraInfo and ground-truth visibility use distinct focal lengths. The patch audit confirms all non-camera poses/masses/static/respondable settings unchanged. No shared johnny or hardware-owned source edited.
+- Race core now tracks the tape FAR edge. Ground truth reports the near edge, matching the latest detector notes; runner adds configured tape width (default 0.05 m) and measured early-distance correction (default 0.05 m). Both legs target 0.20 m beyond the far edge. A stopped-short run creeps in the current travel direction, then stops before reverse/DONE. Simulation oracle sets distance bias correction to zero unless an equal observation bias is injected. These parameters are exposed in the wall-clock-default real-car launch.
+- Fresh tests: 107 passed, 15 ROS-dependent skips, 47 subtests passed. Native graded-course audit 14/14 passed, lane stream 29.866 Hz, zero contacts; both calibrated images inspected. First native full-speed 6 m/5 deg run passed independent 3D tire-plane, footprint, mode, stop and source-rate gates: finish crossing 8.56 sim s, max centre deviation 0.03863 m, turn/final-rest FAR-edge overshoot 0.18199/0.18381 m, zero contacts.
+- New race_native.py uses production pure core plus actual Lua dynamics/queued sensors, with optional wall pacing; it does not test ROS transport/launch or real image perception. This Windows host reports WSL not installed; no fresh ROS runtime result claimed. Initial RTF 0.294 under full native image rendering is too slow for wall-time transfer validation. Existing 7/7 ROS results remain labelled historical.
+- In progress: eight-case native matrix (25/50/75/full, offset +/-0.25 m with +/-8 deg and measured extreme drift, lane dropout, 5 cm early tape bias). Next inspect results, finish rendered-ray check/docs and complete only the two Event 2 rows. User's open Ramp.ttt is untouched; separate hidden CoppeliaSim 23010 used. No Pi/firmware/hardware actions.
+- Uncommitted: camera/race implementation, regression tests, saved camera/race assets and native evidence; checkpointed with this note. The active native_matrix.json is deliberately not committed until the batch finishes.
+
+
+## 2026-12-02 — Codex handoff: Event 2 refresh complete, native 8/8 PASS
+
+- Implementation committed/pushed e57e54f. Completed both claimed Event 2 refresh rows using existing course/runner implementations (5153040/35189ac) plus J19 camera/projection and latest 0.20 m far-edge crossing behavior. Both rows return to Done referencing e57e54f. No Events 3/4 rows or hardware-owned source changed.
+- Final focused/current suite: 107 passed, 15 ROS-runtime-dependent skips, 47 subtests passed. Four actual rendered camera-ray checks passed, maximum error 0.5955 px. Native course audit 14/14 passed, no contacts; calibrated front/rear PNGs inspected. Projection marker objects were temporary and never saved. All modified-package/simulator Python sources parse.
+- Native 6 m/5 degree matrix 8/8 PASS, including 25/50/75/full speed, +/-0.25 m offsets with +/-8 degree yaw and +/-31 deg/5 m drift, 0.8 s lane dropout/recovery, and injected 0.05 m early tape reading with matching correction. Source timing: wheel/IMU 25 Hz, scan 10 Hz, camera/lane ~30 Hz. Independent full-3D tire-plane and swept-footprint checks, stopped-before-reverse, actual steering modes and zero contacts passed every case.
+
+| Case | Finish crossing (sim s) | Max centre deviation (m) | Turn far-edge overshoot (m) | Finish/DONE far-edge overshoot (m) |
+|---|---:|---:|---:|---:|
+| quarter | 30.70 | 0.0055 | 0.1783 | 0.1753 |
+| half | 16.90 | 0.0090 | 0.1769 | 0.1767 |
+| three_quarter | 14.16 | 0.0213 | 0.1740 | 0.1734 |
+| full_centre | 8.56 | 0.0386 | 0.1820 | 0.1838 |
+| full_left | 8.56 | 0.3029 | 0.1833 | 0.1876 |
+| full_right | 9.20 | 0.3035 | 0.1826 | 0.1853 |
+| lane_dropout | 13.06 | 0.0393 | 0.1811 | 0.1862 |
+| early_tape_bias | 8.56 | 0.0386 | 0.1820 | 0.1838 |
+
+- Matrix file: simulation/coppeliasim/reports/race_j19/native_matrix.json. Hashes identify production core, geometry helper, Lua source, harness and saved scene. Finish time uses the independent conservative tire crossing; overshoot columns are nominal straight-envelope distances past the FAR tape edge, turn at RETURN and finish at DONE. Physical residual speed at some stopped-threshold samples is <0.04 m/s, so these endpoint distances are not a separate full-rest audit. Worst centre deviation 0.30346 m; all complete swept footprints remain inside the 0.762 m lane halfwidth.
+- Limits: ROS/WSL is unavailable on this host (wsl.exe reports not installed), so no fresh installed-launch/DDS run claimed. The prior seven ROS races and wall-clock launch probe remain historical evidence, not validation of the new source. Fresh native batch RTF 0.472-0.739: physics/sensor scheduling passes, real-time throughput does not meet the old near-real-time gate. No physical incline-load/coast or real-image detector acceptance. Source J7 flat-surface empirical law, J6 0.21 s, front/rear single-axle ~0.801 m centre radius; no Nav2/MPPI or crab in these race runs. No Pi/firmware/hardware access.
+- Next field/runtime work: measure course length/grade/tape width; confirm J19 early near-edge bias, J12 physical-front S2 steering, J8 watchdog and J20 lane/tape performance; rebuild/recheck ROS launch and rate/delivery in AGV-Lyrical/Pi before transfer. Real-car launch defaults use_sim_time=false, explicit /race/start, no automatic arming. Override default tape width with actual measurement; unbiased ground-truth runs require tape_distance_bias_m=0.0. Exact native/ROS reproduction and current parameter meanings are appended to RACE.md.
+- User's open Ramp.ttt was preserved. Dedicated hidden simulator only; temporary runtime is shut down after validation. No uncommitted implementation remains after the evidence/board commit.
+
+
+## 2026-12-02 — Codex handoff: visible Event 2 demonstration and local replay
+
+- User requested to see the race running. Pulled sim/dev (already current), opened a separate visible CoppeliaSim instance on 23010 and demonstrated the production Race core at 50% speed on the saved 6 m/5 degree QA course. Front-steer uphill, stopped top crossing, rear-steer reverse return and bottom stop completed; native checks PASS, truth finish 16.90 sim s, maximum centre deviation 0.00904 m, zero contacts. No Nav2/MPPI or physical-car control.
+- A second passing run added only a temporary tracking vision sensor in a local demo-scene copy and captured 192 native rendered frames into the local race_replay.gif. This replay is rendered inside CoppeliaSim and excludes other desktop windows. Demo/replay files are under the main workspace outputs/race_live_demo, outside this Git checkout; no source or production scene changed. User's original Ramp.ttt remains open separately. Visible demo instance remains open and stopped for inspection. No Pi access or hardware action.
+- No implementation/test changes. Existing Event 2 Done rows stay Done. Only this demonstration note committed/pushed; no uncommitted code.
+
+
+## 2026-12-02 — Codex handoff: full-speed demo with continuous reversal request
+
+- User requested 100% speed without the turnaround pause. Explained that reverse motion still passes through zero velocity. Created a LOCAL SIMULATION-ONLY ContinuousRace subclass in the main workspace outputs/race_live_demo; production Race, launch and car source remain unchanged. It holds uphill speed until the configured far-edge crossing target, then selects rear steering and immediately requests negative speed if fresh front/rear lane and wheel data are available. No stationary-confirmation/creep/steering-lead wait at that transition. Other stale-input and final-finish behaviors are inherited.
+- Four local policy checks passed: continue uphill through the baseline braking point, immediate negative command while feedback is still positive, missing rear lane stops, and stale feedback stops. Visible native 6 m/5 degree run completed in 8.10 sim s, max centre deviation 0.03842 m, zero contacts, lane containment and both far-edge crossings pass. Reversal command was issued with +1.670 m/s measured speed; native samples decelerated +0.953 -> -0.034 -> -0.628 m/s without a stationary dwell. This signed-reversal transient uses the existing empirical simulator response and has not been measured on the physical drivetrain.
+- Preserved full_speed_baseline_checks.json rather than reclassifying the production stopped-before-reverse requirement as passed. Local variant report excludes that requirement and the old stop-at-RETURN endpoint target, and explicitly checks immediate reverse command instead. Production eight-case acceptance is unchanged; no physical race-readiness claim. Native tracking-camera replay is race_full_speed.gif (100 frames, 100 ms/frame), local outputs only. User's original Ramp.ttt remains separate. No Pi/hardware actions; only this note committed.
+
 ## 2026-12-02 — Claude: Event 2 real-car demo today (field numbers + launch)
 
 - Field (Johnny): 19 square tiles, 59.5-60 in each (lane 1.511-1.524 m), 10 ft (3.05 m) rise -> course ~28.84 m
@@ -998,6 +1045,23 @@ Seed 2 passed all gates at 271.06 s with the original def913a capture. The short
   Pi startup check: race_runner IDLE/front, base disarmed, safety False. No driving yet.
 - Real-car risks for Codex's core: lane_width gate +-0.05 m vs the detector's smoothed width; tape plane gate 0.75 m
   over ~25 m of wheel odometry (3 % drift uses it all); creep 0.15 m/s uphill; no active brake downhill.
+
+
+## 2026-12-02 — Codex handoff: publish full-speed demo in existing Event 2 folder
+
+- User explicitly requested pushing the full-speed no-dwell simulation under the existing Event 2 folder and confirmed johnny/race; no new folder. This destination is explicitly authorized despite the usual johnny ownership boundary. Existing hardware race_go.py will not be edited.
+- Merged origin/johnny/dev 7333652, resolving append-only notes by retaining both tails and retaining the incoming Claude real-car row plus new 28.84 m/6 degree Open request. That separate real-course task is not claimed by this packaging request.
+- Claimed publishing the portable simulation controller, replay runner/checks, scene, GIF and result directly in johnny/race. Remove local absolute paths, verify offline and against the published scene, document simulation-only reversal behavior and existing baseline gate differences, then push sim/dev. No new directories, Pi access or hardware commands.
+
+
+## 2026-12-02 — Codex handoff: Event 2 full-speed demo packaged in johnny/race
+
+- Added the user-requested full-speed continuous-reversal simulation directly to the existing johnny/race folder: Event2_Speed_Demo.ttt, sim_speed_demo.py, sim_continuous_reverse.py, test_sim_continuous_reverse.py, event2_full_speed.gif, event2_full_speed_result.json and SIM_SPEED_DEMO.md. No new directory. User confirmed this destination; race_go.py and production race/launch source were not edited.
+- Removed machine-specific paths from the runnable package. Script resolves the repository from its own location, loads the supplied scene on a stopped dedicated CoppeliaSim port (23010 default), and writes the replay/result alongside itself. It creates no output directories, launches no ROS/Pi process and includes explicit simulation-only policy documentation.
+- Four offline policy tests PASS. Fresh packaged 100% run PASS on 6 m/5 degree QA scene: independent return crossing 8.10 sim s, max centre deviation 0.03836 m, zero contacts, lane/crossing/mode/source-rate gates pass and immediate reverse command proven while feedback is positive. Preserved original stopped-policy acceptance as a nested report with its intentional failure instead of claiming baseline compliance. GIF frame count/100 ms playback and report source/scene hashes checked. Physical drivetrain reversal, real image detection, ROS transport and longer field course remain unvalidated.
+- Next: use johnny/race/SIM_SPEED_DEMO.md to replay from a clone. Existing 28.84 m/6 degree Open request is separate and untouched. No uncommitted implementation after publishing; no Pi/hardware/firmware action.
+
+- Publishing completion: implementation ec4bc46 pushed to sim/dev, task moved to Done. Four offline checks and packaged native run passed; 96 replay frames verified. Files are all directly under the already-existing johnny/race directory. Only the older Codex MPPI board row was trimmed to maintain the ten-row limit; historical results remain in this log.
 
 ## 2026-12-02 — Claude: Event 2 first real-car runs (blind: IMU heading hold + wheel odometry, 43b673d)
 
@@ -1052,3 +1116,453 @@ Seed 2 passed all gates at 271.06 s with the original def913a capture. The short
   batteries/motors added since will move it). Expect a little less heading swing than the 88 mm practice pulls.
 - Practice-pull logs ~/test_logs/tug_20261203_* were all at 88 mm: do not mix them with new pulls when choosing
   duty/ballast (J18). The CoppeliaSim tug scene (outside the repo) still has the rope at 88/114 mm.
+## 2026-12-02 — Codex handoff: Event 2 real tile seams
+
+- Claimed the lane detector task with explicit Johnny authorization to edit robot_perception. No J21 frames are in origin/johnny/dev at 77a3d5d. The Windows Tailscale client is on cpp.edu and SSH to the robot has not connected. Asked Johnny to sign in and stage the stationary car with cameras running. Prepare and test a local-contrast approach offline while waiting. Real-frame acceptance, exposure selection and Pi timing remain pending.
+
+## 2026-12-02 — Codex handoff: tile seam candidate, J21 capture pending
+
+- Added opt-in tile seam detection to robot_perception. The original dark-line path remains the default. When enabled and no strong dark pair is present, the detector samples a compact ground grid, looks for a narrow valley darker than both concrete shoulders, and requires a pair with sustained longitudinal support. The original dark evidence still supplies tape candidates. The /race/lane contract is unchanged.
+- Windows synthetic acceptance: 17 tests passed, 21 subtests passed, one J21 real-frame test skipped for lack of images. Verified centre/0.30 m left and signed heading on both camera projections, rejection of faint transverse joints, and detection of dark tape at 3 m. The profiling tool and frame-regression logic were also exercised with a temporary synthetic batch. Host CPU means were 3.60 ms front / 2.99 ms rear (p95 5.70 / 4.60 ms); no physical Pi or ROS publish-rate result.
+- Current reproducible commands from the repo root: `J21_FRAMES=/path/to/dated/batch python3 -m pytest -q ros2_ws/src/robot_perception/test/test_tile_seams.py` (explicit missing path fails), then `python3 ros2_ws/src/robot_perception/test/profile_j21.py /path/to/dated/batch` on the Pi. The profiler compares luma at fixed fitted seam positions across exposures for each pose/camera, records clipping and mean/p95 detector time. For an observation-only live run with cameras publishing, use `ros2 launch robot_perception lane.launch.py tile_seams:=true` and measure /race/lane publish rate per camera before enabling for racing.
+- J21 capture remains at current origin/johnny/dev 77a3d5d with no published frame files. The Windows Tailscale client remains on cpp.edu with no matching swerve peer. Awaiting Johnny's sign-in and stationary course staging, or an existing frame location. Exposure/gain selection, real-frame acceptance, and Pi >=25 Hz validation remain pending. Board row stays In progress. No Pi or vehicle commands ran.
+
+## 2026-12-02 — Codex handoff: J21 captured, real seam checkpoint and Pi timing
+
+- SSH over Tailscale succeeded. Captured all five stationary positions, both cameras and five exposure/gain settings (50 upright 640x360 PNGs) in johnny/race/frames/20261202. Capture commit ccf291156274b4bae231b892b29146d11dbb01ff was pushed to johnny/dev and merged into sim/dev. No vehicle movement or arming commands ran.
+- Johnny confirmed no tape was used. All 50 frames are therefore negative tape examples; real tape-distance acceptance remains pending. Added image-space local ridge/line pairing with a vanishing-point pitch adjustment for the faint longitudinal seams, plus two-sided dark-band tape confirmation. tile_seams remains opt-in and the JSON contract is unchanged. Width uses the known 1.524 m lane constraint, not an independent width measurement. The left-0.30 m regression allows 0.10 m error; this is preliminary calibration, not precise field localization.
+- Latest offline run: 18 tests and 22 subtests passed, including existing synthetic coverage and real-frame pose checks. The faster ridge threshold detects 44/50 captured images and reports zero false tape detections. The previous threshold detected 49/50 but was slower. Tests currently require a common usable exposure setting across the required poses, not success on every captured image.
+- Timed the isolated candidate on the physical Pi using profile_j21.py --repeat 6: front mean 21.916 ms / p95 29.259 ms; rear mean 38.393 ms / p95 57.553 ms; combined detector-only throughput 33.163 frames/s. Previous threshold: 21.161 frames/s. These are offline detector timings, not live ROS delivery rates or 25 Hz for each of two cameras. Candidate staged only under /tmp; live robot package unchanged.
+- Exposure sweeps show very small luma differences and intermittent seam contrast. Do not claim a calibrated best exposure from this batch; verify controls actually take effect with the streaming camera before selecting a setting. Current capture script restores exposure 250/gain 80.
+- Next: improve missed-frame robustness, verify camera controls and live per-camera /race/lane rate, and collect an actual measured tape example. Task stays In progress. Checkpoint includes lane.py, test_tile_seams.py and profile_j21.py; unrelated local Event2_Speed_Demo.ttt modification is left untouched.
+
+## 2026-12-02 — Codex handoff: all J21 frames detected, faster Pi line search
+
+- Pulled sim/dev and merged origin/johnny/dev: both already current. The only prior uncommitted file is the unrelated Event2_Speed_Demo.ttt binary; preserved without staging because its changed content has not been validated.
+- Retain 3-level local ridge contrast and use one-degree Hough voting with continuous endpoint slopes. This avoids the 4-level threshold's fragmented seams and halves the expensive angle search. All 50 saved images now have usable lane confidence and zero false tape reports. Stronger regression checks every dated frame, all known front start/left/mid offsets within 0.10 m, and width in 1.47–1.57 m. Width remains constrained by known lane geometry. Future batches are no longer automatically labelled tape-free.
+- Entire perception offline suite: 18 passed, 72 subtests passed. Isolated physical Pi timing, 10 repeats over 50 BGR 640x360 frames: front mean 16.874 ms / p95 22.271 ms; rear mean 24.930 ms / p95 35.253 ms; aggregate 47.843 detector frames/s. Full frame/contrast results and source SHA256 saved in simulation/coppeliasim/reports/j21_detector_pi.json. No live package replacement or actuator commands.
+- Read-only live camera inspection: both nodes running, no base_node/race_runner/lane_node present. Current V4L2 readback on both cameras is manual exposure 6500, gain 100, brightness 255, different from the earlier capture sweep. These current values do not establish what controls applied during capture. No exposure/gain recommendation is validated yet.
+- Next: isolated observation-only DDS delivery check, camera-control investigation and a labelled actual tape capture. Keep seam row In progress; actual tape and exposure acceptance are still outstanding. Then continue the remaining Codex rows in board order.
+
+## 2026-12-02 — Codex handoff: live bench failure retained; Events next
+
+- 43156e5 pushed the tested all-frame detector step. Ran a temporary staged LaneNode with its sole output remapped to /j21_probe/lane, alongside a separate DDS subscriber for a 15 s measured window after 3 s warmup. No vehicle/base/race process started or live package replaced. Probe processes exited afterward.
+- Raw front/rear arrivals 28.13/26.67 Hz, processed output 9.8/9.8 Hz. Mean image-stamp-to-observer age 265.8/239.0 ms, p95 391.8/312.6 ms. Usable confidence on 147/147 front and 123/147 rear outputs. Read-only snapshots showed a bright indoor WORKBENCH with cables/laptop, not the ramp: these usable detections are false lanes. Preserve failure in reports/j21_live_bench_probe.json; this is not ramp live validation. Offline 47.84 FPS does not imply a live 25 Hz guarantee in arbitrary views.
+- Seam row remains In progress with J22 for actual ramp delivery, verified capture controls and measured real tape. Johnny asked whether outside is needed: only for physical course-camera acceptance; simulation can continue indoors. Do not drive with this opt-in detector based on the current evidence.
+- Reviewed remaining In progress Events rows against newest detailed notes: board was stale. Inward capture was rejected; current 5236204 farther-out staging passed the short post_4 transit replay, but full two original Trader seeds remain pending. WSL currently reports not installed and the old .codex/tools/agv-python runtime is absent. No fresh ROS full-match result can be claimed. Next perform the independent moving-target Hunter policy fixture and available native work, then the top Open course row. Uncommitted demo scene remains untouched.
+
+## 2026-12-02 — Codex handoff: moving Hunter policy passes; long race claimed
+
+- Added two temporal moving-target fixtures: lead a crossing target, reject stale observations, and exercise the three-shot closing-gap ladder at 25 Hz through occlusion and a temporary track dropout. Independent aligned-rectangle gaps check firing distance, shot spacing, stopped beep hold and absence of fabricated hit confirmation. No production Hunter behavior changed. These are policy fixtures, not moving-opponent Nav2/physical validation.
+- Full current navigation suite: 109 passed, 15 ROS-dependent skipped, 47 subtests passed. Full two-seed Trader acceptance of 5236204 and tracked-input Evader/Hunter trials still require the missing AGV-Lyrical runtime; keep both Events rows In progress.
+- Claimed next Open Codex row: native 28.84 m / 6 degree Event 2 at 25/50/100 percent. Latest physical note says measured 28.96 m, so retain the explicitly requested 28.84 m as the test scenario and label it. Report grade geometry separately from the flat-surface empirical motor/coast model: current sim cannot establish uphill 15-percent-duty stall or real downhill coast. Next start a dedicated hidden simulator and extend the native harness timeout/telemetry as needed for the longer course. Prior unrelated demo binary remains uncommitted and untouched.
+
+## 2026-12-02 — Codex handoff: long-course timeout fixed before native batch
+
+- The requested 28.84 m quarter-speed round trip has an ideal lower bound of 138.16 s at 0.4175 m/s, exceeding the core's fixed 120 s timeout. Added explicit positive finite race_timeout_s to Race, race_node and the standalone wall-clock-default robot_navigation/race.launch.py. Default remains 120 s; the upcoming long-course test explicitly selects 240 s. No real-car bringup/hardware source edited or deployed.
+- Focused race suite: 13 passed, including default timeout, longer bounded timeout and invalid values. A separate hidden simulator was started on 23010 and built a new 28.84 m / 6 degree scene from the saved calibrated Events source. Scene/report are not yet validated or committed; next add sampled coast/creep audit and run 25/50/100 percent native cases. Physical incline-load/stall/minimum-duty remain unmeasured. Uncommitted long-course scene/build report plus unrelated pre-existing demo binary remain on disk while the timeout step is committed.
+
+## 2026-12-02 — Codex handoff: coast audit tested; native long-course batch running
+
+- cd42d77 pushed the bounded timeout change. Extended native harness with explicit timeout/case selection, independent command-tick sampled initial coast versus creep summary, and continued zero commands after DONE until physical truth speed <0.005 m/s for a final settling observation. Source hashes include the pure audit helper. Reports identify flat-surface empirical target limits and do not claim real incline stall/braking validation.
+- Full navigation suite: 112 passed, 15 ROS-dependent skipped, 47 subtests passed. New audit fixtures cover both travel signs, separating coast from creep and reporting unobserved rest as null. Node/launch/native harness parse checks pass.
+- Native three-case batch is running on dedicated hidden CoppeliaSim 23010, with rendered images and ground-truth lane observations, using `python simulation/coppeliasim/runtime/race_native.py --scene simulation/coppeliasim/scenes/AGV_Race_28m84_6deg.ttt --case quarter,half,full_centre --timeout-s 240 --unpaced --output simulation/coppeliasim/reports/race_28m84_native.json`. Do not launch concurrent scene-changing work. Scene/build/native report remain uncommitted until checked. Original user demo modification remains untouched.
+- Claimed final Open Codex row (FW10 request status) for docs-only reconciliation while native batch runs: Johnny's latest Done row explicitly closes J12/J13 after no launch servo shift. No firmware change/build/flash is called for by that result. Next close the stale conditional request with this evidence, then inspect and publish native results.
+
+## 2026-12-02 — Codex handoff: operator-assisted stationary ramp tests expose offset/glare failures
+
+- Johnny took the disarmed car outside, centered it facing uphill and confirmed both green overlays followed the intended tile seams. Seven-second read-only sample: 25/25 usable per camera; median front +0.0461 m / -1.65 deg, rear +0.0035 m / +1.12 deg. The first estimated left move was NOT measured (operator clarified), so it is not a 0.30 m calibration label.
+- At operator-confirmed measured 0.30 m left of lane center: front 25/26 usable, median +0.2257 m; rear 26/26 usable, median -0.2190 m (reverse-travel sign). Both under-read about 7–8 cm. At measured 0.30 m right, direct headlights produced a false near-center front estimate and rear dropout. After glare cleared: only 17/25 usable on each stream; front median -0.0813 m versus expected -0.30 m; rear partly occluded by the vehicle behind, with intermittent wrong-side estimates. User was told the detector is not driving-ready and can bring the robot inside. No movement/arming/actuator publisher ran; users positioned the car by hand.
+- Saved ten raw snapshots and field_labels.json directly in existing johnny/race/frames/20261202; five seven-second summaries with operator labels/control readback are reports/j21_field_*.json. No new Event 2 folder. Snapshot labels distinguish estimated movement, measured movement, glare and occlusion. Original fifty exposure sweeps are unchanged. Controls were only read: manual/6500/gain100/brightness255, with effective shutter still unverified.
+- Added a fail-closed 2-percent saturation gate over the expected ground ROI, clearing stale debug state. Both saved headlight snapshots now return confidence zero offline. This is a clipping guard, not general obstacle/ground segmentation. The original dark detector remains default; tile_seams stays opt-in. LaneNode now keeps the latest image (depth 1) to avoid processing a backlog. Multi-threaded and separate-process experiments did not meet 25 Hz per camera; their architecture changes were discarded from the default launch/node. Reproducible isolated DDS replay tool profile_j21_delivery.py retains a --separate-cameras comparison; its output is remapped, non-actuating, and requires a nonzero ROS domain.
+- Perception suite: 28 passed, 72 subtests passed, ONE explicit strict expected failure for the measured-right front offset. That known failure must be fixed and the marker removed before completing the seam task. Do not describe this as full field acceptance. Three failed replay experiments are retained in reports/j21_replay_delivery*.json; all are distinct from the earlier detector-only 47.84 FPS result. Current final combined-node replay is being checked separately.
+- Native initial quarter-speed run timed out near the top without entering TURN. An audit-only duplicate command-row bug then prevented half/full report serialization; fixed by recording each command once with its truth fields. Rerun full-speed native course passed and half-speed run produced a valid failure report. A short-stall diagnostic quarter replay is running to capture tape/odometry reasons. Native scene/report files will be committed after review. Current navigation suite remains 112 passed / 15 ROS skips / 47 subtests.
+- FW10 status row closed with d67416d evidence: Johnny's existing Done decision says J12/J13 servo-snap firmware is not needed. No build/flash. Historical oldest Codex Done row trimmed to keep ten; its results remain in this log. Remaining work: right-offset reliability, glare/occlusion robustness, actual tape and effective exposure, live delivery, and missing ROS full Trader acceptance. Pre-existing Event2_Speed_Demo.ttt modification remains untouched.
+
+## 2026-12-02 — Codex handoff: long-course native results published; current field checkpoint
+
+- 1317bb5 pushed the operator-labelled raw field captures, clipping guard, latest-image QoS, reproducible DDS replay tool, passing regressions and explicit known right-offset failure. No default multi-thread/process architecture change remains. Final staged combined-node replay at 30 Hz input each: front 21.00 / rear 19.15 Hz, all delivered recorded frames usable, no tape reports, age p95 57.39 / 73.98 ms. This is about 40.15 frames/s aggregate but FAILS 25 Hz per camera. Saved j21_replay_delivery_final_combined.json identifies the final source hashes. Temporary Pi observer/replay processes are gone; live packages/camera settings were not replaced.
+- Finished requested native 28.84 m / 6 degree matrix with 240 s explicit timeout. Full speed PASS: independent finish 39.30 sim s, max deviation 0.03943 m, turn/settled-finish nominal far-edge overshoot 0.17674/0.18002 m, final truth speed 0.000072 m/s. Half speed FAIL: crosses return at 73.70 sim s, max deviation 0.00908 m, turn 0.16386 m, then lane-loss stop 0.76710 m past start without FINISH/DONE. Quarter FAIL: no TURN/return, max deviation 0.00540 m, stopped near top at conservative tire far-edge overshoot 0.559 m. Initial 240 s timeout report and later 15 s no-progress diagnostic are both preserved.
+- Quarter diagnostic: controller estimate 27.6436 m vs truth 29.2720 m, 87 rejected tape readings. Half terminal estimate 4.8852 m vs truth -0.6256 m, 133 rejected tape readings. Full speed rejected zero. Retained all 0.75 m tape plausibility/lane/stop/crossing gates and the 3 m rendered course margin. Added Claude review request for physical incline/encoder implications; simulator wheel-versus-ground travel also needs diagnosis. Do not extrapolate a full-speed pass to general hill readiness.
+- Sampled uphill initial coast: half 0.13409 m, full 0.42734 m; subsequent 0.15 m/s creep requests were 5 pulses/0.56 command s and 10 pulses/1.16 command s. Full downhill FINISH initial coast 0.39033 m, no creep. Current flat-calibrated wheel velocity servo cannot establish real incline stall, minimum-duty realization or freewheel stopping; no physical motor test performed. All native cases had zero contacts, lane-contained swept footprints and 25 Hz feedback / 10 Hz scan / ~30 Hz camera/lane source timing. Unpaced RTF below one; no new ROS matrix result.
+- Detailed definitions, limits and reproduction commands appended to simulation/coppeliasim/RACE.md. Scene/build/full/half/quarter diagnostic hashes checked against their actual files; native report source hashes match the current harness/core/audit. Fixed the report serialization bug before valid half/full reruns. Navigation: 112 passed, 15 ROS-dependent skipped, 47 subtests. Perception: 28 passed, 1 strict known expected failure, 72 subtests. Parse checks pass. Next publish this evidence, then move the run/report row to Done with the evidence commit hash; the failed behaviors stay open in notes/review request.
+- Next seam work is offline on the measured-right front failure and intermittent rear/occlusion false pairs, then repeat delivery and effective exposure/tape checks. User has been told the captures are saved and can bring the robot inside. Do not request another trip outside until software is ready. Events rows still need AGV-Lyrical full original Trader seeds for 5236204 plus tracked-input checks; WSL is not installed here. No code or hardware action can substitute for those missing validations. The only unrelated local file to preserve is johnny/race/Event2_Speed_Demo.ttt.
+
+## 2026-12-02 — Codex handoff: saved at stop
+
+- Evidence/implementation 542e5ad pushed to sim/dev. Moved the requested long-course run/report row to Done with that hash; this means the requested investigation is complete, NOT that the two failed scenarios are fixed. FW10 status is Done. Trimmed the oldest remaining Codex Done rendering-audit row to keep ten; all historical evidence stays in this log.
+- Current source verification: navigation 112 passed / 15 ROS skips / 47 subtests; perception 28 passed / 1 strict known expected failure / 72 subtests. Valid native full run passes all gates; low-speed failures, field offset/glare/occlusion observations and sub-25-Hz per-camera replay are preserved, not waived.
+- Next action: reproduce `test_field_lane.py::test_measured_right_offset_regression_still_requires_a_fix` on saved clear-right front image; inspect line pairing/geometry rather than applying an arbitrary offset gain. Keep centered/left and original J21 tests, both no-false-tape/glare guards, JSON contract and opt-in default. Improve delivery with profile_j21_delivery.py in isolated ROS domain 117 before another physical request. User is done outside for now. Actual measured tape/effective shutter and ROS full-game acceptance still pending.
+- Temporary Pi probes are stopped; live packages and camera controls unchanged. Closed only this session's dedicated, stopped hidden CoppeliaSim process 3452 after all reports were saved. No physical drive/arm/firmware commands. All task work is committed; only the unrelated pre-existing johnny/race/Event2_Speed_Demo.ttt edit remains unstaged and preserved.
+
+## 2026-12-02 — Codex handoff: real bounded camera checks; teammate baseline identification pending
+
+- User explicitly requested real-car 50-percent camera steering, confirmed a local motor-power cutoff and supervision. Performed THREE bounded forward checks using a temporary /tmp wrapper around current production Race core and tile-seam detector. Each capped the request at 0.835 m/s, command distance 0.5 m and motion time 1.5 s; no reverse/full-course attempt. Real base used front steering, heading_hold=false and LiDAR safety=false on the user-described clear test course. The physical power cutoff/camera/Pi power was not operated. Wrapper always sends software zero/disarm at termination.
+- First check stopped after a low-confidence frame: 15 command samples, last sample at 0.602 s / 0.18888 m integrated wheel distance / 0.67460 m/s wheel speed. This wrapper initially stopped on one bad frame, stricter than the production 0.2 s accepted-lane lease. Second check used the normal accepted-lane lease but the wrapper's 0.15 m / 8 degree error guard; stopped on that guard, integrated distance after settling observation 0.32608 m, peak recorded wheel speed 0.52864 m/s. Operator reported it stayed straight. A separate attempt did not arm because drive-status discovery had not completed; readiness now waits boundedly rather than assuming three seconds suffices.
+- At user request, third short check widened only wrapper error margins to 0.25 m / 12 degrees with 0.12 s confirmation, retaining 0.2 s accepted-camera and 0.15 s wheel freshness stops. It ended on the combined stale-camera-or-wheel guard (the log does not distinguish which), integrated distance after observation 0.30343 m, peak recorded wheel speed 0.50118 m/s. All three runs acknowledged disarm. Initial post-release wheel samples showed small signed motion/slip; a later independent check after the first run read zero speed/disarmed. No camera-ground-truth path or full physical finish time measured.
+- Full audit, all command/lane rows, unchanged source snapshots for each wrapper variant, source hashes and failed no-motion attempt saved in simulation/coppeliasim/reports/camera_real_bounded_trials_20261202.json. Local and Pi bound/freshness/error self-checks passed before execution. Audit validation confirms three executed checks, all disarm acknowledgements and request caps. This is experimental bounded real hardware evidence, not the standard camera-race launcher or acceptance of a complete race.
+- User clarified teammate had verified the 0.30 m reference placements. Keep existing measured-left/right labels; do not downgrade them based on the intervening ambiguous "estimated" comment. No offset gain or calibration was changed.
+- User reports a teammate previously completed a full CAMERA-controlled run and asks to reproduce that exact setup. Do not assume it was blind. Fetched all GitHub branches: johnny/dev remains ccf2911, Pi checkout ccf2911, only untracked servo_grass.csv there. Camera launcher race_car.launch.py and race_go.py are present (2857302). Published full-run notes and available completed Pi summaries are blind_20261202_175657.json (75.79 s) and blind_20261202_180010.json (37.82 s). All available race_*_check.csv logs stayed IDLE/blank with no course travel; no completed camera-run file found. Other remote branches contain no newer race implementation. This does not exclude another/unpushed teammate version. Requested its exact command/file/commit/link before substituting further controllers.
+- Current physical state: every trial disarmed; this session's base_node was then shut down cleanly through its normal zero/disarm shutdown. No trial/drive process remains from this session, physical power untouched. All temporary trial code was staged under /tmp; installed robot packages/repo source unchanged. Preserve unrelated local Event2_Speed_Demo.ttt edit. Next: identify teammate's successful camera baseline from requested input and compare its actual settings/control/stop logic; do not claim these custom short checks reproduced it. Task remains In progress.
+
+## 2026-12-02 — Codex handoff: published camera baseline checked, exact teammate version unresolved
+
+- Bounded trial audit pushed as 8ac3588. User does not know the teammate's command/file, only that Claude ran it successfully with cameras. Preserve that report as unresolved evidence; do not repeatedly assume the user means blind_race.py. Examined all remote heads (johnny/dev ccf2911, sim/dev, main, older claude/project-thread branch), Pi test summaries, all saved race_*_check.csv state/distance columns, ROS camera-race launch logs and relevant home/tmp scripts. No available completed camera-run record or alternate working camera script found. No accessible Claude project history exists on this Pi or a matching local Windows project folder. The teammate may have used another/unpushed configuration; its identity remains missing.
+- All historical saved camera check rows were IDLE/blank with effectively zero travel. Available completed 75.79/37.82 s summaries are explicitly blind_20261202_175657/180010.json, but these do not disprove another teammate run. The published camera setup is race_car.launch.py plus race_go.py (2857302); it differs from the custom short wrapper. Keep that distinction clear to the user.
+- Started the UNCHANGED installed published camera stack, course 28.96 / fraction 0.5 / debug false, DISARMED, and ran race_go.py --check under a 10 s timeout. Terminal consistently showed front/rear confidence 0.00 despite arriving image/lane messages at approximately 25–30 Hz, zero wheel velocity, IDLE and disarmed. A current front snapshot confirms the camera still views the ramp/faint tile seams. The cameras are producing images; the old published lane detector is not recognizing them in this configuration. This check did not enable the staged opt-in detector and did not arm/move the car.
+- The timeout/interrupt left that latest check CSV empty, so no CSV sample count or complete recording is claimed. Observations are from the actual terminal readout and snapshot. Saved scope/limitations in reports/camera_baseline_identification_20261202.json and camera_published_front_20261202.png. Then stopped only our published-stack launch through normal shutdown; base/race exited, lane_node emitted a shutdown-time callback conversion exception. Physical camera/Pi/motor cutoff switches untouched.
+- User was told there is no need to remain outside while baseline identification continues. Do not ask for another outdoor session or run a different full controller under the claim it reproduces the teammate setup. Need the actual command/configuration or Claude history from the teammate's machine to settle that provenance; current evidence supports only the checks above. Real-camera row stays In progress, all physical drive processes from this session stopped/disarmed. No installed files or real-car source changed. Unrelated Event2_Speed_Demo.ttt modification remains preserved.
+
+## 2026-12-03 — Codex handoff for stationary ramp camera calibration
+
+- Johnny requested remote camera calibration and notification when outdoor help is needed. Pi regained Tailscale connectivity after Johnny confirmed SSH. Started only the two wide camera streams. Neither drive nor race program was started.
+- Both N60s report a hardware gain range of 0–100. The earlier capture script requested 150 and 255 without checking the result, so those filename labels do not establish actual gain. Added `ros2_ws/src/robot_perception/test/calibrate_ramp_cameras.py` for stationary image bursts, control readback and restoration, signed measured lane offsets, and optional per-camera tape distances measured to the near edge from each lens. Only camera topics are subscribed.
+- Indoor readback succeeded at 100/30, 250/30, repeated 100/30, 250/80 and 330/80, with fixed brightness 128. Both cameras restored the same manual 100/30 settings verified at the start. The repeated 100/30 luma changed from 89 to 15 front and 116 to 59 rear, so the indoor reference was unstable and no exposure recommendation follows. Summary in `simulation/coppeliasim/reports/j22_indoor_controls_20261203.json`.
+- Perception suite remains 28 passed, 72 subtests passed and one expected right-offset failure. Calibration scoring exercised with synthetic correct, wrong and missing evidence. Candidate line-filter variants that improved the single right-offset image regressed other saved captures and were not selected. Next obtain stationary centered ramp captures with one or two across-lane black tape strips at independently measured distances, then verify plus/minus 0.30 m on the same straight lane section. Camera controls and real tape distance remain open until measured under field conditions.
+
+## 2026-12-03 — Codex handoff for live daylight ramp results
+
+- Johnny staged the centered stationary car with no tape, then measured the centerline 46 cm from the right seam. With a 1.524 m lane, that is approximately 0.302 m right of center. No drive process was launched. Restarted camera publishers after they disconnected during the move to the ramp. The temporary publishers from this session were stopped after the captures.
+- Centered exposure sweep: 202 samples total across both cameras and all five settings. Each camera/setting passed the 90-percent gate within 0.10 m of center. Median front offsets were +0.063 to +0.068 m, rear -0.023 to -0.021 m in reverse-travel sign. All samples were usable and none reported tape. Repeated 100/30 settings yielded ground medians 125 and 126 front, 128 and 130 rear. All settings fell within those same measured ranges. All requested controls read back and the sweep restored manual 100/30 and brightness 128. Use 100/30 as the tested daylight setting for this surface. The near-identical luma does not establish effective shutter timing or night performance.
+- At the measured right offset, front median -0.229 m and 20/21 within 0.10 m of target, so the front passed this daylight check. Rear median +0.264 m, but only 10/19 within tolerance. Usable rear results ranged +0.012 to +0.301 m. A saved Pi snapshot shows a manhole and an uneven seam through the rear view, but cannot establish the cause of each jump. No tape reported on either camera at this position. Full evidence in reports/j22_ramp_centre_20261203.json and reports/j22_ramp_right_20261203.json. The prior night right-offset failure still applies.
+- User was released from outdoor testing. Keep the seam row in progress for rear stability, night exposure and measured tape distance. Replay of likely alternate pairs or a fresh rear burst with independently marked seams would help isolate the jumps. Future complete real-tape check requires a black strip and distance from the lens to the edge facing that camera. No stored geometry or production lane-detector changes were made.
+
+## 2026-12-03 — Codex handoff — Trader post_1 realignment fixed, post_4 navigation still open
+
+- **Done.** Retained the stopped staging handoff and forward docking controller from def913a in 608cd11. The saved seed-1 post_1 replay reproduced two docking restarts on the old controller and zero on the fix. On the refreshed camera scene, the latest replay credited the trade at 10.80 s, with zero restarts, approach reverse, or contacts. The replay checker now detects a return to staging even when the one-tick REALIGN message falls between status samples. See simulation/coppeliasim/reports/trader_seed1_post1_replay.json.
+- **Full matches.** The retained controller completed four trades and exited on both original seeds, in 291.72 s and 271.06 s. Zero contacts, out-of-bounds events or docking restarts. All eight departures satisfied 0.85 m. Seed 1 used 0.623 m approaching post_1 (previously 4.945 m), but used 1.824 m approaching post_4 against 1.60 m. Seed 2 passed all gates. Raw data: /opt/agv-lyrical/runs/trader_staging_20261202/full. Report: trader_staging_first_acceptance.json.
+- **Rejected experiment.** Moving every staging goal 0.25 m outward (5236204) improved the short post_4 transit, but failed both full seeds. Seed 1 used 3.239 m approaching post_1 and restarted docking once. Seed 2 moved in reverse 14.643 m from the target staging point, beyond the permitted zone. Both completed four trades and exited, with zero contacts. Raw data under the sibling final directory; report trader_offset_staging_acceptance.json. The branch uses the original staging goal again.
+- **Current scene verification.** Two initial runs with the refreshed J19 camera scene stopped before the event because the sensor publication queue filled. 45dbad1 applies the centered axis-aligned calibration crop with Pillow's bicubic resize. An isolated 640 x 360 test measured about 1.9 ms/image versus 17.1 ms for the general affine call. The live post_1 replay passed at 30 Hz front/rear, 25 Hz wheel/IMU, 10 Hz scan, RTF 0.984 and passing delivery. The navigation package built; 11 targeted event/fixture tests passed and 8 camera tests plus 2 subtests passed. Only the short replay ran on the refreshed scene. Full-match results above used the recorded earlier scene. Oracle tags were gated by simulated LiDAR with truth localization. No real perception, hardware or firmware tests. No Pi access. The session's local pacer was stopped.
+- **Half-done / next.** Both combined Events rows stay In progress. For Trader, isolate the incoming Nav2 shunting before the first post_4 DOCK, between the second-to-last departure and the stage stop at 235.40 s in full/trader_01_seed20261201. The cold-start 205 s transit used only 0.991 m with the retained controller and does not reproduce the full excess. Preserve incoming heading, velocity and planner history when reproducing it. Keep the stopped docking entry, both reverse gates, MPPI bc6806c, Nav2 1.5.2 equivalent opposite-phase radius 0.39651 m and J6 0.21 s. No Hunter or Evader changes in this work.
+
+From the repo root in AGV-Lyrical:
+
+```bash
+source /opt/agv-lyrical/environment.bash
+(cd ros2_ws && colcon --log-base /opt/agv-lyrical/colcon-log build --build-base /opt/agv-lyrical/build --install-base /opt/agv-lyrical/install --packages-select robot_navigation --symlink-install --event-handlers console_direct+)
+source /opt/agv-lyrical/install/setup.bash
+python3 -m pytest -q ros2_ws/src/robot_navigation/test/test_simulation_fixtures.py ros2_ws/src/robot_navigation/test/test_calibration_events.py ros2_ws/src/robot_navigation/test/test_trader_departure.py -k 'staging or tag_servo or trade or corrective or docking or occupied or restart'
+python3 -m pytest -q ros2_ws/src/robot_navigation/test/test_camera_geometry.py
+```
+
+With the dedicated Windows simulator stopped on port 23010, start the pacer from Windows PowerShell at the repo root:
+
+```powershell
+& "$env:USERPROFILE/.codex/tools/agv-python/python.exe" simulation/coppeliasim/runtime/native_pacer.py --port 23010
+```
+
+In the sourced AGV-Lyrical shell, use a fresh output directory for each run:
+
+```bash
+python3 simulation/coppeliasim/runtime/event_match.py --sim-host 192.168.86.53 --scenario simulation/coppeliasim/runtime/trader_seed1_post1_approach.json --tuning-file ros2_ws/src/robot_navigation/config/mppi_tuned.json --output "$(mktemp -d /opt/agv-lyrical/runs/post1.XXXXXX)"
+python3 simulation/coppeliasim/runtime/event_benchmark.py --sim-host 192.168.86.53 --roles trader --n 2 --seed 20261201 --output "$(mktemp -d /opt/agv-lyrical/runs/trader_acceptance.XXXXXX)"
+```
+
+## 2026-12-03 — Codex handoff and Trader post_4 transition plan
+
+- Resumed both existing claimed Events rows. Replayed the original saved seed-1 full trace through the independent undock/route auditor with its recorded referee epoch, beeps, physical poses and velocities. Post_2 to post_4 exactly reproduces 1.8236090727 m route reverse, all within 0.358 m of staging, in addition to its 0.797929 m departure. At 205 s the incoming pose was (-8.447154,-4.719885,-1.481734), v=1.000201 m/s, yaw rate=0.253782 rad/s. Between GO_TO_POST at 192.06 s and capture at 235.40 s the saved Nav2 history has 14 plans and 1077 controller commands, including 340 below -0.03 m/s across 12 runs. The 204.46 s Reeds-Shepp path itself contains 0.312 m of reverse and no new path is recorded until 232.42 s. A separate live baseline is running from the original match start with one uninterrupted Nav2 process across all prior legs. Its timings may differ from the recording.
+- Before implementation: for simulated Trader GO_TO_POST/REALIGN, select a Dubins global path to the existing oriented staging goal. Preserve reversible MPPI for local correction, the stopped STAGE_STOP to DOCK handoff, direct controlled reverse after a credited trade, and the normal planner for EXIT. Test planner selection and unchanged geometry/limits, replay the known post_1 docking regression, then run both original full seeds serially. Preserve failures and assess actual pose-trace reverse, restarts and forward progress.
+
+## 2026-12-03 — Trader handoff (Claude Code for Johnny; Codex stopped at its usage limit)
+
+- **Ownership change (Johnny).** Event 4 Trader -> teammate #3's Codex on `sim/trader`. Event 3 Evader/Hunter ->
+  Johnny on `sim/event3`. Event 2 race -> teammate #2. Johnny integrates all PRs into `sim/dev`. Standing plan for
+  the Trader: `docs/TRADER_ROADMAP.md` (sessions S0–S7, gates, workflow, when to contact Johnny).
+- **Code layout.** `events.py` was split (37f49ff, bodies unchanged): `event_common.py` (shared types/geometry),
+  `evader.py`, `hunter.py`, `trader.py`. `events.py` only re-exports, so every existing import works. Full
+  `robot_navigation` suite 128 passed + 47 subtests before and after. `sim/dev` fast-forwarded to 9aeb2ab.
+- **Measured: both full Trader seeds on 64b3e0d** (Dubins `DockApproach` staging planner, MPPI REEDS_SHEPP default,
+  oracle tags + truth localization, grass). Report `simulation/coppeliasim/reports/trader_dubins_staging_acceptance_20261203.json`.
+  Raw runs `/opt/agv-lyrical/runs/trader_dubins_full.3mXmZF` (Johnny's machine). Order post_3 -> post_1 -> post_2 -> post_4 -> exit.
+  - Seed run 1: FAIL. 308.14 s, 4 trades, 0 contacts, 0 restarts, departures 0.796–0.797 m. Route reverse by leg
+    0.241 / 0.150 / **1.605 (into post_4, limit 1.60)** / 0. Staging-zone max 0.42 m (limit 1.10).
+  - Seed run 2: PASS. 271.16 s, 4 trades, 0 contacts, 0 restarts, departures 0.794–0.799 m, route reverse
+    0.193 / 0.262 / 0.196 / 0.
+  - Post_1 fix holds in both (0 restarts). The Dubins planner reduced seed 1's post_4 leg from 1.824 m to 1.605 m.
+    No Nav2 BackUp recovery ran. Seed 1 shows two controller "Failed to make progress" aborts. Whether they fall in
+    the post_4 leg has not been checked.
+- **Next (roadmap S1):** replay the seed-1 post_2 -> post_4 leg with `replay_trader_leg.py` and attribute each
+  reverse run. Then A/B Trader-only MPPI tuning (`config/mppi_trader.json`, e.g. add `PreferForwardCritic`, which is
+  not in the critic list today), progress-checker tolerances, or departure heading. Do not move staging goals out
+  (5236204 rejected). Do not change the 1.60 m gate.
+- **Commands used.** Isolated build so the shared install stayed untouched:
+  `colcon --log-base /opt/agv-lyrical/trader/colcon-log build --build-base /opt/agv-lyrical/trader/build --install-base /opt/agv-lyrical/trader/install --packages-up-to robot_navigation --symlink-install`,
+  then `event_benchmark.py --sim-host 192.168.86.53 --roles trader --n 2 --seed 20261201 --output "$(mktemp -d /opt/agv-lyrical/runs/trader_dubins_full.XXXXXX)"`.
+  In a git worktree, export `GIT_DIR`/`GIT_WORK_TREE` (Linux paths) or `event_match.py`'s `git rev-parse` fails.
+- **Event 3 baseline on the same day** (Johnny, isolated build, seed 20261201 n=2): evader_01 FAIL (hit at 73.7 s),
+  evader_02 PASS (extracted 105.1 s), hunter_01 FAIL (valid hit, 18 collision steps), hunter_02 PASS.
+- Uncommitted files: none.
+
+## 2026-12-03 — Codex handoff for Event 2 real-car race with camera correction
+
+- Claimed and pushed the requested row on sim/dev after pulling and merging origin/johnny/dev. The real-car launch accepts opt-in `heading_fallback:=true` and `tile_seams:=true`. Existing `race_go.py --check` and interactive arm/start/logger entry points still work. A healthy armed FW9 base reporting blended heading hold in 4WS is required to start the new policy. Lost wheel/IMU feedback or a lost/disarmed base latches a zero-command fault.
+- Odometry controls the race. The same base PI heading loop used in the blind runner stays active under bounded camera trim. Confidence below 0.5, expired data, or implausible geometry removes trim without reducing speed. Moderate smoothed lane-width variation is accepted. Tape observations require three consistent reports from the active camera within a 6%-of-course window (minimum 0.75 m), then freeze at release if tape is explicitly enabled. Tape is logging-only by default pending measured tape evidence. Sim race defaults are unchanged.
+- Uphill coast estimate uses 0.43 m at 1.53 m/s, scaled by squared speed. A stopped-short approach uses one 0.50 m/s creep request from the blind runner, capped by the requested speed and guarded by wheel progress. Reverse waits for rest. Downhill release uses zero throttle with an estimated 0.47 m coast from the logged 1.76 m/s return. Launch command, control assumptions, and logger instructions are in the Real-car section of `simulation/coppeliasim/RACE.md`.
+- Windows navigation/hardware/perception suite: 176 passed, 15 skipped and one expected field failure before adding the ROS-only base-blending test. Pi temporary colcon build completed all five packages. Focused Pi suite: 43 passed and one skipped because the staged checkout excluded the dashboard protocol copy. The actual base drive method retained the same heading reference after adding and removing camera steering. On ROS domain 119 with remapped actuator output and synthetic inputs, the installed race runner rejected a disarmed start, ran with no camera, added a fresh trim, maintained speed after low confidence, and faulted on stale IMU. No physical drive or live package installation took place. Field acceptance of trim gains and downhill coast is pending.
+
+## 2026-12-03 — Codex handoff for heading hold reverse limit cycle
+
+- Read the original Pi `blind_20261202_180010.csv`. The 430 DOWN rows had median speed −1.764 m/s, normalized steering −0.097 to +0.061 and dominant period 3.68 s after excluding the first second. UP was −0.046 to +0.042. The heading column was empty. Saved source-log SHA256 in `simulation/coppeliasim/reports/heading_reverse_20261203.json`.
+- Reverse PI gains 1.25/0.55 with 0.75 integral limit. Forward gains/limit remain 2.5/1.5/0.4. The opt-in hold target survives stops while the correction and accumulator go to zero. New arm, disarm, steering-mode change and invalid heading clear the reference. The existing launch enables retention for `heading_fallback:=true`; standalone base can opt in with `heading_hold_keep_target:=true`. Signed yaw recovery across ±180° and legacy recapture are tested.
+- Actual code and measured geometry in a reproducible 25 Hz 4WS plant with J6=0.21 s and 0.06 s latency. Timing-only model did not weave. An explicitly fitted stress model with extra unmeasured effective lag/soft response produced 0.16179 steering peak-to-peak and 3.50 s period at −1.67 m/s with legacy gains. New gains gave 0.000995 and peak yaw 0.13° after 8 s. At logged −1.764 m/s, fitted swing reduced from 0.16152 to 0.000975. All 108 varied tuned stress cases were below 0.02 past 12 s. Worst lateral displacement was still 1.30 m at 20 s. The plant fit is a stress reproduction of the observed steering signature. The actual source of the weave and on-ramp lane containment remain unverified.
+- Navigation and hardware suite: 150 passed, 16 skipped, 47 subtests. Focused Pi isolated workspace: 32 passed and one dashboard-copy skip, launch argument check and synthetic ROS start/trim/fallback/fault smoke passed. No physical run or installation to the car. Report, exact reproduction command and limitations in `simulation/coppeliasim/EKF_HEADING_BENCH.md`. Existing demo scene local edit left unstaged.
+
+## 2026-12-03 — Johnny's Event 2 camera and heading-hold session
+
+The native comparison used an isolated 28.96 m,
+6.0° scene has faint longitudinal seams and black end tapes. The native
+runner uses the real tile-seam detector on calibrated JPEGs, hybrid race
+core, real wheel odometry and heading hold, with the scoring truth kept
+out of the controller. Both speed cases start 1° off aim and drop the
+camera stream for one second on the intended return leg. Focused offline
+tests passed (77 passed, 1 skipped, 1 known field xfail, 72 subtests).
+Both native cases failed an acceptance check. The results below govern use
+of these commands. The immediate Pi step is the disarmed check.
+
+These are Pi commands for a supervised session. Build from one `sim/dev`
+revision in an isolated checkout. The base and camera detector load their
+default measurements from the primary Pi checkout's `johnny/config`.
+Verify those files agree before using the same setup on the course.
+
+```bash
+cd "$HOME/ETE-4851-Project"
+git fetch origin sim/dev
+git worktree add --detach "$HOME/ete4851-race-simdev" origin/sim/dev
+cd "$HOME/ete4851-race-simdev"
+diff -qr "$HOME/ETE-4851-Project/johnny/config" johnny/config
+source /opt/ros/lyrical/setup.bash
+colcon build --base-paths ros2_ws/src --symlink-install --packages-select \
+  robot_description robot_hardware robot_perception robot_navigation robot_bringup
+source install/setup.bash
+```
+
+Stop the dashboard and any previous drive launch before opening the
+serial port. Leave an already-working wide camera publisher running.
+If it isn't running, start only the cameras in their own terminal:
+
+```bash
+cd "$HOME/ete4851-race-simdev"
+EXPOSURE=100 GAIN=30 BRIGHTNESS=128 bash johnny/cameras/start_cameras_wide.sh
+```
+
+The exposure is the tested daylight setting. Place the front tire edge
+at the start line with the robot centered and pointing straight uphill.
+Keep the local motor cutoff ready. The existing race launch runs with
+LiDAR safety disabled for this course. The 28.96 m length is measured.
+The nominal 0.05 m tape width and camera tape distance still need field
+verification, so tape remains observation-only.
+
+**1. Disarmed check.** Start the half-speed configuration in its own terminal:
+
+```bash
+cd "$HOME/ete4851-race-simdev"
+source /opt/ros/lyrical/setup.bash
+source install/setup.bash
+ros2 launch robot_bringup race_car.launch.py course_length_m:=28.96 \
+  speed_fraction:=0.5 heading_fallback:=true tile_seams:=true \
+  target_overshoot_m:=0.4 use_confirmed_tape:=false debug:=false \
+  config_dir:="$PWD/johnny/config" \
+  camera_mounts_file:="$PWD/simulation/coppeliasim/config/camera_mounts.json"
+```
+
+In a second terminal run the read-only camera and wheel check:
+
+```bash
+cd "$HOME/ete4851-race-simdev"
+source /opt/ros/lyrical/setup.bash
+source install/setup.bash
+python3 johnny/race/race_go.py --check
+```
+
+Verify `IDLE`, `disarmed`, fresh wheel/IMU feedback and plausible camera
+offset and heading signs. Stop the logger with Ctrl+C after the check.
+
+**2. Half-speed track run.** Hold this powered run while investigating the
+simulated finish-stop failure. First check wheel-distance agreement and
+downhill stopping on the actual course. After resolving the finish
+discrepancy and passing the course checks, use the existing launcher and
+run this in the same logger terminal:
+
+```bash
+python3 johnny/race/race_go.py --timeout 90
+```
+
+Review the log and observe that both tapes were crossed, the car stopped
+before reversing, stayed in the lane, and came to rest at the finish.
+Save the CSV/JSON from `~/test_logs`.
+
+**3. Full-speed track run.** Advance only once the half-speed track run and
+the full-speed sim checks pass. Stop the half-speed launch with Ctrl+C
+before starting the new one. Restage the car and repeat `--check` before
+arming:
+
+```bash
+ros2 launch robot_bringup race_car.launch.py course_length_m:=28.96 \
+  speed_fraction:=1.0 heading_fallback:=true tile_seams:=true \
+  target_overshoot_m:=0.4 use_confirmed_tape:=false debug:=false \
+  config_dir:="$PWD/johnny/config" \
+  camera_mounts_file:="$PWD/simulation/coppeliasim/config/camera_mounts.json"
+```
+
+In the logger terminal:
+
+```bash
+python3 johnny/race/race_go.py --check
+# Ctrl+C to close the readout after checking the disarmed state.
+python3 johnny/race/race_go.py --timeout 90
+```
+
+## 2026-12-03 — Codex handoff for native rendered-camera race and connector recheck
+
+Both CoppeliaSim runs used the Prompt 2 hybrid controller, Prompt 3
+reverse heading gains, 1.524 m lanes, 28.96 m length and a 6.0° grade.
+Each started 1.003° left of the course axis. The Prompt 1 seam detector
+processed both rendered camera feeds with the production projection. The
+runner kept simulator truth out of the controller and used it for scoring.
+Tape feedback stayed in observation mode. The harness exercised the
+production control classes directly; ROS transport and real-car braking
+were outside this sim check.
+
+| Speed | Bottom tape crossing from start | Maximum center offset | Turnaround stopped overrun | Finish stopped overrun | Result |
+|---|---:|---:|---:|---:|---|
+| 50% | 71.16 s | 0.546 m | 0.168 m | Unavailable | Stayed within the lane but drove beyond the 3 m bottom runout and fell. |
+| 100% | 36.60 s | 0.671 m | 0.292 m | 0.228 m | Stopped at the bottom; the swept body extended 0.049 m across a lane seam. |
+
+The overrun distances use the far edge of each tape and the corresponding
+tire edge at rest. At full speed, the controller declared Done at 37.48 s
+from start and the scorer confirmed the body was settled by 37.86 s.
+The maximum swept lateral reach was 0.688 m at half speed and 0.811 m at
+full speed against a 0.762 m half-lane. Both runs had zero non-road
+collision steps.
+
+Both feeds were intentionally withheld for one second during the return
+(52.02–53.02 s at 50% and 26.01–27.01 s at 100%). Each case dropped 30
+frames per camera and logged 19 heading-only control ticks at the normal
+reverse request after the lane lease expired. Camera trim was active on
+199 moving ticks at half speed and 75 at full speed. The camera stream
+offered valid lane estimates on 180 front / 326 rear of 2,665 processed
+frames per camera at half speed and 77 front / 142 rear of 1,124 at full
+speed.
+
+At half speed, wheel odometry still indicated roughly 5 m remaining near
+the bottom crossing. The simulated car was still commanding reverse
+when it left the road. The initial report treated a zero-speed value after
+the fall as a stop. The finish audit now requires an on-road stop and
+preserves the off-road projection separately. The existing recording
+provides longitudinal/lateral endpoint evidence; future runs also record
+the road-normal height. The plant uses a flat-calibrated drivetrain on
+the 6° road, so this result alone cannot establish the physical car's
+encoder error or stopping distance.
+
+From the repository root with a stopped CoppeliaSim instance listening on
+ZMQ port 23010 and the project's Python simulation dependencies installed:
+
+```powershell
+python simulation/coppeliasim/runtime/race_heading_native.py `
+  --scene simulation/coppeliasim/scenes/AGV_Race_28m96_6deg_Seams.ttt `
+  --output simulation/coppeliasim/reports/race_28m96_rendered_hybrid.json
+```
+
+A failed case makes the command exit 1 and retain its measurements in the
+JSON. The archived result contains both cases.
+
+After Johnny reseated the camera connectors, the Pi enumerated both
+NexiGo devices. A stationary check using only the camera publishers on an
+isolated ROS domain received upright 640×360 images. It measured 151
+front frames at 19.42 Hz and 150 rear frames at 19.38 Hz. Both publishers
+also logged about 18–21 FPS and zero malformed frames. Readback was manual
+exposure 100, gain 30 and brightness 128. The tile-seam detector reported
+confidence at least 0.5 on all 25 sampled frames per camera. Median offsets
+were −0.021 m front and +0.108 m rear in their travel frames. No measured
+pose or tape was established for this recheck. The connectors restored
+usable images; delivery was below the 25 Hz target. Camera-only processes
+were stopped after the probe. No base or race process was started.
+
+The sim verification and command handoff are complete. The next field
+step is the disarmed check above. Resolve the half-speed distance/stop
+discrepancy and full-speed lane excursion before the corresponding powered
+test. The seam detector row remains in progress for its field calibration and
+rate work. The pre-existing local demo scene edit remains unstaged.
+
+## 2026-12-03 — Codex handoff for supervised 50% Event 2 ramp run
+
+- Johnny confirmed the course and runout were clear and watched beside the bottom tape with the motor cutoff. Ran once at 50% on the 28.96 m course using the hybrid 4WS controller, the reverse heading gains, tile-seam steering, and observation-only tape handling. The isolated Pi build's controller, detector, launch and logger sources matched `sim/dev` at 7608e86. The first start attempt stayed disarmed because logger discovery lagged. The retry waited for live drive, race and camera data in the logger before using the standard arm/start calls.
+- Wheel odometry put the finish crossing at **68.65 s**. Coast began at 37.66 s uphill, reverse began at 38.70 s after stopping, and downhill coast began at 68.57 s. The controller reported `DONE` at 69.42 s with zero wheel speed and then acknowledged disarm. Median wheel speeds were 0.784 m/s uphill and 0.983 m/s downhill, with a peak of 1.09 m/s. Logger wheel distance read +0.191 m at rest relative to its start.
+- Johnny observed that the car actually stopped **about 1 in (2.5 cm) short of the bottom tape** and crossed the right lane line slightly before correcting on the descent. The software reported a finish, but this run missed the physical finish and lane-containment criteria. Physical turnaround overrun was not measured. The 0.760 m peak camera offset is an estimate from a feed that intermittently changed seam pairs; it is not a physical measurement of the excursion.
+- Camera steering was active in 838 uphill and 660 return logger samples. Heading-only fallback was active in 93 uphill and 78 return samples. That is about 90% camera-assisted among the 1,669 moving control-state samples. The preflight observed around 11–13 Hz per camera with the full stack loaded, below the 25 Hz target.
+- Pi logs: `~/test_logs/race_20261203_143739.csv` and `~/test_logs/race_20261203_143739.json`. CSV SHA-256 `5d16a69af6448aa5639fafb256978ccff18e8390e323f170b6a5cf6522adc6d5`. The temporary launch and camera processes stopped. Recheck the physical finish reference and right-seam tracking before the next speed increase. No controller changes were made. The existing local demo scene edit remains unstaged.
+
+## 2026-12-03 — Codex handoff for the second 50% Event 2 ramp run
+
+- Johnny restaged the car and confirmed the clear lane and runout and the cutoff at the bottom. Repeated the 50% run with the same 28.96 m hybrid controller, reverse heading gains, tile-seam detector, and observation-only tape handling. No controller changes between runs.
+- Wheel odometry estimated the finish at 68.65 s again. Uphill coast began at 37.55 s, reverse at 38.60 s, and finish coast at 68.52 s. The logger recorded `DONE` at 69.33 s at zero wheel speed, then confirmed disarm. Peak wheel speed was 1.16 m/s. The stopped logger distance was +0.211 m relative to start versus +0.191 m on run 1.
+- Camera correction was active in 924 of 929 uphill driving samples and 721 of 740 return driving samples (98.6% combined, versus 89.8% on run 1). The peak absolute lane estimate dropped from 0.760 m to 0.510 m. The 95th percentile of the confidence-qualified offset fell from 0.585 to 0.114 m uphill and from 0.569 to 0.224 m on the return. Camera offsets and the wheel-based finish are estimates. Johnny observed the car stay inside its lane for the full run, with some side-to-side oscillation on the descent. It stopped about 3 in (7.6 cm) short of the bottom tape, versus about 1 in short on run 1. The trackside observation confirms the lane result and a physical finish miss despite the `DONE` status.
+- Pi logs: `~/test_logs/race_20261203_144138.csv` and `~/test_logs/race_20261203_144138.json`. CSV SHA-256 `6e0f60e42c631194b514ebaea8f9b0e400ecdad989a2bcde437937084de9a5c6`. Temporary drive, race and camera processes stopped. The pre-existing local demo scene edit remains unstaged.
+
+## 2026-12-03 — Codex handoff for supervised 100% Event 2 ramp run
+
+- Johnny restaged the car and confirmed that the course, adjacent lanes and runout were clear and the cutoff was at the bottom. Ran the same 28.96 m hybrid 4WS setup as the two 50% runs, changing only the speed fraction to 1.0. Tile-seam camera steering was active, with wheel odometry controlling the stops. No code or calibration changes were made.
+- Coast began at 17.75 s uphill, reverse began at 18.91 s after stopping, and downhill coast began at 33.98 s. The controller came nearly to rest and then used its existing 0.50 m/s reverse creep request. It estimated finish crossing at 35.53 s, released after creep at 35.71 s, reported `DONE` at 36.48 s, and acknowledged disarm. Median wheel speed was 1.66 m/s uphill and 1.92 m/s downhill, with a 2.20 m/s peak.
+- Camera steering was active in 430 of 439 uphill driving samples and 288 of 371 full-speed return driving samples (88.6% together). Peak confidence-qualified camera offset estimates were 0.206 m uphill and 0.708 m downhill. These estimates cannot establish physical lane containment. Johnny observed clean uphill tracking, a larger lane excursion on the descent than in the half-speed trial, and a stop slightly short of the bottom tape. No measured tape gap was available. The physical finish and lane-containment criteria were missed despite the controller reporting `DONE`.
+- Pi logs: `~/test_logs/race_20261203_144501.csv` and `~/test_logs/race_20261203_144501.json`. CSV SHA-256 `68eee77b080125bd52c2f6d80b98ddf9f2dc1e18bc1df20a68565dbe6c88788c`. The temporary launch and camera processes stopped. The pre-existing local demo scene edit remains unstaged.
+
+## 2026-12-03 — Trader handoff addendum: macOS developer, offline leg bundles
+
+- Teammate #3 works on a MacBook: no ROS/Nav2/CoppeliaSim. `docs/TRADER_ROADMAP.md` was rewritten for that.
+  The Trader core, departure policy, `calibration.Plant`, the audits and `replay_trader_leg.py` are pure Python.
+  Simulator runs go through **SIM REQUEST** rows for Johnny (roadmap section 5), and Johnny pushes the reports and
+  leg bundles back to `sim/trader`.
+- Without ROS sourced (plain Python + pytest/pyyaml/pillow), the whole `robot_navigation` suite passes or skips. Only
+  `test_bridge_stream`, `test_event_lifecycle` and `test_simulation_referee` skip.
+- New `simulation/coppeliasim/runtime/export_trader_leg.py` crops a full match to one leg (`result.json` plus
+  `trace.json.gz`). `replay_trader_leg.py` now reads either a plain or a gzip trace. Four bundles were committed under
+  `simulation/coppeliasim/reports/trader_legs/` (seed 1/2, post_1/post_4). Each replays identically to its full trace.
+- Post_4 leg: the Dubins global plan had 0 m reverse in both seeds. Seed 1 arrived ≤4 m from staging at heading
+  −1.794 rad (staging yaw +0.785) at 0.99 m/s. MPPI then issued 18 reverse runs, and route start -> capture took 57.2 s.
+  Seed 2 arrived at −1.295 rad: 2 reverse runs, 22.6 s. The roadmap's next step is arrival shaping (pre-staging
+  waypoint) in `trader.py`, then a Trader-only forward-preference MPPI candidate.
+
+## 2026-12-03 — Trader: the simulator runs on the Mac (correction to the S0 handoff)
+
+- **Correction (Johnny):** there is no Windows PC for the Trader. The S0 handoff on `sim/trader` (5f1e925, "S0 moves
+  to a Windows PC with WSL2") is superseded. Teammate #3 leads Event 4 on a 2022 Apple-silicon MacBook and runs the
+  simulator there: CoppeliaSim 4.10 natively on macOS, ROS 2 Lyrical + Nav2 in an Ubuntu 26.04 ARM64 UTM VM, and
+  one repo clone on macOS shared into the VM. Full steps: `docs/TRADER_ROADMAP.md` section 4B. S0 restarts there.
+- **Opt-in portability changes** (Johnny's WSL default unchanged; verified in AGV-Lyrical: both guards pass by
+  default, the VM flag is refused inside WSL, and the default scene path is unchanged):
+  - `install_lyrical.sh` / `build.sh`: `AGV_LYRICAL_VM=1` allows a dedicated non-WSL Ubuntu 26.04 VM. Architecture
+    amd64 or arm64.
+  - `acceptance.windows_path` (used by `event_match.py`): `AGV_SIM_HOST_REPO=<repo root as the simulator host sees
+    it>` remaps scene paths for a non-Windows simulator host.
+- Not yet verified on a Mac: arm64 availability of every `ros-lyrical-*` package in `install_lyrical.sh`, CoppeliaSim
+  headless camera rendering on macOS, and real-time timing gates in a VM. The roadmap says to record each one and use
+  the SIM REQUEST fallback (section 5) if it is blocked.
+
+## 2026-12-03 — Codex handoff for speed-race accuracy corrections
+
+- Added two opt-in settings to the hybrid race. `finish_odom_extension_m:=0.10` moves the wheel-based downhill finish plane 10 cm farther down the ramp for crossing, coast and creep decisions. That is an initial calibration from the approximately 2.5–7.6 cm physical shortfalls. A confirmed tape plane takes precedence when enabled. The timing model and uphill turnaround use their existing references.
+- `filter_rear_lane_jumps:=true` checks rear offset continuity against a 0.15 m baseline allowance plus plausible lateral travel. A jump or reacquisition requires two coherent fresh frames. A suspect frame cannot refresh the previously accepted correction, and low confidence still clears that correction immediately. When the camera lease expires, 4WS heading hold continues at the requested speed. Front camera steering and the IMU steering gains are unchanged.
+- Replay of changed lane snapshots from the real logger CSVs suppressed 54 of 56, 3 of 3 and 26 of 27 offset steps over 0.30 m within 0.25 s across the two 50% runs and the 100% run. Rear-camera trim samples went from 714 to 518, 730 to 706 and 310 to 221. The full-speed replay added a camera-trim gap up to 1.05 s. The snapshots use logger time and cannot measure subsequent vehicle motion or prove improved lane containment. Tune against a new supervised half-speed run before drawing a full-speed conclusion.
+- Navigation tests passed (124 passed, 16 ROS-dependent skips, 47 subtests). Regressions verify a wheel-only finish shortfall triggers the existing bounded creep, confirmed tape stays authoritative, and a suspect rear frame cannot make an immediate steering change.
+- Built all five race packages from 0498cbb in `~/ete4851-race-accuracy.LYUWDk` on the Pi. All 12 heading-race tests passed with ROS Lyrical sourced. The regular real-car launch read back 0.10 m extension, the rear filter enabled and 50% speed. It stayed IDLE with the FW9 base disarmed and all 15 observed velocity commands zero. The launch shut down and released the serial port. A powered verification run remains pending.
+
+For the next supervised half-speed measurement, keep the usual wide camera
+publisher running. In the launch terminal on the Pi:
+
+```bash
+cd ~/ete4851-race-accuracy.LYUWDk
+source /opt/ros/lyrical/setup.bash
+source install/setup.bash
+ros2 launch robot_bringup race_car.launch.py course_length_m:=28.96 \
+  speed_fraction:=0.5 heading_fallback:=true tile_seams:=true \
+  target_overshoot_m:=0.4 use_confirmed_tape:=false debug:=false \
+  finish_odom_extension_m:=0.10 filter_rear_lane_jumps:=true \
+  config_dir:="$PWD/johnny/config" \
+  camera_mounts_file:="$PWD/simulation/coppeliasim/config/camera_mounts.json"
+```
+
+In a second terminal with the same directory and setup files sourced,
+run `python3 johnny/race/race_go.py --check`. For the supervised run,
+close the check and use `python3 johnny/race/race_go.py --timeout 90`.
+Record the stopped rear tire's distance from the actual tape and note
+whether the car crossed a lane seam on the descent.

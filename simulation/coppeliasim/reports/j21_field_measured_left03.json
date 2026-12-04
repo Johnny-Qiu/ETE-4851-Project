@@ -1,0 +1,58 @@
+{
+  "scope": "Stationary read-only camera observation; no driving publishers",
+  "elapsed_s": 7.024916763999499,
+  "raw_counts": {
+    "front": 180,
+    "rear": 162
+  },
+  "cameras": {
+    "front": {
+      "samples": 26,
+      "usable": 25,
+      "median_offset_m": 0.2256910262766485,
+      "median_heading_deg": 1.6029563303430538,
+      "median_luma": 170.10708741830064,
+      "median_clipped_fraction": 0.0,
+      "last": {
+        "lateral_offset_m": 0.21087138728323707,
+        "heading_err_rad": 0.03875406970267361,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null,
+        "detector_ms": 19.365817999641877,
+        "age_ms": 30.605077743530273,
+        "mean_luma": 170.15519812091503,
+        "clipped_fraction": 0.0
+      }
+    },
+    "rear": {
+      "samples": 26,
+      "usable": 26,
+      "median_offset_m": -0.21899690040892805,
+      "median_heading_deg": 0.9469175888813266,
+      "median_luma": 190.92665951797386,
+      "median_clipped_fraction": 0.00027573529411764705,
+      "last": {
+        "lateral_offset_m": -0.21529990356798456,
+        "heading_err_rad": 0.015552791621928555,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null,
+        "detector_ms": 28.105239998694742,
+        "age_ms": 37.793874740600586,
+        "mean_luma": 191.11364379084966,
+        "clipped_fraction": 0.00028594771241830067
+      }
+    }
+  },
+  "operator_label": "Operator confirmed measured 0.30 m left of lane center",
+  "control_readback": {
+    "auto_exposure": 1,
+    "exposure_time_absolute": 6500,
+    "gain": 100,
+    "brightness": 255,
+    "note": "Readback only, unchanged during this session; actual effective shutter not validated."
+  },
+  "observed_detector_sha256": "70099f9a6683dc54f6342134941425fad329f5ca55d319340cf1ed8c84505ce4",
+  "observed_variant": "Temporary staged detector with 10-percent clipping gate; final offline regression tightens this to 2 percent."
+}

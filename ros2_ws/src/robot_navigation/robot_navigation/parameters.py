@@ -64,12 +64,16 @@ def apply_tuning(parameters, specification):
     if parameters['planner_server']['ros__parameters']['GridBased'].get('reverse_penalty',2.)<1:raise ValueError('Reverse penalty must remain at least one')
 
 
-def event_parameters(parameters):
+def event_parameters(parameters, *, trader_staging=False):
     """Event-only handoff precision and fresh line-of-sight map delivery.
 
     Ordinary navigation candidates keep their benchmark configuration.
     Thresholds here are controller tolerances, not new physical measurements.
     """
+    if trader_staging:
+        planner=parameters['planner_server']['ros__parameters']
+        planner['planner_plugins']=[*planner['planner_plugins'],'DockApproach']
+        planner['DockApproach']=dict(planner['GridBased'],motion_model_for_search='DUBIN')
     controller=parameters['controller_server']['ros__parameters']
     controller['goal_checker_plugins']=['goal_checker','staging_goal_checker']
     controller['staging_goal_checker']=dict(plugin='nav2_controller::StoppedGoalChecker',stateful=False,

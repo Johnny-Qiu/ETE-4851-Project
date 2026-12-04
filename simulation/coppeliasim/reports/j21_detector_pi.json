@@ -1,0 +1,1420 @@
+{
+  "frames": [
+    {
+      "file": "before_tape_front_e100_g30.png",
+      "tag": "before_tape",
+      "camera": "front",
+      "exposure": 100,
+      "gain": 30,
+      "result": {
+        "lateral_offset_m": 0.019095225534159765,
+        "heading_err_rad": 0.006085510354000346,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "before_tape_front_e330_g150.png",
+      "left_right_contrast": [
+        {
+          "samples": 90,
+          "median_luma_delta": -1.5,
+          "fraction_at_least_4_levels": 0.3111111111111111
+        },
+        {
+          "samples": 84,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.2857142857142857
+        }
+      ],
+      "ground_clipped_fraction": 0.017977661596958176
+    },
+    {
+      "file": "before_tape_front_e250_g80.png",
+      "tag": "before_tape",
+      "camera": "front",
+      "exposure": 250,
+      "gain": 80,
+      "result": {
+        "lateral_offset_m": -0.06207533337546611,
+        "heading_err_rad": 0.05093047731668585,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "before_tape_front_e330_g150.png",
+      "left_right_contrast": [
+        {
+          "samples": 90,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.3111111111111111
+        },
+        {
+          "samples": 84,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.32142857142857145
+        }
+      ],
+      "ground_clipped_fraction": 0.01810836501901141
+    },
+    {
+      "file": "before_tape_front_e330_g150.png",
+      "tag": "before_tape",
+      "camera": "front",
+      "exposure": 330,
+      "gain": 150,
+      "result": {
+        "lateral_offset_m": 0.0119999999999999,
+        "heading_err_rad": 0.008228757238247588,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "before_tape_front_e330_g150.png",
+      "left_right_contrast": [
+        {
+          "samples": 90,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.3111111111111111
+        },
+        {
+          "samples": 84,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.2976190476190476
+        }
+      ],
+      "ground_clipped_fraction": 0.019064876425855512
+    },
+    {
+      "file": "before_tape_front_e330_g255.png",
+      "tag": "before_tape",
+      "camera": "front",
+      "exposure": 330,
+      "gain": 255,
+      "result": {
+        "lateral_offset_m": -0.0007689202825429398,
+        "heading_err_rad": 0.013291575720797803,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "before_tape_front_e330_g150.png",
+      "left_right_contrast": [
+        {
+          "samples": 90,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.3111111111111111
+        },
+        {
+          "samples": 84,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.35714285714285715
+        }
+      ],
+      "ground_clipped_fraction": 0.019082699619771864
+    },
+    {
+      "file": "before_tape_front_e330_g80.png",
+      "tag": "before_tape",
+      "camera": "front",
+      "exposure": 330,
+      "gain": 80,
+      "result": {
+        "lateral_offset_m": -0.018980894800483705,
+        "heading_err_rad": 0.02702980094841636,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "before_tape_front_e330_g150.png",
+      "left_right_contrast": [
+        {
+          "samples": 90,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.3111111111111111
+        },
+        {
+          "samples": 84,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.30952380952380953
+        }
+      ],
+      "ground_clipped_fraction": 0.018619296577946767
+    },
+    {
+      "file": "before_tape_rear_e100_g30.png",
+      "tag": "before_tape",
+      "camera": "rear",
+      "exposure": 100,
+      "gain": 30,
+      "result": {
+        "lateral_offset_m": -0.09628933474128831,
+        "heading_err_rad": 0.07275860496576768,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "before_tape_rear_e250_g80.png",
+      "left_right_contrast": [
+        {
+          "samples": 83,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.3855421686746988
+        },
+        {
+          "samples": 84,
+          "median_luma_delta": 1.0,
+          "fraction_at_least_4_levels": 0.36904761904761907
+        }
+      ],
+      "ground_clipped_fraction": 0.025380608974358974
+    },
+    {
+      "file": "before_tape_rear_e250_g80.png",
+      "tag": "before_tape",
+      "camera": "rear",
+      "exposure": 250,
+      "gain": 80,
+      "result": {
+        "lateral_offset_m": -0.0712296460879226,
+        "heading_err_rad": 0.06432227733946126,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "before_tape_rear_e250_g80.png",
+      "left_right_contrast": [
+        {
+          "samples": 83,
+          "median_luma_delta": 1.0,
+          "fraction_at_least_4_levels": 0.37349397590361444
+        },
+        {
+          "samples": 84,
+          "median_luma_delta": 1.0,
+          "fraction_at_least_4_levels": 0.36904761904761907
+        }
+      ],
+      "ground_clipped_fraction": 0.0249732905982906
+    },
+    {
+      "file": "before_tape_rear_e330_g150.png",
+      "tag": "before_tape",
+      "camera": "rear",
+      "exposure": 330,
+      "gain": 150,
+      "result": {
+        "lateral_offset_m": -0.06530974005637324,
+        "heading_err_rad": 0.06251606258920331,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "before_tape_rear_e250_g80.png",
+      "left_right_contrast": [
+        {
+          "samples": 83,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.3493975903614458
+        },
+        {
+          "samples": 84,
+          "median_luma_delta": 1.0,
+          "fraction_at_least_4_levels": 0.36904761904761907
+        }
+      ],
+      "ground_clipped_fraction": 0.02471955128205128
+    },
+    {
+      "file": "before_tape_rear_e330_g255.png",
+      "tag": "before_tape",
+      "camera": "rear",
+      "exposure": 330,
+      "gain": 255,
+      "result": {
+        "lateral_offset_m": -0.06409345794392518,
+        "heading_err_rad": 0.06001958418155142,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "before_tape_rear_e250_g80.png",
+      "left_right_contrast": [
+        {
+          "samples": 83,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.3855421686746988
+        },
+        {
+          "samples": 84,
+          "median_luma_delta": 1.0,
+          "fraction_at_least_4_levels": 0.34523809523809523
+        }
+      ],
+      "ground_clipped_fraction": 0.024619391025641025
+    },
+    {
+      "file": "before_tape_rear_e330_g80.png",
+      "tag": "before_tape",
+      "camera": "rear",
+      "exposure": 330,
+      "gain": 80,
+      "result": {
+        "lateral_offset_m": -0.06367463507510052,
+        "heading_err_rad": 0.061608665548434284,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "before_tape_rear_e250_g80.png",
+      "left_right_contrast": [
+        {
+          "samples": 83,
+          "median_luma_delta": 1.0,
+          "fraction_at_least_4_levels": 0.3614457831325301
+        },
+        {
+          "samples": 84,
+          "median_luma_delta": 1.0,
+          "fraction_at_least_4_levels": 0.38095238095238093
+        }
+      ],
+      "ground_clipped_fraction": 0.02485309829059829
+    },
+    {
+      "file": "bottom_rear_front_e100_g30.png",
+      "tag": "bottom_rear",
+      "camera": "front",
+      "exposure": 100,
+      "gain": 30,
+      "result": {
+        "lateral_offset_m": -0.007033846153846057,
+        "heading_err_rad": 0.01916898044676981,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "bottom_rear_front_e100_g30.png",
+      "left_right_contrast": [
+        {
+          "samples": 90,
+          "median_luma_delta": 2.5,
+          "fraction_at_least_4_levels": 0.4666666666666667
+        },
+        {
+          "samples": 87,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.42528735632183906
+        }
+      ],
+      "ground_clipped_fraction": 0.02921221482889734
+    },
+    {
+      "file": "bottom_rear_front_e250_g80.png",
+      "tag": "bottom_rear",
+      "camera": "front",
+      "exposure": 250,
+      "gain": 80,
+      "result": {
+        "lateral_offset_m": -0.07610646133244059,
+        "heading_err_rad": 0.06285017674424943,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "bottom_rear_front_e100_g30.png",
+      "left_right_contrast": [
+        {
+          "samples": 90,
+          "median_luma_delta": 3.0,
+          "fraction_at_least_4_levels": 0.4666666666666667
+        },
+        {
+          "samples": 87,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.42528735632183906
+        }
+      ],
+      "ground_clipped_fraction": 0.029224096958174905
+    },
+    {
+      "file": "bottom_rear_front_e330_g150.png",
+      "tag": "bottom_rear",
+      "camera": "front",
+      "exposure": 330,
+      "gain": 150,
+      "result": {
+        "lateral_offset_m": -0.0018861386138614433,
+        "heading_err_rad": 0.018595965957748956,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "bottom_rear_front_e100_g30.png",
+      "left_right_contrast": [
+        {
+          "samples": 90,
+          "median_luma_delta": 4.0,
+          "fraction_at_least_4_levels": 0.5222222222222223
+        },
+        {
+          "samples": 87,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.42528735632183906
+        }
+      ],
+      "ground_clipped_fraction": 0.029170627376425857
+    },
+    {
+      "file": "bottom_rear_front_e330_g255.png",
+      "tag": "bottom_rear",
+      "camera": "front",
+      "exposure": 330,
+      "gain": 255,
+      "result": {
+        "lateral_offset_m": -0.0033372262773723183,
+        "heading_err_rad": 0.013297159167621213,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "bottom_rear_front_e100_g30.png",
+      "left_right_contrast": [
+        {
+          "samples": 90,
+          "median_luma_delta": 2.5,
+          "fraction_at_least_4_levels": 0.4666666666666667
+        },
+        {
+          "samples": 87,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.42528735632183906
+        }
+      ],
+      "ground_clipped_fraction": 0.029188450570342205
+    },
+    {
+      "file": "bottom_rear_front_e330_g80.png",
+      "tag": "bottom_rear",
+      "camera": "front",
+      "exposure": 330,
+      "gain": 80,
+      "result": {
+        "lateral_offset_m": -0.08120514682992641,
+        "heading_err_rad": 0.0704124712221543,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "bottom_rear_front_e100_g30.png",
+      "left_right_contrast": [
+        {
+          "samples": 90,
+          "median_luma_delta": 2.0,
+          "fraction_at_least_4_levels": 0.4666666666666667
+        },
+        {
+          "samples": 87,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.42528735632183906
+        }
+      ],
+      "ground_clipped_fraction": 0.029241920152091254
+    },
+    {
+      "file": "bottom_rear_rear_e100_g30.png",
+      "tag": "bottom_rear",
+      "camera": "rear",
+      "exposure": 100,
+      "gain": 30,
+      "result": {
+        "lateral_offset_m": 0.02443568005897523,
+        "heading_err_rad": -0.013875897900393291,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "bottom_rear_rear_e330_g150.png",
+      "left_right_contrast": [
+        {
+          "samples": 101,
+          "median_luma_delta": -2.0,
+          "fraction_at_least_4_levels": 0.25742574257425743
+        },
+        {
+          "samples": 132,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.11363636363636363
+        }
+      ],
+      "ground_clipped_fraction": 0.0004139957264957265
+    },
+    {
+      "file": "bottom_rear_rear_e250_g80.png",
+      "tag": "bottom_rear",
+      "camera": "rear",
+      "exposure": 250,
+      "gain": 80,
+      "result": {
+        "lateral_offset_m": 0.0077105147382312555,
+        "heading_err_rad": -0.09142541403341596,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "bottom_rear_rear_e330_g150.png",
+      "left_right_contrast": [
+        {
+          "samples": 101,
+          "median_luma_delta": -2.0,
+          "fraction_at_least_4_levels": 0.27722772277227725
+        },
+        {
+          "samples": 132,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.11363636363636363
+        }
+      ],
+      "ground_clipped_fraction": 0.00042735042735042735
+    },
+    {
+      "file": "bottom_rear_rear_e330_g150.png",
+      "tag": "bottom_rear",
+      "camera": "rear",
+      "exposure": 330,
+      "gain": 150,
+      "result": {
+        "lateral_offset_m": 0.02557694743508554,
+        "heading_err_rad": -0.12084901554252991,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "bottom_rear_rear_e330_g150.png",
+      "left_right_contrast": [
+        {
+          "samples": 101,
+          "median_luma_delta": -2.0,
+          "fraction_at_least_4_levels": 0.25742574257425743
+        },
+        {
+          "samples": 132,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.08333333333333333
+        }
+      ],
+      "ground_clipped_fraction": 0.025033386752136753
+    },
+    {
+      "file": "bottom_rear_rear_e330_g255.png",
+      "tag": "bottom_rear",
+      "camera": "rear",
+      "exposure": 330,
+      "gain": 255,
+      "result": {
+        "lateral_offset_m": 0.02673684210526306,
+        "heading_err_rad": 0.07257962239063424,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "bottom_rear_rear_e330_g150.png",
+      "left_right_contrast": [
+        {
+          "samples": 101,
+          "median_luma_delta": -3.0,
+          "fraction_at_least_4_levels": 0.2871287128712871
+        },
+        {
+          "samples": 132,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.09090909090909091
+        }
+      ],
+      "ground_clipped_fraction": 0.025233707264957266
+    },
+    {
+      "file": "bottom_rear_rear_e330_g80.png",
+      "tag": "bottom_rear",
+      "camera": "rear",
+      "exposure": 330,
+      "gain": 80,
+      "result": {
+        "lateral_offset_m": 0.0022286625897366408,
+        "heading_err_rad": 0.08986031656967135,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "bottom_rear_rear_e330_g150.png",
+      "left_right_contrast": [
+        {
+          "samples": 101,
+          "median_luma_delta": -2.0,
+          "fraction_at_least_4_levels": 0.25742574257425743
+        },
+        {
+          "samples": 132,
+          "median_luma_delta": -2.0,
+          "fraction_at_least_4_levels": 0.09848484848484848
+        }
+      ],
+      "ground_clipped_fraction": 0.022429220085470086
+    },
+    {
+      "file": "mid_ramp_front_e100_g30.png",
+      "tag": "mid_ramp",
+      "camera": "front",
+      "exposure": 100,
+      "gain": 30,
+      "result": {
+        "lateral_offset_m": 0.049003843197540364,
+        "heading_err_rad": -0.016975985361602473,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "mid_ramp_front_e330_g255.png",
+      "left_right_contrast": [
+        {
+          "samples": 80,
+          "median_luma_delta": 3.0,
+          "fraction_at_least_4_levels": 0.4875
+        },
+        {
+          "samples": 79,
+          "median_luma_delta": 1.0,
+          "fraction_at_least_4_levels": 0.34177215189873417
+        }
+      ],
+      "ground_clipped_fraction": 0.01453778517110266
+    },
+    {
+      "file": "mid_ramp_front_e250_g80.png",
+      "tag": "mid_ramp",
+      "camera": "front",
+      "exposure": 250,
+      "gain": 80,
+      "result": {
+        "lateral_offset_m": 0.07485265225933202,
+        "heading_err_rad": -0.03757607143235131,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "mid_ramp_front_e330_g255.png",
+      "left_right_contrast": [
+        {
+          "samples": 80,
+          "median_luma_delta": 3.5,
+          "fraction_at_least_4_levels": 0.5
+        },
+        {
+          "samples": 79,
+          "median_luma_delta": 1.0,
+          "fraction_at_least_4_levels": 0.34177215189873417
+        }
+      ],
+      "ground_clipped_fraction": 0.014555608365019011
+    },
+    {
+      "file": "mid_ramp_front_e330_g150.png",
+      "tag": "mid_ramp",
+      "camera": "front",
+      "exposure": 330,
+      "gain": 150,
+      "result": {
+        "lateral_offset_m": 0.031181585677749424,
+        "heading_err_rad": -0.005896816095632361,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "mid_ramp_front_e330_g255.png",
+      "left_right_contrast": [
+        {
+          "samples": 80,
+          "median_luma_delta": 3.0,
+          "fraction_at_least_4_levels": 0.4875
+        },
+        {
+          "samples": 79,
+          "median_luma_delta": 1.0,
+          "fraction_at_least_4_levels": 0.3670886075949367
+        }
+      ],
+      "ground_clipped_fraction": 0.01464472433460076
+    },
+    {
+      "file": "mid_ramp_front_e330_g255.png",
+      "tag": "mid_ramp",
+      "camera": "front",
+      "exposure": 330,
+      "gain": 255,
+      "result": {
+        "lateral_offset_m": -0.01522097378277143,
+        "heading_err_rad": 0.01718988534950821,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "mid_ramp_front_e330_g255.png",
+      "left_right_contrast": [
+        {
+          "samples": 80,
+          "median_luma_delta": 3.5,
+          "fraction_at_least_4_levels": 0.5
+        },
+        {
+          "samples": 79,
+          "median_luma_delta": 2.0,
+          "fraction_at_least_4_levels": 0.3291139240506329
+        }
+      ],
+      "ground_clipped_fraction": 0.014466492395437262
+    },
+    {
+      "file": "mid_ramp_front_e330_g80.png",
+      "tag": "mid_ramp",
+      "camera": "front",
+      "exposure": 330,
+      "gain": 80,
+      "result": {
+        "lateral_offset_m": -0.0007107698930901574,
+        "heading_err_rad": 0.013734647396377133,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "mid_ramp_front_e330_g255.png",
+      "left_right_contrast": [
+        {
+          "samples": 80,
+          "median_luma_delta": 4.0,
+          "fraction_at_least_4_levels": 0.5125
+        },
+        {
+          "samples": 79,
+          "median_luma_delta": 2.0,
+          "fraction_at_least_4_levels": 0.3291139240506329
+        }
+      ],
+      "ground_clipped_fraction": 0.014626901140684411
+    },
+    {
+      "file": "mid_ramp_rear_e100_g30.png",
+      "tag": "mid_ramp",
+      "camera": "rear",
+      "exposure": 100,
+      "gain": 30,
+      "result": {
+        "lateral_offset_m": -0.029505973801640994,
+        "heading_err_rad": 0.050103288074557974,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "mid_ramp_rear_e330_g255.png",
+      "left_right_contrast": [
+        {
+          "samples": 102,
+          "median_luma_delta": 4.0,
+          "fraction_at_least_4_levels": 0.5196078431372549
+        },
+        {
+          "samples": 92,
+          "median_luma_delta": 2.0,
+          "fraction_at_least_4_levels": 0.391304347826087
+        }
+      ],
+      "ground_clipped_fraction": 0.03682558760683761
+    },
+    {
+      "file": "mid_ramp_rear_e250_g80.png",
+      "tag": "mid_ramp",
+      "camera": "rear",
+      "exposure": 250,
+      "gain": 80,
+      "result": {
+        "lateral_offset_m": -0.02938303341902304,
+        "heading_err_rad": 0.062332483191990015,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "mid_ramp_rear_e330_g255.png",
+      "left_right_contrast": [
+        {
+          "samples": 102,
+          "median_luma_delta": 3.0,
+          "fraction_at_least_4_levels": 0.49019607843137253
+        },
+        {
+          "samples": 92,
+          "median_luma_delta": 2.0,
+          "fraction_at_least_4_levels": 0.41304347826086957
+        }
+      ],
+      "ground_clipped_fraction": 0.036778846153846155
+    },
+    {
+      "file": "mid_ramp_rear_e330_g150.png",
+      "tag": "mid_ramp",
+      "camera": "rear",
+      "exposure": 330,
+      "gain": 150,
+      "result": {
+        "lateral_offset_m": 0.03613608247422684,
+        "heading_err_rad": 0.007734147565735891,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "mid_ramp_rear_e330_g255.png",
+      "left_right_contrast": [
+        {
+          "samples": 102,
+          "median_luma_delta": 4.0,
+          "fraction_at_least_4_levels": 0.5490196078431373
+        },
+        {
+          "samples": 92,
+          "median_luma_delta": 2.5,
+          "fraction_at_least_4_levels": 0.41304347826086957
+        }
+      ],
+      "ground_clipped_fraction": 0.04278178418803419
+    },
+    {
+      "file": "mid_ramp_rear_e330_g255.png",
+      "tag": "mid_ramp",
+      "camera": "rear",
+      "exposure": 330,
+      "gain": 255,
+      "result": {
+        "lateral_offset_m": -0.0015813815594426517,
+        "heading_err_rad": 0.03616458823832719,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "mid_ramp_rear_e330_g255.png",
+      "left_right_contrast": [
+        {
+          "samples": 102,
+          "median_luma_delta": 4.5,
+          "fraction_at_least_4_levels": 0.5294117647058824
+        },
+        {
+          "samples": 92,
+          "median_luma_delta": 2.0,
+          "fraction_at_least_4_levels": 0.41304347826086957
+        }
+      ],
+      "ground_clipped_fraction": 0.04108573717948718
+    },
+    {
+      "file": "mid_ramp_rear_e330_g80.png",
+      "tag": "mid_ramp",
+      "camera": "rear",
+      "exposure": 330,
+      "gain": 80,
+      "result": {
+        "lateral_offset_m": 0.04151467556689903,
+        "heading_err_rad": 0.00574857353098022,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "mid_ramp_rear_e330_g255.png",
+      "left_right_contrast": [
+        {
+          "samples": 102,
+          "median_luma_delta": 4.0,
+          "fraction_at_least_4_levels": 0.5196078431372549
+        },
+        {
+          "samples": 92,
+          "median_luma_delta": 2.0,
+          "fraction_at_least_4_levels": 0.3804347826086957
+        }
+      ],
+      "ground_clipped_fraction": 0.03650507478632479
+    },
+    {
+      "file": "start_centre_front_e100_g30.png",
+      "tag": "start_centre",
+      "camera": "front",
+      "exposure": 100,
+      "gain": 30,
+      "result": {
+        "lateral_offset_m": -0.015181233933161842,
+        "heading_err_rad": 0.020096178324671803,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "start_centre_front_e250_g80.png",
+      "left_right_contrast": [
+        {
+          "samples": 94,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.3191489361702128
+        },
+        {
+          "samples": 87,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.3448275862068966
+        }
+      ],
+      "ground_clipped_fraction": 0.033709600760456274
+    },
+    {
+      "file": "start_centre_front_e250_g80.png",
+      "tag": "start_centre",
+      "camera": "front",
+      "exposure": 250,
+      "gain": 80,
+      "result": {
+        "lateral_offset_m": 0.03806969850336195,
+        "heading_err_rad": -0.014054293091853019,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "start_centre_front_e250_g80.png",
+      "left_right_contrast": [
+        {
+          "samples": 94,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.3191489361702128
+        },
+        {
+          "samples": 87,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.3448275862068966
+        }
+      ],
+      "ground_clipped_fraction": 0.03363830798479087
+    },
+    {
+      "file": "start_centre_front_e330_g150.png",
+      "tag": "start_centre",
+      "camera": "front",
+      "exposure": 330,
+      "gain": 150,
+      "result": {
+        "lateral_offset_m": -0.0013448275862069092,
+        "heading_err_rad": 0.012327671332866259,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "start_centre_front_e250_g80.png",
+      "left_right_contrast": [
+        {
+          "samples": 94,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.2872340425531915
+        },
+        {
+          "samples": 87,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.3448275862068966
+        }
+      ],
+      "ground_clipped_fraction": 0.03367989543726236
+    },
+    {
+      "file": "start_centre_front_e330_g255.png",
+      "tag": "start_centre",
+      "camera": "front",
+      "exposure": 330,
+      "gain": 255,
+      "result": {
+        "lateral_offset_m": 0.04598275862068979,
+        "heading_err_rad": -0.01801186459645404,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "start_centre_front_e250_g80.png",
+      "left_right_contrast": [
+        {
+          "samples": 94,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.2978723404255319
+        },
+        {
+          "samples": 87,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.3448275862068966
+        }
+      ],
+      "ground_clipped_fraction": 0.033715541825095056
+    },
+    {
+      "file": "start_centre_front_e330_g80.png",
+      "tag": "start_centre",
+      "camera": "front",
+      "exposure": 330,
+      "gain": 80,
+      "result": {
+        "lateral_offset_m": -0.016933333333333356,
+        "heading_err_rad": 0.021133216952076796,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "start_centre_front_e250_g80.png",
+      "left_right_contrast": [
+        {
+          "samples": 94,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.2978723404255319
+        },
+        {
+          "samples": 87,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.3563218390804598
+        }
+      ],
+      "ground_clipped_fraction": 0.033620484790874525
+    },
+    {
+      "file": "start_centre_rear_e100_g30.png",
+      "tag": "start_centre",
+      "camera": "rear",
+      "exposure": 100,
+      "gain": 30,
+      "result": {
+        "lateral_offset_m": -0.035529347229841024,
+        "heading_err_rad": 0.06541866086578074,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "start_centre_rear_e330_g255.png",
+      "left_right_contrast": [
+        {
+          "samples": 98,
+          "median_luma_delta": -4.0,
+          "fraction_at_least_4_levels": 0.10204081632653061
+        },
+        {
+          "samples": 115,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.06086956521739131
+        }
+      ],
+      "ground_clipped_fraction": 0.10037393162393163
+    },
+    {
+      "file": "start_centre_rear_e250_g80.png",
+      "tag": "start_centre",
+      "camera": "rear",
+      "exposure": 250,
+      "gain": 80,
+      "result": {
+        "lateral_offset_m": -0.031405639913232086,
+        "heading_err_rad": 0.06677594051263681,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "start_centre_rear_e330_g255.png",
+      "left_right_contrast": [
+        {
+          "samples": 98,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.09183673469387756
+        },
+        {
+          "samples": 115,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.06956521739130435
+        }
+      ],
+      "ground_clipped_fraction": 0.015691773504273504
+    },
+    {
+      "file": "start_centre_rear_e330_g150.png",
+      "tag": "start_centre",
+      "camera": "rear",
+      "exposure": 330,
+      "gain": 150,
+      "result": {
+        "lateral_offset_m": 0.049717709720372816,
+        "heading_err_rad": 0.011205801366315372,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "start_centre_rear_e330_g255.png",
+      "left_right_contrast": [
+        {
+          "samples": 98,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.07142857142857142
+        },
+        {
+          "samples": 115,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.06956521739130435
+        }
+      ],
+      "ground_clipped_fraction": 0.02140758547008547
+    },
+    {
+      "file": "start_centre_rear_e330_g255.png",
+      "tag": "start_centre",
+      "camera": "rear",
+      "exposure": 330,
+      "gain": 255,
+      "result": {
+        "lateral_offset_m": 0.09415156507413525,
+        "heading_err_rad": -0.14200241470731007,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "start_centre_rear_e330_g255.png",
+      "left_right_contrast": [
+        {
+          "samples": 98,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.09183673469387756
+        },
+        {
+          "samples": 115,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.043478260869565216
+        }
+      ],
+      "ground_clipped_fraction": 0.020219017094017095
+    },
+    {
+      "file": "start_centre_rear_e330_g80.png",
+      "tag": "start_centre",
+      "camera": "rear",
+      "exposure": 330,
+      "gain": 80,
+      "result": {
+        "lateral_offset_m": 0.0003899692937563426,
+        "heading_err_rad": 0.04345046635560063,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "start_centre_rear_e330_g255.png",
+      "left_right_contrast": [
+        {
+          "samples": 98,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.08163265306122448
+        },
+        {
+          "samples": 115,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.0782608695652174
+        }
+      ],
+      "ground_clipped_fraction": 0.01576522435897436
+    },
+    {
+      "file": "start_left03_front_e100_g30.png",
+      "tag": "start_left03",
+      "camera": "front",
+      "exposure": 100,
+      "gain": 30,
+      "result": {
+        "lateral_offset_m": 0.2594918918918918,
+        "heading_err_rad": 0.02143406342816948,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "start_left03_front_e250_g80.png",
+      "left_right_contrast": [
+        {
+          "samples": 147,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.30612244897959184
+        },
+        {
+          "samples": 60,
+          "median_luma_delta": 1.5,
+          "fraction_at_least_4_levels": 0.4666666666666667
+        }
+      ],
+      "ground_clipped_fraction": 0.034951283269961976
+    },
+    {
+      "file": "start_left03_front_e250_g80.png",
+      "tag": "start_left03",
+      "camera": "front",
+      "exposure": 250,
+      "gain": 80,
+      "result": {
+        "lateral_offset_m": 0.23840232927474858,
+        "heading_err_rad": 0.032993300843254386,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "start_left03_front_e250_g80.png",
+      "left_right_contrast": [
+        {
+          "samples": 147,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.3129251700680272
+        },
+        {
+          "samples": 60,
+          "median_luma_delta": 2.0,
+          "fraction_at_least_4_levels": 0.4666666666666667
+        }
+      ],
+      "ground_clipped_fraction": 0.035129515209125474
+    },
+    {
+      "file": "start_left03_front_e330_g150.png",
+      "tag": "start_left03",
+      "camera": "front",
+      "exposure": 330,
+      "gain": 150,
+      "result": {
+        "lateral_offset_m": 0.2501221374045801,
+        "heading_err_rad": 0.02919017979673947,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "start_left03_front_e250_g80.png",
+      "left_right_contrast": [
+        {
+          "samples": 147,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.29931972789115646
+        },
+        {
+          "samples": 60,
+          "median_luma_delta": 1.0,
+          "fraction_at_least_4_levels": 0.45
+        }
+      ],
+      "ground_clipped_fraction": 0.035248336501901144
+    },
+    {
+      "file": "start_left03_front_e330_g255.png",
+      "tag": "start_left03",
+      "camera": "front",
+      "exposure": 330,
+      "gain": 255,
+      "result": {
+        "lateral_offset_m": 0.2523755139333028,
+        "heading_err_rad": 0.02655424525139218,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "start_left03_front_e250_g80.png",
+      "left_right_contrast": [
+        {
+          "samples": 147,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.29931972789115646
+        },
+        {
+          "samples": 60,
+          "median_luma_delta": 1.5,
+          "fraction_at_least_4_levels": 0.45
+        }
+      ],
+      "ground_clipped_fraction": 0.03528398288973384
+    },
+    {
+      "file": "start_left03_front_e330_g80.png",
+      "tag": "start_left03",
+      "camera": "front",
+      "exposure": 330,
+      "gain": 80,
+      "result": {
+        "lateral_offset_m": 0.24787951807228925,
+        "heading_err_rad": 0.028059446347160982,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "start_left03_front_e250_g80.png",
+      "left_right_contrast": [
+        {
+          "samples": 147,
+          "median_luma_delta": -1.0,
+          "fraction_at_least_4_levels": 0.30612244897959184
+        },
+        {
+          "samples": 60,
+          "median_luma_delta": 2.5,
+          "fraction_at_least_4_levels": 0.4666666666666667
+        }
+      ],
+      "ground_clipped_fraction": 0.03530774714828897
+    },
+    {
+      "file": "start_left03_rear_e100_g30.png",
+      "tag": "start_left03",
+      "camera": "rear",
+      "exposure": 100,
+      "gain": 30,
+      "result": {
+        "lateral_offset_m": -0.20312457821568364,
+        "heading_err_rad": 0.0325621991458155,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "start_left03_rear_e100_g30.png",
+      "left_right_contrast": [
+        {
+          "samples": 70,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.2714285714285714
+        },
+        {
+          "samples": 123,
+          "median_luma_delta": 1.0,
+          "fraction_at_least_4_levels": 0.4146341463414634
+        }
+      ],
+      "ground_clipped_fraction": 0.0005542200854700855
+    },
+    {
+      "file": "start_left03_rear_e250_g80.png",
+      "tag": "start_left03",
+      "camera": "rear",
+      "exposure": 250,
+      "gain": 80,
+      "result": {
+        "lateral_offset_m": -0.22887575392038595,
+        "heading_err_rad": 0.056076687659809187,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "start_left03_rear_e100_g30.png",
+      "left_right_contrast": [
+        {
+          "samples": 70,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.24285714285714285
+        },
+        {
+          "samples": 123,
+          "median_luma_delta": 2.0,
+          "fraction_at_least_4_levels": 0.4065040650406504
+        }
+      ],
+      "ground_clipped_fraction": 0.000500801282051282
+    },
+    {
+      "file": "start_left03_rear_e330_g150.png",
+      "tag": "start_left03",
+      "camera": "rear",
+      "exposure": 330,
+      "gain": 150,
+      "result": {
+        "lateral_offset_m": -0.18626666666666658,
+        "heading_err_rad": 0.024262914542474076,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "start_left03_rear_e100_g30.png",
+      "left_right_contrast": [
+        {
+          "samples": 70,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.3
+        },
+        {
+          "samples": 123,
+          "median_luma_delta": 2.0,
+          "fraction_at_least_4_levels": 0.4065040650406504
+        }
+      ],
+      "ground_clipped_fraction": 0.0004874465811965812
+    },
+    {
+      "file": "start_left03_rear_e330_g255.png",
+      "tag": "start_left03",
+      "camera": "rear",
+      "exposure": 330,
+      "gain": 255,
+      "result": {
+        "lateral_offset_m": -0.18944751381215463,
+        "heading_err_rad": 0.02590611913426064,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "start_left03_rear_e100_g30.png",
+      "left_right_contrast": [
+        {
+          "samples": 70,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.3142857142857143
+        },
+        {
+          "samples": 123,
+          "median_luma_delta": 2.0,
+          "fraction_at_least_4_levels": 0.43089430894308944
+        }
+      ],
+      "ground_clipped_fraction": 0.0004540598290598291
+    },
+    {
+      "file": "start_left03_rear_e330_g80.png",
+      "tag": "start_left03",
+      "camera": "rear",
+      "exposure": 330,
+      "gain": 80,
+      "result": {
+        "lateral_offset_m": -0.19341002848019329,
+        "heading_err_rad": 0.030200513151056894,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null
+      },
+      "contrast_reference": "start_left03_rear_e100_g30.png",
+      "left_right_contrast": [
+        {
+          "samples": 70,
+          "median_luma_delta": 0.0,
+          "fraction_at_least_4_levels": 0.2571428571428571
+        },
+        {
+          "samples": 123,
+          "median_luma_delta": 2.0,
+          "fraction_at_least_4_levels": 0.42276422764227645
+        }
+      ],
+      "ground_clipped_fraction": 0.0005208333333333333
+    }
+  ],
+  "detector_timing": {
+    "front": {
+      "mean_ms": 16.87361732005229,
+      "p95_ms": 22.271217450270342
+    },
+    "rear": {
+      "mean_ms": 24.930190448023495,
+      "p95_ms": 35.252915999899415
+    }
+  },
+  "aggregate_detector_frames_per_s": 47.84253174007118,
+  "scope": "Detector CPU only. Contrast uses fixed fitted seam locations per pose and camera across the sweep.",
+  "source_sha256": "145c11ca61995677d2b397d2b017db5eacfd64763d8731259dcb06fb0f61f0c1",
+  "repeat": 10,
+  "host": "swerve Raspberry Pi",
+  "frame_batch": "johnny/race/frames/20261202"
+}

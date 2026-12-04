@@ -73,11 +73,11 @@ class RaceTests(unittest.TestCase):
     def test_tape_survives_camera_blind_region_and_j7_triggers(self):
         self.start()
         self.race.s = 5.2
-        row = self.lane(1.04); row['tape_distance_m'] = 6.-5.2-.165
+        row = self.lane(1.04); row['tape_distance_m'] = 6.-.025-5.2-.17-.05
         self.feed(1.04, 1.67, lane=row)
         self.assertIn('front', self.race.planes)
         # None is actual near-camera invisibility, not a lost lane.
-        self.race.s = 5.60
+        self.race.s = 5.75
         self.feed(1.08, 1.67)
         self.assertEqual(self.race.tick(1.08, 1.08).state, 'TURN')
         self.assertEqual(self.race.tick(1.08, 1.08).vx, 0.)
@@ -99,7 +99,7 @@ class RaceTests(unittest.TestCase):
         for t in (1.04, 1.08, 1.12, 1.16, 1.20):
             self.feed(t); cmd = self.race.tick(t, t)
         self.assertEqual(cmd.vx, .15)
-        self.race.s = 6.
+        self.race.s = 6.1
         self.feed(1.24, .15)
         self.assertEqual(self.race.tick(1.24, 1.24).vx, 0.)
         for i in range(1, 10):
@@ -126,6 +126,56 @@ class RaceTests(unittest.TestCase):
         self.assertFalse(self.race.start(1.4, 1.4)[0])
         self.assertEqual(self.race.p['steering_center_to_lock_s'], .21)
         self.race.reset(); self.assertEqual(self.race.state, 'IDLE')
+
+    def test_tape_near_edge_bias_is_converted_to_far_edge_in_each_travel_direction(self):
+        self.start()
+        self.race.s = 3.
+        for name, direction, near in [('front', 1, 5.975), ('rear', -1, .025)]:
+            lens = 3.+self.cameras[name]['xyz'][0]
+            row = self.lane(1.04, name)
+            row['tape_distance_m'] = direction*(near-lens)-.05
+            self.assertTrue(self.race.lane_input(row, 1.04, 1.04))
+            self.assertAlmostEqual(self.race.planes[name], near+direction*.05)
+
+    def test_stopped_short_of_target_creeps_on_both_legs_and_does_not_complete_early(self):
+        for state, camera, plane, direction in [('TURN', 'front', 6.025, 1), ('FINISH', 'rear', -.025, -1)]:
+            self.setUp(); self.start(); self.race.state = state
+            self.race.planes[camera] = plane
+            # Tire edge is already 15 cm beyond the far edge, but target is 20.
+            edge_x = self.cameras[camera]['tire_edge_x_m']
+            self.race.s = plane+direction*.15-edge_x
+            for i in range(1, 8):
+                t = 1.+i*.04; self.feed(t, camera=camera); cmd = self.race.tick(t, t)
+            self.assertEqual(cmd.state, state)
+            self.assertEqual(cmd.vx, direction*.15)
+            # Once 21 cm beyond, zero must precede DONE / reverse selection.
+            self.race.s = plane+direction*.21-edge_x
+            for i in range(8, 15):
+                t = 1.+i*.04; self.feed(t, camera=camera)
+                if state == 'TURN': self.race.lane_input(self.lane(t, 'rear'), t, t)
+                cmd = self.race.tick(t, t)
+            self.assertEqual(cmd.state, 'RETURN' if state == 'TURN' else 'DONE')
+
+    def test_crossing_parameters_are_explicit_and_reject_nonfinite_values(self):
+        for key in ('target_overshoot_m', 'tape_width_m', 'tape_distance_bias_m'):
+            for bad in (float('nan'), -.01, True, 1.):
+                with self.assertRaises(ValueError): Race(self.geometry, self.cameras, 6., **{key:bad})
+
+    def test_long_slow_course_has_an_explicit_bounded_timeout(self):
+        # Even ideal constant speed needs >120 s for this requested scenario.
+        self.assertGreater(2 * 28.84 / (1.67 * .25), 120.)
+        for limit in (120., 240.):
+            self.race = Race(self.geometry, self.cameras, 28.84,
+                             speed_fraction=.25, race_timeout_s=limit)
+            self.race.started = 1.
+            self.race.state = 'UPHILL'
+            self.feed(121.04)
+            self.assertEqual(self.race.tick(121.04, 121.04).state,
+                             'FAULT' if limit == 120. else 'UPHILL')
+            self.assertEqual(self.race.tick(241.04, 241.04).state, 'FAULT')
+        for bad in (0., -1., True, float('nan'), float('inf')):
+            with self.assertRaises(ValueError):
+                Race(self.geometry, self.cameras, 28.84, race_timeout_s=bad)
 
 
 if __name__ == '__main__': unittest.main()

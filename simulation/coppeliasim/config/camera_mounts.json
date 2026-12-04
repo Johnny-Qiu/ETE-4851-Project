@@ -1,17 +1,20 @@
 {
   "_notes": "Johnny's 2026-12-01 tape measurements. Lens centres in base_link (X forward, Y left, Z up). Height, horizon and focal length come from johnny/config/camera_geometry.json. Tire edges, not chassis panels, define brake clearance.",
   "front": {
-    "lens_x_m": 0.165,
+    "lens_x_m": 0.17,
+    "lens_x_from_geometry": true,
     "lens_y_m": 0.0,
-    "tire_edge_x_m": 0.165,
+    "tire_edge_x_m": 0.17,
+    "tire_edge_from_lens_gap": true,
     "reported_lens_to_edge_m": 0.0
   },
   "rear": {
     "lens_x_m": -0.11,
+    "lens_x_from_geometry": true,
     "lens_y_m": 0.0,
     "tire_edge_x_m": null,
     "tire_edge_from_wheel_envelope": true,
     "_edge_notes": "Johnny confirmed 2026-12-01: use lens X=-0.11 m and the actual tire edge (about 5.5 cm gap), discard the conflicting 22 cm report. Derive rear edge from shared wheelbase/2 + wheel radius."
   },
-  "intrinsics_status": "provisional_until_J19"
+  "intrinsics_status": "measured_J19_2026_12_02_pinhole_no_distortion"
 }

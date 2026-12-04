@@ -3,7 +3,7 @@
 Cameras come from johnny/start_all.sh (NO_DASHBOARD=1 so the serial port is free; NO_LIDAR=1 is fine).
 Arm + start + log with johnny/race/race_go.py; nothing here arms the car or starts the race.
 
-    ros2 launch robot_bringup race_car.launch.py course_length_m:=28.84 speed_fraction:=0.25
+    ros2 launch robot_bringup race_car.launch.py course_length_m:=28.96 speed_fraction:=0.5 heading_fallback:=true tile_seams:=true target_overshoot_m:=0.4
 
 course_length_m = start-line plane to turnaround-tape plane, along the lane (19 tiles x ~59.75 in = 28.84 m).
 LiDAR safety is off on purpose: its reverse cap is 0.4 m/s and the slope ahead reads as an obstacle. Someone must
@@ -23,17 +23,22 @@ REPO = os.path.expanduser('~/ETE-4851-Project')
 def generate_launch_description():
     share = get_package_share_directory
     cfg = LaunchConfiguration('config_dir')
+    fallback = LaunchConfiguration('heading_fallback')
     args = [DeclareLaunchArgument(n, default_value=d) for n, d in (
         ('course_length_m', ''), ('speed_fraction', '0.25'), ('surface', 'pavement'), ('start_edge_gap_m', '0.0'),
+        ('heading_fallback', 'false'), ('tile_seams', 'false'), ('use_confirmed_tape', 'false'),
+        ('target_overshoot_m', '0.20'), ('race_timeout_s', '120.0'),
         ('debug', 'true'), ('config_dir', os.path.join(REPO, 'johnny/config')),
         ('camera_mounts_file', os.path.join(REPO, 'simulation/coppeliasim/config/camera_mounts.json')))]
     base = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(share('robot_hardware'), 'launch', 'base.launch.py')),
         launch_arguments={'surface': LaunchConfiguration('surface'), 'safety': 'false',
-                          'heading_hold': 'false'}.items())
+                          'heading_hold': fallback, 'heading_hold_blend': fallback,
+                          'heading_hold_keep_target': fallback}.items())
     lane = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(share('robot_perception'), 'launch', 'lane.launch.py')),
-        launch_arguments={'debug': LaunchConfiguration('debug')}.items())
+        launch_arguments={'debug': LaunchConfiguration('debug'),
+                          'tile_seams': LaunchConfiguration('tile_seams')}.items())
     race = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(share('robot_navigation'), 'launch', 'race.launch.py')),
         launch_arguments={
@@ -43,5 +48,9 @@ def generate_launch_description():
             'course_length_m': LaunchConfiguration('course_length_m'),
             'start_edge_gap_m': LaunchConfiguration('start_edge_gap_m'),
             'speed_fraction': LaunchConfiguration('speed_fraction'),
+            'heading_fallback': fallback,
+            'target_overshoot_m': LaunchConfiguration('target_overshoot_m'),
+            'race_timeout_s': LaunchConfiguration('race_timeout_s'),
+            'use_confirmed_tape': LaunchConfiguration('use_confirmed_tape'),
             'surface': LaunchConfiguration('surface')}.items())
     return LaunchDescription(args + [base, lane, race])

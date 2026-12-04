@@ -1,0 +1,137 @@
+{
+  "success": true,
+  "ros_transport_tested": false,
+  "real_image_detector_tested": false,
+  "source_sha256": {
+    "ros2_ws/src/robot_navigation/robot_navigation/race.py": "750d117730de98a0564480a1c64eeea593bb076217379156fad1eda3755cf3d7",
+    "ros2_ws/src/robot_navigation/robot_navigation/race_geometry.py": "b12733f8f1cb07705a436ebe0a6c97ce8546b06ddcfb942a8b487bfb9560ad17",
+    "simulation/coppeliasim/lua/base.lua": "cde3740b58ee8dc2e0c201a74a0f41e4b4708995b1aee8b3532911f67da3ad6d",
+    "simulation/coppeliasim/lua/sensors.lua": "8b02bb7c69a1e17a13d3d22434d7165c18bee90647540669a85f1f63caf734fc",
+    "simulation\\coppeliasim\\runtime\\race_native.py": "0a158800bf6440b8da405ead95aabbb383ebe3233d68b65bd555fba8356a3ec1"
+  },
+  "scene_sha256": "be0134f7181fc5694f6f8768c2014f2d182ab7856f85690a15020294abcdb305",
+  "runs": [
+    {
+      "case": {
+        "name": "full_centre"
+      },
+      "success": true,
+      "checks": {
+        "done": true,
+        "prestart_zero": true,
+        "zero_contacts": true,
+        "all_wheels_inside": true,
+        "turn_far_edge": true,
+        "finish_far_edge": true,
+        "stopped_before_reverse": true,
+        "turnaround_target": true,
+        "finish_target": true,
+        "steering_modes": true,
+        "scheduled_rates": true
+      },
+      "finish_time_s": 8.559999999999894,
+      "maximum_lane_centre_deviation_m": 0.03862972552181281,
+      "maximum_swept_footprint_edge_m": 0.18234237364884057,
+      "turnaround_far_edge_overshoot_m": 0.18198709552679074,
+      "finish_rest_far_edge_overshoot_m": 0.18381486190572502,
+      "native_rates_hz": {
+        "wheel": 25.000000000000323,
+        "imu": 25.000000000000323,
+        "scan": 10.000000000000128,
+        "front": 29.962192816635547,
+        "rear": 29.962192816635547,
+        "lane": 29.962192816635547
+      },
+      "collision_steps": 0,
+      "transitions": [
+        {
+          "state": "IDLE",
+          "t": 0.02,
+          "truth": {
+            "t": 0.0,
+            "s": -0.18663358581399014,
+            "y": -4.263049170770431e-06,
+            "reach": 0.15209331150676275,
+            "speed": 0.07109590814847391
+          },
+          "mode": "4ws"
+        },
+        {
+          "state": "LAUNCH",
+          "t": 0.6000000000000002,
+          "truth": {
+            "t": 0.5600000000000002,
+            "s": -0.18659949415002497,
+            "y": -7.243794646438298e-06,
+            "reach": 0.15201713977605602,
+            "speed": 6.371420217460328e-05
+          },
+          "mode": "front"
+        },
+        {
+          "state": "UPHILL",
+          "t": 1.1200000000000006,
+          "truth": {
+            "t": 1.1000000000000005,
+            "s": 0.2941541628087475,
+            "y": 0.007350068205856654,
+            "reach": 0.14966109797042143,
+            "speed": 1.4714851628421897
+          },
+          "mode": "front"
+        },
+        {
+          "state": "TURN",
+          "t": 4.359999999999995,
+          "truth": {
+            "t": 4.299999999999996,
+            "s": 5.578127969090803,
+            "y": 0.033335800408562155,
+            "reach": 0.15195109831913894,
+            "speed": 1.6665750602138787
+          },
+          "mode": "front"
+        },
+        {
+          "state": "RETURN",
+          "t": 5.239999999999976,
+          "truth": {
+            "t": 5.199999999999977,
+            "s": 6.040487095526791,
+            "y": 0.03858248406899885,
+            "reach": 0.14972610196854147,
+            "speed": 0.022159886281917424
+          },
+          "mode": "front"
+        },
+        {
+          "state": "FINISH",
+          "t": 8.999999999999897,
+          "truth": {
+            "t": 8.959999999999898,
+            "s": 0.39583405375437924,
+            "y": 0.03325834409258974,
+            "reach": 0.15205877582208216,
+            "speed": 1.664971449992967
+          },
+          "mode": "rear"
+        },
+        {
+          "state": "DONE",
+          "t": 10.599999999999863,
+          "truth": {
+            "t": 10.559999999999864,
+            "s": -0.04231486190572501,
+            "y": 0.038418917042221036,
+            "reach": 0.14976453495809228,
+            "speed": 0.02216197100730308
+          },
+          "mode": "rear"
+        }
+      ],
+      "real_time_factor": 0.293918936165651,
+      "wall_paced": true,
+      "independent_check": "Full 3D truth axes and source-derived tire reach/footprint; core estimates do not score crossings"
+    }
+  ]
+}

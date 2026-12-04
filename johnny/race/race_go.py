@@ -162,19 +162,29 @@ def main():
                     time.sleep(0.04)
         # ---- one race run ----
         print(show(n))
-        if not n.drive or n.drive.get('fw') != '9':
+        if time.monotonic() - n.drive_time > 1.0 or n.drive.get('fw') != '9':
             print('No FW9 /drive/status - start race_car.launch.py (dashboard stopped).')
+            return 1
+        if time.monotonic() - n.race_time > .5:
+            print('No fresh /race/status - start race_car.launch.py.')
             return 1
         if n.race.get('state') != 'IDLE':
             ok, msg = call(n.reset, Trigger.Request())
             print('race reset:', ok, msg)
             time.sleep(0.3)
         f = n.lane_row('front')
-        if f[0] is None or f[0] < 0.5:
+        heading_fallback = n.race.get('heading_fallback') is True
+        lane_ready = f[0] is not None and f[0] >= .5
+        if not lane_ready and not heading_fallback:
             print('Front lane not seen with confidence >= 0.5 - fix the camera/lane first (run --check).')
             return 1
+        if heading_fallback and n.drive.get('heading_hold_blend') is not True:
+            print('Heading fallback requires the updated base with blended heading hold enabled.')
+            return 1
+        if heading_fallback:
+            print('Heading hold and wheel distance are primary. Camera steering is optional.')
         if not ask(f'Car staged behind the start line, lane clear, someone ready to Ctrl+C? '
-                   f'(front conf {f[0]:.2f}, offset {f[1]:+.2f} m, width {f[3]:.2f} m)'):
+                   f'(front conf {fmt(f[0])}, offset {fmt(f[1])} m, width {fmt(f[3])} m)'):
             return 1
         ok, msg = call(n.enable, SetBool.Request(data=True))
         print('arm:', ok, msg)
@@ -212,6 +222,9 @@ def main():
                     print('\r' + show(n), end='', flush=True)
                     last = time.monotonic()
                 if s in ('DONE', 'FAULT'):
+                    break
+                if time.monotonic() - n.race_time > 1.0 or time.monotonic() - n.drive_time > 1.5:
+                    print('\nRace or drive status lost.')
                     break
                 if n.drive.get('state') != 'armed' and time.monotonic() - n.drive_time < 1.0:
                     print('\nbase no longer armed:', n.drive.get('reason'))

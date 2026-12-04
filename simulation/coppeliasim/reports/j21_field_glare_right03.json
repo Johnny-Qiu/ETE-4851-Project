@@ -1,0 +1,58 @@
+{
+  "scope": "Stationary read-only camera observation; no driving publishers",
+  "elapsed_s": 7.024964584998088,
+  "raw_counts": {
+    "rear": 141,
+    "front": 127
+  },
+  "cameras": {
+    "rear": {
+      "samples": 26,
+      "usable": 1,
+      "median_offset_m": -0.26885608875652944,
+      "median_heading_deg": 13.139444763599448,
+      "median_luma": 198.7107026143791,
+      "median_clipped_fraction": 0.034528186274509806,
+      "last": {
+        "lateral_offset_m": 0.0,
+        "heading_err_rad": 0.0,
+        "lane_width_m": 1.524,
+        "confidence": 0.0,
+        "tape_distance_m": null,
+        "detector_ms": 37.85571499975049,
+        "age_ms": 46.77987098693848,
+        "mean_luma": 198.7734477124183,
+        "clipped_fraction": 0.03471200980392157
+      }
+    },
+    "front": {
+      "samples": 26,
+      "usable": 26,
+      "median_offset_m": -0.017385103534663493,
+      "median_heading_deg": 0.9976774200363371,
+      "median_luma": 210.59772263071898,
+      "median_clipped_fraction": 0.08853145424836602,
+      "last": {
+        "lateral_offset_m": 0.026955996548748917,
+        "heading_err_rad": -0.08092921419606508,
+        "lane_width_m": 1.524,
+        "confidence": 0.7,
+        "tape_distance_m": null,
+        "detector_ms": 42.36800899889204,
+        "age_ms": 81.87603950500488,
+        "mean_luma": 210.23145424836602,
+        "clipped_fraction": 0.08567197712418301
+      }
+    }
+  },
+  "operator_label": "Operator confirmed measured 0.30 m right; direct headlights invalidated test",
+  "control_readback": {
+    "auto_exposure": 1,
+    "exposure_time_absolute": 6500,
+    "gain": 100,
+    "brightness": 255,
+    "note": "Readback only, unchanged during this session; actual effective shutter not validated."
+  },
+  "observed_detector_sha256": "70099f9a6683dc54f6342134941425fad329f5ca55d319340cf1ed8c84505ce4",
+  "observed_variant": "Temporary staged detector with 10-percent clipping gate; final offline regression tightens this to 2 percent."
+}
