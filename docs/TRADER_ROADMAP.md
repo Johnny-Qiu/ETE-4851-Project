@@ -263,6 +263,9 @@ Workflow:
 **Exit:** offline tests green; bundles match; your own two-seed run is valid (timing passed), with numbers recorded
 as **your Mac baseline**. If 4B is blocked: offline parts done, blocker written up, continue with S1 using section 5.
 
+**Status 2026-12-03 (Teammate3):** offline parts done (Apple M1 Pro 16 GB, CoppeliaSim 4.10.0; 124 tests green;
+all four bundles replay to the S1 table). 4B blocked: no Ubuntu ARM64 VM/ISO yet. Not ticked until a valid own run.
+
 ### [ ] S1 — Close the post_4 route-reverse gate (Milestone A)
 **Johnny's reference result (2026-12-03, source 64b3e0d, oracle tags + truth localization, grass; report
 `reports/trader_dubins_staging_acceptance_20261203.json`).** Order in both seeds: post_3 -> post_1 -> post_2 ->
@@ -291,6 +294,9 @@ speed with a heading far from the staging yaw. That is an **arrival-geometry pro
    - All numbers are named parameters with their reason written next to them.
    - Unit-test the transitions, and that occupied-post/`REORDER`/`ATTEMPTED` logic is unchanged.
    - Run the focused post_4 scenario, then both seeds.
+   - **Status 2026-12-03:** steps 1 and 2 done offline (dc0ea24, `runtime/trader_leg_analysis.py`,
+     `reports/trader_legs/s1_leg_analysis_20261203.txt`, `test/test_trader_prestage.py`). Sim result pending:
+     SIM REQUEST "prestage-A" in TASKS.md.
 3. Candidate B (tuning): a Trader-only `config/mppi_trader.json` (shape of `mppi_tuned.json`) adding forward
    preference.
    - Today's critics: `ConstraintCritic, CostCritic, GoalCritic, GoalAngleCritic, PathAlignCritic, PathFollowCritic,

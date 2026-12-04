@@ -1535,3 +1535,12 @@ run `python3 johnny/race/race_go.py --check`. For the supervised run,
 close the check and use `python3 johnny/race/race_go.py --timeout 90`.
 Record the stopped rear tire's distance from the actual tape and note
 whether the car crossed a lane seam on the descent.
+
+## 2026-12-03 — Trader handoff (S1)
+- Done: merged origin/sim/dev (2ecb784). S0 offline parts: suite green, four leg bundles replay to the S1 table, core files read. S1 step 1: `simulation/coppeliasim/runtime/trader_leg_analysis.py` (summary tables, reverse-run starts; output in `reports/trader_legs/s1_leg_analysis_20261203.txt`). Finding: seed 1 post_4 arrives heading-aligned (|err| < 0.05 rad from 222 s) but 0.27 m off staging and shunts ±0.2 m/s for ~30 s (18 reverse runs) before capture; other legs reverse 2–4 times within 0.12 m. S1 step 2, candidate A (dc0ea24): `trader.py` sends a waypoint 2.0 m out on the staging axis facing the post, switches to staging inside 0.6 m and 0.35 rad, 30 s timeout fallback, skipped within 1 m of staging, run-in capped at 0.5 m/s; decision state stays GO_TO_POST (result `prestage`). `TRADER_PRESTAGE=off` selects the old behaviour. 8 new tests in `test/test_trader_prestage.py`.
+- Measured: machine Apple M1 Pro, 16 GB, own Mac, CoppeliaSim 4.10.0 rev0 on macOS. No sim runs on this Mac (no valid runs; nothing judged). Offline: 132 passed, 16 skipped, 47 subtests.
+- Sim setup state: 4A fine (CoppeliaSim installed; UTM installed). 4B blocked: no Ubuntu 26.04 ARM64 VM; the ISO download (2–3 GB) was not yet approved by the Mac's owner, so ROS 2 / Nav2 cannot run here.
+- Half-done / next step: wait for Johnny's "Sim result" on SIM REQUEST "prestage-A"; analyse the exported post_4 leg with `trader_leg_analysis.py`. If route reverse still > 1.60 m, try candidate B (`config/mppi_trader.json`, forward preference; check `parameters.apply_tuning` accepts an added critic). Once the ISO download is approved, set up 4B and do the S0 two-seed baseline.
+- Commands: `source .venv/bin/activate; export PYTHONPATH="$PWD/ros2_ws/src/robot_navigation:$PWD/ros2_ws/src/robot_description"; python3 -m pytest -q ros2_ws/src/robot_navigation/test`; `python3 simulation/coppeliasim/runtime/trader_leg_analysis.py simulation/coppeliasim/reports/trader_legs/*`
+- Uncommitted files: none   Unpushed commits: none
+- Needs Johnny: SIM REQUEST Trader prestage-A (section 5); no section 7 item yet.
