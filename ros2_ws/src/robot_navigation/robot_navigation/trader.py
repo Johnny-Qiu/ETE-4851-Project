@@ -1,6 +1,7 @@
 """Event 4 Trading Post strategy core. See event_common.py for shared types and geometry."""
 from itertools import permutations
 import math
+import os
 
 from .event_common import BOUND, Decision, corners, distance, exterior_gap, inside, wrap
 
@@ -25,8 +26,31 @@ def plan_posts(base,posts,speed=1.,dock_seconds=9.):
     return min(choices) if choices else (0.,[])
 
 
+# Pre-staging waypoint (roadmap S1, candidate A). The S1 post_4 failure was MPPI shunting near staging after
+# arriving at full speed with the heading ~2.6 rad from the staging yaw. A waypoint further out on the staging
+# axis, facing the post, makes the last stretch into staging straight and aligned. Every number is a named,
+# retunable strategy value, not a measurement.
+PRESTAGE_DISTANCE_M=2.0      # roadmap range 1.5-2.5 m; 5x the 0.3965 m equivalent minimum radius of straight run-in
+PRESTAGE_CAPTURE_M=.6        # switch to staging inside this radius: looser than the 0.10 m staging checker, so the
+                             # car need not settle exactly, and still leaves >=1.4 m of straight run-in
+PRESTAGE_HEADING_RAD=.35     # ...and only with the heading within 20 deg of the staging yaw
+PRESTAGE_TIMEOUT_S=30.       # S1 route-to-capture took 22.6 s (pass) / 57.2 s (fail): after 30 s fall back to the
+                             # direct staging goal (the previous behaviour), so the waypoint can never strand the car
+PRESTAGE_SKIP_M=1.           # already within 1 m of staging (REALIGN, a start at staging): go straight to staging
+FINAL_APPROACH_SPEED_MPS=.5  # run-in speed cap after the waypoint; S1 seed 1 reached staging at 0.99 m/s and shunted
+
+
+def prestage_setting():
+    """TRADER_PRESTAGE=off selects the previous direct-to-staging behaviour (kept until Johnny accepts the change);
+    a number overrides the waypoint distance in metres."""
+    value=os.environ.get('TRADER_PRESTAGE','').strip().lower()
+    if value in ('off','0','none','false'):return None
+    return float(value) if value else PRESTAGE_DISTANCE_M
+
+
 class TradingPost:
-    def __init__(self,base,posts,wheelbase=.225,track=.195,speed=1.,time_limit=None,missed_penalty=None,departure_policy=None):
+    def __init__(self,base,posts,wheelbase=.225,track=.195,speed=1.,time_limit=None,missed_penalty=None,departure_policy=None,
+                 prestage_distance_m='default'):
         self.posts={p['id']:p for p in posts};self.estimate,self.order=plan_posts(base,posts,speed)
         self.wheelbase=wheelbase;self.track=track;self.speed=speed
         self.state='GO_TO_POST';self.visited=set();self.attempted=set();self.undock_start=None
@@ -34,6 +58,10 @@ class TradingPost:
         self.skipped=set()
         self.departure_policy=departure_policy;self.stop_since=None;self.departure_turn_start=None;self.departure_direction=1
         self.departure_destination=None;self.departure_pull_start=None
+        self.prestage_distance_m=prestage_setting() if prestage_distance_m=='default' else prestage_distance_m
+        if self.prestage_distance_m is not None and not (math.isfinite(self.prestage_distance_m) and self.prestage_distance_m>0):
+            raise ValueError('prestage distance must be positive, or None for direct staging')
+        self.prestage_post=None;self.prestage_since=None;self.prestage_cleared=None
         # Organizer values stay unset by default; never invent a missed-post penalty.
         while time_limit is not None and missed_penalty is not None and self.estimate>time_limit and len(self.order)>1:
             alternatives=[]
@@ -43,6 +71,30 @@ class TradingPost:
             cost,pid,order=min(alternatives)
             if self.estimate-cost<=missed_penalty:break
             self.skipped.add(pid);self.order=order;self.estimate=cost
+
+    def prestage_pose(self,post):
+        """On the staging axis, prestage_distance_m further out, facing the post like the staging pose."""
+        nx,ny=post['outward'];x,y,yaw=post['staging']
+        return (x+nx*self.prestage_distance_m,y+ny*self.prestage_distance_m,yaw)
+
+    def approach(self,o,pid,post,at_stage,occupied):
+        """Nav2 goal for GO_TO_POST: the pre-staging waypoint first, then staging."""
+        staging=tuple(post['staging'])
+        if self.prestage_distance_m is None or occupied:
+            return Decision('GO_TO_POST',goal=staging,speed_limit=.2 if occupied or at_stage<.5 else self.speed,goal_checker='staging_goal_checker')
+        if self.prestage_post!=pid:
+            self.prestage_post,self.prestage_since=pid,o.now
+            if at_stage<=PRESTAGE_SKIP_M:self.prestage_cleared=pid
+        if self.prestage_cleared!=pid:
+            waypoint=self.prestage_pose(post)
+            reached=distance(o.pose,waypoint)<=PRESTAGE_CAPTURE_M and abs(wrap(o.pose[2]-post['yaw']))<=PRESTAGE_HEADING_RAD
+            if reached or o.now-self.prestage_since>PRESTAGE_TIMEOUT_S:
+                self.prestage_cleared=pid
+            else:
+                # Same state name, so audits and replays that key on GO_TO_POST are unchanged.
+                return Decision('GO_TO_POST',goal=waypoint,speed_limit=self.speed,goal_checker='staging_goal_checker',result='prestage')
+        return Decision('GO_TO_POST',goal=staging,speed_limit=.2 if at_stage<.5 else min(self.speed,FINAL_APPROACH_SPEED_MPS),
+                        goal_checker='staging_goal_checker')
 
     def wheels_inside(self,pose,post):
         wheels=corners(pose,self.wheelbase,self.track);nx,ny=post['outward'];ox,oy=post['opening']
@@ -97,7 +149,7 @@ class TradingPost:
                 self.state='DOCK'
             else:
                 self.state='GO_TO_POST'
-                return Decision(self.state,goal=tuple(post['staging']),speed_limit=.2 if occupied or at_stage<.5 else self.speed,goal_checker='staging_goal_checker')
+                return self.approach(o,pid,post,at_stage,occupied)
         if self.state=='DOCK':
             if not tag_ready:
                 return Decision('DOCK_WAIT_PERCEPTION',velocity=(0.,0.))
