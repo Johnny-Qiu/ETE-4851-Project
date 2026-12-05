@@ -615,3 +615,6 @@ Caveats / follow-ups:
   180 LiDAR + stereo). Match-day: vs the strong team evader_leave_mode=early (patient significantly worse in sim);
   vs the 3 typical teams patient (Johnny's preference; equal to early in sim). Opponent numbers in match2d
   OPPONENTS are guesses until measured. Details: docs/EVADER_TUNING_LOG.md v6.
+- 2026-12-05 Evader v7 part 1 (4564e94): deployment give-up fixed. Johnny's U-pocket hide (reverse in, nose out)
+  built as pocket_hide, OFF by default: never vs the strong team (1/120 when it checks posts); vs the typical teams
+  only if practice shows they drive out to the posts (57 vs 26/120 in sim). match2d posts were turned 90 deg, fixed.
