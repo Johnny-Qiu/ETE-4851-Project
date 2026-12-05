@@ -611,3 +611,7 @@ Caveats / follow-ups:
 - 2026-12-05 Evader v5 stall mode: built and measured, NOT adopted (stall=False default = v4, 26.7 %; v5 22.9-23.8 %).
   Open rules question for Johnny: may an Evader that left its hide undiscovered park again elsewhere?
   (stall_hold_undiscovered knob). Details: docs/EVADER_TUNING_LOG.md v5.
+- 2026-12-05 Evader v6: opponents are all differential drive (3 slower with LiDAR like ours, 1 faster with front
+  180 LiDAR + stereo). Match-day: vs the strong team evader_leave_mode=early (patient significantly worse in sim);
+  vs the 3 typical teams patient (Johnny's preference; equal to early in sim). Opponent numbers in match2d
+  OPPONENTS are guesses until measured. Details: docs/EVADER_TUNING_LOG.md v6.
