@@ -1,0 +1,24 @@
+Evader wins overall  23.8 %  (240 matches)
+  by opponent strong:  18.3  typical:  29.2
+  by hunter   guard:  10.0  shuffle:  25.0  square:  35.3  tour:  26.0
+  by blocks   1:  25.6  3:  18.2  5:  29.0
+  results  hunter_wins_hit 183, evader_wins_extracted 57
+  matches with contact 12
+  Hunter ahead when we fled: 239 matches, Evader wins  23.4 %;  stall used in 0 matches, wins there   0.0 %
+  HIDE ended by  discovered 171, minute over, Hunter not in view 65, leave deadline 3, Hunter within 4 m 1
+
+Variant {'pocket_hide': True}:
+Evader wins overall  18.8 %  (240 matches)
+  by opponent strong:  11.7  typical:  25.8
+  by hunter   guard:   2.9  shuffle:  30.8  square:  35.3  tour:   6.0
+  by blocks   1:  16.7  3:  18.2  5:  22.6
+  results  hunter_wins_hit 195, evader_wins_extracted 45
+  matches with contact 10
+  Hunter ahead when we fled: 240 matches, Evader wins  18.8 %;  stall used in 0 matches, wins there   0.0 %
+  HIDE ended by  leave deadline 120, minute over, Hunter not in view 120
+
+Compare baseline vs {'pocket_hide': True} on the same 240 matches
+  all      baseline  57/240  variant  45/240   only baseline  44  only variant  32   sign test p = 0.207
+  typical  baseline  35/120  variant  31/120   only baseline  25  only variant  21   sign test p = 0.659
+  strong   baseline  22/120  variant  14/120   only baseline  19  only variant  11   sign test p = 0.200
+  789 s wall, seeds 5000..5119, evader kwargs {}, per opponent {'typical': {'leave_mode': 'patient'}, 'strong': {}}

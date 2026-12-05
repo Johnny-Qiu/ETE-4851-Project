@@ -174,6 +174,10 @@ FLEE_STALL (v5, OFF by default: did not beat v4, see EVADER_TUNING_LOG.md v5)  t
 DONE    when the safe-zone plane is crossed
 ```
 
+v7 (2026-12-05): deployment fallback (accept a near-miss park that hides as well; from 45 s park anywhere fully in one
+zone). Pocket hide (reverse into a U post, nose out; `pocket_hide`, OFF): never against the strong team; against the
+typical teams only if practice shows they check the posts. Numbers in EVADER_TUNING_LOG.md v7.
+
 Hide-spot rules:
 - Reachable before 0:55 with margin.
 - Escape length ≤ 11 m (tune). Hiding behind posts (escapes 16-22 m) tested worse against a 10 m LiDAR Hunter.

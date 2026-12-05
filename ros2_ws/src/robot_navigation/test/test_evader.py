@@ -221,5 +221,65 @@ class EvaderV6(unittest.TestCase):
         self.assertFalse(e._exposed((-3., 0.), (0., 0.)))
 
 
+class EvaderDeployFallback(unittest.TestCase):
+    """v7: seed 5080 parked 4 cm off but 9 deg off the hide yaw, retried for 54 s and gave up (rule loss)."""
+
+    def test_accepts_a_near_miss_that_hides_as_well(self):
+        e = Evader([BLOCK], scan_s=0.)
+        pose = (e.hide[0] + .04, e.hide[1], e.hide_yaw + .16)
+        self.assertGreaterEqual(e.hidden_fraction(*pose), e.hidden - e.park_accept_hidden)
+        self.assertEqual(e.tick(Observation(10., pose)).state, 'HIDE')
+
+    def test_parks_anywhere_in_one_zone_after_settle_time(self):
+        far = (2., 2., 0.)
+        self.assertNotEqual(Evader([BLOCK], scan_s=0.).tick(Observation(30., far)).state, 'HIDE')
+        self.assertEqual(Evader([BLOCK], scan_s=0.).tick(Observation(46., far)).state, 'HIDE')
+        on_line = (0.05, 2., 0.)                     # straddles a centerline: not a legal park
+        d = Evader([BLOCK], scan_s=0.).tick(Observation(51., on_line))
+        self.assertNotIn(d.state, ('HIDE', 'DEPLOY_STOP'))
+
+
+class EvaderPocket(unittest.TestCase):
+    POCKET = (7.7635, 7.7635, math.pi / 4)       # back face midpoint, outward yaw (config/event_posts.json)
+
+    def _e(self):
+        return Evader([BLOCK], scan_s=0., pocket_hide=True, pockets=[self.POCKET])
+
+    def test_hide_is_in_the_pocket_nose_out(self):
+        e = self._e()
+        along, lat, h = e.pocket_frame((*e.hide, e.hide_yaw))
+        self.assertAlmostEqual(along, e.pocket_gap + e.car[0] / 2)
+        self.assertAlmostEqual(lat, 0.)
+        self.assertAlmostEqual(h, 0.)
+
+    def test_reverses_in_and_steers_toward_the_axis(self):
+        e = self._e()
+        c, s = math.cos(math.pi / 4), math.sin(math.pi / 4)
+        stage = e.pocket_gap + e.car[0] / 2 + e.pocket_stage_m
+        at = lambda a, l: (self.POCKET[0] + a * c - l * s, self.POCKET[1] + a * s + l * c, math.pi / 4)
+        far = e.tick(Observation(10., (3., 3.5, 0.)))                          # first goal: beside the U
+        along, lat, _ = e.pocket_frame((*far.goal[:2], 0.))
+        self.assertEqual(far.state, 'DEPLOY')
+        self.assertAlmostEqual(abs(lat), e.pocket_side_m)
+        self.assertGreater(along, e.car[0] / 2)
+        e.pocket_side_done = True
+        self.assertEqual(e.tick(Observation(11., (3., 3., 0.))).goal[:2], at(stage, 0.)[:2])   # then staging
+        d = e.tick(Observation(20., at(stage, .05)))
+        self.assertEqual(d.state, 'DEPLOY_POCKET')
+        self.assertLess(d.velocity[0], 0.)
+        self.assertGreater(d.velocity[1], 0.)    # left of the axis, reversing: yaw left so the tail swings right
+        self.assertEqual(e.tick(Observation(25., e.hide + (e.hide_yaw,))).state, 'HIDE')
+
+    def test_flee_starts_straight_out_of_the_pocket(self):
+        e = self._e()
+        p = (*e.hide, e.hide_yaw)
+        e.pocket_staged = True
+        self.assertEqual(e.tick(Observation(20., p)).state, 'HIDE')
+        h = Track('hunter', p[0] - 1.5, p[1] - 1.5, seen=81., moving_for=1)
+        d = e.tick(Observation(81., p, tracks=[h]))
+        self.assertEqual(d.state, 'FLEE_POCKET_EXIT')
+        self.assertGreater(d.velocity[0], 0.)
+
+
 if __name__ == '__main__':
     unittest.main()

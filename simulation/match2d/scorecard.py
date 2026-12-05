@@ -69,8 +69,9 @@ def evader_kwargs_for(opp, kw, per_opp):
 
 
 def one_v6(args):
-    seed, opp, kw = args
+    seed, opp, kw, force_style = (*args, None)[:4]
     style, blocks = v6_layout(seed)
+    style = force_style or style
     m = Match(opponent_config(opp, seed=seed, hunter_style=style, n_blocks=blocks, evader_kwargs=kw))
     m.run()
     return _row((opp, style, blocks, seed), m)
@@ -88,9 +89,9 @@ def scorecard(seeds, kw, first_seed=1000, processes=None, memory=False):
     return run(jobs, one_legacy, processes)
 
 
-def scorecard_v6(seeds, kw, first_seed=5000, per_opp=None, opponents=V6_OPPONENTS, processes=None):
+def scorecard_v6(seeds, kw, first_seed=5000, per_opp=None, opponents=V6_OPPONENTS, processes=None, hunter_style=None):
     per_opp = per_opp or {}
-    jobs = [(s, opp, evader_kwargs_for(opp, kw, per_opp)) for s in range(first_seed, first_seed + seeds)
+    jobs = [(s, opp, evader_kwargs_for(opp, kw, per_opp), hunter_style) for s in range(first_seed, first_seed + seeds)
             for opp in opponents]
     return run(jobs, one_v6, processes)
 
@@ -163,6 +164,7 @@ def main():
         ap.add_argument(f'--evader-{opp}', action='append', default=[], metavar='KEY=VALUE',
                         help=f'Evader tunable against the {opp} opponent only')
     ap.add_argument('--opponents', default=','.join(V6_OPPONENTS), help='v6: comma list, e.g. strong')
+    ap.add_argument('--hunter-style', default=None, help="v6: force one search style for every layout, e.g. posts")
     ap.add_argument('--compare', action='append', default=[], metavar='KEY=VALUE',
                     help='also run baseline + these tunables on the same matches and compare (v6 suite)')
     a = ap.parse_args()
@@ -176,11 +178,11 @@ def main():
     per_opp = {opp: parse_kw(getattr(a, f'evader_{opp}')) for opp in V6_OPPONENTS}
     seeds, first = a.seeds or 120, a.first_seed or 5000
     opps = tuple(a.opponents.split(','))
-    base = scorecard_v6(seeds, kw, first, per_opp, opps)
+    base = scorecard_v6(seeds, kw, first, per_opp, opps, hunter_style=a.hunter_style)
     report(base, ('opponent', 'hunter', 'blocks'))
     if a.compare:
         ckw = parse_kw(a.compare)
-        variant = scorecard_v6(seeds, {**kw, **ckw}, first, per_opp, opps)
+        variant = scorecard_v6(seeds, {**kw, **ckw}, first, per_opp, opps, hunter_style=a.hunter_style)
         print(f'\nVariant {ckw}:')
         report(variant, ('opponent', 'hunter', 'blocks'))
         compare(base, variant, ckw)

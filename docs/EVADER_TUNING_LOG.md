@@ -281,3 +281,57 @@ Next:
    half the matches before we may move): hide choice against a 10 m front-view searcher, e.g. hides it reaches
    last on its likely tour.
 4. Real car: run event_node with the new parameters; CoppeliaSim check of a typical-opponent match.
+
+## v7 part 1: deployment fallback, U-post fix, pocket hide trial (2026-12-05)
+
+**Deployment give-up (seed 5080), fixed.** The hide was 4.5 m away; the Nav2 stand-in reached it at 10 s within 4 cm
+but 9 deg (0.16 rad) off the hide yaw. Arrival needed < 0.15 rad, so the follower backed off 1 m and re-approached
+~20 times, always slightly off, and at 0:55 the Evader gave up (DONE = not parked = rule loss, and it would never
+flee). Fix (`evader.py`): accept a stopped pose within `park_accept_m` 0.3 m that hides at least as well (hidden
+share >= goal - 0.05); from `settle_s` 45 s accept any stopped pose fully inside one zone; at 50 s stop if inside
+one zone. Seed 5080 now parks at 10.4 s and wins; 0 rule losses in 480 matches (v6: 2).
+
+**Sim bug: posts were turned 90 deg.** `match2d` made each post a box with its 32 in side along the radial line, so
+only the 16 in side faced the origin. Now each post is the U from `config/event_posts.json`: back wall (32 in) toward
+the origin, 16 x 8 in pocket opening outward, as three boxes (back wall + two arms) so a car can park in it. The
+Evader's map keeps each post as one solid box. Baseline after the fix (v6 settings, seeds 5000-5119): typical
+29.2 % (was 30.0), strong 18.3 % (was 11.7: more cover near the posts). Real car: `event_node.py` still passes posts
+as bare centres (0.45 m squares) - to fix with the car check.
+
+**Pocket hide (Johnny's idea): `pocket_hide=True`.** Reverse into the nearest post pocket (keeps the zone the cover
+choice picked), nose out. Deploy: forward to a point 1.0 m beside the U, then a staging pose 1.6 m out on the
+pocket axis facing outward, then reverse in on the axis (steer so sin(yaw error) = 3 x lateral error, stop 0.03 m
+from the back wall; real car: rear camera on the back-wall tag gives the same errors). Parks by ~27 s, 0.235 m
+from the back face, 0 lateral error in the sim. Flee: 0.6 m straight out, then the normal escape planner. Earlier
+staging (1.2 m out, no side point) clipped an arm in every match.
+
+New sim-only Hunter style `posts` (`scorecard.py --hunter-style posts`): checks each U from 2.8 m outside its
+opening, random order, back through the centre. None of the four v6 styles ever goes past ~7 m, so they can never
+look into a pocket (the openings face outward); the organisers expect Evaders "inside a U".
+
+Results, paired on the same 120 layouts x 2 opponents (logs: `johnny/test_logs/2026-12-05_evader_v7_pocket/`):
+
+| Hunter search | Opponent | Cover hide (v6) | Pocket hide | p |
+|---|---|---|---|---|
+| v6 mix (never checks posts) | typical (patient) | 35 / 120 | 31 / 120 | 0.66 |
+| | strong (early) | 22 / 120 | 14 / 120 | 0.20 |
+| checks the posts | typical (patient) | 26 / 120 | **57 / 120** | < 0.001 |
+| | strong (early) | 38 / 120 | **1 / 120** | < 0.001 |
+
+Findings:
+- **Strong opponent: never use the pocket.** If it checks the posts it finds us in a dead end (1 win in 120).
+- **Typical opponents: the pocket is no worse when they ignore the posts and much better when they check them**
+  (in the sim the slower Hunter is out at the corners when we leave). Plausible but rests on guessed search tours.
+- Results are sensitive: an earlier pocket run (before the staging fix) gave strong 35 / 120 and tour-style 64 %
+  instead of 6 %. Single-style numbers swing with small timing changes; trust only the paired totals.
+- In the pocket the sim Hunter almost never discovers us; the match is decided by where it is when we leave.
+- Not checked: our real LiDAR is front-sector only (sim Evader sees 360 deg; walls block most of it in the pocket
+  anyway); 5 cm side clearance reversing on grass; whether real teams check the posts.
+
+Default stays `pocket_hide=False`. Not wired into `event_node` yet.
+
+Next:
+1. Watch practice matches: do the typical teams drive out to the posts? That decides the pocket for them.
+2. If yes: event_node parameter `evader_pocket_hide` + pockets from `event_posts.json`, and a reverse-into-pocket
+   test on the real car (rear camera + back-wall tag) on a mock U of cinder blocks.
+3. Fix event_node's post covers (bare centres -> real U boxes).

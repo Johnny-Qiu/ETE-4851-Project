@@ -34,7 +34,8 @@ from robot_navigation.hunter import Hunter  # noqa: E402
 
 SHOT_RANGE = 0.457  # 18 in, rule limit
 POST_XY = 7.763542982482911  # config/event_posts.json
-POST_SIZE = (0.812, 0.406)
+POST_SIZE = (0.812, 0.406)   # width across the opening x depth along the outward axis (config/event_posts.json)
+POCKET = (0.4064, 0.2032)    # pocket width x depth; the opening faces outward, away from the origin
 HUNTER_SEARCH = [(0., 0.), (-5., 5.), (0., 0.), (5., 5.), (0., 0.), (-5., -5.), (0., 0.), (5., -5.)]  # event_node.py
 
 
@@ -52,6 +53,11 @@ def hunter_search_points(style, rng):
             r, a = rng.uniform(2, 7), rng.uniform(0, 2 * math.pi)
             pts += [(r * math.cos(a), r * math.sin(a)), (0., 0.)]
         return pts
+    if style == 'posts':     # v7 (sim-only, not in the v6 mix): also checks the U posts from their open side
+        out = []             # (the organisers expect Evaders "inside a U"); random post order, back via the centre
+        for sx, sy in rng.sample([(1, 1), (-1, 1), (-1, -1), (1, -1)], 4):
+            out += [(sx * 4., sy * 4.), (sx * (POST_XY + 2.), sy * (POST_XY + 2.)), (0., 0.)]
+        return out
     raise ValueError(style)
 
 
@@ -183,8 +189,42 @@ def point_in_box(p, box, inflate=0.):
     return abs(dx * c - dy * s) <= L / 2 + inflate and abs(dx * s + dy * c) <= W / 2 + inflate
 
 
+def post_solid(cx, cy):
+    """A post as one solid box (x, y, yaw, length, width): length along the outward axis = the 16 in depth, so
+    the 32 in back wall faces the origin. (Before 2026-12-05 the box was turned 90 deg: narrow side to the origin.)"""
+    return (cx, cy, math.atan2(cy, cx), POST_SIZE[1], POST_SIZE[0])
+
+
+def post_parts(cx, cy):
+    """The U as three boxes (back wall + two arms) so a car can park in the 16 x 8 in pocket."""
+    yaw = math.atan2(cy, cx)
+    ux, uy = math.cos(yaw), math.sin(yaw)
+    tx, ty = -uy, ux
+    D, W = POST_SIZE[1], POST_SIZE[0]
+    pw, pd = POCKET
+    back = D - pd                         # back wall thickness along the axis
+    arm = (W - pw) / 2                    # arm thickness across the axis
+    bc = -D / 2 + back / 2                # back wall centre, along the axis from the post centre
+    ac = D / 2 - pd / 2                   # arm centres, along the axis
+    off = pw / 2 + arm / 2
+    return [(cx + ux * bc, cy + uy * bc, yaw, back, W)] + [
+        (cx + ux * ac + side * tx * off, cy + uy * ac + side * ty * off, yaw, pd, arm) for side in (1, -1)]
+
+
+def post_pockets():
+    """(x, y, outward yaw) of each pocket's back face midpoint: where a car reversing in stops."""
+    out = []
+    for sx in (1, -1):
+        for sy in (1, -1):
+            cx, cy = sx * POST_XY, sy * POST_XY
+            yaw = math.atan2(cy, cx)
+            d = POST_SIZE[1] / 2 - POCKET[1]
+            out.append((cx + math.cos(yaw) * d, cy + math.sin(yaw) * d, yaw))
+    return out
+
+
 def make_field(rng, n_blocks):
-    posts = [(sx * POST_XY, sy * POST_XY, math.atan2(-sy, -sx), *POST_SIZE) for sx in (1, -1) for sy in (1, -1)]
+    posts = [part for sx in (1, -1) for sy in (1, -1) for part in post_parts(sx * POST_XY, sy * POST_XY)]
     blocks = []
     while len(blocks) < n_blocks:
         r, a = rng.uniform(2.5, 6.5), rng.uniform(0, 2 * math.pi)
@@ -517,8 +557,14 @@ class Match:
         self.obstacles = self.posts + self.blocks
         # Same constructor arguments as event_node.py (posts + grey blocks as cover; fixed search tour).
         # Covers as (x, y, yaw, length, width); the Evader also accepts bare (x, y) as event_node.py sends today.
-        covers = [tuple(p) for p in self.posts] + ([] if cfg.evader_scans else [tuple(b) for b in self.blocks])
-        self.evader_sm = (evader_factory or (lambda covers: Evader(covers, **cfg.evader_kwargs)))(covers)
+        # The Evader's map has each post as one solid box (it hides behind posts, not in them, unless it is given
+        # the pockets: pocket_hide).
+        solid = [post_solid(sx * POST_XY, sy * POST_XY) for sx in (1, -1) for sy in (1, -1)]
+        covers = solid + ([] if cfg.evader_scans else [tuple(b) for b in self.blocks])
+        ekw = dict(cfg.evader_kwargs)
+        if ekw.get('pocket_hide'):
+            ekw.setdefault('pockets', post_pockets())
+        self.evader_sm = (evader_factory or (lambda covers: Evader(covers, **ekw)))(covers)
         points = hunter_search_points(cfg.hunter_style, random.Random(cfg.seed + 7919))
         self.hunter_sm = (hunter_factory or (lambda car: Hunter(points, length=car.length,
                                                                 width=car.width)))(cfg.hunter)

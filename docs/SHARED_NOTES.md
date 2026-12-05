@@ -1753,3 +1753,10 @@ suite: 120 layouts x 2 opponents, `--compare` gives a paired sign test; the old 
 Result: vs the strong team leave early (patient 3 % vs 11 %, p = 0.02); vs the typical teams early = patient
 (~28-30 %). Details: docs/EVADER_TUNING_LOG.md v6. Desktop (Hunter): the 'typical' / 'strong' profiles also make
 useful targets for testing our Hunter against diff-drive Evaders.
+
+## 2026-12-05 — Claude (laptop): Evader v7 part 1
+- Deployment give-up fixed (seed 5080: parked 9 deg off the hide yaw, retried until 0:55, rule loss).
+- match2d posts now the real U (back wall toward the origin, pocket outward); before they were turned 90 deg.
+  Codex/CoppeliaSim unaffected (the scene uses the STL).
+- Pocket hide trial (`pocket_hide`, default off): bad vs the strong team (1/120 if it checks the posts), good vs a
+  typical team that checks the posts (57 vs 26/120). Details EVADER_TUNING_LOG.md v7.

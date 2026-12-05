@@ -84,7 +84,10 @@ class Evader:
                  stall=False, stall_enter_m=.3, stall_break_m=1., stall_moving_m=3., stall_reserve_s=4., stall_memory_s=2.,
                  stall_switch_s=1., stall_away=(2., 3.), stall_hold_undiscovered=False, stall_wall_m=1.5,
                  leave_mode='early', hunter_fov_deg=360., blind_margin_deg=20.,
-                 stall_rings=(.8, 1.3, 2.), stall_exposure_weight=1.5, stall_goal_weight=.15, stall_hold_m=.35):
+                 stall_rings=(.8, 1.3, 2.), stall_exposure_weight=1.5, stall_goal_weight=.15, stall_hold_m=.35,
+                 park_accept_m=.3, park_accept_hidden=.05, settle_s=45.,
+                 pocket_hide=False, pockets=(), pocket_gap=.03, pocket_stage_m=1.6, pocket_side_m=1.0, pocket_speed=.25,
+                 pocket_k_lat=3., pocket_k_yaw=2., pocket_exit_m=.6, pocket_exit_speed=.8):
         # hide_mode 'shadow' (scored poses behind covers, see module doc) or 'radial' (original: hide_offset m
         # beyond the cover centre, facing the origin). hide_gap: min footprint-to-cover clearance (Nav2 inflation
         # 0.45 m makes the cost high this close, not lethal). unknown_cover_size: square assumed for bare (x, y).
@@ -129,8 +132,25 @@ class Evader:
         self.flee_margin = None      # escape margin at the moment HIDE ended (for the scorecard subset)
         self.route_margin_s = None   # margin of the current escape plan
         self.route_lead_m = None     # our lead on the current escape plan (see route_lead)
+        # v7 deployment fallback (seed 5080: Nav2 stand-in parked 4 cm off but 9 deg off the hide yaw, backed off
+        # and retried for 54 s, then DONE = rule loss). Accept a near pose that hides as well (within
+        # park_accept_m, hidden share >= goal - park_accept_hidden); from settle_s on, accept any stopped pose
+        # whose whole footprint is in one zone.
+        self.park_accept_m, self.park_accept_hidden, self.settle_s = park_accept_m, park_accept_hidden, settle_s
+        # v7 pocket hide (Johnny's idea, EVADER_TUNING_LOG.md v7): reverse into a post's 16 x 8 in pocket, nose out.
+        # pockets = (x, y, outward yaw) of each pocket's back face midpoint (config/event_posts.json centre +
+        # outward). Deploy: forward to a staging pose pocket_stage_m out, facing outward, then reverse in on the
+        # pocket axis (real car: rear camera on the back-wall tag gives the same along/lateral/yaw errors).
+        # Flee: straight out pocket_exit_m first, then the normal escape planner.
+        self.pocket_hide, self.pockets = pocket_hide and bool(pockets), [tuple(map(float, p)) for p in pockets]
+        self.pocket_gap, self.pocket_stage_m, self.pocket_speed = pocket_gap, pocket_stage_m, pocket_speed
+        self.pocket_k_lat, self.pocket_k_yaw = pocket_k_lat, pocket_k_yaw
+        self.pocket_exit_m, self.pocket_exit_speed = pocket_exit_m, pocket_exit_speed
+        self.pocket, self.pocket_staged, self.pocket_exit_from = None, False, None
+        self.pocket_side_m, self.pocket_side_done = pocket_side_m, False
         self.hide, self.hide_yaw = self._choose_hide(hide_mode, hide_gap, hide_offset)
         self.hidden = self.hidden_fraction(*self.hide, self.hide_yaw)
+        self._apply_pocket()
         self.home = zone(self.hide)
         self.state = 'DEPLOY'
         self.arrive = None
@@ -255,7 +275,71 @@ class Evader:
         self.boxes = [b for b in self.boxes if all(math.hypot(b[0] - n[0], b[1] - n[1]) > .3 for n in new)] + new
         self.hide, self.hide_yaw = self._choose_hide(self.hide_mode, self.hide_gap, self.hide_offset)
         self.hidden = self.hidden_fraction(*self.hide, self.hide_yaw)
+        self._apply_pocket()
         self.home = zone(self.hide)
+
+    # ------------------------------------------------------------------ v7 pocket hide
+    def _apply_pocket(self):
+        """Pocket mode: hide in the pocket nearest the cover hide (keeps the zone choice), nose out."""
+        if not self.pocket_hide:
+            return
+        bx, by, yaw = min(self.pockets, key=lambda p: math.hypot(p[0] - self.hide[0], p[1] - self.hide[1]))
+        self.pocket = (bx, by, yaw)
+        d = self.pocket_gap + self.car[0] / 2
+        self.hide, self.hide_yaw = (bx + d * math.cos(yaw), by + d * math.sin(yaw)), yaw
+        self.hidden = self.hidden_fraction(*self.hide, self.hide_yaw)
+
+    def pocket_frame(self, pose):
+        """(along, lateral, yaw error) of the car centre in the pocket frame (origin = back face midpoint)."""
+        bx, by, yaw = self.pocket
+        dx, dy = pose[0] - bx, pose[1] - by
+        c, s = math.cos(yaw), math.sin(yaw)
+        return dx * c + dy * s, -dx * s + dy * c, wrap(pose[2] - yaw)
+
+    def _pocket_deploy(self, o):
+        bx, by, yaw = self.pocket
+        target = self.pocket_gap + self.car[0] / 2
+        if not self.pocket_staged and not self.pocket_side_done:
+            # Via a point beside the U, so the path to the staging pose does not wrap tightly round an arm.
+            c, s_ = math.cos(yaw), math.sin(yaw)
+            side = 1. if (o.pose[0] - bx) * -s_ + (o.pose[1] - by) * c >= 0 else -1.
+            via = (bx + c * (target + .3) - s_ * side * self.pocket_side_m, by + s_ * (target + .3) + c * side * self.pocket_side_m)
+            if distance(o.pose, via) < .35:
+                self.pocket_side_done = True
+            else:
+                return Decision('DEPLOY', goal=(*via, yaw), speed_limit=self.deploy_speed_limit)
+        if not self.pocket_staged:
+            d = target + self.pocket_stage_m
+            stage = (bx + d * math.cos(yaw), by + d * math.sin(yaw), yaw)
+            if distance(o.pose, stage) < .2 and abs(wrap(o.pose[2] - yaw)) < .25 and abs(o.linear_speed_mps) < .03:
+                self.pocket_staged = True
+            else:
+                return Decision('DEPLOY', goal=stage, speed_limit=self.deploy_speed_limit)
+        along, lat, h = self.pocket_frame(o.pose)
+        left = along - target
+        if left <= .01:
+            return Decision('DEPLOY_POCKET', velocity=(0., 0.))
+        # Reversing: lateral error decays when sin(h) = k_lat * lat (de/dt = v sin h with v < 0).
+        want = math.asin(max(-.5, min(.5, self.pocket_k_lat * lat)))
+        v = -max(.08, min(self.pocket_speed, left))
+        return Decision('DEPLOY_POCKET', velocity=(v, self.pocket_k_yaw * (want - h)))
+
+    def _park_ok(self, o):
+        """Stopped where the hide is (nearly) as good, or (after settle_s) anywhere fully inside one zone."""
+        if abs(o.linear_speed_mps) >= .03 or abs(o.angular_speed_rps) >= .05:
+            return False
+        if self.pocket_hide:
+            along, lat, h = self.pocket_frame(o.pose)
+            if self.pocket_staged and along - (self.pocket_gap + self.car[0] / 2) <= .01:
+                return True
+        elif distance(o.pose, self.hide) < self.park_accept_m and \
+                self.hidden_fraction(o.pose[0], o.pose[1], o.pose[2]) >= self.hidden - self.park_accept_hidden:
+            return True
+        return o.now >= self.settle_s and self._in_one_zone(o.pose)
+
+    def _in_one_zone(self, pose, margin=.1):
+        fp = _box_corners((pose[0], pose[1], pose[2], *self.car))
+        return len({(c[0] > 0, c[1] > 0) for c in fp}) == 1 and min(min(abs(c[0]), abs(c[1])) for c in fp) > margin
 
     # ------------------------------------------------------------------ deployment (forward-only starts)
     def deployment_alignment(self, o):
@@ -599,11 +683,17 @@ class Evader:
             self.scanned = None  # scan done: choose once
         if self.state == 'DEPLOY':
             goal = (*self.hide, self.hide_yaw)
-            if distance(o.pose, self.hide) < .15 and abs(wrap(o.pose[2] - goal[2])) < .15 and abs(o.linear_speed_mps) < .03 and abs(o.angular_speed_rps) < .05:
+            if (distance(o.pose, self.hide) < .15 and abs(wrap(o.pose[2] - goal[2])) < .15 and abs(o.linear_speed_mps) < .03 and abs(o.angular_speed_rps) < .05) \
+                    or self._park_ok(o):
                 self.arrive = o.now
                 self.state = 'HIDE'
+                self.home = zone(o.pose)
             elif o.now >= 55:
                 return Decision('DONE', velocity=(0., 0.), result='deployment_deadline_missed')
+            elif o.now >= self.settle_s + 5 and self._in_one_zone(o.pose):   # 50 s: stop here, parked by 0:55
+                return Decision('DEPLOY_STOP', velocity=(0., 0.))
+            elif self.pocket_hide:
+                return self._pocket_deploy(o)
             else:
                 align = self.deployment_alignment(o)
                 if align is not None:
@@ -615,8 +705,10 @@ class Evader:
         if self.state == 'HIDE':
             if self._should_flee(o, hunter):
                 self.state = 'FLEE'
-                self.backout_from = o.pose if self.nose_blocked(o.pose) else None
+                self.backout_from = o.pose if self.nose_blocked(o.pose) and not self.pocket_hide else None
                 self.backout_t = o.now
+                if self.pocket_hide and self.pocket_frame(o.pose)[0] < self.pocket_exit_m + self.car[0]:
+                    self.pocket_exit_from = o.pose
             else:
                 return Decision('HIDE', velocity=(0., 0.))
         if self.state == 'FLEE':
@@ -624,6 +716,12 @@ class Evader:
             if o.pose[0] * sx < 0 and o.pose[1] * sy < 0:
                 return Decision('DONE', velocity=(0., 0.), result='extracted')
             hunter_xy = self._hunter_estimate(o.now)
+            if self.pocket_exit_from is not None:
+                # Out of the pocket first (the planner cannot start inside the post's box): straight ahead.
+                if distance(o.pose, self.pocket_exit_from) < self.pocket_exit_m:
+                    along, lat, h = self.pocket_frame(o.pose)
+                    return Decision('FLEE_POCKET_EXIT', velocity=(self.pocket_exit_speed, -self.pocket_k_yaw * h))
+                self.pocket_exit_from = None
             if not self.route or o.now - self.last_route >= self.replan_s:
                 if self.route_mode == 'grid':
                     cost, route = self.plan_escape(o.pose, hunter_xy)
