@@ -608,3 +608,6 @@ Caveats / follow-ups:
 - 2026-12-04 Evader v4 (9ed250e): Johnny wants the Evader to react on the first clear sighting of an approaching
   Hunter and use cover as an obstacle (drive around the far side of the block). Implemented as 0.3 s discovery +
   steering backout + grid escape planner; scorecard 26.7 %. All Evader versions + numbers: docs/EVADER_TUNING_LOG.md.
+- 2026-12-05 Evader v5 stall mode: built and measured, NOT adopted (stall=False default = v4, 26.7 %; v5 22.9-23.8 %).
+  Open rules question for Johnny: may an Evader that left its hide undiscovered park again elsewhere?
+  (stall_hold_undiscovered knob). Details: docs/EVADER_TUNING_LOG.md v5.
