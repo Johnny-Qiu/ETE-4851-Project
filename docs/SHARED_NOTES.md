@@ -1741,3 +1741,15 @@ lead on the route opens), off by default (`stall=False`): on the 240-match score
 and the zone, and 106/109 hits are head-on. match2d gained `MatchConfig.hunter_memory` / `scorecard.py
 --hunter-memory` (sim-only wrapper: the Hunter drives to the last-seen Evader spot before searching; hunter.py
 unchanged). Desktop (Hunter): note that the real Hunter forgets a lost Evader at once.
+
+## 2026-12-05 — Claude (laptop): Evader v6, opponent models + new scorecard
+
+match2d now models the real opponents (Johnny: all four are differential drive): `CarConfig(drive='diff')` +
+`DiffFollower`, `Sensor(range, fov_deg, confirm_s)`, and `OPPONENTS` profiles 'typical' (slower, 360 LiDAR 6 m) and
+'strong' (faster, front 180 LiDAR + stereo, remembers the last-seen spot). `scorecard.py` default is now the v6
+suite: 120 layouts x 2 opponents, `--compare` gives a paired sign test; the old matrix is `--suite legacy`
+(reproduces 26.7 %). Evader: `leave_mode` early/patient and `hunter_fov_deg`; event_node parameters
+`evader_leave_mode`, `evader_hunter_fov_deg`, `evader_opponent_speed_ratio` (defaults = v4; not run under ROS yet).
+Result: vs the strong team leave early (patient 3 % vs 11 %, p = 0.02); vs the typical teams early = patient
+(~28-30 %). Details: docs/EVADER_TUNING_LOG.md v6. Desktop (Hunter): the 'typical' / 'strong' profiles also make
+useful targets for testing our Hunter against diff-drive Evaders.

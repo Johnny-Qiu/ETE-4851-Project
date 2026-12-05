@@ -93,6 +93,39 @@ class CarConfig:
     accel: float = 1.0              # m/s^2 (also braking)
     min_turn_radius: float = 0.55   # m, 4WS opposite-phase
     reverse_speed: float = 0.4
+    drive: str = 'ackermann'        # 'ackermann' (our 4WS car) or 'diff' (differential drive: pivots in place)
+    max_yaw_rate: float = 2.5       # rad/s, diff drive only
+    lat_accel: float = 1.5          # m/s^2, diff drive only: yaw rate capped at lat_accel / speed when fast
+
+
+@dataclass
+class Sensor:
+    """One detector on a car: range, horizontal field of view centred on the heading, and how long the target
+    must stay in view before the software reports it (simpler trackers need several scans)."""
+    range: float = 10.
+    fov_deg: float = 360.
+    confirm_s: float = 0.
+
+
+# Opponents for the v6 scorecard (Johnny 2026-12-05: all four other teams use differential drive; three are a bit
+# slower than us with a LiDAR like ours and a slightly smaller robot; one is faster, with a front 180 deg LiDAR and
+# a stereo camera). Exact numbers are guesses until measured: see EVADER_TUNING_LOG.md v6.
+OPPONENTS = {
+    'twin': dict(),   # pre-v6 sim: a copy of our car and our 360 deg LiDAR (MatchConfig.lidar_range)
+    'typical': dict(hunter=dict(drive='diff', length=.30, width=.30, max_speed=1.0, min_turn_radius=.15),
+                    hunter_sensors=(Sensor(6., 360., .5),), hunter_memory=False),
+    'strong': dict(hunter=dict(drive='diff', length=.30, width=.30, max_speed=1.35, min_turn_radius=.15),
+                   hunter_sensors=(Sensor(10., 180.), Sensor(8., 90.)), hunter_memory=True),
+}
+
+
+def opponent_config(name, **kw):
+    """MatchConfig for one opponent profile; kw are extra MatchConfig fields (seed, n_blocks, ...)."""
+    prof = dict(OPPONENTS[name])
+    if 'hunter' in prof:
+        prof['hunter'] = CarConfig(**prof['hunter'])
+    prof.update(kw)
+    return MatchConfig(**prof)
 
 
 @dataclass
@@ -110,6 +143,7 @@ class MatchConfig:
     hunter: CarConfig = field(default_factory=CarConfig)
     hunter_style: str = 'tour'      # see hunter_search_points
     hunter_memory: bool = False     # wrap the Hunter in MemoryHunter (chases the last-seen Evader position)
+    hunter_sensors: tuple = ()      # Sensor(...) list for the Hunter; empty = 360 deg LiDAR of lidar_range
     rule_checks: bool = True        # Evader rule violations end the match as a Hunter win
     evader_scans: bool = True       # Evader gets only the posts up front and finds blocks with its own LiDAR
     evader_kwargs: dict = field(default_factory=dict)  # extra Evader(...) tunables, e.g. {'threat_radius': 6}
@@ -331,6 +365,44 @@ class GoalFollower:
         return min(vmax, stop_speed, max(0.3, vmax * math.cos(min(abs(err), 1.2)))), k
 
 
+class DiffFollower(GoalFollower):
+    """Differential-drive stand-in: plans like GoalFollower with a small radius, but turns in place when the
+    carrot is more than pivot_rad off the heading. Goal yaw is ignored (a diff drive can rotate there any time)."""
+    pivot_rad = 0.6
+
+    def command(self, pose, v, speed_limit, obstacles):
+        """Return (target_speed, curvature, target_yaw_rate)."""
+        if self.goal is None:
+            return 0., 0., 0.
+        if self.reverse_left > 0:
+            self.reverse_left -= abs(v) * 0.05
+            return -self.car.reverse_speed, 0., 0.
+        x, y, yaw = pose
+        gx, gy, _ = self.goal
+        d = math.hypot(gx - x, gy - y)
+        if d < self.xy_tol * 2:
+            return 0., 0., 0.
+        if not self.path:
+            self.plan(pose, obstacles)
+        window = self.path[self.i:self.i + 30]
+        j = min(range(len(window)), key=lambda n: math.hypot(window[n][0] - x, window[n][1] - y))
+        self.i += j
+        near = self.path[self.i]
+        if math.hypot(near[0] - x, near[1] - y) > self.off_path:
+            self.plan(pose, obstacles)
+        remaining = max(d, (len(self.path) - 1 - self.i) * 0.1)
+        tx, ty, _ = self.path[min(len(self.path) - 1, self.i + int(self.lookahead / 0.1))]
+        if math.hypot(tx - x, ty - y) < 0.05:
+            tx, ty = gx, gy
+        err = wrap(math.atan2(ty - y, tx - x) - yaw)
+        w = max(-self.car.max_yaw_rate, min(self.car.max_yaw_rate, 3. * err))
+        if abs(err) > self.pivot_rad:
+            return 0., 0., w   # stop and spin toward the path
+        vmax = min(self.car.max_speed, speed_limit or self.car.max_speed)
+        stop_speed = math.sqrt(2 * self.car.accel * 0.8 * remaining)
+        return min(vmax * math.cos(err), stop_speed), 0., w
+
+
 # ---------------------------------------------------------------- car + perception
 @dataclass
 class Car:
@@ -342,10 +414,15 @@ class Car:
     active: bool = True
     trail: list = field(default_factory=list)
 
-    def step(self, target_v, curvature, dt):
+    def step(self, target_v, curvature, dt, target_w=None):
         dv = max(-self.cfg.accel * dt, min(self.cfg.accel * dt, target_v - self.v))
         self.v += dv
-        self.w = self.v * curvature
+        if self.cfg.drive == 'diff':
+            w = target_w if target_w is not None else self.v * curvature
+            cap = min(self.cfg.max_yaw_rate, self.cfg.lat_accel / max(abs(self.v), 1e-3))
+            self.w = max(-cap, min(cap, w))
+        else:
+            self.w = self.v * curvature
         x, y, yaw = self.pose
         yaw2 = wrap(yaw + self.w * dt)
         mid = yaw + self.w * dt / 2
@@ -358,23 +435,38 @@ class Car:
 class Tracker:
     """What one car's LiDAR tracker reports about the world (other car + blocks)."""
 
-    def __init__(self, rng, cfg: MatchConfig):
+    def __init__(self, rng, cfg: MatchConfig, sensors=()):
         self.rng = rng
         self.cfg = cfg
+        self.sensors = tuple(sensors) or (Sensor(cfg.lidar_range, 360.),)
+        self.confirm_s = max(s.confirm_s for s in self.sensors)
+        self.in_view_since = {}
         self.history = {}
         self.moving_since = {}
 
-    def visible(self, a, b, occluders, footprint=None):
-        """b is seen if its centre or any footprint corner has a clear ray inside range (LiDAR-like)."""
+    def visible(self, a, b, occluders, footprint=None, heading=0.):
+        """b is seen if its centre or any footprint corner has a clear ray inside a sensor's range and field of
+        view (LiDAR-like; a camera is treated the same way, so it does not see over cover either)."""
         for p in [b] + (footprint or []):
-            if math.hypot(p[0] - a[0], p[1] - a[1]) <= self.cfg.lidar_range and                     not any(seg_hits_box(a, p, box) for box in occluders):
-                return True
+            dist = math.hypot(p[0] - a[0], p[1] - a[1])
+            for sn in self.sensors:
+                if dist > sn.range:
+                    continue
+                if sn.fov_deg < 360 and abs(wrap(math.atan2(p[1] - a[1], p[0] - a[0]) - heading)) > math.radians(sn.fov_deg) / 2:
+                    continue
+                if not any(seg_hits_box(a, p, box) for box in occluders):
+                    return True
         return False
 
     def observe(self, now, me, other, posts, blocks, include_blocks):
         tracks = []
         occluders = posts + blocks
-        if other.active and self.visible(me.pose[:2], other.pose[:2], occluders, other.footprint()):
+        seen = other.active and self.visible(me.pose[:2], other.pose[:2], occluders, other.footprint(), me.pose[2])
+        if seen:
+            self.in_view_since.setdefault(other.name, now)
+        else:
+            self.in_view_since.pop(other.name, None)
+        if seen and now - self.in_view_since[other.name] >= self.confirm_s - 1e-9:
             n = self.cfg.track_noise
             x, y = other.pose[0] + self.rng.gauss(0, n), other.pose[1] + self.rng.gauss(0, n)
             hist = self.history.setdefault(other.name, [])
@@ -434,8 +526,9 @@ class Match:
             self.hunter_sm = MemoryHunter(self.hunter_sm)
         self.evader = Car('evader', cfg.evader)
         self.hunter = Car('hunter', cfg.hunter, active=False)
-        self.nav = {'evader': GoalFollower(cfg.evader), 'hunter': GoalFollower(cfg.hunter)}
-        self.trackers = {'evader': Tracker(self.rng, cfg), 'hunter': Tracker(self.rng, cfg)}
+        follower = lambda car: DiffFollower(car) if car.drive == 'diff' else GoalFollower(car)
+        self.nav = {'evader': follower(cfg.evader), 'hunter': follower(cfg.hunter)}
+        self.trackers = {'evader': Tracker(self.rng, cfg), 'hunter': Tracker(self.rng, cfg, cfg.hunter_sensors)}
         self.t = 0.
         self.hit = False
         self.shots = []          # (t, gap, los, valid)
@@ -483,6 +576,7 @@ class Match:
             vx, wz = d.velocity if d.velocity is not None and d.state != 'DONE' else (0., 0.)
             kmax = 1 / car.cfg.min_turn_radius
             tv, k = vx, (max(-kmax, min(kmax, wz / vx)) if abs(vx) > 1e-3 else 0.)  # direct command, e.g. backout
+            tw = wz if car.cfg.drive == 'diff' else None
         else:
             g = d.goal
             if g is not None:
@@ -490,9 +584,10 @@ class Match:
                 g = (max(-m, min(m, g[0])), max(-m, min(m, g[1])), *g[2:])
             nav.set_goal(g)
             self.goal[name] = g
-            tv, k = nav.command(car.pose, car.v, d.speed_limit, self.obstacles)
+            cmd = nav.command(car.pose, car.v, d.speed_limit, self.obstacles)
+            tv, k, tw = cmd if len(cmd) == 3 else (*cmd, None)
         before = car.pose
-        car.step(tv, k, self.cfg.dt)
+        car.step(tv, k, self.cfg.dt, tw)
         hit_obstacle = any(any(point_in_box(c, box) for c in car.footprint()) for box in self.obstacles)
         hit_car = self.hunter.active and self.evader.active and self.gap() == 0.
         if hit_obstacle or hit_car:

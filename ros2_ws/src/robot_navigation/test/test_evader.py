@@ -189,5 +189,37 @@ class EvaderV5Stall(unittest.TestCase):
             self.assertIsNotNone(d.goal)
 
 
+class EvaderV6(unittest.TestCase):
+    def _hidden(self, **kw):
+        e = Evader(**kw)
+        p = (*e.hide, e.hide_yaw)
+        e.tick(Observation(10., p))
+        return e, p
+
+    def test_patient_stays_until_discovered(self):
+        e, p = self._hidden(leave_mode='patient')
+        far = Track('hunter', -4., -4., vx=-1., seen=75., moving_for=1)   # far, not coming: early would leave
+        self.assertEqual(e.tick(Observation(75., p, tracks=[far])).state, 'HIDE')
+        self.assertEqual(e.tick(Observation(80., p)).state, 'HIDE')        # not in view: still waits
+        early, p2 = self._hidden()
+        self.assertTrue(early.tick(Observation(80., p2)).state.startswith('FLEE'))
+
+    def test_leaves_when_a_forward_looking_hunter_drives_away(self):
+        for fov, expect in ((180., 'FLEE'), (360., 'HIDE')):
+            e, p = self._hidden(hunter_fov_deg=fov, go_margin_s=99., threat_radius=0.)
+            ux, uy = math.cos(math.atan2(p[1], p[0])), math.sin(math.atan2(p[1], p[0]))
+            # 5 m toward the centre from us, driving further away from us
+            h = lambda t: Track('hunter', p[0] - 5 * ux, p[1] - 5 * uy, vx=-ux, vy=-uy, seen=t, moving_for=1)
+            e.tick(Observation(75., p, tracks=[h(75.)]))
+            d = e.tick(Observation(75.1, p, tracks=[h(75.1)]))
+            self.assertTrue(d.state.startswith(expect), (fov, d.state, e.flee_reason))
+
+    def test_route_behind_a_forward_looking_hunter_is_not_exposed(self):
+        e = Evader(hunter_fov_deg=180.)
+        e.hunter_heading = (0., 0.)            # facing +x
+        self.assertTrue(e._exposed((3., 0.), (0., 0.)))
+        self.assertFalse(e._exposed((-3., 0.), (0., 0.)))
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -83,6 +83,7 @@ class Evader:
                  backout_speed=.6, backout_max_m=1.2,
                  stall=False, stall_enter_m=.3, stall_break_m=1., stall_moving_m=3., stall_reserve_s=4., stall_memory_s=2.,
                  stall_switch_s=1., stall_away=(2., 3.), stall_hold_undiscovered=False, stall_wall_m=1.5,
+                 leave_mode='early', hunter_fov_deg=360., blind_margin_deg=20.,
                  stall_rings=(.8, 1.3, 2.), stall_exposure_weight=1.5, stall_goal_weight=.15, stall_hold_m=.35):
         # hide_mode 'shadow' (scored poses behind covers, see module doc) or 'radial' (original: hide_offset m
         # beyond the cover centre, facing the origin). hide_gap: min footprint-to-cover clearance (Nav2 inflation
@@ -110,6 +111,17 @@ class Evader:
         self.stall_switch_s, self.stall_away, self.stall_moving_m = stall_switch_s, tuple(stall_away), stall_moving_m
         self.stall_hold_undiscovered = stall_hold_undiscovered   # park at a hold point before being discovered
         self.stall_wall_m = stall_wall_m   # hold points at least this far inside the boundary (retreats ran out)
+        # v6: 'early' (v4: after the stationary minute leave when a route is open / the Hunter is not in view /
+        # within threat_radius) or 'patient' (stay until discovered or the leave deadline; for opponents with
+        # weaker sensing). Chosen per opponent before the match.
+        if leave_mode not in ('early', 'patient'):
+            raise ValueError(leave_mode)
+        self.leave_mode = leave_mode
+        # v6: the opponent's sensor field of view (360 = sees all round). With a forward-only Hunter we leave when
+        # it drives away from us (we are in its blind spot) and the escape planner does not count route points
+        # outside its view as exposed. Its heading comes from its track velocity.
+        self.hunter_fov_deg, self.blind_margin_deg = hunter_fov_deg, blind_margin_deg
+        self.hunter_heading = None   # (time, yaw) from the last moving track
         self.stall_reserve_s, self.stall_memory_s, self.stall_rings = stall_reserve_s, stall_memory_s, tuple(stall_rings)
         self.stall_exposure_weight, self.stall_goal_weight, self.stall_hold_m = stall_exposure_weight, stall_goal_weight, stall_hold_m
         self.stalling, self.stall_goal, self.stall_score, self.stall_reason = False, None, None, None
@@ -326,9 +338,16 @@ class Evader:
     def best_route(self, pose, hunter_xy):
         return max(((self.score_route(pose, r, hunter_xy), r) for r in self._routes(pose)), key=lambda z: z[0])
 
+    def in_hunter_view(self, q, hunter_xy, margin_deg=0.):
+        """q is inside the Hunter's field of view (always true for a 360 deg Hunter or unknown heading)."""
+        if self.hunter_fov_deg >= 360 or self.hunter_heading is None:
+            return True
+        bearing = math.atan2(q[1] - hunter_xy[1], q[0] - hunter_xy[0])
+        return abs(wrap(bearing - self.hunter_heading[1])) <= math.radians(self.hunter_fov_deg / 2 + margin_deg)
+
     def _exposed(self, q, hunter_xy):
-        """Hunter has a clear line of sight to q (no cover in between) within sensor range."""
-        return distance(q, hunter_xy) <= self.sensor_range and \
+        """Hunter has a clear line of sight to q (no cover in between) within sensor range and view."""
+        return distance(q, hunter_xy) <= self.sensor_range and self.in_hunter_view(q, hunter_xy) and \
             not any(_seg_hits_box(hunter_xy, q, b) for b in self.boxes)
 
     def _step_cost(self, q, t_us, dt, hunter_xy):
@@ -567,6 +586,8 @@ class Evader:
         hunter = min(hunters, key=lambda t: distance(t.xy, o.pose)) if hunters else None
         if hunter:
             self.last_hunter = (o.now, hunter.x, hunter.y)
+            if math.hypot(hunter.vx, hunter.vy) > .1:
+                self.hunter_heading = (o.now, math.atan2(hunter.vy, hunter.vx))
         if self.state == 'DEPLOY' and self.scan_s > 0 and self.scan_until is None:
             self.scan_until = o.now + self.scan_s if o.now < 5. else o.now  # only at the match start
         if self.state == 'DEPLOY' and self.scan_until is not None and o.now < self.scan_until:
@@ -676,7 +697,8 @@ class Evader:
             # Stationary minute: the rules allow leaving once discovered, so a short confirmation (discover_s)
             # and only when it is close enough to really be coming for us. After the minute: react_s.
             need = self.discover_s if elapsed < 60 else self.react_s
-            approaching = self.approach_s >= need and (elapsed >= 60 or dist_h <= self.discover_range)
+            approaching = self.approach_s >= need and (
+                (elapsed >= 60 and self.leave_mode == 'early') or dist_h <= self.discover_range)
         else:
             self.discovery_since = None  # lost sight: the 1 s must be continuous
         dist = distance(hunter.xy, o.pose) if hunter else math.inf
@@ -690,6 +712,11 @@ class Evader:
         deadline = min(self.arrive + 120 - self.leave_margin_s, 180 - escape / self.speed - self.leave_margin_s)
         if o.now >= deadline:
             return 'leave deadline'
+        if self.leave_mode == 'patient':
+            return None   # only discovery (above) or the deadline
+        if hunter and self.hunter_fov_deg < 360 and self.hunter_heading and o.now - self.hunter_heading[0] < .5 \
+                and not self.in_hunter_view(o.pose, hunter.xy, self.blind_margin_deg):
+            return 'Hunter facing away'
         if dist < self.threat_radius:
             return 'Hunter within %.0f m' % self.threat_radius
         if hunter:

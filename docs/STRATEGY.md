@@ -129,7 +129,7 @@ straight chase never closes; position beats speed.
 
 ### 1A. Evader
 
-Updated 2026-12-05 to the implemented state machine (v4 behaviour, v5 stall coded but off; `robot_navigation/evader.py`); history and measured
+Updated 2026-12-05 to the implemented state machine (v4 behaviour + v6 per-opponent modes, v5 stall coded but off; `robot_navigation/evader.py`); history and measured
 effect of each change in `docs/EVADER_TUNING_LOG.md`.
 
 ```
@@ -148,6 +148,11 @@ HIDE    (stationary)
   stationary minute (t_arrive .. +60 s): only "discovered" may end HIDE
   after it: Hunter heading at us for 0.1 s, OR within 4 m, OR a route with >= 1.5 s time margin exists,
             OR Hunter not in view                                          -> FLEE
+  v6 per-opponent mode (event_node parameter evader_leave_mode, chosen before the match):
+    early   (above; use against the strong front-180 LiDAR + stereo team: patient loses there, 3 % vs 11 % in sim)
+    patient after the minute only "discovered" or the leave deadline ends HIDE (Johnny's choice vs the 3 typical
+            teams; equal to early in the sim)
+    forward-only Hunter (evader_hunter_fov_deg 180): also leave when it drives away from us
   leave deadline: t_arrive + 115 s, and early enough to reach the safe zone before 3:00
 FLEE
   if the nose is at the cover: FLEE_BACKOUT = reverse on full lock so the nose swings toward the escape

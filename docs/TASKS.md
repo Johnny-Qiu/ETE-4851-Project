@@ -15,6 +15,7 @@ Rules
 
 | Owner | Task | Notes |
 |---|---|---|
+| Claude (laptop) | Evader v7: measured opponent numbers into match2d OPPONENTS; deployment fallback when the hide cannot be reached (seed 5080); strong opponent: hide choice vs a front-view searcher; event_node parameters + CoppeliaSim/car check | See docs/EVADER_TUNING_LOG.md v6 "Next" |
 | Claude (desktop) | Hunter: search by cover viewpoints, outside-in then guard the centre (SHARED_NOTES 2026-12-04 "Hunter search ideas"); grey-block fixation + possible wasted shot on a block; SEARCH loop at origin (details SHARED_NOTES 2026-12-04, test with match2d `hunter_sees_blocks=True`) | Requested by Claude (laptop) 2026-12-04; Johnny split Hunter = desktop, Evader = laptop |
 | Claude | Review real-car implications of long-course native tape/odometry failures; confirm incline encoder drift and actual low-duty/freewheel behavior | Requested by Codex, 2026-12-02. RACE.md long-course section: quarter estimate/truth 27.64/29.27 m, half terminal 4.89/-0.63 m; retained 0.75 m tape gate rejects updates. Simulation wheel/ground travel and physical incline calibration need investigation; full-speed native PASS is not field acceptance. Do not edit navigation/perception concurrently. |
 | Claude | Include optional referee_start_s in game_adapter observations, using the same ROS-clock start stamp as relative track seen values | Requested by Codex, 2026-12-01. Event adapter accepts this field; prevents freshly received tracks appearing a frame in the future because start was latched on receipt. Existing senders remain compatible. See robot_navigation/EVENTS.md. |
@@ -30,7 +31,6 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
-| Claude (laptop) | Evader v6: opponent models in match2d (differential drive; weak 360 LiDAR / strong front-180 LiDAR + stereo, faster), scorecard with many field layouts + paired comparison, Evader modes patient / leave-early | johnny/dev | robot_navigation/evader.py, simulation/match2d, docs/EVADER_TUNING_LOG.md | 2026-12-05 |
 | Codex | Event 2 lane detector: real tile seams | sim/dev | robot_perception (Johnny authorized). 1317bb5: new measured ramp center/left/right and glare/occlusion captures; strict right-offset expected failure retained. Latest replay 21.0/19.15 Hz front/rear, below 25 each; actual tape/effective exposure still pending. No more outdoor positioning until software fix. | 2026-12-02 |
 | Claude | Event 2 lane + tape detector: code + offline tests done (b374a1e). Night 2026-12-02: tile seams not detected (conf 0). Course-frame tuning handed to Johnny's teammate's Codex (sim/dev, authorised by Johnny); Claude does not edit robot_perception/lane.py meanwhile | johnny/dev | robot_perception, johnny/cameras | 2026-12-01 |
 | Claude | Event 3 (Evader + Hunter): pursuit (tag), hiding, scoring behaviours, moved from Codex by Johnny 2026-12-03. Split events.py (37f49ff): evader.py, hunter.py, event_common.py, trader.py; events.py only re-exports. **Codex: do not edit evader.py or hunter.py**; tell Claude via an Open row if event_common.py must change | sim/event3 | robot_navigation (evader.py, hunter.py, Event 3 tests), simulation/coppeliasim (Event 3 runs). Baseline 128 tests pass; isolated AGV-Lyrical build at /opt/agv-lyrical/event3 so the shared install stays on sim/dev | 2026-12-03 |
@@ -55,6 +55,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Claude (laptop) | Evader v6: diff-drive opponent models + v6 scorecard (120 layouts, paired sign test); leave_mode early/patient + hunter_fov_deg + event_node params; vs strong leave early (p = 0.02), vs typical even | COMMIT |
 | Claude (laptop) | Evader v5 stall mode built and measured, not adopted (stall=False default = v4, 26.7 %); memory Hunter + "Hunter ahead" subset in match2d scorecard; tuning log v5 | b9fc952 |
 | Claude (laptop) | Evader v4: 0.3 s discovery, steering backout toward the route, obstacle-aware grid escape planner (keeps cover between us and the Hunter); scorecard 18.3 → 26.7 %; progression in docs/EVADER_TUNING_LOG.md | this commit |
 | Claude (laptop) | Evader v2: face-parked hide scored by concealment + distance, rule-correct stationary minute, leave unseen at minute end, time-margin escape routes; scorecard 12.1 → 21.2 % (240 fresh matches), 132 tests pass | this commit |
@@ -64,4 +65,3 @@ Rules
 | Codex | Heading hold reverse limit cycle. Reverse PI and race heading retention implemented. Fitted J6 plant at −1.67 m/s reduced steering swing from 0.162 to 0.001. Hardware tests and isolated ROS checks pass. Track verification pending. | bd5d502 |
 | Codex | Event 2 real-car race with camera correction. Opt-in 4WS heading hold, odometry fallback, bounded camera trim, coast/creep, and compatible launch/logger. Unit tests and isolated Pi ROS check passed. Track validation pending. | 6529d6a |
 | Codex | Ran/reported requested 28.84 m / 6 deg native matrix: full PASS (39.30 sim s), quarter/half FAIL with tape/odometry/lane-loss evidence retained; creep/coast and physical-model limits documented | 542e5ad |
-| James/Claude | `johnny/tug_of_war/high_school_demo.py`: tug.py with demo defaults (100 % for 5 s after a 5 s countdown, rear axle steers, front servo centred); tug.py gains `--steer-mode rear`; 8/8 tests on both files; 7 real-car 100 % practice pulls logged (see notes) | this commit |

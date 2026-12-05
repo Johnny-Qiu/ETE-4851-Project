@@ -19,6 +19,12 @@ opponent will differ.
   real `hunter.py` forgets at once, which flatters any hiding trick; a change has to hold up against both.
 - **"Hunter ahead" subset** (since v5): the scorecard also prints wins among matches where, when HIDE ended, the
   Hunter could reach our best route ahead of us (`flee_margin` < 0).
+- **v6 scorecard** (main number from v6 on): `python simulation/match2d/scorecard.py` = 120 field layouts
+  (seeds 5000+; each seed picks its own Hunter search style and 1 / 3 / 5 blocks) x 2 opponents = 240 matches.
+  Tuning seeds 6000+. `--compare KEY=VALUE` runs a variant on the same matches and reports the matches only one side
+  won with a sign test (p < 0.05 = a real difference). The old matrix is `--suite legacy` (v0-v5 numbers).
+  Why: the legacy suite reused each seed's field in all 24 cells, so 240 matches were only 10 layouts and a bad
+  layout counted 24 times (v4 vs v5 on tuning seeds after 48 matches: 21 vs 5 wins; after 144: 35 vs 46).
 - **CoppeliaSim check**: `python simulation/match2d/coppelia_match.py --seed N` drives both cars with the native car
   plant (speed lag, coast, 15.84 deg 4WS lock). Slower to run; used for single matches and videos.
 - Earlier numbers (before the scorecard existed) used `batch.py` with centre-ray visibility and are marked "old sim".
@@ -35,6 +41,7 @@ opponent will differ.
 | v3.1 | 2026-12-04 | flee_reason logged; 1 s approach timer resets when the Hunter is lost | 18.3 % | scorecard |
 | v4 | 2026-12-04 | react on 0.3 s of approach; steering backout toward the route; obstacle-aware grid escape planner | 26.7 % | scorecard |
 | v5 | 2026-12-05 | FLEE_STALL: hold behind cover / retreat when the Hunter blocks the escape, break when our lead opens. **Not adopted** (`stall=False` default = v4) | 22.9 % (stall on) | scorecard |
+| v6 | 2026-12-05 | opponent models (differential drive; typical / strong), new scorecard; per-opponent modes: leave early vs strong (patient significantly worse), early = patient vs typical | typical 27.5 %, strong 10.8 % | v6 scorecard |
 
 ## v0: Codex original (sim/dev, 2026-12-01)
 
@@ -206,3 +213,71 @@ Next to try (in order):
    the centre-side route, so the first seconds of the flee are already behind cover.
 3. Ask Johnny about the rules point: may an Evader that left its hide undiscovered park again elsewhere?
 4. CoppeliaSim check of whichever variant wins, then the real car.
+
+## v6: real opponents, better scorecard, per-opponent modes (2026-12-05)
+
+Johnny: all four opposing teams use differential drive robots. Three are a bit slower than us, with a LiDAR like
+ours and a slightly smaller robot; one is faster, with a front 180 deg LiDAR and a stereo camera. Plan: against the
+weaker-sensing teams stay still until the Hunter actually turns toward us; against the strong one, leave before it
+discovers us.
+
+Sim changes (`simulation/match2d`):
+- Differential drive car model (`CarConfig.drive='diff'`): pivots in place (2.5 rad/s), yaw rate limited to
+  1.5 m/s^2 / speed when fast; `DiffFollower` turns in place when the path is > 0.6 rad off its heading.
+- Sensors (`Sensor(range, fov_deg, confirm_s)`): field of view around the heading, and a confirmation time
+  (target must stay in view that long before it is reported). Cameras are treated like the LiDAR (no seeing over
+  cover).
+- `OPPONENTS` profiles (numbers are guesses, change them when the real ones are known):
+
+| Profile | Drive | Top speed (ours 1.2 m/s) | Size | Sensing | Behaviour |
+|---|---|---|---|---|---|
+| typical (3 teams) | diff | 1.0 m/s | 0.30 x 0.30 m | 360 deg LiDAR 6 m, 0.5 s to confirm | our hunter.py |
+| strong | diff | 1.35 m/s | 0.30 x 0.30 m | front 180 deg LiDAR 10 m + 90 deg camera 8 m | hunter.py + chases the last-seen spot |
+| twin | = our car | 1.2 m/s | 0.40 x 0.30 m | 360 deg, MatchConfig.lidar_range | hunter.py (pre-v6 sim) |
+
+- The Evader is told the opponent's top speed (`hunter_speed`), as it would be before a real match.
+
+Evader changes (`evader.py`, all defaults = v4 behaviour):
+- `leave_mode='early'` (v4) or `'patient'`: after the stationary minute stay hidden until discovered (Hunter heading
+  at us within 8 m, or within 2 m) or the leave deadline (arrival + 115 s, and early enough to reach the zone).
+- `hunter_fov_deg` (default 360): for a forward-only Hunter, leave once it drives away from us (we are outside its
+  view + 20 deg, "Hunter facing away") and do not count route points outside its view as exposed.
+- `event_node` parameters `evader_leave_mode`, `evader_hunter_fov_deg`, `evader_opponent_speed_ratio` set these per
+  match (not yet run under ROS: check on the car).
+
+Results (v6 scorecard):
+
+| Test | Seeds | Typical | Strong |
+|---|---|---|---|
+| early (v4) vs patient | tuning 6000-6059 | 20 vs 17 / 60 | 8 vs 4 / 60 |
+| early vs early + hunter_fov_deg=180 | tuning 6000-6119, strong only | | 12 vs 14 / 120 (p = 0.63) |
+| **early vs patient (evaluation)** | **5000-5119** | **33 vs 36 / 120 (p = 0.69)** | **13 vs 4 / 120 (p = 0.02)** |
+| strong, hunter_fov_deg 360 vs 180 | 5000-5119 | | 14 vs 13 / 120 |
+
+Findings:
+- **Strong opponent: leave early.** Patient loses significantly (3 % vs 11 %): it finds a parked Evader in almost
+  every match, and once a faster Hunter has found us the escape fails. This matches Johnny's plan.
+- **Typical opponents: early and patient are even** (53 / 180 each over tuning + evaluation). In the sim the
+  Hunter still finds the parked Evader in 235 / 240 matches, because the sim opponent runs our systematic search
+  tour. If the real teams search less systematically, patient should gain; watch this in practice matches. Either
+  mode is fine against them; patient is Johnny's preference.
+- The forward-only-view tricks (`hunter_fov_deg=180`) make no measurable difference (+-1 match): it rarely drives
+  directly away from us while we are hidden. Kept (harmless) but not relied on.
+- Against the strong opponent the sim gives about 11 %, against the typical ones about 28-30 %.
+- Bug found (also in v4): seed 5080 (1 block, square) the Evader never parks at its hide and is DONE at 0:55
+  (deployment deadline), a rule loss. It should switch to a reachable hide instead of giving up.
+
+Match-day settings (event_node parameters):
+
+| Opponent | evader_leave_mode | evader_hunter_fov_deg | evader_opponent_speed_ratio |
+|---|---|---|---|
+| the 3 typical teams | patient (or early: equal in the sim) | 360 | ~0.85 (measure) |
+| the strong team | early | 180 | ~1.1 (measure) |
+
+Next:
+1. Measure the real opponents if possible (top speed, LiDAR range, how they search) and update `OPPONENTS`.
+2. Fix the deployment give-up (seed 5080): fall back to the next reachable hide well before 0:55.
+3. Strong opponent: the only lever left in the sim is not being found during the stationary minute (it finds us in
+   half the matches before we may move): hide choice against a 10 m front-view searcher, e.g. hides it reaches
+   last on its likely tour.
+4. Real car: run event_node with the new parameters; CoppeliaSim check of a typical-opponent match.
