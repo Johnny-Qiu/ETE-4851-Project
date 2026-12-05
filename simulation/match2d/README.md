@@ -10,6 +10,9 @@ Needs: Python 3.10+, `pip install matplotlib imageio imageio-ffmpeg pytest`.
 python simulation/match2d/match2d.py --seed 0                    # one match, event log (state changes, shots, result)
 python simulation/match2d/batch.py --seeds 100                   # win rates over 100 seeds
 python simulation/match2d/batch.py --seeds 100 --evader hide_offset=1.0 --evader hide_pick=farthest
+python simulation/match2d/scorecard.py --seeds 10 --first-seed 2000              # Evader scorecard, 240 matches
+python simulation/match2d/scorecard.py --seeds 10 --first-seed 2000 --hunter-memory   # Hunter chases last-seen spot
+python simulation/match2d/scorecard.py --seeds 6 --first-seed 3000 --evader stall=True  # try an Evader tunable
 python simulation/match2d/render.py --seed 0 --out event3.mp4    # 10 s sped-up video (1920x1080)
 python -m pytest -q simulation/match2d
 ```

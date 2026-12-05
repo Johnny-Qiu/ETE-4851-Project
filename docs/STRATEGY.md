@@ -129,7 +129,7 @@ straight chase never closes; position beats speed.
 
 ### 1A. Evader
 
-Updated 2026-12-04 to the implemented state machine (v4, `robot_navigation/evader.py`); history and measured
+Updated 2026-12-05 to the implemented state machine (v4 behaviour, v5 stall coded but off; `robot_navigation/evader.py`); history and measured
 effect of each change in `docs/EVADER_TUNING_LOG.md`.
 
 ```
@@ -158,6 +158,14 @@ FLEE
   -> it prefers going around the far side of our cover and keeping covers between us and the Hunter
      (no line of sight = no valid shot, and the Hunter must drive around)
   replan every 0.5 s; switch route only if the new one is 0.3 s better
+  lead = min over the route of (Hunter's straight-line distance to the point - our distance along the route)
+FLEE_STALL (v5, OFF by default: did not beat v4, see EVADER_TUNING_LOG.md v5)  the Hunter blocks the escape
+  enter when lead < 0.3 m (tune); hold point = ring 0.8/1.3/2.0 m around a cover within 4 m on the far side
+          from the Hunter, or a retreat 2-3 m straight away from it; scored by reaching it before the Hunter,
+          cover between us, a little toward the safe zone; switch hold point only if 1 s better
+  hold still there only once discovered and while the Hunter is > 3 m away; otherwise go on to the next point
+  break -> FLEE when lead >= 1.0 m (tune; it went round the wrong side / is behind us), Hunter unseen 2 s,
+          or 180 s - route time - 4 s
 DONE    when the safe-zone plane is crossed
 ```
 

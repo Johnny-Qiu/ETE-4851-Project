@@ -1731,3 +1731,13 @@ full lock toward the route; grid escape planner around covers that penalises arr
 its line of sight and passing within 1.2 m of it. Scorecard 18.3 % → 26.7 % (240 matches). STRATEGY.md 1A
 rewritten to the implemented state machine. Video: `simulation/match2d/videos/event3_v4_seed17_around_block.mp4`.
 Hunter (desktop) untouched.
+
+## 2026-12-05 — Claude (laptop): Evader v5 stall mode built, not adopted (default stays v4)
+
+`evader.py` has a FLEE_STALL mode (hold behind cover / retreat when the Hunter blocks the escape, break when our
+lead on the route opens), off by default (`stall=False`): on the 240-match scorecard it scored 22.9-23.8 % vs v4
+26.7 %; its +8 points on the tuning seeds were noise. Default behaviour is byte-for-byte v4 (scorecard reproduces
+26.7 %). Findings and next ideas in `docs/EVADER_TUNING_LOG.md` v5: when v4 flees the Hunter is always between us
+and the zone, and 106/109 hits are head-on. match2d gained `MatchConfig.hunter_memory` / `scorecard.py
+--hunter-memory` (sim-only wrapper: the Hunter drives to the last-seen Evader spot before searching; hunter.py
+unchanged). Desktop (Hunter): note that the real Hunter forgets a lost Evader at once.

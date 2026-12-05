@@ -77,7 +77,7 @@ class EvaderFlee(unittest.TestCase):
         p = (*e.hide, e.hide_yaw)
         e.tick(Observation(20, p))
         near = Track('hunter', p[0] - 1., p[1] - 1., seen=62)
-        self.assertEqual(e.tick(Observation(62, p, tracks=[near])).state, 'FLEE')
+        self.assertTrue(e.tick(Observation(62, p, tracks=[near])).state.startswith('FLEE'))
 
 
 
@@ -122,6 +122,71 @@ class EvaderV4(unittest.TestCase):
             e.tick(Observation(63., p, tracks=[hunter(63., start)]))
             d = e.tick(Observation(63.35, p, tracks=[hunter(63.35, start - .35)]))
             self.assertTrue(d.state.startswith(expect), (start, d.state))
+
+
+class EvaderV5Stall(unittest.TestCase):
+    """v5 stall mode (off by default: it did not beat v4 on the scorecard, see EVADER_TUNING_LOG.md)."""
+    FACE = EvaderV4.FACE
+
+    def test_off_by_default(self):
+        e = Evader([self.FACE])
+        self.assertFalse(e.stall)
+
+    def test_lead_positive_when_chased_negative_when_hunter_ahead(self):
+        e = Evader()                           # safe zone x < 0, y < 0
+        pose, route = (3.5, 3.5, -3 * math.pi / 4), [(-1., -1.)]
+        self.assertGreater(e.route_lead(pose, route, (5., 5.)), 1.5)     # 2.1 m behind us
+        self.assertLess(e.route_lead(pose, route, (1., 1.)), 0.)         # on our route
+        bend = [(-1., 3.5), (-1., -1.)]                                  # an L route: it cuts the corner
+        self.assertLess(e.route_lead((3.5, 3.5, math.pi), bend, (5.5, 3.5)), 0.)
+
+    def _flee_with_hunter(self, hunter_xy, t=70.):
+        """Hide, then the Hunter at hunter_xy drives straight at us (discovered) -> FLEE; returns the next tick."""
+        e = Evader([self.FACE], stall=True)
+        p = (*e.hide, e.hide_yaw)
+        e.tick(Observation(10., p))
+        d = math.dist(p[:2], hunter_xy)
+        ux, uy = (p[0] - hunter_xy[0]) / d, (p[1] - hunter_xy[1]) / d
+        trk = lambda now: Track('hunter', *hunter_xy, vx=ux, vy=uy, seen=now, moving_for=1)
+        e.tick(Observation(t, p, tracks=[trk(t)]))
+        e.tick(Observation(t + .15, p, tracks=[trk(t + .15)]))
+        self.assertEqual(e.state, 'FLEE')
+        self.assertTrue(e.flee_reason.startswith(('discovered', 'Hunter within')), e.flee_reason)
+        e.backout_from = None                      # skip the backout to look at the route decision
+        return e, p, e.tick(Observation(t + .2, p, tracks=[trk(t + .2)]))
+
+    def test_stalls_behind_cover_when_the_hunter_blocks_the_escape(self):
+        e, p, d = self._flee_with_hunter((-1.8, -2.4))   # between our hide and the origin
+        self.assertEqual(d.state, 'FLEE_STALL')
+        self.assertTrue(e.stalling)
+        q = e.stall_goal
+        self.assertGreater(math.dist(q, (-1.8, -2.4)), math.dist(p[:2], (-1.8, -2.4)))   # not toward it
+        self.assertGreater(e.hidden_fraction(q[0], q[1], 0., views=[(-1.8, -2.4)]), .3)   # cover in between
+
+    def test_no_stall_when_the_hunter_is_behind_us(self):
+        e, p, d = self._flee_with_hunter((-5.5, -6.5))
+        self.assertFalse(e.stalling)
+        self.assertTrue(d.state.startswith('FLEE'))
+        self.assertNotEqual(d.state, 'FLEE_STALL')
+
+    def test_breaks_for_the_zone_once_the_lead_opens(self):
+        e, p, d = self._flee_with_hunter((-1.8, -2.4))
+        self.assertTrue(e.stalling)
+        far = Track('hunter', -6., -7., seen=71.)            # Hunter went round the far side
+        d = e.tick(Observation(71., p, tracks=[far]))
+        self.assertFalse(e.stalling)
+        self.assertEqual(d.state, 'FLEE')
+        self.assertIn('lead', e.stall_reason)
+
+    def test_does_not_stop_at_the_hold_point_with_the_hunter_close(self):
+        e, p, d = self._flee_with_hunter((-1.8, -2.4))
+        q = e.stall_goal
+        here = (q[0], q[1], 0.)
+        near = Track('hunter', q[0] + 1.5, q[1] + 1.5, seen=70.3)
+        d = e.tick(Observation(70.3, here, tracks=[near]))
+        if d.state == 'FLEE_STALL':
+            self.assertIsNone(d.velocity)       # a new goal, not a stop
+            self.assertIsNotNone(d.goal)
 
 
 if __name__ == '__main__':

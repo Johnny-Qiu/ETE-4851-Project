@@ -14,6 +14,11 @@ opponent will differ.
   win rate around 20 % is about ±5 points: smaller differences are not meaningful.
 - **Tuning seeds** 3000+ (6 per cell, 144 matches) are used to choose parameters, so the 2000+ evaluation set is
   not tuned on.
+- **Memory Hunter** (since v5): `scorecard.py --hunter-memory` wraps the real Hunter so that when it loses the
+  Evader it drives to the last-seen spot (pushed 1.5 s along its last velocity) before resuming its search. The
+  real `hunter.py` forgets at once, which flatters any hiding trick; a change has to hold up against both.
+- **"Hunter ahead" subset** (since v5): the scorecard also prints wins among matches where, when HIDE ended, the
+  Hunter could reach our best route ahead of us (`flee_margin` < 0).
 - **CoppeliaSim check**: `python simulation/match2d/coppelia_match.py --seed N` drives both cars with the native car
   plant (speed lag, coast, 15.84 deg 4WS lock). Slower to run; used for single matches and videos.
 - Earlier numbers (before the scorecard existed) used `batch.py` with centre-ray visibility and are marked "old sim".
@@ -29,6 +34,7 @@ opponent will differ.
 | v3 | 2026-12-04 | SCAN for blocks; hide in the shadow of the Hunter's spawn (Johnny's spec); nose-in park + straight backout | 18.3 % | scorecard |
 | v3.1 | 2026-12-04 | flee_reason logged; 1 s approach timer resets when the Hunter is lost | 18.3 % | scorecard |
 | v4 | 2026-12-04 | react on 0.3 s of approach; steering backout toward the route; obstacle-aware grid escape planner | 26.7 % | scorecard |
+| v5 | 2026-12-05 | FLEE_STALL: hold behind cover / retreat when the Hunter blocks the escape, break when our lead opens. **Not adopted** (`stall=False` default = v4) | 22.9 % (stall on) | scorecard |
 
 ## v0: Codex original (sim/dev, 2026-12-01)
 
@@ -136,3 +142,67 @@ What limits v4, next steps:
   farther from the centre helps only up to the 11 m escape limit.
 - Real car: grey-block tracks need yaw/length/width; FLEE_BACKOUT sends a direct reverse velocity, which
   event_node publishes when the decision has no goal; confirm Nav2 does not fight it.
+
+## v5: stall mode (2026-12-05), not adopted
+
+Goal (Johnny, after the v4 seed 17 video): when the Hunter is already between us and the safe zone, don't race it;
+keep cover between us, make it commit to one side, then break for the zone.
+
+What the v4 losses look like (tuning seeds 3000+, 144 matches, `losses.py`-style analysis):
+- When v4 leaves HIDE the Hunter is **always** on the safe-zone side of us (it starts at the centre, and every
+  escape heads toward the centre).
+- 106 of 109 hits were **head-on**: we drove toward the Hunter and were shot a median 4.8 s after leaving.
+- Hunter within 4 m when we left: 0 / 23 wins. 4-7 m: 30 / 104. Over 7 m: 5 / 17.
+- The v4 time margin (`flee_margin`) was negative in all 144 matches and did not predict the result (the most
+  negative bin won most often), so it cannot be the stall trigger.
+
+Built (`evader.py`, all constructor tunables, `self.state` stays 'FLEE', decision label `FLEE_STALL`):
+- `route_lead`: min over the escape plan of (Hunter's straight-line distance to a point - our distance along the
+  route to it). A chase from behind keeps it near the current gap; a Hunter on the route makes it negative.
+- Enter STALL when the Hunter was seen in the last 2 s and lead < `stall_enter_m` 0.3 m. Hold point = rings
+  0.8 / 1.3 / 2.0 m around covers within 4 m, on the far side from the Hunter, or a retreat 2-3 m straight away
+  from it (`stall_away`); cost = -(time margin to reach it, capped 2 s) + 1.5 x share of our body the Hunter can see
+  + 0.15 / m to the safe zone; switch hold point only if 1 s better; points >= 1.5 m inside the boundary.
+- Break (back to the escape route) when lead >= `stall_break_m` 1.0 m, the Hunter is unseen for 2 s, or at
+  180 s - route time - 4 s.
+- Never stop with the Hunter within 3 m. Before being discovered it never parks either (`stall_hold_undiscovered`
+  False): the rules want an undiscovered Evader to leave, so parking somewhere else is a grey area for Johnny.
+
+Iterations (tuning seeds 3000+, 144 matches; v4 = 35 wins):
+
+| Variant | Wins / 144 | Notes |
+|---|---|---|
+| enter on time margin < 0, hold point re-picked every replan | - | seed 17: lost a match v4 wins (the hold point hopped, the car stopped, Hunter 1 m behind) |
+| enter/break on lead, never stop with the Hunter close, parks anywhere | 44 | head-on hits 106 -> 55, but 92 hits now during the stall |
+| same, stall only after discovery | 31 | most of the gain is from matches that leave on "route open" / "not in view" |
+| stall on any exit, never park before discovery | 34 | |
+| ... stall_break_m 0.5 / 1.5, stall_enter_m 1.0, stall_moving_m 2, no retreat points | 31 / 30 / 31 / 34 / 35 | all within noise |
+| parks anywhere (`stall_hold_undiscovered=True`) | 46 | memory Hunter: 44 (v4 vs memory Hunter: 35) |
+
+Evaluation (seeds 2000+, 240 matches; v4 = 26.7 %):
+
+| Variant | Normal Hunter | Memory Hunter | Out of bounds |
+|---|---|---|---|
+| v4 (`stall=False`) | 26.7 % | 20.0 % | 0 |
+| v5, never park before discovery | 22.5 % | | 17 |
+| v5, parks anywhere | 23.3 % | 21.7 % | 8 |
+| + hold points >= 1.5 m from the wall (bug fix checked on these seeds) | 22.9 % / 23.8 % (parks) | | 9 / 2 |
+
+The +8 points on the tuning seeds did not carry over: with 144 matches the 95 % band is about +-7 points, so that
+was noise plus some fitting to those fields. **v5 stays in the code but off (`stall=False`); the default is v4.**
+
+Why it did not help, from the traces:
+- It triggers in 234 of 240 matches: by the lead test the Hunter is almost always in the way when we leave.
+- A 0.41 x 0.20 m block is smaller than our turning circle (0.45-0.55 m radius), so circling it does not keep it
+  between the cars; the hold point changes side and the car loses speed turning, and an equal-speed Hunter that
+  is within ~1.5 m closes the gap. About half the hits in the stall come from behind.
+- Retreats straight away from the Hunter run toward the boundary (hides are near the edge), hence the
+  out-of-bounds losses before the 1.5 m wall margin.
+
+Next to try (in order):
+1. Stall only when it can work: the Hunter > ~4 m away (we have time to reposition) and cover big enough to orbit
+   (posts, or two blocks close together); otherwise run the v4 escape at once.
+2. Pick the hide for the escape, not only for concealment: prefer hides whose cover sits between the hide and
+   the centre-side route, so the first seconds of the flee are already behind cover.
+3. Ask Johnny about the rules point: may an Evader that left its hide undiscovered park again elsewhere?
+4. CoppeliaSim check of whichever variant wins, then the real car.

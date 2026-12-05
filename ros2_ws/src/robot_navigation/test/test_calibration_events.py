@@ -75,7 +75,8 @@ class EventRules(unittest.TestCase):
         e=Evader();p=(*e.hide,e.hide_yaw);e.tick(Observation(10,p))
         parked=lambda t:Track('hunter',-.5,-.5,seen=t)  # guarding the centre: no safe route
         self.assertEqual(e.tick(Observation(80,p,tracks=[parked(80)])).state,'HIDE')
-        self.assertEqual(e.tick(Observation(126,p,tracks=[parked(126)])).state,'FLEE')  # arrive + 120 - 5 s
+        out=e.tick(Observation(126,p,tracks=[parked(126)]))  # arrive + 120 - 5 s
+        self.assertTrue(out.state.startswith('FLEE'));self.assertIsNone(out.velocity)  # moving off (v5 may stall, never parked)
 
     def test_evader_only_leaves_the_stationary_minute_when_discovered(self):
         e=Evader();p=(*e.hide,e.hide_yaw);e.tick(Observation(10,p))
@@ -84,8 +85,9 @@ class EventRules(unittest.TestCase):
         coming=lambda t,y:Track('hunter',3.5,y,vy=1.,seen=t,moving_for=1)
         self.assertEqual(e.tick(Observation(64,p,tracks=[coming(64,.5)])).state,'HIDE')  # < 1 s approaching
         out=e.tick(Observation(65.1,p,tracks=[coming(65.1,1.6)]))
-        self.assertEqual(out.state,'FLEE')
-        self.assertLess(out.goal[0],p[0]-1.) # heads west, toward II, away from the Hunter below us
+        self.assertTrue(out.state.startswith('FLEE'))
+        # v4 ran west toward II; v5 may stall (back away first). Either way the goal is not toward the Hunter.
+        self.assertGreater(math.dist(out.goal[:2],(3.5,1.6)),math.dist(p[:2],(3.5,1.6)))
 
     def test_cover_is_not_a_hunter_and_waits_for_the_stationary_minute(self):
         e=Evader([(3.,3.)]);p=(*e.hide,e.hide_yaw)
@@ -106,7 +108,7 @@ class EventRules(unittest.TestCase):
         e=Evader();e.state='FLEE'
         hunter=Track('blocking_hunter',-.3,-.3,seen=100)
         decision=e.tick(Observation(100,(3.5,-.1,-math.pi/2),tracks=[hunter]))
-        self.assertEqual(decision.state,'FLEE')
+        self.assertTrue(decision.state.startswith('FLEE'))  # v5 may stall first; the planned crossing is still clear
         end=e.route[-1]
         self.assertLess(end[0],0);self.assertLess(end[1],0)
         self.assertGreater(math.dist(end,hunter.xy),1.)

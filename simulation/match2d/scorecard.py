@@ -19,14 +19,17 @@ BLOCKS = (1, 3, 5)
 
 
 def one(args):
-    seed, style, lidar, blocks, kw = args
-    m = Match(MatchConfig(seed=seed, hunter_style=style, lidar_range=lidar, n_blocks=blocks, evader_kwargs=kw))
+    seed, style, lidar, blocks, kw, memory = args
+    m = Match(MatchConfig(seed=seed, hunter_style=style, lidar_range=lidar, n_blocks=blocks, evader_kwargs=kw,
+                          hunter_memory=memory))
     r = m.run()
-    return style, lidar, blocks, r, m.contacts > 0
+    ev = m.evader_sm
+    behind = ev.flee_margin is not None and ev.flee_margin < 0   # Hunter ahead of us on the best route when we fled
+    return style, lidar, blocks, r, m.contacts > 0, behind, ev.stall_count > 0, ev.flee_margin
 
 
-def scorecard(seeds, kw, first_seed=1000, processes=None):
-    jobs = [(s, st, li, bl, kw) for st, li, bl in itertools.product(HUNTER_STYLES, LIDARS, BLOCKS)
+def scorecard(seeds, kw, first_seed=1000, processes=None, memory=False):
+    jobs = [(s, st, li, bl, kw, memory) for st, li, bl in itertools.product(HUNTER_STYLES, LIDARS, BLOCKS)
             for s in range(first_seed, first_seed + seeds)]
     with mp.Pool(processes) as pool:
         return pool.map(one, jobs, chunksize=8)
@@ -40,6 +43,9 @@ def report(rows):
     c = collections.Counter(r[3] for r in rows)
     print('  results  ' + ', '.join(f'{k} {n}' for k, n in c.most_common()))
     print(f'  matches with contact {sum(r[4] for r in rows)}')
+    behind = [r for r in rows if r[5]]
+    print(f'  Hunter ahead when we fled: {len(behind)} matches, Evader wins {win(behind):5.1f} %;'
+          f'  stall used in {sum(r[6] for r in rows)} matches, wins there {win([r for r in rows if r[6]]):5.1f} %')
     return win(rows)
 
 
@@ -47,6 +53,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--seeds', type=int, default=20, help='seeds per matrix cell (24 cells)')
     ap.add_argument('--first-seed', type=int, default=1000)
+    ap.add_argument('--hunter-memory', action='store_true', help='Hunter chases the last-seen Evader position')
     ap.add_argument('--evader', action='append', default=[], metavar='KEY=VALUE')
     a = ap.parse_args()
     kw = {}
@@ -57,8 +64,8 @@ def main():
         except (ValueError, SyntaxError):
             kw[k] = v
     t0 = time.time()
-    report(scorecard(a.seeds, kw, a.first_seed))
-    print(f'  {time.time() - t0:.0f} s wall, evader kwargs {kw}')
+    report(scorecard(a.seeds, kw, a.first_seed, memory=a.hunter_memory))
+    print(f'  {time.time() - t0:.0f} s wall, evader kwargs {kw}, hunter memory {a.hunter_memory}')
 
 
 if __name__ == '__main__':

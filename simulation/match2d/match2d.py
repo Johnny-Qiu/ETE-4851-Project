@@ -28,7 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'ros2_ws' / 'src' / 'robot_navigation'))
-from robot_navigation.event_common import BOUND, Observation, Track, corners, exterior_gap, wrap  # noqa: E402
+from robot_navigation.event_common import BOUND, Decision, Observation, Track, corners, exterior_gap, wrap  # noqa: E402
 from robot_navigation.evader import Evader  # noqa: E402
 from robot_navigation.hunter import Hunter  # noqa: E402
 
@@ -58,6 +58,32 @@ def hunter_search_points(style, rng):
 HUNTER_STYLES = ('tour', 'guard', 'square', 'shuffle')
 
 
+class MemoryHunter:
+    """Sim-only wrapper (hunter.py unchanged): when the real Hunter loses the Evader and would go back to its search
+    tour, drive to where the Evader was last seen, pushed ahead along its last velocity, before searching again.
+    Tests the Evader against an opponent that does not forget, so hiding tricks are not tuned to a forgetful one."""
+
+    def __init__(self, inner, memory_s=8., lead_s=1.5, speed=1.5):
+        self.inner, self.memory_s, self.lead_s, self.speed = inner, memory_s, lead_s, speed
+        self.last = None   # (t, x, y, vx, vy)
+
+    def tick(self, o):
+        seen = [t for t in o.tracks if 0 <= o.now - t.seen < .3 and not t.known_post and not t.grey_block]
+        if seen:
+            t = min(seen, key=lambda t: math.hypot(t.x - o.pose[0], t.y - o.pose[1]))
+            self.last = (o.now, t.x, t.y, t.vx, t.vy)
+        d = self.inner.tick(o)
+        if d.state != 'SEARCH' or self.last is None or o.now - self.last[0] > self.memory_s:
+            return d
+        t0, x, y, vx, vy = self.last
+        lead = min(self.lead_s, o.now - t0)
+        q = (max(-BOUND + .8, min(BOUND - .8, x + vx * lead)), max(-BOUND + .8, min(BOUND - .8, y + vy * lead)))
+        if math.hypot(q[0] - o.pose[0], q[1] - o.pose[1]) < .6:
+            self.last = None   # nothing there: back to the search tour
+            return d
+        return Decision('SEARCH_LAST_SEEN', goal=(*q, math.atan2(q[1] - o.pose[1], q[0] - o.pose[0])), speed_limit=self.speed)
+
+
 # ---------------------------------------------------------------- configuration
 @dataclass
 class CarConfig:
@@ -83,6 +109,7 @@ class MatchConfig:
     hunter_sees_blocks: bool = False
     hunter: CarConfig = field(default_factory=CarConfig)
     hunter_style: str = 'tour'      # see hunter_search_points
+    hunter_memory: bool = False     # wrap the Hunter in MemoryHunter (chases the last-seen Evader position)
     rule_checks: bool = True        # Evader rule violations end the match as a Hunter win
     evader_scans: bool = True       # Evader gets only the posts up front and finds blocks with its own LiDAR
     evader_kwargs: dict = field(default_factory=dict)  # extra Evader(...) tunables, e.g. {'threat_radius': 6}
@@ -403,6 +430,8 @@ class Match:
         points = hunter_search_points(cfg.hunter_style, random.Random(cfg.seed + 7919))
         self.hunter_sm = (hunter_factory or (lambda car: Hunter(points, length=car.length,
                                                                 width=car.width)))(cfg.hunter)
+        if cfg.hunter_memory:
+            self.hunter_sm = MemoryHunter(self.hunter_sm)
         self.evader = Car('evader', cfg.evader)
         self.hunter = Car('hunter', cfg.hunter, active=False)
         self.nav = {'evader': GoalFollower(cfg.evader), 'hunter': GoalFollower(cfg.hunter)}

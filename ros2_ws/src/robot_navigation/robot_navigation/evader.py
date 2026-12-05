@@ -1,6 +1,7 @@
 """Event 3 Evader strategy core. See event_common.py for shared types and geometry.
 
-States: DEPLOY (DEPLOY_ALIGN / DEPLOY_APPROACH for forward-only starts) -> HIDE -> FLEE -> DONE.
+States: DEPLOY (DEPLOY_ALIGN / DEPLOY_APPROACH for forward-only starts) -> HIDE -> FLEE (FLEE_BACKOUT, FLEE_STALL)
+-> DONE.
 
 Rules this follows (STRATEGY.md section 1): whole robot inside one zone; stationary for 1 min from arrival unless
 discovered; if undiscovered, leave within 1 min after the stationary minute; win by breaking the plane of the
@@ -23,7 +24,11 @@ Decisions, all tunable in the constructor:
   leave deadline.
 - FLEE route: straight routes, direct or via a side-zone point, to goals inside the safe zone. Each is scored by
   its worst time margin: Hunter time to a route point (minus capture radius) minus our time to it. Worst-case
-  pursuit, so it needs no Hunter velocity. Replanned every replan_s, with hysteresis.
+  pursuit, so it needs no Hunter velocity. Replanned every replan_s, with hysteresis. route_mode 'grid' (default,
+  v4): obstacle-aware grid search, see plan_escape.
+- FLEE_STALL (v5): when the Hunter is a threat and the escape plan's lead (route_lead) is under stall_enter_m, hold
+  behind nearby cover on its far side (or retreat straight away) instead of running into it; break for the zone
+  when the lead reaches stall_break_m, when the Hunter is lost, or at the time limit. self.state stays 'FLEE'.
 """
 import math
 
@@ -75,7 +80,10 @@ class Evader:
                  leave_margin_s=5., capture_radius=.8, hunter_speed=None, replan_s=.5, hysteresis_s=.3,
                  route_mode='grid', grid_m=.5, safe_margin_s=1.5, margin_weight=3., exposure_weight=2.,
                  cover_inflate=.5, keep_out_m=1.2, keep_out_cost=3., discover_s=.3, discover_range=8., react_s=.1, turn_radius=.45,
-                 backout_speed=.6, backout_max_m=1.2):
+                 backout_speed=.6, backout_max_m=1.2,
+                 stall=False, stall_enter_m=.3, stall_break_m=1., stall_moving_m=3., stall_reserve_s=4., stall_memory_s=2.,
+                 stall_switch_s=1., stall_away=(2., 3.), stall_hold_undiscovered=False, stall_wall_m=1.5,
+                 stall_rings=(.8, 1.3, 2.), stall_exposure_weight=1.5, stall_goal_weight=.15, stall_hold_m=.35):
         # hide_mode 'shadow' (scored poses behind covers, see module doc) or 'radial' (original: hide_offset m
         # beyond the cover centre, facing the origin). hide_gap: min footprint-to-cover clearance (Nav2 inflation
         # 0.45 m makes the cost high this close, not lethal). unknown_cover_size: square assumed for bare (x, y).
@@ -97,6 +105,18 @@ class Evader:
         self.discover_s, self.discover_range, self.react_s = discover_s, discover_range, react_s
         self.turn_radius, self.backout_speed, self.backout_max_m = turn_radius, backout_speed, backout_max_m
         self.hide_mode, self.hide_gap, self.hide_offset = hide_mode, hide_gap, hide_offset
+        # v5 STALL (see docs/EVADER_TUNING_LOG.md): when no escape beats the Hunter, hold behind cover and break later.
+        self.stall, self.stall_enter_m, self.stall_break_m = stall, stall_enter_m, stall_break_m
+        self.stall_switch_s, self.stall_away, self.stall_moving_m = stall_switch_s, tuple(stall_away), stall_moving_m
+        self.stall_hold_undiscovered = stall_hold_undiscovered   # park at a hold point before being discovered
+        self.stall_wall_m = stall_wall_m   # hold points at least this far inside the boundary (retreats ran out)
+        self.stall_reserve_s, self.stall_memory_s, self.stall_rings = stall_reserve_s, stall_memory_s, tuple(stall_rings)
+        self.stall_exposure_weight, self.stall_goal_weight, self.stall_hold_m = stall_exposure_weight, stall_goal_weight, stall_hold_m
+        self.stalling, self.stall_goal, self.stall_score, self.stall_reason = False, None, None, None
+        self.stall_count, self.stall_s, self.stall_since = 0, 0., None
+        self.flee_margin = None      # escape margin at the moment HIDE ended (for the scorecard subset)
+        self.route_margin_s = None   # margin of the current escape plan
+        self.route_lead_m = None     # our lead on the current escape plan (see route_lead)
         self.hide, self.hide_yaw = self._choose_hide(hide_mode, hide_gap, hide_offset)
         self.hidden = self.hidden_fraction(*self.hide, self.hide_yaw)
         self.home = zone(self.hide)
@@ -410,6 +430,131 @@ class Evader:
             prev = target
         return cost + t * 0.
 
+    # ------------------------------------------------------------------ v5 stall
+    def route_margin(self, pose, route, hunter_xy):
+        """Worst (Hunter time - our time) along a waypoint route until we are safely in the zone. Hunter time is
+        straight-line minus capture_radius at hunter_speed (ignores cover: conservative)."""
+        if hunter_xy is None or not route:
+            return math.inf
+        sx, sy = self.home
+        t, prev, worst = abs(wrap(math.atan2(route[0][1] - pose[1], route[0][0] - pose[0]) - pose[2])) * \
+            self.turn_radius / self.speed, pose[:2], math.inf
+        for target in route:
+            length = distance(prev, target)
+            n = max(1, int(length / .25))
+            for i in range(1, n + 1):
+                q = (prev[0] + i / n * (target[0] - prev[0]), prev[1] + i / n * (target[1] - prev[1]))
+                tq = t + i / n * length / self.speed
+                worst = min(worst, max(0., distance(q, hunter_xy) - self.capture_radius) / self.hunter_speed - tq)
+                if q[0] * sx < -.2 and q[1] * sy < -.2:
+                    return worst
+            t += length / self.speed
+            prev = target
+        return worst
+
+    def route_lead(self, pose, route, hunter_xy):
+        """Our lead in metres on the route: min over route points (until safely in the zone) of the Hunter's
+        straight-line distance to the point minus our distance along the route. A chase from behind keeps it at
+        about the current gap; a Hunter between us and the zone makes it negative."""
+        if hunter_xy is None or not route:
+            return math.inf
+        sx, sy = self.home
+        prev, along, worst = pose[:2], 0., math.inf
+        for target in route:
+            length = distance(prev, target)
+            n = max(1, int(length / .25))
+            for i in range(1, n + 1):
+                q = (prev[0] + i / n * (target[0] - prev[0]), prev[1] + i / n * (target[1] - prev[1]))
+                worst = min(worst, distance(q, hunter_xy) - (along + i / n * length))
+                if q[0] * sx < -.2 and q[1] * sy < -.2:
+                    return worst
+            along += length
+            prev = target
+        return worst
+
+    def _zone_distance(self, q):
+        """Distance from q to the nearest point of the safe zone (diagonally opposite our home zone)."""
+        sx, sy = self.home
+        return math.hypot(max(0., q[0] * sx), max(0., q[1] * sy))
+
+    def stall_point(self, pose, hunter_xy, exclude=None):
+        """Best hold point: rings around nearby covers on the far side from the Hunter, or a retreat straight away
+        from it. Scored by reaching it before the Hunter, cover between us and it, a little toward the safe zone.
+        Returns (cost, (x, y)) or (inf, None)."""
+        best = (math.inf, None)
+        for q in self._stall_candidates(pose, hunter_xy):
+            if exclude is not None and distance(q, exclude) < 1.:
+                continue
+            cost = self._stall_cost(pose, q, hunter_xy)
+            if cost < best[0]:
+                best = (cost, q)
+        return best
+
+    def _stall_cost(self, pose, q, hunter_xy):
+        margin = self.score_route(pose, [q], hunter_xy)[0]   # straight there; -3 if it crosses a cover
+        yaw = math.atan2(q[1] - pose[1], q[0] - pose[0])
+        hidden = self.hidden_fraction(q[0], q[1], yaw, views=[hunter_xy])
+        return -min(margin, 2.) + self.stall_exposure_weight * (1 - hidden) + self.stall_goal_weight * self._zone_distance(q)
+
+    def _stall_candidates(self, pose, hunter_xy):
+        away = math.atan2(pose[1] - hunter_xy[1], pose[0] - hunter_xy[0])
+        for r in self.stall_away:   # open-field retreat straight away from the Hunter (+-45 deg)
+            for k in (-1, 0, 1):
+                q = (pose[0] + r * math.cos(away + k * math.pi / 4), pose[1] + r * math.sin(away + k * math.pi / 4))
+                if inside(q, self.stall_wall_m) and self._clear_of_covers(q[0], q[1], away, .2):
+                    yield q
+        for b in self.boxes:
+            if distance(b, pose) > 4.:
+                continue
+            half = math.hypot(b[3], b[4]) / 2
+            behind = math.atan2(b[1] - hunter_xy[1], b[0] - hunter_xy[0])  # far side of the cover from the Hunter
+            for r in self.stall_rings:
+                for k in range(-4, 5):
+                    a = behind + k * math.pi / 8
+                    q = (b[0] + (half + r) * math.cos(a), b[1] + (half + r) * math.sin(a))
+                    if inside(q, self.stall_wall_m) and self._clear_of_covers(q[0], q[1], a, .2):
+                        yield q
+
+    def _stall_decision(self, o, hunter_xy):
+        """Hold behind cover while no route beats the Hunter. Returns a Decision, or None to run the escape."""
+        seen = self.last_hunter is not None and o.now - self.last_hunter[0] <= self.stall_memory_s
+        lead = self.route_lead_m if self.route_lead_m is not None else math.inf
+        route_s = sum(distance(a, b) for a, b in zip([o.pose[:2]] + self.route[:-1], self.route)) / self.speed
+        deadline = 180. - route_s - self.stall_reserve_s
+        if self.stalling:
+            if not seen or lead >= self.stall_break_m or o.now >= deadline or hunter_xy is None:
+                self.stalling, self.stall_goal = False, None
+                self.stall_s += o.now - self.stall_since
+                self.stall_reason = ('Hunter lost' if not seen else 'deadline' if o.now >= deadline else
+                                     'route lead %.1f m' % lead)
+                return None
+        else:
+            if not (self.stall and seen and hunter_xy is not None and lead < self.stall_enter_m and o.now < deadline - 2.):
+                return None
+            self.stalling, self.stall_since, self.stall_goal = True, o.now, None
+            self.stall_count += 1
+        if self.stall_goal is None or o.now - self.last_route < 1e-6:
+            cost, q = self.stall_point(o.pose, hunter_xy)
+            if q is not None:
+                cur = None if self.stall_goal is None else self._stall_cost(o.pose, self.stall_goal, hunter_xy)
+                if cur is None or cost < cur - self.stall_switch_s:
+                    self.stall_goal = q
+        if self.stall_goal is None:   # no cover nearby: run the escape anyway
+            self.stalling = False
+            self.stall_s += o.now - self.stall_since
+            return None
+        q = self.stall_goal
+        if distance(o.pose, q) < self.stall_hold_m:
+            # Hold still only once discovered (the rules want an undiscovered Evader to leave, not park somewhere
+            # else) and while the Hunter is > stall_moving_m away; otherwise keep moving to the next hold point.
+            threat = self.stall_hold_undiscovered or (self.flee_reason or '').startswith(('discovered', 'Hunter within'))
+            if threat and distance(o.pose, hunter_xy) > self.stall_moving_m:
+                return Decision('FLEE_STALL', velocity=(0., 0.))
+            nxt = self.stall_point(o.pose, hunter_xy, exclude=q)[1]
+            if nxt is not None:
+                self.stall_goal = q = nxt
+        return Decision('FLEE_STALL', goal=(*q, math.atan2(q[1] - o.pose[1], q[0] - o.pose[0])), speed_limit=self.speed)
+
     # ------------------------------------------------------------------ main tick
     def tick(self, o):
         if o.hit_confirmed:
@@ -473,6 +618,10 @@ class Evader:
                     else:
                         self.route_score = current[0]
                 self.last_route = o.now
+                self.route_margin_s = self.route_margin(o.pose, self.route, hunter_xy)
+                self.route_lead_m = self.route_lead(o.pose, self.route, hunter_xy)
+                if self.flee_margin is None:
+                    self.flee_margin = self.route_margin_s
             if len(self.route) > 1 and distance(o.pose, self.route[0]) < .5:
                 self.route.pop(0)
             q = self.route[0]
@@ -487,6 +636,9 @@ class Evader:
                     wz = math.copysign(self.backout_speed / self.turn_radius, err)  # yaw rate toward the waypoint
                     return Decision('FLEE_BACKOUT', velocity=(-self.backout_speed, wz))
                 self.backout_from = None
+            stall = self._stall_decision(o, hunter_xy)
+            if stall is not None:
+                return stall
             if len(self.route) == 1:  # aim past the crossing so the plane is broken with momentum
                 d = math.atan2(q[1] - o.pose[1], q[0] - o.pose[0])
                 return Decision('FLEE', goal=(q[0] + .5 * math.cos(d), q[1] + .5 * math.sin(d), d), speed_limit=self.speed)
