@@ -54,7 +54,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
-| Claude (laptop) | Evader v7 part 1: deployment fallback (seed 5080 rule loss fixed), U posts modelled correctly (were turned 90 deg), pocket hide trial + `posts` Hunter style; pocket off by default (strong: 1/120, typical vs post-checking Hunter 57 vs 26/120) | COMMIT |
+| Claude (laptop) | Evader v7 part 1: deployment fallback (seed 5080 rule loss fixed), U posts modelled correctly (were turned 90 deg), pocket hide trial + `posts` Hunter style; pocket off by default (strong: 1/120, typical vs post-checking Hunter 57 vs 26/120) | 4564e94 |
 | Claude (laptop) | Evader v6: diff-drive opponent models + v6 scorecard (120 layouts, paired sign test); leave_mode early/patient + hunter_fov_deg + event_node params; vs strong leave early (p = 0.02), vs typical even | 43f5c24 |
 | Claude (laptop) | Evader v5 stall mode built and measured, not adopted (stall=False default = v4, 26.7 %); memory Hunter + "Hunter ahead" subset in match2d scorecard; tuning log v5 | b9fc952 |
 | Claude (laptop) | Evader v4: 0.3 s discovery, steering backout toward the route, obstacle-aware grid escape planner (keeps cover between us and the Hunter); scorecard 18.3 → 26.7 %; progression in docs/EVADER_TUNING_LOG.md | this commit |
