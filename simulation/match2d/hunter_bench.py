@@ -20,6 +20,7 @@ them: our Evader, its diff-drive versions and the scripted opponents). With seve
 the win rate per opponent, the mean and the WORST one; tune for the worst, not the mean.
 
     python simulation/match2d/hunter_bench.py --seeds 10 --opponent league default
+    python simulation/match2d/hunter_bench.py --seeds 30 --opponent league --field pinwheel default
 """
 import argparse
 import collections
@@ -51,7 +52,7 @@ def hunter_kwargs(base):
 
 
 def one(job):
-    seed, name, lidar, blocks, noise, hspeed, opponent, sensing = job
+    seed, name, lidar, blocks, noise, hspeed, opponent, sensing, layout = job
     base, _, attrs = name.partition('@')
     kw = hunter_kwargs(base)
     sets = {k: float(v) for k, v in (p.split('=') for p in attrs.split(',') if p)}
@@ -63,7 +64,7 @@ def one(job):
         return h
 
     cfg = MatchConfig(seed=seed, lidar_range=lidar, n_blocks=blocks, hunter_sees_blocks=True, track_noise=noise,
-                      evader_model=opponent, sensing=sensing)
+                      evader_model=opponent, sensing=sensing, block_layout=layout)
     cfg.hunter.max_speed = hspeed
     m = Match(cfg, hunter_factory=factory)
     result = m.run()
@@ -88,7 +89,7 @@ def report(names, rows, seeds):
             print('    ' + '  '.join(f'{o} {v:3.0f}' for o, v in per.items()))
         else:
             cells = '  '.join(f'L{li:g}/B{bl}:{rate([r for r in rs if r[1] == li and r[2] == bl]):3.0f}'
-                              for li, bl in itertools.product(LIDARS, BLOCKS))
+                              for li, bl in sorted({(r[1], r[2]) for r in rs}))
             print(f'{n:34s} Hunter {rate(rs):5.1f} %  '
                   f'discovered {len(found)}/{len(rs)} median {found[len(found) // 2] if found else -1:5.1f} s  | {cells}')
         print('    ' + ', '.join(f'{k} {v}' for k, v in collections.Counter(r[3] for r in rs).most_common()))
@@ -104,13 +105,17 @@ def main():
     ap.add_argument('--opponent', default='ours', help="Evader model(s): a name, a comma list, or 'league'")
     ap.add_argument('--losses', action='store_true', help='list every match the Hunter lost (to replay one)')
     ap.add_argument('--sensing', default='scan', choices=('scan', 'points'), help="'points' = the old optimistic sensing")
+    ap.add_argument('--field', default='random', choices=('random', 'pinwheel', 'ccw', 'cw'),
+                    help="cinder blocks: 'random' (1/3/5 anywhere) or the announced layout of the proposed rules "
+                         "(event_blocks.json; 'pinwheel' = coin flip per seed, cells are then LiDAR range only)")
     a = ap.parse_args()
     opps = LEAGUE if a.opponent == 'league' else tuple(a.opponent.split(','))
     bad = [o for o in opps if o not in LEAGUE]
     if bad:
         ap.error(f'unknown opponent(s) {bad}; choose from {LEAGUE}')
-    jobs = [(s, n, li, bl, a.noise, a.hunter_speed, o, a.sensing) for n in a.variants for o in opps
-            for li, bl in itertools.product(LIDARS, BLOCKS) for s in range(a.first_seed, a.first_seed + a.seeds)]
+    blocks = BLOCKS if a.field == 'random' else (4,)
+    jobs = [(s, n, li, bl, a.noise, a.hunter_speed, o, a.sensing, a.field) for n in a.variants for o in opps
+            for li, bl in itertools.product(LIDARS, blocks) for s in range(a.first_seed, a.first_seed + a.seeds)]
     t0 = time.time()
     with mp.Pool() as pool:
         rows = pool.map(one, jobs, chunksize=4)

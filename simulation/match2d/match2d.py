@@ -27,6 +27,7 @@ Run:  python simulation/match2d/match2d.py --seed 3            (one match, print
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import random
 import sys
@@ -177,6 +178,10 @@ class MatchConfig:
     track_noise: float = 0.03       # m, 1-sigma position noise (points)
     evader_model: str = 'ours'      # 'ours', 'diff', 'diff_post', or an opponents.LEAGUE name (see module doc)
     n_blocks: int = 3               # cinder blocks (cover), random in the inner field
+    # 'random' (n_blocks anywhere 2.5-6.5 m out) or the announced layout of the proposed rules (event_blocks.json):
+    # 'pinwheel' (coin flip per seed), 'ccw' or 'cw'. With an announced layout n_blocks is ignored, every Evader
+    # knows the blocks and the Hunter gets them as covers (event_node blocks parameter).
+    block_layout: str = 'random'
     # Blocks reach the Hunter as grey_block tracks. Off by default: the current Hunter treats a block as an
     # intercept target and parks beside it (see SHARED_NOTES 2026-12-04). Turn on to test a Hunter fix.
     hunter_sees_blocks: bool = False
@@ -293,6 +298,20 @@ def make_field(rng, n_blocks):
             continue
         blocks.append((x, y, rng.uniform(0, math.pi), 0.41, 0.20))
     return posts, blocks
+
+
+BLOCKS_JSON = ROOT / 'ros2_ws' / 'src' / 'robot_navigation' / 'config' / 'event_blocks.json'
+
+
+def announced_blocks(layout, seed=0):
+    """Fixed cinder blocks from config/event_blocks.json (proposed Event 3 rules, docs/RULES_CHANGES.md).
+
+    layout 'ccw' / 'cw', or 'pinwheel' = the referee's coin flip, drawn from the seed. Returns (name, boxes)."""
+    cfg = json.loads(BLOCKS_JSON.read_text())
+    if layout == 'pinwheel':
+        layout = random.Random(f'coin/{seed}').choice(('ccw', 'cw'))
+    size = cfg['block_size_m']
+    return layout, [(b['x'], b['y'], b['yaw_rad'], size['length'], size['width']) for b in cfg['layouts'][layout]]
 
 
 # ---------------------------------------------------------------- Nav2 stand-in
@@ -733,7 +752,7 @@ class DiffEvader(Evader):
     def nose_blocked(self, pose, length=.8, inflate=.2):
         return False
 
-    def add_scanned_covers(self, tracks):
+    def add_scanned_covers(self, tracks, pose=None):
         for t in tracks:
             if t.grey_block:
                 b = min(self.true_blocks, key=lambda b: math.hypot(b[0] - t.x, b[1] - t.y), default=None)
@@ -761,6 +780,10 @@ class Match:
         self.cfg = cfg = cfg or MatchConfig()
         self.rng = random.Random(cfg.seed)
         self.posts, self.blocks = make_field(self.rng, cfg.n_blocks)
+        self.layout = None
+        if cfg.block_layout != 'random':
+            self.layout, self.blocks = announced_blocks(cfg.block_layout, cfg.seed)
+            cfg.evader_scans = False
         self.obstacles = self.posts + self.blocks
         # Same constructor arguments as event_node.py (posts + grey blocks as cover; fixed search tour).
         # Covers as (x, y, yaw, length, width); the Evader also accepts bare (x, y) as event_node.py sends today.
@@ -800,6 +823,8 @@ class Match:
         # What event_node gives the Hunter: the posts file and its own LiDAR's range / field of view / mount.
         if hasattr(self.hunter_sm, 'covers') and not self.hunter_sm.covers:
             self.hunter_sm.covers = [tuple(p) for p in self.posts]
+        if self.layout and hasattr(self.hunter_sm, 'blocks') and not self.hunter_sm.blocks:
+            self.hunter_sm.blocks = [tuple(b) for b in self.blocks]
         for k, v in (('sensor_range', h_range), ('sensor_fov', math.radians(h_fov)),
                      ('sensor_offset', cfg.hunter.lidar_offset)):
             if hasattr(self.hunter_sm, k):
