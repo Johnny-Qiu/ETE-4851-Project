@@ -89,7 +89,9 @@ class Evader:
                  pocket_hide=False, pockets=(), pocket_gap=.03, pocket_stage_m=1.6, pocket_side_m=1.0, pocket_speed=.25,
                  pocket_k_lat=3., pocket_k_yaw=2., pocket_exit_m=.6, pocket_exit_speed=.8,
                  wide_routes=False, wide_wall_m=.8, stealth=False, hunter_range=None, stealth_weight=6.,
-                 chase_range=8., chase_memory_s=2., stall_min_cover_m=0., stall_cluster_m=.8, stall_retreat=True):
+                 chase_range=8., chase_memory_s=2., stall_min_cover_m=0., stall_cluster_m=.8, stall_retreat=True,
+                 block_fit=True, block_size=(.4064, .2032), block_long_min=.28, block_short_max=.22,
+                 scan_turn_rad=math.pi, scan_turn_speed=.4, scan_turn_max_s=8.):
         # hide_mode 'shadow' (scored poses behind covers, see module doc) or 'radial' (original: hide_offset m
         # beyond the cover centre, facing the origin). hide_gap: min footprint-to-cover clearance (Nav2 inflation
         # 0.45 m makes the cost high this close, not lethal). unknown_cover_size: square assumed for bare (x, y).
@@ -104,6 +106,15 @@ class Evader:
         self.spawn_views, self.scan_s, self.scan_until, self.scanned = tuple(spawn_views), scan_s, None, {}
         self.park_error = park_error  # (lateral m, yaw rad) the hide must tolerate: Nav2 goal tolerance
         self.backout_from = None
+        # v9 step 0 (EVADER_TUNING_LOG.md): a LiDAR track of a cinder block is the face(s) we can see (centre pulled
+        # toward us, size a lower bound, axis along the visible face). block_fit turns it into the real 16 x 8 in
+        # box. scan_turn_rad: after the scan_s look, reverse on full lock through this angle at the origin so a
+        # front-only LiDAR also sees the blocks behind (0 = off).
+        self.block_fit, self.block_size = block_fit, tuple(block_size)
+        self.block_long_min, self.block_short_max = block_long_min, block_short_max
+        self.scan_turn_rad, self.scan_turn_speed, self.scan_turn_max_s = scan_turn_rad, scan_turn_speed, scan_turn_max_s
+        self.scan_turn = None   # [last yaw, turned so far, start time]
+        self.scan_at_start = False
         # v4 (see docs/EVADER_TUNING_LOG.md): fast reaction, steering backout, obstacle-aware grid escape planner.
         self.route_mode, self.grid_m, self.safe_margin_s = route_mode, grid_m, safe_margin_s
         self.margin_weight, self.exposure_weight, self.cover_inflate = margin_weight, exposure_weight, cover_inflate
@@ -280,11 +291,52 @@ class Evader:
             return (3.5, 3.5), math.atan2(-3.5, -3.5)
         return best[1], best[2]
 
-    def add_scanned_covers(self, tracks):
+    def add_scanned_covers(self, tracks, pose=None):
         """Grey-block tracks seen during SCAN become covers (replacing any given cover within 0.3 m)."""
         for t in tracks:
             if t.grey_block:
-                self.scanned[t.id] = (t.x, t.y, t.yaw, t.length, t.width)
+                box = self.block_from_track(t, pose)
+                sure = box[3] != box[4]
+                # The same block under another track id (seen again during the scan turn): keep one, preferring a
+                # fit whose axis we could tell (not the 16 x 16 in fallback), else the latest.
+                dup = [k for k, b in self.scanned.items() if k != t.id and math.hypot(b[0] - box[0], b[1] - box[1]) < .35]
+                if dup and not sure and any(self.scanned[k][3] != self.scanned[k][4] for k in dup):
+                    continue
+                for k in dup:
+                    del self.scanned[k]
+                self.scanned[t.id] = box
+
+    def block_from_track(self, t, pose=None):
+        """Full cinder-block box (x, y, yaw, length, width) from a track that may show only the faces facing us.
+        A visible length >= block_long_min is the 16 in face; <= block_short_max the 8 in end (long axis turned
+        90 deg); in between we cannot tell, so a 16 x 16 in square. The centre moves away from us along the face
+        normal by half the depth we cannot see."""
+        if not self.block_fit or pose is None:
+            return (t.x, t.y, t.yaw, t.length, t.width)
+        L, W = self.block_size
+        lo, wo = t.length, t.width
+        if lo >= self.block_long_min:
+            yaw, size, depth = t.yaw, (L, W), W
+        elif lo <= self.block_short_max:
+            yaw, size, depth = t.yaw + math.pi / 2, (L, W), L
+        else:
+            yaw, size, depth = t.yaw, (L, L), L
+        nx, ny = -math.sin(t.yaw), math.cos(t.yaw)          # face normal
+        if nx * (t.x - pose[0]) + ny * (t.y - pose[1]) < 0:  # point it away from us
+            nx, ny = -nx, -ny
+        push = max(0., depth / 2 - wo / 2)
+        return (t.x + push * nx, t.y + push * ny, wrap(yaw), *size)
+
+    def _scan_turning(self, o):
+        """True while the v9 scan turn is still going (reverse full-lock arc at the origin)."""
+        if self.scan_turn_rad <= 0 or not self.scan_at_start or self.deploy_speed_limit is not None:
+            return False   # off, the match started late (no scan at the origin, see tick), or forward-only QA
+        if self.scan_turn is None:
+            self.scan_turn = [o.pose[2], 0., self.scan_until]   # time limit counts from the end of the look
+        st = self.scan_turn
+        st[1] += abs(wrap(o.pose[2] - st[0]))
+        st[0] = o.pose[2]
+        return st[1] < self.scan_turn_rad - .05 and o.now - st[2] < self.scan_turn_max_s
 
     def _finish_scan(self):
         if not self.scanned:
@@ -731,12 +783,17 @@ class Evader:
             if math.hypot(hunter.vx, hunter.vy) > .1:
                 self.hunter_heading = (o.now, math.atan2(hunter.vy, hunter.vx))
         if self.state == 'DEPLOY' and self.scan_s > 0 and self.scan_until is None:
-            self.scan_until = o.now + self.scan_s if o.now < 5. else o.now  # only at the match start
+            self.scan_at_start = o.now < 5.
+            self.scan_until = o.now + self.scan_s if self.scan_at_start else o.now  # only at the match start
         if self.state == 'DEPLOY' and self.scan_until is not None and o.now < self.scan_until:
-            self.add_scanned_covers(o.tracks)
+            self.add_scanned_covers(o.tracks, o.pose)
             return Decision('SCAN', velocity=(0., 0.))
+        if self.state == 'DEPLOY' and self.scan_until is not None and self.scanned is not None and self._scan_turning(o):
+            self.add_scanned_covers(o.tracks, o.pose)
+            v = self.scan_turn_speed
+            return Decision('SCAN', velocity=(-v, -v / self.turn_radius))
         if self.state == 'DEPLOY' and self.scan_until is not None and self.scanned is not None:
-            self.add_scanned_covers(o.tracks)
+            self.add_scanned_covers(o.tracks, o.pose)
             self._finish_scan()
             self.scanned = None  # scan done: choose once
         if self.state == 'DEPLOY':

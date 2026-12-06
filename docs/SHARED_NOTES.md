@@ -1974,3 +1974,16 @@ plan against an opponent Evader that is differential drive (turns in place, neve
   opponent leaving after its stationary minute (~69 s), so being central matters more than seeing everything.
 - Video: `simulation/match2d/videos/event3_hunter_shadow_search_post_hider.mp4` (seed 5004, diff_post, LiDAR returns
   and unseen cells drawn; found 1:10.8, hit 1:16.8; the spiral finds it at 1:20.4).
+
+## 2026-12-06 — Claude (laptop): sim/event3 merged into johnny/dev; Evader v9 started (step 0 + re-baseline)
+- Merge 71b1c46: desktop Hunter (spiral, REACQUIRE, close pursuit) and match2d scan sensing are now on johnny/dev.
+  match2d conflict resolution: the desktop's diff-drive model and (v, w) DiffFollower kept; laptop's
+  Sensor/OPPONENTS profiles (typical/strong pinned to the v6-v8 yaw numbers), U-post pockets, MemoryHunter and 4WS
+  grip cap kept; ScanTracker takes a per-car range / field of view (opponent profiles). event_node: laptop Evader
+  line + desktop Hunter line. Desktop: please merge johnny/dev back into sim/event3 before your next Hunter change.
+- Desktop's block-track finding fixed in evader.py: `block_fit` (one-face track -> full 16 x 8 in block behind the
+  visible face) and `scan_turn_rad` (reverse ~180 deg at the origin after the 1 s look so the front LiDAR sees blocks
+  behind). Deployment failures: 0 / 480 here before and after (the 22-27 % did not reproduce in the scorecard).
+- scorecard.py: `--match-day` (v8 match-day settings per opponent), `--styles v6|v9` (v9 adds 'spiral', default),
+  `--sensing scan|points`, `--hunter-set attr=v` (e.g. close_lead_s=0 = pure pursuit), not-deployed count.
+- New Evader baseline (held-out, scan sensing): 28.3 % (typical 40.0, strong 16.7). Details: EVADER_TUNING_LOG.md v9.

@@ -33,7 +33,7 @@ class ForwardNavigation(unittest.TestCase):
         stuck.tick(Observation(0.,pose));self.assertEqual(stuck.tick(Observation(55.,pose)).result,'deployment_deadline_missed')
 
     def test_alignment_only_hands_back_to_validated_navigation_without_staging(self):
-        g=json.loads((ROOT/'johnny/config/robot_geometry.json').read_text());core=Evader([(3.,3.)],align_radius=turning_radius(g))
+        g=json.loads((ROOT/'johnny/config/robot_geometry.json').read_text());core=Evader([(3.,3.)],align_radius=turning_radius(g),scan_turn_rad=0.)
         self.assertEqual(core.tick(Observation(0.,(0.,0.,-2.2))).state,'SCAN')
         decision=core.tick(Observation(1.,(0.,0.,-2.2)))
         for i in range(4):

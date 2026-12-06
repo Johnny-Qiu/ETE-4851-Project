@@ -10,6 +10,12 @@ longer counts 24 times.
     python simulation/match2d/scorecard.py --seeds 60 --first-seed 6000            (tuning, 120 matches)
     python simulation/match2d/scorecard.py --seeds 60 --first-seed 6000 --compare leave_mode=patient
     python simulation/match2d/scorecard.py --seeds 60 --evader-typical leave_mode=patient
+    python simulation/match2d/scorecard.py --match-day --seeds 60 --first-seed 6000    (v8 as deployed, per opponent)
+
+Since v9 (2026-12-06) the v6 suite runs with realistic LiDAR sensing (match2d sensing='scan', the default) and the
+Hunter style mix includes 'spiral' (hunter.py's own search). `--styles v6 --sensing points` reproduces v6-v8 numbers
+(within the small changes of the sim/event3 merge). `--hunter-set close_lead_s=0` changes Hunter attributes
+(0 = pure pursuit at close range; default -1 = aim at the earliest point on our line it can reach).
 
 --compare runs the baseline and baseline + the given tunables on the same matches and counts the matches only one
 of them wins: with the same fields on both sides that is a much tighter test than two separate win rates.
@@ -35,6 +41,13 @@ from match2d import HUNTER_STYLES, OPPONENTS, Match, MatchConfig, opponent_confi
 LIDARS = (6., 10.)
 BLOCKS = (1, 3, 5)
 V6_OPPONENTS = ('typical', 'strong')
+STYLE_SETS = {'v6': HUNTER_STYLES, 'v9': HUNTER_STYLES + ('spiral',)}
+# Match-day Evader settings per opponent (EVADER_TUNING_LOG.md v8 table; event_node evader_v8 etc.).
+MATCH_DAY = {
+    'typical': dict(wide_routes=True, stealth=True, stall=True, stall_hold_undiscovered=True, stall_min_cover_m=.7,
+                    stall_retreat=False, hunter_range=6.),
+    'strong': dict(hunter_fov_deg=180., hunter_range=10.),
+}
 EVADER_SPEED_PER_MPS = 1.5 / 1.2   # Evader(speed=1.5) plans for our car capped at 1.2 m/s
 
 
@@ -42,6 +55,7 @@ def _row(key, m):
     ev = m.evader_sm
     behind = ev.flee_margin is not None and ev.flee_margin < 0   # Hunter ahead of us on the best route when we fled
     return dict(key=key, result=m.result, win=m.result.startswith('evader_wins'), contact=m.contacts > 0,
+                not_deployed='not_deployed' in m.result,
                 behind=behind, stalled=ev.stall_count > 0, flee_margin=ev.flee_margin, flee_reason=ev.flee_reason)
 
 
@@ -53,9 +67,9 @@ def one_legacy(args):
     return _row((style, lidar, blocks, seed), m)
 
 
-def v6_layout(seed):
+def v6_layout(seed, styles='v9'):
     rng = random.Random(seed * 7919 + 17)
-    return rng.choice(HUNTER_STYLES), rng.choice(BLOCKS)
+    return rng.choice(STYLE_SETS[styles]), rng.choice(BLOCKS)
 
 
 def evader_kwargs_for(opp, kw, per_opp):
@@ -69,10 +83,16 @@ def evader_kwargs_for(opp, kw, per_opp):
 
 
 def one_v6(args):
-    seed, opp, kw, force_style = (*args, None)[:4]
-    style, blocks = v6_layout(seed)
+    seed, opp, kw, force_style, sim = (*args, None, None)[:5]
+    sim = sim or {}
+    style, blocks = v6_layout(seed, sim.get('styles', 'v9'))
     style = force_style or style
-    m = Match(opponent_config(opp, seed=seed, hunter_style=style, n_blocks=blocks, evader_kwargs=kw))
+    m = Match(opponent_config(opp, seed=seed, hunter_style=style, n_blocks=blocks, evader_kwargs=kw,
+                              sensing=sim.get('sensing', 'scan')))
+    h = getattr(m.hunter_sm, 'inner', m.hunter_sm)
+    for k, v in sim.get('hunter_set', {}).items():
+        assert hasattr(h, k), k
+        setattr(h, k, v)
     m.run()
     return _row((opp, style, blocks, seed), m)
 
@@ -89,9 +109,10 @@ def scorecard(seeds, kw, first_seed=1000, processes=None, memory=False):
     return run(jobs, one_legacy, processes)
 
 
-def scorecard_v6(seeds, kw, first_seed=5000, per_opp=None, opponents=V6_OPPONENTS, processes=None, hunter_style=None):
+def scorecard_v6(seeds, kw, first_seed=5000, per_opp=None, opponents=V6_OPPONENTS, processes=None, hunter_style=None,
+                 sim=None):
     per_opp = per_opp or {}
-    jobs = [(s, opp, evader_kwargs_for(opp, kw, per_opp), hunter_style) for s in range(first_seed, first_seed + seeds)
+    jobs = [(s, opp, evader_kwargs_for(opp, kw, per_opp), hunter_style, sim) for s in range(first_seed, first_seed + seeds)
             for opp in opponents]
     return run(jobs, one_v6, processes)
 
@@ -107,7 +128,8 @@ def report(rows, group_names):
         print(f'  by {name:8s} ' + '  '.join(f'{k}: {pct([r for r in rows if r["key"][i] == k]):5.1f}' for k in keys))
     c = collections.Counter(r['result'] for r in rows)
     print('  results  ' + ', '.join(f'{k} {n}' for k, n in c.most_common()))
-    print(f'  matches with contact {sum(r["contact"] for r in rows)}')
+    print(f'  matches with contact {sum(r["contact"] for r in rows)}, Evader not deployed at 1:00 '
+          f'{sum(r.get("not_deployed", False) for r in rows)}')
     behind = [r for r in rows if r['behind']]
     stalled = [r for r in rows if r['stalled']]
     print(f'  Hunter ahead when we fled: {len(behind)} matches, Evader wins {pct(behind):5.1f} %;'
@@ -165,6 +187,10 @@ def main():
                         help=f'Evader tunable against the {opp} opponent only')
     ap.add_argument('--opponents', default=','.join(V6_OPPONENTS), help='v6: comma list, e.g. strong')
     ap.add_argument('--hunter-style', default=None, help="v6: force one search style for every layout, e.g. posts")
+    ap.add_argument('--match-day', action='store_true', help='v6: per-opponent match-day settings (MATCH_DAY = v8)')
+    ap.add_argument('--styles', choices=tuple(STYLE_SETS), default='v9', help="v6: Hunter style mix (v9 adds 'spiral')")
+    ap.add_argument('--sensing', choices=('scan', 'points'), default='scan', help='match2d sensing model')
+    ap.add_argument('--hunter-set', action='append', default=[], metavar='ATTR=VALUE', help='Hunter attribute override')
     ap.add_argument('--compare', action='append', default=[], metavar='KEY=VALUE',
                     help='also run baseline + these tunables on the same matches and compare (v6 suite)')
     a = ap.parse_args()
@@ -175,19 +201,21 @@ def main():
                ('hunter', 'lidar', 'blocks'))
         print(f'  {time.time() - t0:.0f} s wall, evader kwargs {kw}, hunter memory {a.hunter_memory}')
         return
-    per_opp = {opp: parse_kw(getattr(a, f'evader_{opp}')) for opp in V6_OPPONENTS}
+    per_opp = {opp: {**(MATCH_DAY[opp] if a.match_day else {}), **parse_kw(getattr(a, f'evader_{opp}'))}
+               for opp in V6_OPPONENTS}
+    sim = dict(styles=a.styles, sensing=a.sensing, hunter_set=parse_kw(a.hunter_set))
     seeds, first = a.seeds or 120, a.first_seed or 5000
     opps = tuple(a.opponents.split(','))
-    base = scorecard_v6(seeds, kw, first, per_opp, opps, hunter_style=a.hunter_style)
+    base = scorecard_v6(seeds, kw, first, per_opp, opps, hunter_style=a.hunter_style, sim=sim)
     report(base, ('opponent', 'hunter', 'blocks'))
     if a.compare:
         ckw = parse_kw(a.compare)
-        variant = scorecard_v6(seeds, {**kw, **ckw}, first, per_opp, opps, hunter_style=a.hunter_style)
+        variant = scorecard_v6(seeds, {**kw, **ckw}, first, per_opp, opps, hunter_style=a.hunter_style, sim=sim)
         print(f'\nVariant {ckw}:')
         report(variant, ('opponent', 'hunter', 'blocks'))
         compare(base, variant, ckw)
     print(f'  {time.time() - t0:.0f} s wall, seeds {first}..{first + seeds - 1}, evader kwargs {kw}, '
-          f'per opponent {per_opp}')
+          f'per opponent {per_opp}, sim {sim}')
 
 
 if __name__ == '__main__':

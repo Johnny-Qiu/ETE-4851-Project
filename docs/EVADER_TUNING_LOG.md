@@ -43,6 +43,7 @@ opponent will differ.
 | v5 | 2026-12-05 | FLEE_STALL: hold behind cover / retreat when the Hunter blocks the escape, break when our lead opens. **Not adopted** (`stall=False` default = v4) | 22.9 % (stall on) | scorecard |
 | v6 | 2026-12-05 | opponent models (differential drive; typical / strong), new scorecard; per-opponent modes: leave early vs strong (patient significantly worse), early = patient vs typical | typical 27.5 %, strong 10.8 % | v6 scorecard |
 | v8 | 2026-12-05 | stealth + wide escape routes, re-hide behind big cover; on vs typical, off vs strong (`evader_v8`) | typical 26.7 -> 40.8 % (p = 0.003), strong 18.3 % (v8 off) | v6 scorecard (+ v7 U posts) |
+| v8.1 | 2026-12-06 | v9 step 0: one-face block tracks -> full blocks, 180 deg scan turn at the origin; **re-baselined** on realistic LiDAR + current Hunter (desktop merge) | 28.3 % (typical 40.0, strong 16.7) | v9 scorecard `--match-day`, held-out |
 
 ## v0: Codex original (sim/dev, 2026-12-01)
 
@@ -438,6 +439,38 @@ style mix) -> step 1 rear camera in the sim -> chase suite + v9 behaviour (steps
   face (block yaw = track yaw), a short one is the 8 in end (block turned 90 deg); push the centre away from our
   position along the face normal by half the hidden depth. Ambiguous lengths get the conservative footprint.
 - Check: deployment failures (`rule_evader_not_deployed`) in the re-baseline go to ~0, as with points sensing.
+
+**Step 0 done (2026-12-06).** `evader.py`:
+- `block_fit` (default on) + `block_from_track`: the rule above (long face if visible length >= 0.28 m, 8 in end if
+  <= 0.22 m, else a 16 x 16 in square), centre pushed away from our pose by (hidden depth - track width) / 2. Fits
+  land within ~0.1 m of the true centre. Duplicate tracks of one block (new id during the turn) within 0.35 m are
+  merged, preferring a fit whose axis was clear.
+- `scan_turn_rad` (default pi): after the 1 s look, reverse on full lock (0.4 m/s, `turn_radius`) through ~180 deg
+  at the origin (~3.5 s, cap 8 s counted from the end of the look) so the front-only LiDAR sees the blocks behind.
+  Before, seeds with one block behind us found no block and hid in the open at (3.5, 3.5). Off when the match
+  starts late (no scan) and for forward-only QA (`straight_approach`: never reverses).
+- Not reproduced here: the desktop's 22-27 % "not deployed" (0 / 480 with or without the fix in the scorecard below;
+  its Hunter bench runs a different Evader setup). Contacts did drop.
+
+Results (v9 scorecard = `scorecard.py --match-day`: scan sensing, 'spiral' added to the Hunter style mix, v8
+match-day settings per opponent):
+
+| Test | Seeds | All | Typical | Strong | Contact matches |
+|---|---|---|---|---|---|
+| v8 as merged (block tracks as-is, no turn) | tuning 6000-6059 | 33 / 120 | 22 / 60 | 11 / 60 | 20 |
+| + block_fit | tuning | 30 / 120 (p = 0.71) | 23 / 60 | 7 / 60 | 13 |
+| + scan turn | tuning | 30 / 120 (p = 1.0) | 24 / 60 | 6 / 60 | 5 |
+| + scan turn (block_fit on in both) | **eval 5000-5119** | 60 -> **68 / 240** (p = 0.45) | 39 -> **48 / 120** | 21 -> **20 / 120** | 29 -> 18 |
+
+By block count, held-out: 1 block 12 -> 29 %, 3 blocks 32 -> 30 %, 5 blocks 36 -> 26 % (with all blocks known it
+sometimes picks a worse block; hide-choice scoring, not looked into).
+
+**New baseline for v9 ("v8.1"), held-out 5000-5119: 28.3 % (typical 40.0 %, strong 16.7 %); tuning 6000-6059:
+25.0 % (typical 40.0 %, strong 10.0 %).** Reproduce: `python simulation/match2d/scorecard.py --match-day` (add
+`--seeds 60 --first-seed 6000` for tuning). Not comparable with the v0-v8 rows (old sensing, older Hunter).
+
+Real car: the scan turn is a direct reverse velocity at the origin, like FLEE_BACKOUT; not yet run under ROS.
+Next: step 1 (rear camera in the sim, then the bench test on the car).
 
 Johnny's spec:
 - When a Hunter is closing on us, use any cinder block or post corner (long edge, short edge, any approach angle) to

@@ -35,7 +35,7 @@ class EvaderHide(unittest.TestCase):
         self.assertTrue(e._clear_of_covers(*e.hide, e.hide_yaw, e.hide_gap - 1e-6))
 
     def test_scan_finds_blocks_then_deploys_behind_one(self):
-        e = Evader()  # nothing known up front
+        e = Evader(scan_turn_rad=0.)  # nothing known up front; no scan turn
         blk = Track('block7', 3., -4., seen=0., yaw=math.atan2(-4., 3.) + math.pi / 2, length=.41, width=.20,
                     grey_block=True)
         self.assertEqual(e.tick(Observation(0., (0., 0., 0.), tracks=[blk])).state, 'SCAN')
@@ -43,6 +43,36 @@ class EvaderHide(unittest.TestCase):
         self.assertEqual(d.state, 'DEPLOY')
         self.assertLess(math.dist(e.hide, blk.xy), 1.)
         self.assertGreaterEqual(e.hidden_fraction(*e.hide, e.hide_yaw, views=((0., 0.),)), .99)  # from the spawn
+
+    def test_scan_turn_reverses_through_half_a_turn_then_deploys(self):
+        e = Evader()
+        e.tick(Observation(0., (0., 0., 0.)))
+        t, yaw, n = 1.05, 0., 0
+        while True:
+            d = e.tick(Observation(t, (0., 0., yaw)))
+            if d.state != 'SCAN':
+                break
+            self.assertLess(d.velocity[0], 0)            # reversing on full lock
+            yaw = math.remainder(yaw + d.velocity[1] * .05, 2 * math.pi)
+            t, n = t + .05, n + 1
+        self.assertEqual(d.state, 'DEPLOY')
+        self.assertGreater(n * .05 * .4 / e.turn_radius, math.pi - .1)   # turned about 180 deg first
+
+    def test_block_track_becomes_a_full_block_behind_the_visible_face(self):
+        e = Evader()
+        me = (0., 0., 0.)
+        # Long face seen: 0.38 x 0.05 m face 3 m ahead, normal along +x.
+        b = e.block_from_track(Track('b', 3., 0., yaw=math.pi / 2, length=.38, width=.05, grey_block=True), me)
+        self.assertAlmostEqual(b[0], 3. + (.2032 - .05) / 2, places=3)
+        self.assertEqual(b[3:], (.4064, .2032))
+        self.assertAlmostEqual(abs(math.sin(b[2])), 1., places=6)
+        # 8 in end seen: long axis turned 90 deg, centre pushed half the 16 in length.
+        b = e.block_from_track(Track('b', 3., 0., yaw=math.pi / 2, length=.15, width=.05, grey_block=True), me)
+        self.assertAlmostEqual(b[0], 3. + (.4064 - .05) / 2, places=3)
+        self.assertAlmostEqual(abs(math.cos(b[2])), 1., places=6)
+        # Can't tell: 16 x 16 in square. Without our pose (or block_fit off): the track as-is.
+        self.assertEqual(e.block_from_track(Track('b', 3., 0., length=.25, width=.05), me)[3:], (.4064, .4064))
+        self.assertEqual(e.block_from_track(Track('b', 3., 0., length=.25, width=.05)), (3., 0., 0., .25, .05))
 
     def test_flee_backs_out_of_a_nose_in_hide(self):
         e = Evader([BLOCK])
