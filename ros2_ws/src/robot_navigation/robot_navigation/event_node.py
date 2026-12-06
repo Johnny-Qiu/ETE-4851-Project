@@ -62,7 +62,7 @@ class EventNode(Node):
         role=self.get_parameter('role').value
         if role=='trader' and self.forward_only:raise ValueError('Forward-only QA is not a validated Trading Post departure policy')
         self.core_factory={'evader':lambda:Evader([(*p['center'],math.atan2(p['outward'][1],p['outward'][0]),p['depth_m'],p['width_m']) if 'outward' in p and 'depth_m' in p else p['center'] for p in posts]+[(t['x'],t['y']) for t in getattr(self,'input',{}).get('tracks',[]) if t.get('grey_block',False)],align_radius=turning_radius(geometry) if self.forward_only or self.align_deployment else None,straight_approach=self.forward_only,**self.evader_opponent),
-                   'hunter':lambda:Hunter([(.0,.0),(-5.,5.),(.0,.0),(5.,5.),(.0,.0),(-5.,-5.),(.0,.0),(5.,-5.)],length=self.own_size[0],width=self.own_size[1],feedback_rate_hz=geometry['telemetry_rate_hz']),
+                   'hunter':lambda:Hunter(length=self.own_size[0],width=self.own_size[1],feedback_rate_hz=geometry['telemetry_rate_hz'],covers=posts),
                    'trader':lambda:TradingPost((0,0),posts,geometry['wheelbase_m'],geometry['track_width_m'],departure_policy=self.departure_policy)}[role]
         self.core=self.core_factory()
         self.role=role;self.tf=Buffer();self.listener=TransformListener(self.tf,self)
@@ -118,21 +118,25 @@ class EventNode(Node):
         # Costmap origin rotation is normally zero; reject rather than misindex.
         if abs(grid.info.origin.orientation.z)>1e-6:return False
         length=math.dist(a[:2],b[:2]);n=max(1,math.ceil(length/(grid.info.resolution/2)))
+        # Ignore occupied cells belonging to the two endpoint footprints.
+        # A LiDAR return on a body's surface marks its whole cell, which can
+        # reach one cell diagonal beyond the rectangle; without this margin
+        # the target's own outline occludes it (hunter_01 seed 20261201).
+        target=min(self.input.get('tracks',[]),key=lambda t:math.hypot(t['x']-b[0],t['y']-b[1]),default=None)
+        footprints=[(a[0],a[1],a[2],*self.own_size)]
+        if target:footprints.append((target['x'],target['y'],target.get('yaw',0),target.get('length',.4),target.get('width',.25)))
+        margin=grid.info.resolution*math.sqrt(2)
         for i in range(n+1):
             f=i/n;x=a[0]+(b[0]-a[0])*f;y=a[1]+(b[1]-a[1])*f
             col=math.floor((x-grid.info.origin.position.x)/grid.info.resolution)
             row=math.floor((y-grid.info.origin.position.y)/grid.info.resolution)
             if not (0<=col<grid.info.width and 0<=row<grid.info.height):return False
             cost=grid.data[row*grid.info.width+col]
-            # Ignore occupied cells belonging to the two endpoint footprints.
             # Inflation cost alone does not occlude sight; unknown space does.
-            target=min(self.input.get('tracks',[]),key=lambda t:math.hypot(t['x']-b[0],t['y']-b[1]),default=None)
-            footprints=[(a[0],a[1],a[2],*self.own_size)]
-            if target:footprints.append((target['x'],target['y'],target.get('yaw',0),target.get('length',.4),target.get('width',.25)))
             endpoint=False
             for px,py,yaw,length,width in footprints:
                 dx,dy=x-px,y-py;c,s=math.cos(yaw),math.sin(yaw)
-                if abs(c*dx+s*dy)<=length/2 and abs(-s*dx+c*dy)<=width/2:endpoint=True
+                if abs(c*dx+s*dy)<=length/2+margin and abs(-s*dx+c*dy)<=width/2+margin:endpoint=True
             # Nav2 1.5.2 publishes inscribed inflation as 99 and lethal as 100.
             if not endpoint and (cost<0 or cost>=100):return False
         return True
@@ -161,6 +165,10 @@ class EventNode(Node):
                 self.goal_handle=handle;self.goal_result_future=handle.get_result_async()
             else:self.goal_handle=None;self.goal_key=None
         if self.goal_result_future and self.goal_result_future.done():
+            if self.goal_future is not None:
+                # The goal being preempted ended (aborted) before its replacement
+                # was accepted: keep driving on the last command, wait for the new one.
+                self.goal_result_future=None;return
             try:
                 result=self.goal_result_future.result()
                 if result.status!=4:self.get_logger().warning('Navigation ended with status '+str(result.status))
@@ -230,8 +238,14 @@ class EventNode(Node):
             if decision.geofence and not inside(decision.goal):self.cancel();self.zero();return
             key=tuple(round(v,2) for v in decision.goal)
             if self.goal_key!=key and now-self.last_goal_time>=1.:
-                self.cancel();self.zero()
-                if self.goal_handle or self.cancel_future or self.goal_future:return
+                # Opt-in (core.preempt_goals, Hunter): replace the active goal
+                # without cancel+stop; Nav2 preempts it, so a chase does not
+                # sit ~1 s at zero per goal change. Other cores keep cancel+zero.
+                preempt=bool(getattr(self.core,'preempt_goals',False) and self.goal_handle
+                             and self.cancel_future is None and self.goal_future is None)
+                if not preempt:
+                    self.cancel();self.zero()
+                    if self.goal_handle or self.cancel_future or self.goal_future:return
                 if not self.action.server_is_ready():return
                 goal=NavigateToPose.Goal();goal.pose=PoseStamped();goal.pose.header.frame_id='map';goal.pose.header.stamp=self.get_clock().now().to_msg()
                 goal.pose.pose.position.x,goal.pose.pose.position.y=decision.goal[:2]

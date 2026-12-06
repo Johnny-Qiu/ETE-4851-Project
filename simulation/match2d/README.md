@@ -35,6 +35,25 @@ Known optimism / pessimism: the stand-in planner is better than real MPPI on gra
 centre-to-centre, which favours the Evader. `hunter_sees_blocks` is off by default (see SHARED_NOTES 2026-12-04:
 the current Hunter parks beside cinder blocks).
 
+## Hunter benchmark
+
+`python simulation/match2d/hunter_bench.py --seeds 40 default ring` scores Hunter variants (search pattern,
+`@attr=value` overrides) over LiDAR 6/10 m x 1/3/5 blocks against the real Evader, with `hunter_sees_blocks` on.
+`match2d.py --hunter spiral` runs the real default Hunter (the other styles pass fixed tours).
+Options: `--opponent ours|diff|diff_post` (our Evader / a differential-drive opponent / one hiding at the corner
+posts), `--sensing scan|points` (realistic LiDAR + real tracker, default / the old optimistic model). Variant
+`shadow` = search where our LiDAR has not looked yet (`robot_navigation/search_map.py`), e.g.
+`"shadow@search_max_radius=5,shadow_until_s=70"`.
+
+## Sensing (default `sensing='scan'`, 2026-12-05)
+
+Each car's LiDAR is a simulated RPLIDAR C1 scan (0.72 deg, 10 Hz, 2 cm range noise, 0.14 m ahead of centre, front
+180 deg only on our car, 360 deg on the diff opponent) through the real `robot_perception` cluster rules (>= 3
+points) and Kalman tracker. A car is seen only when 3+ rays hit it first; a corner glimpse is not enough. Blobs are
+labelled car / block / post by the object most points hit (stands in for the camera). Track sizes are the real
+tracker's one-face lower bounds. `render.py --variant ... --opponent ...` draws the Hunter's returns and its unseen
+cells.
+
 ## Tuning knobs
 
 - `MatchConfig`: seed, `n_blocks`, `lidar_range`, `track_noise`, car sizes/speeds, `evader_kwargs`.
@@ -55,4 +74,6 @@ Windows); truth poses stand in for localization and the camera/LiDAR scripts are
 & "C:\Program Files\CoppeliaRobotics\CoppeliaSimEdu\coppeliaSim.exe" -GzmqRemoteApi.rpcPort=23010
 python simulation/match2d/coppelia_match.py --seed 13 --out simulation/match2d/videos/event3_coppelia.mp4
 ```
+A/B of Hunter versions without a video (~45 s a match): `--hunter spiral --hunter-sees-blocks --no-video
+--hunter-set close_m=0` (Hunter attribute overrides, as hunter_bench's `@attr=v`).
 If it stops with `zmq.error.Again`, CoppeliaSim is showing a dialog: close it or restart that instance.

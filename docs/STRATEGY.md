@@ -200,7 +200,10 @@ CLASSIFY each candidate
   anything else not on the map            -> possible evader (high score)
   shadow regions behind posts / blocks (cells the LiDAR cannot see) -> search areas
 SEARCH  (no evader confirmed)
-  next target = best of (candidates, shadows) by score / travel time; viewpoint = a pose that sees behind it
+  built (hunter.py, 2026-12-04): outward spiral of viewpoints from 1.5 m, 3 m pitch, 4 per turn, to 11 m, first
+  point straight ahead, then spiral back in toward the centre. match2d: Hunter 59 % -> 79 % with REACQUIRE below
+  REACQUIRE (target lost from view): chase its dead-reckoned position 4 s (no shots), then resume SEARCH
+  idea, not built: next target = best of (candidates, shadows) by score / travel time; viewpoint = a pose that sees behind it
   keep returning toward the centre between targets (the Evader's escape converges there)
   never sweep the outer perimeter (122 m ≈ 1.5–3.5 min at 0.6–1.3 m/s = most or all of the 2-min hunt; also
   out-of-bounds risk; and the posts are on the INNER square, not the edge)

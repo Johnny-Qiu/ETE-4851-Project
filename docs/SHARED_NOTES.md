@@ -1538,6 +1538,98 @@ rate work. The pre-existing local demo scene edit remains unstaged.
   headless camera rendering on macOS, and real-time timing gates in a VM. The roadmap says to record each one and use
   the SIM REQUEST fallback (section 5) if it is blocked.
 
+## 2026-12-04 — Codex handoff (Evader + Trader prestage-A)
+
+- Trader request complete on `sim/trader` in `52f848c` (tested `58b01a3`, candidate `dc0ea24`). Both cases made four trades and exited with zero contacts and restarts. Case 1 passed in 290.40 s. Case 2 failed the staging-zone reverse rule in 290.44 s. The report, post_4 bundles and exact build/run commands are on that branch. View them with `git show 52f848c:simulation/coppeliasim/reports/trader_prestage_a_acceptance_20261204.md` and `git show 52f848c:docs/SHARED_NOTES.md | tail -n 43`. Teammate #3 owns follow-up. Run directory `/opt/agv-lyrical/runs/trader_prestage_a.4HTYZH`. First launch stopped before simulation in `/opt/agv-lyrical/runs/trader_prestage_a.8dDICZ` because WSL Git needed native worktree paths.
+- Evader temporarily assigned to Codex at `cc8dbba`. Next action is to rebuild into `/opt/agv-lyrical/event3`, reproduce both Evader cases and inspect the final ten seconds of case 1 before choosing a fix. Remaining work covers hiding and extraction, event scoring and tracked-input trials. Hunter remains with Claude.
+
+## 2026-12-04 — Claude: Hunter parked-target and line-of-sight fix (Event 3)
+
+- **Cause (hunter_01/02 seed 20261201, run event3_baseline.CFWMp2):** both seeds reached stand-off ~0.19 m from the
+  parked Evader at ~82 s and held fire ~5 s, firing only when the scripted Evader started moving (hunter_01: it then
+  drove into the stopped Hunter, 18 collision steps). Replaying the recorded approach through the Hunter core with
+  clear sight fires at 81.68 s (gap 0.397 m), so `EventNode.los` rejected the shot. Likely mechanism (costmap not
+  recorded in the trace): the LiDAR return on the target's face marks a cell reaching up to one cell diagonal outside
+  its rectangle, so the target occluded itself.
+- **Fix a3750d6:** `los` endpoint footprints get a one-cell-diagonal margin (resolution*sqrt 2). `hunter.py`: for the
+  first shot only, a steady gap on a stationary target (<= 0.05 m/s) counts as closing; ladder shots 2-3 still need
+  closing. Tests: `test_line_of_sight_ignores_the_targets_own_marked_outline`,
+  `test_parked_target_in_range_is_shot_without_waiting_for_it_to_move`. Suite 138 passed, 1 skipped.
+- **Sim (isolated /opt/agv-lyrical/event3, oracle, truth localization, grass; run hunter_los_fix.nQPUNP):**
+  hunter_01 PASS valid hit 75.42 s gap 0.389 m, 0 contacts (was hit 88.74 s, 18 contacts, FAIL);
+  hunter_02 PASS valid hit 70.16 s gap 0.387 m, 0 contacts (was 87.26 s). Both shots fired on the approach,
+  before the scripted Evader moved.
+- **Open for Hunter:** only the parked-then-flee-toward-origin scripted opponent is tested. Next: an opponent that flees
+  away from the Hunter (tests intercept + ladder), an Evader hidden behind a cover (search), tracker perception mode
+  instead of oracle, and the real-car `los` cost: the margin also hides a genuine obstacle within ~7 cm of either body.
+- Ownership: Evader = Johnny's laptop session, Hunter = Claude (desktop), both on sim/event3. Pull before pushing.
+## 2026-12-04 — Claude: Hunter vs a fleeing Evader (Event 3)
+
+- **New timed scenarios** `simulation/coppeliasim/runtime/hunter_flee_{side_slow,side_fast,mirror_fast}.json`: Evader hides
+  deep in a zone (±4,4), flees at 66 s through a side zone to the diagonally opposite zone (0.5 / 0.8 / 0.8 m/s).
+  Run with `event_match.py --scenario <file> --tuning-file ros2_ws/src/robot_navigation/config/mppi_tuned.json`.
+- **Before (a3750d6):** 0/3. The linear lead trailed the Evader around its corner, and every goal change makes
+  `event_node` cancel, zero and replan (≈1 s at zero velocity each), so a goal that follows the target crawled ~0.3 m/s.
+- **575e7ea + this commit (`hunter.py` only):** cut-off at the Evader's safe-zone crossing (x=0 and/or y=0), first point
+  on its straight path we reach first (0.6 m/s effective + 1 s replan, strategy tunables), else guard the crossing;
+  sideways motion counts, only targets clearly moving away are led. Goal hysteresis 0.4 m (cut-off: position only).
+  Cut-off goals arrive along the travel direction, not turned toward the Evader.
+- **Sim (oracle, truth localization, grass, /opt/agv-lyrical/event3; runs hunter_flee.0DSiQi, hunter_regress.VnAEic):**
+  side_slow PASS (hit 83.6 s, 0.39 m), side_fast PASS (77.8 s, 0.42 m, last-chance rung), mirror_fast **FAIL**
+  (extracted 78.0 s), regression seeds PASS (68.8 s, 66.2 s; were 75.4 / 70.2 s), 0 contacts throughout.
+- **mirror_fast cause:** the Evader slides sideways along y=4 at 0.8 m/s, so the cut-off point slides with it: 7 goal
+  changes in 12 s, each ≈1 s at zero velocity (e.g. 70.2-71.3 s, 73.4-74.4 s), plus MPPI reverse shunts on the >90°
+  turn from the Hunter's east-facing start. Fix options: (a) `event_node` preempts the active NavigateToPose goal
+  instead of cancel+zero+resend (shared with Evader; Trader on sim/trader has its own copy, so a merge conflict), or
+  (b) Hunter-only: a minimum hold time per goal / aim at the predicted crossing instead of the current one.- **Goal hold + predicted sideways crossing (this commit):** goals held >= 2 s unless they jump > 1.5 m; a mostly
+  sideways Evader (> 60° off its entry direction) is cut off at the crossing predicted for when we arrive.
+  Sim (runs hunter_flee.9pA6v6, hunter_regress.PL0GtW): side_slow PASS (82.2 s), mirror_fast **PASS** (77.4 s, 0.405 m),
+  side_fast **FAIL** (passed in the two earlier runs), regression seeds PASS (69.3 / 66.2 s). Both 0.8 m/s cases end
+  within ~1 s of extraction. side_fast lost because the Hunter was at (2.3,2.3) facing NE, closing on the parked
+  Evader, when it bolted: the cut-off goal lay behind it, and the Ackermann turn-around spent ~10 s reversing
+  (0.4-0.6 m/s). Next idea: don't commit deep toward a hidden Evader (see Johnny's search direction below).- **Ring search (Johnny's direction, this commit):** SEARCH visits the zone viewpoints around the field
+  (-5,5)->(5,5)->(5,-5)->(-5,-5), nearest first, each goal heading on to the next one. It never returns to the centre.
+  The Hunter heads centre-wards only once a found Evader moves (cut_off: its crossing is the origin while it is
+  still in its own zone). Cinder blocks (`grey_block`) are no longer targets (the parked-target first shot would have
+  spent a shot on one). `event_node` Hunter line now uses the default ring.
+- **Search test:** opt-in scenario key `oracle_detection_range_m` (`simulation_fixtures.oracle_detectable`): the oracle
+  reports the Evader only within that range with a clear line past covers (posts don't occlude). Unset = omniscient
+  as before. Scenario `hunter_search_hidden.json`: Evader at (4,-4) behind a 0.8 m cover, 3 m detection, parked until
+  120 s. Sim run hunter_flee.NKv4Lp: SEARCH 63-87.7 s, found, valid hit 92.6 s (0.369 m), 0 contacts.
+- Same batch: side_slow PASS (81.6 s), side_fast FAIL, mirror_fast FAIL, regression PASS (68.6 / 66.3 s).
+  Over four runs the two 0.8 m/s fleeing cases each pass about half the time, always within ~1 s of extraction:
+  run-to-run variance in the Ackermann turn-around, not a regression (they never use SEARCH and have no covers).- **Centreline approach (Johnny's direction, this commit):** a parked Evader is approached from the side facing its
+  nearer centreline (x=0 or y=0; near-equal: the side we reach first), stopping in shot range between it and that
+  line, facing it. Run hunter_flee.vtzvLK / hunter_regress.mBu2j5: search_hidden PASS (92.3 s), side_slow PASS (82.4 s),
+  regression PASS (67.8 / 66.4 s); side_fast FAIL x2, mirror_fast FAIL x2 (one shot at 0.463 m, just outside 0.457).
+  In the fast cases the Evader bolts at 66 s, before the approach completes, so the approach side never mattered.
+- **Fast-case tally across all batches:** cut-off without the sideways prediction (575e7ea, 992ae0c): side_fast 3/3,
+  mirror 0/3. With it (ebda7b4 onward): side_fast 0/4, mirror 1/4. The prediction extrapolates a south-running
+  Evader to (0,-2.5)..(0,-3.8), then jumps back to (0,-1.5) when it turns, sending the Hunter reversing the wrong way.
+  Next: remove the prediction, keep the 2 s goal hold.- **Sideways prediction removed (this commit), 2 s goal hold kept.** Run hunter_flee.UEMLNx / hunter_regress.voe0CQ:
+  side_slow PASS (83.2 s), side_fast PASS (77.8 s, 0.447 m) + FAIL (extracted), mirror_fast PASS (77.0 s) + valid hit
+  at 77.0 s but 2 collision steps (acceptance FAIL), regression PASS (67.5 / 66.6 s). Fast cases: 3/4 valid hits
+  (0/4 with the prediction). The contact in mirror_fast_2 is unexamined: check whether it precedes the hit.- **Hunter search start + demo scenario (this commit):** the search starts at 63 s toward the ring viewpoint it faces
+  (ties broken by heading); the old slow creep to (0.6,0.6) until 70 s is gone. Opt-in fixtures: a scripted Evader
+  deployment drive (`deploy_points/deploy_at_s/deploy_speed_mps`, same rule in `opponent.lua` and `oracle_track`) and
+  `oracle_posts_occlude` (posts block the oracle line: our 7.4 in LiDAR plane is below the 8 in walls).
+  Scenario `hunter_demo_post_hide.json`: Evader deploys into the post_3 pocket; Hunter starts facing zone IV,
+  searches, spots it at 70.3 s as it bolts round the post, valid hit 93.9 s (0.375 m), 0 contacts (run hunter_demo.RldENY,
+  recorded with a camera, so RTF < 1 and the harness timing gate fails; not a benchmark). Clip:
+  C:\Users\johnn\Projects\hunter_demo_post_hide.mp4 (not in git).
+### 2026-12-04 Claude (desktop): Hunter earlier intercept, goal preemption, reactive demo Evader
+- `event_node`: opt-in `core.preempt_goals` (Hunter only) sends a changed Nav2 goal without cancel+zero (Nav2
+  preempts it). Before: ~1 s stop per goal change, 9 stops in one chase. Trader/Evader paths unchanged.
+- `Hunter.earliest_on_track`: meet the Evader at the first point on its current line we reach first
+  (planning 1.2 m/s, 1 s replan, 0.5 m shot reach), trusted only up to the next axis it still has to cross and only
+  if it gets there within 12 s; else the old entry-path cut-off. `intercept_speed` 0.6 -> 1.2.
+- Reactive scripted Evader (opt-in `flee_when_hunter_within_m`, `flee_reaction_s`): sim referee decides the move time,
+  passes it to `opponent.lua` as `opponent_move_at_s` in the referee authority (bridge_math.referee_state).
+- Sim, all valid hits, 0 contacts (before -> after): side_slow 81.6 -> 68.1 s; side_fast -> 67.9 s; mirror_fast -> 77.0 s;
+  search_hidden 74.5 -> 70.3 s; regression seeds 67.5/66.6 s; demo_post_hide 93.9 -> 81.9 s (met at (9.6,-2), before
+  the Evader's y=0 crossing). Runs hunter_flee.r7c25H, hunter_regress.xhXw1e, hunter_demo.XCnb77 (clip run, RTF<1).
+- Seen in the demo: ~3 s lost after reaching (5,-5) (turned toward the next viewpoint, then reversed once the Evader
+  appeared). One run per case; not yet repeated.
 ## 2026-12-03 — Codex handoff for speed-race accuracy corrections
 
 - Added two opt-in settings to the hybrid race. `finish_odom_extension_m:=0.10` moves the wheel-based downhill finish plane 10 cm farther down the ramp for crossing, coast and creep decisions. That is an initial calibration from the approximately 2.5–7.6 cm physical shortfalls. A confirmed tape plane takes precedence when enabled. The timing model and uphill turnaround use their existing references.
@@ -1772,3 +1864,113 @@ useful targets for testing our Hunter against diff-drive Evaders.
   event_posts.json (was 0.45 m squares). Not yet run under ROS.
 - Real-car check for the juke: `johnny/diagnostics/circle_slip.py` (full-lock circles, IMU yaw rate vs speed/radius).
 - Details + match-day table: EVADER_TUNING_LOG.md v8.
+
+## 2026-12-04 — Claude (desktop): Hunter spiral search + REACQUIRE (match2d Hunter 59 % -> 79 %)
+
+Johnny's choice: search close to the origin first, then spiral out. hunter.py before this used a fixed ring of
+(+-5, +-5) viewpoints, not a spiral.
+- `spiral_points()`: viewpoints from 1.5 m, +3 m radius per turn, 4 per turn, to 11 m, then back in toward the
+  centre (late escapes converge there). Built at the first SEARCH tick so the first point is straight ahead of the
+  Hunter's heading. `Hunter(search_points=...)` still takes a fixed tour (`SEARCH_RING` = the old ring).
+- New state REACQUIRE: when the target drops out of view (it ran behind cover), keep chasing its dead-reckoned
+  position for `memory_s` = 4 s with the same cut-off/intercept goals, never shooting without a fresh track. A
+  re-acquired track with a new id within 3 m of the prediction keeps the zone the Evader hid in (it used to take
+  the side zone it was crossing as its home, so the cut-off aimed at the wrong zone).
+- Finding: the Hunter discovers the Evader at a median of ~65 s (2-5 s after it starts) in almost every match, so
+  search order matters less than the chase. Losses were mostly: seen, Evader runs behind a block, Hunter drops to
+  the next tour point.
+- `simulation/match2d/hunter_bench.py` (new; LiDAR 6/10 m x 1/3/5 blocks, Hunter sees blocks, 240 matches per
+  variant). Seeds 5000+: old ring 59.2 %, spiral 6/turn + memory 76.2 %, spiral 4/turn + memory 79.2 % (default),
+  spiral 2.5 m pitch 80.0 % (within noise, ~+-3 %). Seeds 4000+: ring 58.3 %, spiral alone 62.5 %, + memory 67.1 %,
+  4/turn + memory 72.1 %. memory_s 2/4/8 s: 66.2/67.1/67.1 %.
+- `match2d.py --hunter spiral` runs the real default Hunter; the scorecard's styles still pass fixed tours
+  (laptop: add 'spiral' to HUNTER_STYLES when you next re-baseline the Evader).
+- Tests: 150 passed, 17 skipped (two stale-track tests now expect REACQUIRE, then SEARCH after memory_s; new spiral
+  and zone carry-over tests). Not yet run in CoppeliaSim or on the car.
+
+## 2026-12-05 — Claude (desktop): Hunter close-range pursuit (match2d Hunter ~76 % -> ~90 %)
+
+Johnny asked for unattended tuning of the chase losses. Loss breakdown after the spiral (default Hunter, seeds
+4000+, 67 losses of 240): 48 got within 0.5–1 m of the Evader but never under 0.457 m, 14 never within 1 m, 4 in range
+without a shot, 1 three-miss. Not lost targets: the Hunter saw the Evader ~95 % of the time.
+Trace (seed 4007): the Evader reverses out of its hide; the Hunter led that reverse motion 8 s ahead and swung
+past; the Evader then drove forward past it at 0.5 m while the 2 s goal hold kept the Hunter on a stale goal.
+- hunter.py `pursue`: a moving target within `close_m` = 3 m gap is chased directly, `close_lead_s` = 0.5 s ahead,
+  goal stand-off 0.05 m, goal replaced every `close_replan_s` = 0.2 s (no 2 s hold).
+- `guard_away` (guard the shortest escape line when the Evader moves away from it) is built but off: no reliable
+  gain (tuning 93.8 vs 91.2 %, held-out 91.2 vs 91.7 % and 87.9 vs 89.6 %).
+- Held-out results, 240 matches each: seeds 5000+ 79.2 -> 91.7 %, seeds 6000+ 72.1 -> 89.6 %.
+- Sensitive to how fast a new goal takes effect: replan every tick 97.5/93.3 %, 0.2 s 91.2/87.9 %, 0.5 s 85.0/87.1 %.
+  The 2D stand-in replans instantly. On the real stack Nav2 goal preemption latency decides this. If it is slow,
+  the close-range chase could send direct velocity commands at 25 Hz instead (Decision.velocity, as the Evader
+  backout does), at the cost of Nav2 obstacle avoidance near blocks. Decision for Johnny, not built.
+- Round 2 (same day). Remaining losses (seeds 4000+, 34/240): Evaders hiding ~6 m out; the Evader bolts when the
+  Hunter is ~3.5 m away and the Hunter ends up in an equal-speed race (seed 4015: also a ~2 s U-turn at the start).
+  - Adopted: close-range lead computed as the earliest point on the Evader's line we can reach (cap 2 s), was a
+    fixed 0.5 s. Held-out 5000/6000/7000+: 91.7/89.6/91.2 % -> 92.9/92.9/92.5 %.
+  - Tried, not adopted: cut-off instead of close pursuit in a tail chase (`tail_cos` 0.9/0.7/0.5: 86.7–78.8 vs
+    87.5 %, 86.2–75.8 vs 85.8 %; code removed); close_m 4 m (no gain); start before 1:03 (`start_s` 60.5–62:
+    within noise; kept at 63 for tracker settling, now a tunable).
+  - The rest is mostly a speed race between equal cars from ~6 m. Bigger levers are on the real stack: goal
+    replacement latency (above) and Hunter top speed (match2d caps both cars at 1.2 m/s).
+- Robustness (seeds 5000+, old = close pursuit off, new = default): Hunter 1.0 m/s 77.9 -> 89.2 %, 1.5 m/s 83.3 ->
+  99.2 %, tracker noise 0.10 m 80.4 -> 77.5 % (worse). With 0.10 m noise the sim's 0.5 s finite-difference velocity
+  shows ~0.3 m/s on a parked Evader, so close pursuit chases phantom motion (the real tracker is planned as a
+  Kalman filter + moving-for-1 s flag, so this is pessimistic).
+  - New tunable `close_min_speed` (default 0.05 = unchanged) and hunter_bench `--noise`, `--hunter-speed`.
+  - Partial sweep (tuning seeds; stopped by low memory on the desktop, not finished): close_min_speed 0.5 at
+    0.10 m noise 81.2/81.7 % vs default 81.7/77.9 % (seeds 3000/4000); at 0.03 m noise 88.3 vs 87.5 % (3000 only).
+    Promising, NOT validated on held-out seeds, so not the default. Next: finish that sweep (0.03 m noise seeds
+    4000, then held-out 5000/6000/7000 at both noise levels) and adopt 0.5 if it holds.
+- Sweep finished 2026-12-05: close_min_speed 0.5 is REJECTED (default stays 0.05). Hunter %, default vs 0.5:
+  0.03 m noise, seeds 4000 92.1 vs 86.2, held-out 5000/6000/7000 93.3/92.9/92.5 vs 89.6/87.9/87.5;
+  0.10 m noise held-out 77.5/80.8/80.8 vs 76.7/75.8/77.1. It loses even at the noise it was meant to fix (likely: slow
+  real Evader motion, e.g. backing out of a hide, falls under 0.5 m/s; not traced).
+- CoppeliaSim check (coppelia_match.py, blocks 3, `--hunter spiral --hunter-sees-blocks`; old = `close_m=0`):
+  16 seeds = the 12 where 2D (same car config) old and new differ (11 new gains, 1 loss) + 4 controls.
+  2D predicted new +10 net; CoppeliaSim gave new 10/16 vs old 9/16 (+1). Gains 5005, 5040, 5049, 5019; losses
+  5004, 5001, 5022 (5001/5022 were both-win/both-lose controls in 2D).
+  - CoppeliaSim is NOT repeatable run to run: seed 5055 old ended at 60.0 s on "evader not deployed in one zone"
+    while the new run (identical until the Hunter is placed at 60 s) deployed normally. So single-seed flips are
+    partly noise. A repeat (2 more runs per variant on the 7 disagreeing seeds) was stopped by low memory after
+    one run (5004 old: Hunter win again).
+  - Verdict: close pursuit is a clear 2D gain, about neutral in CoppeliaSim on this sample. Not reverted (no
+    evidence it hurts); needs repeated CoppeliaSim runs (several per seed) before trusting either direction.
+  - coppelia_match.py: new `--hunter-set attr=v,...`, `--hunter-sees-blocks`, `--no-video` (~45 s a match).
+
+## 2026-12-05/06 — Claude (desktop): realistic LiDAR in match2d, diff-drive opponent, Hunter shadow search
+
+Johnny's asks: realistic sensing for both cars; a Hunter that only searches what it has not seen from the origin;
+plan against an opponent Evader that is differential drive (turns in place, never backs out of a hide).
+- Finding first: the old sim counted the Evader seen if ONE footprint corner had a clear line. Seed 5040 (the close
+  chase video) was "found" with zero LiDAR rays on the Evader, even at 0.25 deg. Almost every first sighting was a
+  one-corner glimpse, so the ~92 % Hunter numbers and 64 s discoveries were optimistic.
+- match2d `sensing='scan'` (now the DEFAULT, both cars): simulated RPLIDAR C1 scans through the real
+  robot_perception cluster() rules + Kalman Tracker (details in simulation/match2d/README.md). `sensing='points'`
+  keeps the old model. Hunter vs our Evader, tuning seeds 3000: 88.3 % (points) -> 75.8 % (scan).
+- Opponent models (`evader_model`): 'diff' = our Evader logic on a differential-drive robot (turn in place, yaw rate
+  3 rad/s, yaw accel 10, wheel limit |v| + w*track/2 <= 1.2 m/s, grip |v*w| <= 4 m/s^2, no backout, 360 deg LiDAR,
+  true block footprints = a competent opponent); 'diff_post' = the same hiding at a corner post.
+- **Evader (laptop) finding:** with the real tracker a cinder block is one face: centre pulled ~0.1 m toward the
+  viewer, length/width lower bounds (e.g. 0.16 x 0.05 m), sometimes the wrong axis. evader.py add_scanned_covers
+  uses them as-is, so the hide can overlap the real block: our Evader then fails to deploy by 1:00 in 22-27 % of
+  matches (hunter_bench held-out, `hunter_wins_rule_evader_not_deployed_in_one_zone`). Fix in evader.py: standard
+  8 x 16 in size, centre pushed away from the viewer. Its front-only LiDAR also sees only the blocks ahead in SCAN.
+  test_match2d's two match-loop tests pin sensing='points' until then.
+- Nav stand-in fix: GoalFollower tried one via point beside the first blocking obstacle; a hide behind a post with a
+  block on the way drove into the block forever. Now via points beside every blocking obstacle, two if needed.
+- Hunter `search='shadow'` (new search_map.py; default still 'spiral'): grid of cells the Evader could occupy,
+  cleared by our LiDAR model (range - 1 m, front 180 deg, covers = posts file + block tracks); cells hidden from the
+  origin by a cover weigh 8x; viewpoints only look outward (finding a hider from outside starts a tail chase we
+  lose). Tunables search_max_radius, shadow_until_s (then the spiral). event_node now passes the posts to the Hunter.
+- Results (Hunter %, spiral vs shadow@search_max_radius=5,shadow_until_s=70), held-out seeds 5000 / 6000, 240 each:
+  diff (block hider) 73.3/61.2 vs 55.4/57.1 (WORSE); diff_post 60.4/57.9 vs 74.6/73.8 (better); ours, deployed
+  matches only, 76/69 vs 84/80 (better). Mixed, so not the default yet.
+- Why it loses to the block hider: it finds it sooner, the opponent sees it heading in and flees with the Hunter
+  ~2.6 m away (median), and our 0.55 m turning radius car cannot close to shot range on a robot that pivots (15 shots
+  in 58 losses). The spiral wins more of those by staying central and meeting the runner. Next: the close-range
+  endgame against a pivoting opponent (approach to cut off its escape, not head-on), then shadow as default.
+- Uncapped shadow search was much worse (17-19 % vs diff): ~6 s between the Hunter's start (63 s) and the
+  opponent leaving after its stationary minute (~69 s), so being central matters more than seeing everything.
+- Video: `simulation/match2d/videos/event3_hunter_shadow_search_post_hider.mp4` (seed 5004, diff_post, LiDAR returns
+  and unseen cells drawn; found 1:10.8, hit 1:16.8; the spiral finds it at 1:20.4).

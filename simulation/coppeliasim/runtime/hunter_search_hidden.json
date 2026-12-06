@@ -1,0 +1,46 @@
+{
+  "name": "hunter_search_hidden",
+  "role": "hunter",
+  "start_pose": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "maximum_wall_s": 190.0,
+  "note": "Evader hidden in zone IV behind a cover facing the origin; oracle reports it only within 3 m with a clear line past covers. Parked until 120 s, then flees through zone I to zone II. Tests the Hunter ring search; timed opponent, not reactive.",
+  "oracle_detection_range_m": 3.0,
+  "covers": [
+    {
+      "x": 3.4,
+      "y": -3.4,
+      "yaw": 0.7853981633974483,
+      "length_m": 0.8,
+      "width_m": 0.25,
+      "height_m": 0.35
+    }
+  ],
+  "opponent": {
+    "id": "scripted_evader",
+    "spawn_at_s": 60.0,
+    "move_at_s": 120.0,
+    "speed_mps": 0.6,
+    "points": [
+      [
+        4.0,
+        -4.0
+      ],
+      [
+        4.0,
+        1.5
+      ],
+      [
+        -0.3,
+        1.5
+      ]
+    ],
+    "parked_yaw": 2.356194490192345,
+    "length_m": 0.4,
+    "width_m": 0.25,
+    "height_m": 0.3
+  }
+}

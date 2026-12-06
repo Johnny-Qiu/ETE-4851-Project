@@ -22,7 +22,7 @@ from robot_description.geometry import load_geometry,load_mount
 from .events import TradingPost,corners,wrap,BOUND
 from .parameters import render
 from .game_inputs import tracker_tracks
-from .simulation_fixtures import oracle_track,oracle_tags,shot_geometry
+from .simulation_fixtures import oracle_track,oracle_tags,shot_geometry,oracle_detectable,post_rectangles
 
 
 class SimulationGameInputs(Node):
@@ -35,6 +35,7 @@ class SimulationGameInputs(Node):
         self.occluders=[corners((c['x'],c['y'],c['yaw']),c['length_m'],c['width_m']) for c in self.scenario.get('covers',[])]
         self.geometry=load_geometry(get('geometry_file'));self.mount=load_mount(get('lidar_mount_file'))
         self.posts=json.loads(Path(get('posts_file')).read_text());camera=json.loads(Path(get('camera_geometry_file')).read_text())
+        self.post_occluders=[r for post in self.posts for r in post_rectangles(post)]
         self.fov=math.radians(camera['horizontal_fov_deg_estimate'])
         share=Path(get_package_share_directory('robot_navigation'));cad=Path(get_package_share_directory('robot_description'))/'meshes/cad_manifest.json'
         parameters=render((share/'config/nav2_initial.yaml').read_text(),self.geometry,json.loads(cad.read_text()))
@@ -45,7 +46,7 @@ class SimulationGameInputs(Node):
         if self.mode not in ('oracle','tracker'):raise ValueError('perception_mode must be oracle or tracker')
         self.pose=None;self.pose_time=0.;self.pose_wall=-math.inf;self.front_range=None;self.scan_time=-math.inf
         self.tracker=None;self.tracker_wall=-math.inf;self.ref_start=None;self.freeze_time=None;self.hit=False;self.beep_records=[];self.pending=[]
-        self.visited=set();self.contacts=0;self.status={};self.exit_authorized=False;self.out_of_bounds=False;self.opponent_shot=False
+        self.visited=set();self.contacts=0;self.status={};self.exit_authorized=False;self.out_of_bounds=False;self.opponent_shot=False;self.opponent_move_at=None
         self.observations=self.create_publisher(String,'/simulation/game_observations',10)
         self.referee=self.create_publisher(String,'/simulation/referee',10)
         self.report=self.create_publisher(String,'/simulation/referee_status',10)
@@ -88,12 +89,13 @@ class SimulationGameInputs(Node):
         response.success=True;response.message='Explicit simulation referee start';return response
 
     def reset(self,request,response):
-        self.ref_start=None;self.freeze_time=None;self.hit=False;self.pending=[];self.beep_records=[];self.visited=set();self.exit_authorized=False;self.out_of_bounds=False;self.opponent_shot=False
+        self.ref_start=None;self.freeze_time=None;self.hit=False;self.pending=[];self.beep_records=[];self.visited=set();self.exit_authorized=False;self.out_of_bounds=False;self.opponent_shot=False;self.opponent_move_at=None
         self.referee.publish(String(data=json.dumps(dict(active=False))))
         response.success=True;response.message='Simulation referee reset';return response
 
     def opponent(self):
         cfg=self.scenario.get('opponent')
+        if cfg and self.opponent_move_at is not None:cfg=dict(cfg,move_at_s=self.opponent_move_at)
         stamp=min(self.pose_time,self.freeze_time) if self.freeze_time is not None else self.pose_time
         target=oracle_track(stamp-self.ref_start,cfg) if cfg and self.ref_start is not None else None
         if target and self.freeze_time is not None and self.pose_time>=self.freeze_time:target.vx=0.;target.vy=0.;target.moving_for=0.
@@ -132,7 +134,12 @@ class SimulationGameInputs(Node):
         if started and self.pose is not None and time.monotonic()-self.pose_wall<.3:
             elapsed=now-self.ref_start
             if self.mode=='oracle':
-                if target:data['tracks'].append(asdict(target))
+                # Opt-in (scenario oracle_detection_range_m): a hidden Evader is only
+                # reported once in range with a clear line past the covers, so the
+                # Hunter's search actually runs. Unset keeps the omniscient oracle.
+                blockers=self.occluders+(self.post_occluders if self.scenario.get('oracle_posts_occlude') else [])
+                if target and oracle_detectable(self.pose,target.xy,self.scenario.get('oracle_detection_range_m'),blockers):
+                    data['tracks'].append(asdict(target))
                 for i,cover in enumerate(self.scenario.get('covers',[])):
                     data['tracks'].append(dict(id='cover_'+str(i),x=cover['x'],y=cover['y'],yaw=cover['yaw'],length=cover['length_m'],width=cover['width_m'],seen=elapsed,grey_block=True))
             elif self.tracker and self.tracker.get('frame')=='map' and time.monotonic()-self.tracker_wall<.3:
@@ -140,6 +147,12 @@ class SimulationGameInputs(Node):
             data['occupied_posts']=[p['id'] for p in self.posts if any(not t.get('known_post',False) and math.hypot(t['x']-p['opening'][0],t['y']-p['opening'][1])<.45 for t in data['tracks'])]
             scan=self.front_range if 0<=now-self.scan_time<.2 else None
             data['tags']=oracle_tags(self.pose,elapsed,self.posts,nose_offset=self.own_size[0]/2,lidar_x=self.mount['x_m'],hfov_rad=self.fov,max_range_m=self.scenario.get('tag_fixture_range_m',1.5),front_range=scan)
+            cfg=self.scenario.get('opponent') or {};sense=cfg.get('flee_when_hunter_within_m')
+            if (sense and self.role=='hunter' and self.opponent_move_at is None and target and elapsed>=63
+                    and not (target.vx or target.vy) and math.hypot(self.pose[0]-target.x,self.pose[1]-target.y)<=sense):
+                # Reactive scripted Evader: it bolts once our Hunter is within its sensing
+                # range (opponent.lua gets the same time through the referee authority).
+                self.opponent_move_at=min(cfg['move_at_s'],elapsed+cfg.get('flee_reaction_s',.5))
             self.resolve_beeps(now)
             if self.role=='evader' and target and not self.opponent_shot and elapsed>=63:
                 geometry=shot_geometry(self.pose,(*target.xy,target.yaw),self.own_size,(target.length,target.width),self.posts,self.occluders)
@@ -152,10 +165,11 @@ class SimulationGameInputs(Node):
         if started and (self.hit or self.status.get('state')=='DONE') and self.freeze_time is None:self.freeze_time=now
         authority=dict(active=started,start_s=self.ref_start or 0.)
         if self.freeze_time is not None:authority['stop_s']=self.freeze_time
+        if self.opponent_move_at is not None:authority['opponent_move_at_s']=self.opponent_move_at
         self.referee.publish(String(data=json.dumps(authority)))
         self.observations.publish(String(data=json.dumps(data)))
         self.report.publish(String(data=json.dumps(dict(referee_start_s=self.ref_start,elapsed_s=now-self.ref_start if started else 0.,perception_mode=self.mode,tag_source='geometry fixture gated by front LiDAR, not image detection',
-                           valid_hit=self.hit,referee_visited=sorted(self.visited),beeps=self.beep_records,collision_steps=self.contacts,out_of_bounds=self.out_of_bounds,core=self.status))))
+                           valid_hit=self.hit,referee_visited=sorted(self.visited),beeps=self.beep_records,opponent_move_at_s=self.opponent_move_at,collision_steps=self.contacts,out_of_bounds=self.out_of_bounds,core=self.status))))
 
 
 def main():

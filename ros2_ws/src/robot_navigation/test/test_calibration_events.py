@@ -127,11 +127,14 @@ class EventRules(unittest.TestCase):
         self.assertEqual(hunter.tick(observation(65.1,.5)).beep_s,0)
         self.assertEqual(len(hunter.shots),3)
         stale=Observation(66,(0,0,0),tracks=[Track('old',.5,0,seen=65)])
+        self.assertEqual(hunter.tick(stale).state,'REACQUIRE')  # remembered, not shot at
+        stale=Observation(65.1+hunter.memory_s+.1,(0,0,0),tracks=[Track('old',.5,0,seen=65)])
         self.assertEqual(hunter.tick(stale).state,'SEARCH')
 
     def test_hunter_cannot_spin_or_sweep_perimeter(self):
+        # Search starts at once toward a ring viewpoint, well inside the field.
         h=Hunter();out=h.tick(Observation(64,(0,0,0)))
-        self.assertIsNotNone(out.goal);self.assertLess(math.hypot(*out.goal[:2]),1)
+        self.assertIsNotNone(out.goal);self.assertLess(max(abs(v) for v in out.goal[:2]),8)
 
     def test_hunter_approaches_a_clear_standoff_not_the_occupied_centre(self):
         hunter=Hunter(length=.4,width=.3)
