@@ -405,7 +405,39 @@ Next:
 2. Run event_node with `evader_v8:=true` on the car (not yet run under ROS).
 3. A juke test that does not depend on hunter.py: a sim Hunter that chases straight at our current position.
 
-## v9 plan: corner break against a chasing Hunter (2026-12-05, planned, not started)
+## v9 plan: corner break against a chasing Hunter (2026-12-05 plan; revised and started 2026-12-06)
+
+### Update 2026-12-06: desktop Hunter + sim changes merged (sim/event3 -> johnny/dev, 71b1c46)
+
+What the desktop session changed, and what it means for v9:
+- **Realistic sensing is now the match2d default** (`sensing='scan'`): simulated RPLIDAR C1 scans (0.72 deg, 10 Hz,
+  2 cm noise) through the real `robot_perception` clustering + Kalman tracker. A car is seen only with 3+ returns
+  (the old model counted one clear footprint corner). Our car's LiDAR is front 180 deg, 0.14 m ahead of centre.
+  So the front-sector half of step 1 is done in the sim; the rear camera is still missing (our Evader is blind
+  behind until it is added).
+- **Bug for us (step 0 below):** with the real tracker a cinder block arrives as one face (centre pulled ~0.1 m
+  toward the viewer, size a lower bound such as 0.16 x 0.05 m, sometimes the wrong axis). `add_scanned_covers`
+  uses it as-is, so the hide can overlap the real block: the Evader fails to deploy by 1:00 in 22-27 % of matches
+  in the desktop's Hunter bench. Also, in SCAN the front-only LiDAR sees only the blocks ahead.
+- **The worst-case Hunter of step 5 already exists in hunter.py:** within `close_m` 3 m of a moving target it chases
+  directly, aiming at the earliest point on our line it can reach (cap 2 s, `close_lead_s=-1`, default), new goal
+  every 0.2 s. `close_lead_s=0` is pure pursuit of our current position. The search is now an outward spiral
+  (`hunter_style='spiral'`) with REACQUIRE (chases our dead-reckoned spot 4 s after losing us). These replace the
+  "lead / pursuit" Hunters the plan was going to write.
+- **Differential-drive model**: the desktop's version is kept (yaw rate 3 rad/s, yaw accel 10 rad/s^2, wheel-speed
+  limit |v| + |w| x track/2 <= max speed, grip |v x w| <= `lat_accel`). Its `lat_accel` is the opponent turn limit
+  that step 5 sweeps. The typical / strong profiles keep the v6-v8 numbers (2.5 rad/s, lat_accel 1.5).
+- Desktop Hunter win rates in its own bench (our Evader): points sensing 88 % -> scan 76 %. Every v0-v8 Evader number
+  above was measured with the optimistic points model and an older Hunter, so **v8 must be re-baselined first**.
+
+Revised order: step 0 (block fix) -> re-baseline v8 (scan sensing, current Hunter, 'spiral' added to the Hunter
+style mix) -> step 1 rear camera in the sim -> chase suite + v9 behaviour (steps 2-5) -> step 6.
+
+### Step 0: cinder blocks from one-face tracks (new, blocks the re-baseline)
+- In `add_scanned_covers`, turn a grey-block track into a full 16 x 8 in box: a visible length >= ~0.3 m is the long
+  face (block yaw = track yaw), a short one is the 8 in end (block turned 90 deg); push the centre away from our
+  position along the face normal by half the hidden depth. Ambiguous lengths get the conservative footprint.
+- Check: deployment failures (`rule_evader_not_deployed`) in the re-baseline go to ~0, as with points sensing.
 
 Johnny's spec:
 - When a Hunter is closing on us, use any cinder block or post corner (long edge, short edge, any approach angle) to
