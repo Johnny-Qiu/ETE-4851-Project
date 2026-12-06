@@ -7,6 +7,10 @@ from robot_navigation.events import Observation, Track
 BLOCK = (3., -4., .3, .41, .20)
 
 
+def zone_key(p):
+    return (p[0] > 0, p[1] > 0)
+
+
 class EvaderHide(unittest.TestCase):
     def test_hide_pose_keeps_the_whole_robot_in_one_zone_and_off_the_cover(self):
         for covers in ([BLOCK], [(-2., 3.)], [(4., 4., 0., .81, .41)], []):
@@ -28,6 +32,27 @@ class EvaderHide(unittest.TestCase):
         e = Evader([end_on, face_on], spawn_views=((0., 0.),))
         self.assertLess(math.dist(e.hide, face_on[:2]), 1.)
         self.assertGreaterEqual(e.hidden_fraction(*e.hide, e.hide_yaw, views=((0., 0.),)), .99)
+
+    def test_random_hide_pick_spreads_over_equally_good_covers(self):
+        # Four symmetric pinwheel-style blocks: 'best' always takes the same one, 'random' uses them all.
+        blocks = [(6. * math.cos(a) - .61 * math.sin(a), 6. * math.sin(a) + .61 * math.cos(a), a + math.pi / 2, .41, .20)
+                  for a in (0., math.pi / 2, math.pi, 1.5 * math.pi)]   # 2 ft off each centerline
+        best = {tuple(round(v, 2) for v in Evader(blocks, hide_seed=s).hide) for s in range(20)}
+        self.assertEqual(len(best), 1)
+        picked = {zone_key(Evader(blocks, hide_pick='random', hide_seed=s).hide) for s in range(40)}
+        self.assertEqual(len(picked), 4)
+        # The re-choice after the scan stays at the block drawn first.
+        for s in range(10):
+            e = Evader(blocks, hide_pick='random', hide_seed=s)
+            first = e.hide
+            for _ in range(5):
+                e.hide, e.hide_yaw = e._choose_hide(e.hide_mode, e.hide_gap, e.hide_offset)
+                self.assertLess(math.dist(e.hide, first), .5)
+        # A cover far below the best is never picked.
+        weak = blocks[:1] + [(2., 2.)]
+        for s in range(20):
+            e = Evader(weak, hide_pick='random', hide_pick_margin=0., hide_seed=s)
+            self.assertEqual(e.hide, Evader(weak).hide)
 
     def test_hide_is_reachable_and_clear_of_the_block(self):
         e = Evader([BLOCK])

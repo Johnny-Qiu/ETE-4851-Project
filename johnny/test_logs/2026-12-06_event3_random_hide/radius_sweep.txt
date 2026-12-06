@@ -1,0 +1,5 @@
+random | typical 65/126 (52%) | strong 40/126 (32%) | styles spiral:25 zigzag:68 outside_in:64 blocks:39 guard:29 square:29 tour:32 shuffle:32 posts:57
+    18 | typical 90/126 (71%) | strong 56/126 (44%) | styles spiral:54 zigzag:82 outside_in:89 blocks:39 guard:43 square:50 tour:46 shuffle:57 posts:61
+    20 | typical 89/126 (71%) | strong 56/126 (44%) | styles spiral:50 zigzag:64 outside_in:89 blocks:50 guard:43 square:61 tour:57 shuffle:39 posts:64
+    22 | typical 90/126 (71%) | strong 36/126 (29%) | styles spiral:54 zigzag:54 outside_in:82 blocks:46 guard:43 square:46 tour:43 shuffle:39 posts:43
+    24 | typical 94/126 (75%) | strong 40/126 (32%) | styles spiral:64 zigzag:68 outside_in:61 blocks:39 guard:57 square:29 tour:54 shuffle:50 posts:57

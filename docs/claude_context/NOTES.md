@@ -640,3 +640,7 @@ Caveats / follow-ups:
   close_lead_s -1 / 0 (no new Hunter needed). Step 0: block_fit + 180 deg scan turn at the origin (default on; off
   for forward-only QA). New baseline "v8.1" held-out 28.3 % (typical 40.0, strong 16.7) on `scorecard.py --match-day`;
   old v0-v8 numbers not comparable. Next: rear camera sim model (step 1), chase suite.
+- 2026-12-06 Evader v8.2 (36aee0f): Johnny's pinwheel rules (20 ft, coin flip). Decision: hide_pick=random (draw
+  among good blocks) + place car facing AWAY from the drawn hide (scan turn turns it round) = same win rate as the
+  fixed hide (69/43 %), unpredictable, rule losses 12 -> 3. Found sim bias: Hunter always spawned facing +x
+  (hunter_spawn_yaw=None now randomises). 20 ft radius still best with the fixed sim. event_node params not ROS-tested.

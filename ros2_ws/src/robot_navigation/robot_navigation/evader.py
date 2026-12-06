@@ -31,6 +31,7 @@ Decisions, all tunable in the constructor:
   when the lead reaches stall_break_m, when the Hunter is lost, or at the time limit. self.state stays 'FLEE'.
 """
 import math
+import random
 
 from .event_common import Decision, distance, inside, wrap, zone
 
@@ -91,7 +92,8 @@ class Evader:
                  wide_routes=False, wide_wall_m=.8, stealth=False, hunter_range=None, stealth_weight=6.,
                  chase_range=8., chase_memory_s=2., stall_min_cover_m=0., stall_cluster_m=.8, stall_retreat=True,
                  block_fit=True, block_size=(.4064, .2032), block_long_min=.28, block_short_max=.22,
-                 scan_turn_rad=math.pi, scan_turn_speed=.4, scan_turn_max_s=8.):
+                 scan_turn_rad=math.pi, scan_turn_speed=.4, scan_turn_max_s=8.,
+                 hide_pick='best', hide_pick_margin=.15, hide_seed=None):
         # hide_mode 'shadow' (scored poses behind covers, see module doc) or 'radial' (original: hide_offset m
         # beyond the cover centre, facing the origin). hide_gap: min footprint-to-cover clearance (Nav2 inflation
         # 0.45 m makes the cost high this close, not lethal). unknown_cover_size: square assumed for bare (x, y).
@@ -177,6 +179,13 @@ class Evader:
         # the open-field retreats. Use with stall=True, stall_hold_undiscovered=True.
         self.stall_min_cover_m, self.stall_cluster_m, self.stall_retreat = stall_min_cover_m, stall_cluster_m, stall_retreat
         self.chase_range, self.chase_memory_s, self.chased_at, self._now = chase_range, chase_memory_s, None, 0.
+        # v9 (Event 3 pinwheel rules 2026-12-06): on a fixed, announced field the best-scoring hide is the same every
+        # match, so a Hunter whose search passes it always wins. hide_pick 'random': take the best pose per cover,
+        # keep covers scoring within hide_pick_margin of the best, pick one at random (hide_seed: None = OS entropy).
+        if hide_pick not in ('best', 'random'):
+            raise ValueError(hide_pick)
+        self.hide_pick, self.hide_pick_margin, self.hide_seed = hide_pick, hide_pick_margin, hide_seed
+        self.hide_rng = random.Random(hide_seed)
         self.hide, self.hide_yaw = self._choose_hide(hide_mode, hide_gap, hide_offset)
         self.hidden = self.hidden_fraction(*self.hide, self.hide_yaw)
         self._apply_pocket()
@@ -265,16 +274,16 @@ class Evader:
 
     def _choose_hide(self, mode, gap, offset):
         cands = []
-        for b in self.boxes:
+        for i, b in enumerate(self.boxes):
             x, y = b[0], b[1]
             if mode == 'radial':
                 n = math.hypot(x, y)
                 if n:
-                    cands.append((x + offset * x / n, y + offset * y / n, math.atan2(-y, -x)))
+                    cands.append((i, x + offset * x / n, y + offset * y / n, math.atan2(-y, -x)))
             else:
-                cands += self._shadow_candidates(b, gap)
-        best = None
-        for x, y, yaw in cands:
+                cands += [(i, *c) for c in self._shadow_candidates(b, gap)]
+        best, per_cover = None, {}
+        for i, x, y, yaw in cands:
             if not self._pose_ok(x, y, yaw) or (mode != 'radial' and not self.approach_clear(x, y, yaw)):
                 continue
             hidden = 1. if mode == 'radial' else self.robust_hidden(x, y, yaw)
@@ -287,6 +296,13 @@ class Evader:
             score = round(hidden, 2) - self.escape_weight * .1 * (abs(x) + abs(y)) + .01 * exit_ok
             if best is None or score > best[0]:
                 best = (score, (x, y), yaw)
+            if i not in per_cover or score > per_cover[i][0]:
+                per_cover[i] = (score, (x, y), yaw)
+        if best is not None and self.hide_pick == 'random':
+            good = sorted(c for c in per_cover.values() if c[0] >= best[0] - self.hide_pick_margin)
+            prev = getattr(self, 'hide', None)   # re-choice after the scan: stay at the cover drawn before it
+            near = [c for c in good if prev is not None and math.dist(c[1], prev) < 1.]
+            best = min(near, key=lambda c: math.dist(c[1], prev)) if near else self.hide_rng.choice(good)
         if best is None:  # no usable cover: explicit exposed fallback in the inner half, facing the origin
             return (3.5, 3.5), math.atan2(-3.5, -3.5)
         return best[1], best[2]

@@ -44,6 +44,7 @@ opponent will differ.
 | v6 | 2026-12-05 | opponent models (differential drive; typical / strong), new scorecard; per-opponent modes: leave early vs strong (patient significantly worse), early = patient vs typical | typical 27.5 %, strong 10.8 % | v6 scorecard |
 | v8 | 2026-12-05 | stealth + wide escape routes, re-hide behind big cover; on vs typical, off vs strong (`evader_v8`) | typical 26.7 -> 40.8 % (p = 0.003), strong 18.3 % (v8 off) | v6 scorecard (+ v7 U posts) |
 | v8.1 | 2026-12-06 | v9 step 0: one-face block tracks -> full blocks, 180 deg scan turn at the origin; **re-baselined** on realistic LiDAR + current Hunter (desktop merge) | 28.3 % (typical 40.0, strong 16.7) | v9 scorecard `--match-day`, held-out |
+| v8.2 | 2026-12-06 | Event 3 pinwheel field (proposed rules): random hide among the good blocks (`hide_pick='random'`), car placed facing away from it; sim fix: random Hunter spawn heading | 20 ft pinwheel typical 69 %, strong 43 % (= fixed hide; no search style below 39 %) | `rules_experiments` sweep, 252 layouts, coin flip |
 
 ## v0: Codex original (sim/dev, 2026-12-01)
 
@@ -551,4 +552,47 @@ swings ~1.2 m wide at 1.35 m/s, or needs ~1.3 s to stop + 0.6 s to spin + 1.3 s 
 2. Rear-camera range test (step 1).
 3. Dry run around a real cinder block with a teammate driving a chaser behind us.
 4. event_node parameter `evader_corner_break`; match-day table updated.
+
+## v8.2: Event 3 pinwheel field, random hide (2026-12-06)
+
+Johnny's proposed rules (docs/RULES_CHANGES.md): 4 cinder blocks in a pinwheel, 20 ft out, 2 ft off each centerline,
+coin flip per match for the mirror (`config/event_blocks.json`). The rules sweep showed the Evader hiding behind the
+same block every match (all 252 matches at (0.7, -6.7)), and win rates by Hunter search style of 4 % or 100 %.
+
+**Change (evader.py):** `hide_pick='random'` keeps the best pose behind each cover, then draws one cover at random
+among those scoring within `hide_pick_margin` (0.15) of the best. `hide_seed` (None = OS entropy). The re-choice after
+the scan stays at the cover drawn first (within 1 m). Default stays `'best'`.
+
+**Sim bias found (match2d):** the Hunter always spawned facing +x and the Evader always started facing +x. The first
+made the 4 % / 100 % split partly an artifact (a spiral that always starts east); the second makes some blocks easier to
+reach. `MatchConfig.hunter_spawn_yaw=None` draws the Hunter's heading from the seed (default 0 keeps old numbers).
+`rules_experiments.sweep(..., match_kw=dict(hunter_spawn_yaw=None, coin_flip=True, face_hide='away'))` adds the coin
+flip and places our car facing away from its hide (the 180 deg scan turn then leaves it facing the hide).
+
+20 ft pinwheel, 252 layouts per opponent, 9 Hunter search styles (data `johnny/test_logs/2026-12-06_event3_random_hide/`):
+
+| Setup | Hide | typical | strong | rule losses | only-one-wins (random / best) |
+|---|---|---|---|---|---|
+| Hunter +x, no coin flip (126 layouts) | best | 63 % | 52 % | 4 | |
+| | random | 68 % | 35 % | 3 | 43 / 58 |
+| random Hunter heading + coin flip, car +x | best | 69 % | 43 % | 12 | |
+| | random | 64 % | 38 % | 10 | 70 / 94 |
+| ... car facing its hide | best | 62 % | 30 % | 10 | |
+| | random | 61 % | 27 % | 15 | 79 / 88 |
+| **... car facing away from its hide** | best | 68 % | 46 % | 1 | |
+| | **random** | **69 %** | **43 %** | **3** | **84 / 88 (p = 0.8)** |
+
+With the car facing away, random costs nothing measurable and no search style drops below 45 % (best: 41-79 %), while
+a Hunter team that scouts our hide cannot learn it. Facing away also removes most "moved in the stationary minute"
+losses (12 -> 1-3): the deploy no longer ends with a late turn. **Adopted for the pinwheel field:** `hide_pick=random`,
+car facing away from the drawn hide.
+
+Pinwheel radius re-checked with this setup (126 layouts each, `radius_sweep.txt`): random blocks 52 / 32 %, 18 ft
+71 / 44 %, **20 ft 71 / 44 %**, 22 ft 71 / 29 %, 24 ft 75 / 32 %. 20 ft (Johnny's proposal) still holds.
+
+**event_node (not yet run under ROS; the lifecycle tests skip without rclpy):** `evader_block_layout:=ccw|cw` (the
+coin flip; adds the announced blocks from `evader_blocks_file`, default `config/event_blocks.json`, and ignores grey-
+block tracks within 0.6 m of them), `evader_hide_pick:=random`, `evader_hide_seed` (-1 = draw at launch; kept on reset
+and at the start signal). At launch it logs the hide and the heading to place the car at, e.g.
+`Evader hide (0.71, -6.71) m [random, seed ...]; place the car at the origin facing 96 deg`.
 

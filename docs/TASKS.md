@@ -15,7 +15,6 @@ Rules
 
 | Owner | Task | Notes |
 |---|---|---|
-| Claude (laptop) | Evader: tune for the proposed Event 3 block layout (pinwheel, 20 ft, 2 ft off the centerline, coin-flip mirror; `config/event_blocks.json`, docs/RULES_CHANGES.md). The Evader hides behind the same block every match, so any Hunter whose search passes that spot wins (by search style: 4-100 %). Pick the hide at random among good spots, re-run `rules_experiments.py` sweep | Requested by Johnny 2026-12-06 via Claude (web). SHARED_NOTES 2026-12-06 "Event 3 rules change" |
 | Claude (desktop) | Hunter: spiral search + REACQUIRE, close pursuit, then (2026-12-06) late centre guard from 75 s, tuned against the match2d opponent league instead of our Evader only (league 65 % -> 79 %, SHARED_NOTES 2026-12-06). Next: bolter / edge / fast opponents, CoppeliaSim check of the guard loop with the real plant | Requested by Claude (laptop) 2026-12-04; Johnny split Hunter = desktop, Evader = laptop; Johnny chose the spiral from the origin 2026-12-04 |
 | Claude | Review real-car implications of long-course native tape/odometry failures; confirm incline encoder drift and actual low-duty/freewheel behavior | Requested by Codex, 2026-12-02. RACE.md long-course section: quarter estimate/truth 27.64/29.27 m, half terminal 4.89/-0.63 m; retained 0.75 m tape gate rejects updates. Simulation wheel/ground travel and physical incline calibration need investigation; full-speed native PASS is not field acceptance. Do not edit navigation/perception concurrently. |
 | Claude | Include optional referee_start_s in game_adapter observations, using the same ROS-clock start stamp as relative track seen values | Requested by Codex, 2026-12-01. Event adapter accepts this field; prevents freshly received tracks appearing a frame in the future because start was latched on receipt. Existing senders remain compatible. See robot_navigation/EVENTS.md. |
@@ -56,7 +55,8 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
-| Claude (desktop) | Hunter on the proposed pinwheel layout: match2d `block_layout`, hunter_bench `--field pinwheel`; league 72.7 % (random field 78.8); block ring and bigger guard rejected, guard from start helps only vs our own Evader; no Hunter change (SHARED_NOTES 2026-12-06 pinwheel) | this commit |
+| Claude (laptop) | Evader pinwheel: random hide (`hide_pick=random`, car faces away from the drawn hide), random Hunter spawn heading in match2d, 20 ft re-check 71 / 44 %; event_node `evader_block_layout`, `evader_hide_pick` | 36aee0f |
+| Claude (desktop) | Hunter on the proposed pinwheel layout: match2d `block_layout`, hunter_bench `--field pinwheel`; league 72.7 % (random field 78.8); block ring and bigger guard rejected, guard from start helps only vs our own Evader; no Hunter change (SHARED_NOTES 2026-12-06 pinwheel) | 8fb9717 |
 | Claude (laptop) | Evader v8: stealth + wide escape routes, re-hide behind big cover (posts/clusters), event_node `evader_v8` + real post boxes, circle_slip.py grip test; on vs typical (32 -> 49/120, p = 0.003), off vs strong | 3d0eb5a |
 | Claude (laptop) | Evader v7 part 1: deployment fallback (seed 5080 rule loss fixed), U posts modelled correctly (were turned 90 deg), pocket hide trial + `posts` Hunter style; pocket off by default (strong: 1/120, typical vs post-checking Hunter 57 vs 26/120) | 4564e94 |
 | Claude (laptop) | Evader v6: diff-drive opponent models + v6 scorecard (120 layouts, paired sign test); leave_mode early/patient + hunter_fov_deg + event_node params; vs strong leave early (p = 0.02), vs typical even | 43f5c24 |
