@@ -644,3 +644,9 @@ Caveats / follow-ups:
   among good blocks) + place car facing AWAY from the drawn hide (scan turn turns it round) = same win rate as the
   fixed hide (69/43 %), unpredictable, rule losses 12 -> 3. Found sim bias: Hunter always spawned facing +x
   (hunter_spawn_yaw=None now randomises). 20 ft radius still best with the fixed sim. event_node params not ROS-tested.
+- 2026-12-06 Evader v9 step 1, sim part (d46c332). Merged desktop's sim/event3 pinwheel Hunter work (9bd570f).
+  match2d RearCamera (rear_cam=RearCamConfig(), off by default; detector numbers guessed until a bench test).
+  New pinwheel baseline 66 / 35 % (was 69 / 43 % before the desktop's late centre guard). Camera on / ideal: no
+  change (p = 1.0). Reason: 121/124 hits have the Hunter ahead or beside us (cut-off intercepts); 3 are from behind.
+  Open question for Johnny: arm the corner break on a Hunter closing from ahead / the side (front LiDAR), and give
+  the chase suite cut-across starts? Rear-camera detector for the car moved down the list.
