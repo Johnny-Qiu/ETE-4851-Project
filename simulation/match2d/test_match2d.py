@@ -107,3 +107,27 @@ def test_search_map_keeps_the_shadow_behind_a_cover_unknown():
     assert all(k not in m.unseen for k, p in enumerate(m.cells) if math.hypot(*p) < 8 and abs(p[0] - p[1]) > 2)
     view = m.next_view((0., 0., 0.), 9., 1.2)
     assert view is not None
+
+
+def test_league_opponents_deploy_legally_and_play_a_match():
+    import opponents
+    for name in opponents.LEAGUE:
+        m = Match(MatchConfig(seed=3, evader_model=name, sensing='points', hunter_sees_blocks=True))
+        result = m.run()
+        assert m.evader_sm.arrive is not None and m.evader_sm.arrive < 55, name
+        assert 'rule' not in result and 'out_of_bounds' not in result, (name, result)
+        assert m.evader_sm.state == 'FLEE' or result.startswith('hunter_wins_hit'), (name, result)
+
+
+def test_unopposed_league_opponents_extract():
+    import opponents
+    from robot_navigation.event_common import Decision
+
+    class Idle:
+        def tick(self, o):
+            return Decision('IDLE', velocity=(0., 0.))
+
+    for name in opponents.LEAGUE:   # an idle Hunter parked at the edge: every opponent reaches the opposite zone
+        m = Match(MatchConfig(seed=4, evader_model=name, sensing='points'), hunter_factory=lambda car: Idle())
+        m.hunter.pose = (14.8, 0., math.pi / 2)
+        assert m.run() == 'evader_wins_extracted', name

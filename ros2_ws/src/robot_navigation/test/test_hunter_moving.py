@@ -21,7 +21,7 @@ def test_intercept_leads_a_crossing_target_and_rejects_a_stale_track():
     assert stale.state == 'REACQUIRE' and stale.beep_s == 0.
     assert stale.goal[1] > target.y
     later = hunter.tick(Observation(80. + hunter.memory_s + .1, (2., 2., 0.), tracks=[target]))
-    assert later.state == 'SEARCH' and later.beep_s == 0.
+    assert later.state == 'GUARD' and later.beep_s == 0.   # no target: back to the late guard (from 75 s)
 
 
 def test_parked_target_in_range_is_shot_without_waiting_for_it_to_move():
@@ -90,6 +90,7 @@ def test_target_fleeing_sideways_through_a_side_zone_is_still_cut_off():
 
 def test_search_goes_around_the_ring_without_returning_to_the_centre():
     hunter = Hunter(SEARCH_RING, length=.34, width=.28)
+    hunter.guard_from_s = math.inf   # the tour itself, without the late guard
     pose = (4., 3., 0.)
     goals = []
     for step in range(4):
@@ -120,6 +121,7 @@ def test_parked_target_is_approached_from_its_nearer_centreline():
 def test_search_starts_with_the_zone_the_hunter_faces():
     for yaw, first in ((-math.pi / 4, (5., -5.)), (3 * math.pi / 4, (-5., 5.)), (math.pi / 4, (5., 5.))):
         hunter = Hunter(SEARCH_RING, length=.34, width=.28)
+        hunter.guard_from_s = math.inf
         assert hunter.tick(Observation(80., (0., 0., yaw))).goal[:2] == first
 
 
@@ -130,7 +132,7 @@ def test_cinder_block_is_never_a_target():
         now = 80. + step / 25
         block.seen = now
         decision = hunter.tick(Observation(now, (2.2, 2., 0.), tracks=[block], line_of_sight=lambda a, b: True))
-        assert decision.state == 'SEARCH' and not decision.beep_s
+        assert decision.state in ('SEARCH', 'GUARD') and not decision.beep_s
 
 
 def test_goal_is_held_unless_the_target_jumps():
@@ -192,6 +194,7 @@ def test_moving_closing_gap_with_occlusion_and_track_dropout():
 def test_default_search_spirals_out_from_ahead_of_the_hunter():
     for yaw in (0., math.pi / 2, -3 * math.pi / 4):
         hunter = Hunter(length=.34, width=.28)
+        hunter.guard_from_s = math.inf   # the spiral itself, without the late guard
         pose = (0., 0., yaw)
         goals = []
         for step in range(12):
@@ -252,3 +255,16 @@ def test_close_pursuit_aims_at_a_reachable_point_ahead_of_the_target():
     goal = hunter.tick(Observation(80., (1., 1., 0.), tracks=[target])).goal
     assert goal[1] > target.y + .2
     assert goal[1] < target.y + 2. * 1. + .1  # within the 2 s cap
+
+
+def test_late_guard_loops_the_centre_and_still_chases_a_seen_target():
+    hunter = Hunter(length=.34, width=.24)
+    hunter.guard_from_s = 80.
+    assert hunter.tick(Observation(70., (4., 4., 0.))).state == 'SEARCH'
+    pose = (3., 0., math.pi / 2)   # heading anticlockwise round the centre
+    d = hunter.tick(Observation(81., pose))
+    assert d.state == 'GUARD' and abs(math.hypot(*d.goal[:2]) - hunter.guard_r) < 1e-6
+    # The first point is ahead of us and the loop keeps our turning direction.
+    assert d.goal[1] > 0 and math.cos(d.goal[2] - math.atan2(d.goal[1], d.goal[0]) - math.pi / 2) > .99
+    target = Track('evader', 6., -6., vx=-.8, vy=.8, seen=82., moving_for=2.)
+    assert hunter.tick(Observation(82., pose, tracks=[target])).state == 'INTERCEPT'

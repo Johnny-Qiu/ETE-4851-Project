@@ -14,6 +14,12 @@ Variants:
     tour|guard|square|shuffle  match2d.hunter_search_points styles
     ...@attr=v,attr=v          set Hunter attributes after construction, e.g. @memory_s=0,goal_hold_s=1
 The Hunter sees cinder blocks as grey_block tracks (as the real tracker will report them).
+
+Opponents (--opponent): ours | diff | diff_post | an opponents.LEAGUE name | a comma list | 'league' (all of
+them: our Evader, its diff-drive versions and the scripted opponents). With several opponents the report gives
+the win rate per opponent, the mean and the WORST one; tune for the worst, not the mean.
+
+    python simulation/match2d/hunter_bench.py --seeds 10 --opponent league default
 """
 import argparse
 import collections
@@ -23,11 +29,13 @@ import random
 import time
 
 import match2d
+import opponents
 from match2d import Match, MatchConfig
 from robot_navigation import hunter as H
 
 LIDARS = (6., 10.)
 BLOCKS = (1, 3, 5)
+LEAGUE = ('ours', 'diff', 'diff_post') + opponents.LEAGUE
 
 
 def hunter_kwargs(base):
@@ -59,7 +67,7 @@ def one(job):
     cfg.hunter.max_speed = hspeed
     m = Match(cfg, hunter_factory=factory)
     result = m.run()
-    return name, lidar, blocks, result, m.discovered
+    return name, lidar, blocks, result, m.discovered, opponent, seed
 
 
 def hunter_won(result):
@@ -67,13 +75,22 @@ def hunter_won(result):
 
 
 def report(names, rows, seeds):
+    opps = list(dict.fromkeys(r[5] for r in rows))
     for n in names:
         rs = [r for r in rows if r[0] == n]
         found = sorted(r[4] for r in rs if r[4] is not None)
-        cells = '  '.join(f'L{li:g}/B{bl}:{100 * sum(hunter_won(r[3]) for r in rs if r[1] == li and r[2] == bl) / seeds:3.0f}'
-                          for li, bl in itertools.product(LIDARS, BLOCKS))
-        print(f'{n:34s} Hunter {100 * sum(hunter_won(r[3]) for r in rs) / len(rs):5.1f} %  '
-              f'discovered {len(found)}/{len(rs)} median {found[len(found) // 2] if found else -1:5.1f} s  | {cells}')
+        rate = lambda sel: 100 * sum(hunter_won(r[3]) for r in sel) / max(1, len(sel))  # noqa: E731
+        if len(opps) > 1:
+            per = {o: rate([r for r in rs if r[5] == o]) for o in opps}
+            worst = min(per, key=per.get)
+            print(f'{n:34s} Hunter mean {rate(rs):5.1f} %  worst {per[worst]:5.1f} % ({worst})  '
+                  f'discovered {len(found)}/{len(rs)} median {found[len(found) // 2] if found else -1:5.1f} s')
+            print('    ' + '  '.join(f'{o} {v:3.0f}' for o, v in per.items()))
+        else:
+            cells = '  '.join(f'L{li:g}/B{bl}:{rate([r for r in rs if r[1] == li and r[2] == bl]):3.0f}'
+                              for li, bl in itertools.product(LIDARS, BLOCKS))
+            print(f'{n:34s} Hunter {rate(rs):5.1f} %  '
+                  f'discovered {len(found)}/{len(rs)} median {found[len(found) // 2] if found else -1:5.1f} s  | {cells}')
         print('    ' + ', '.join(f'{k} {v}' for k, v in collections.Counter(r[3] for r in rs).most_common()))
 
 
@@ -84,15 +101,23 @@ def main():
     ap.add_argument('--first-seed', type=int, default=5000)
     ap.add_argument('--noise', type=float, default=MatchConfig.track_noise, help='tracker position noise, m (1 sigma)')
     ap.add_argument('--hunter-speed', type=float, default=1.2, help='Hunter top speed, m/s (Evader stays 1.2)')
-    ap.add_argument('--opponent', default='ours', choices=('ours', 'diff', 'diff_post'), help='Evader model (match2d)')
+    ap.add_argument('--opponent', default='ours', help="Evader model(s): a name, a comma list, or 'league'")
+    ap.add_argument('--losses', action='store_true', help='list every match the Hunter lost (to replay one)')
     ap.add_argument('--sensing', default='scan', choices=('scan', 'points'), help="'points' = the old optimistic sensing")
     a = ap.parse_args()
-    jobs = [(s, n, li, bl, a.noise, a.hunter_speed, a.opponent, a.sensing) for n in a.variants for li, bl in itertools.product(LIDARS, BLOCKS)
-            for s in range(a.first_seed, a.first_seed + a.seeds)]
+    opps = LEAGUE if a.opponent == 'league' else tuple(a.opponent.split(','))
+    bad = [o for o in opps if o not in LEAGUE]
+    if bad:
+        ap.error(f'unknown opponent(s) {bad}; choose from {LEAGUE}')
+    jobs = [(s, n, li, bl, a.noise, a.hunter_speed, o, a.sensing) for n in a.variants for o in opps
+            for li, bl in itertools.product(LIDARS, BLOCKS) for s in range(a.first_seed, a.first_seed + a.seeds)]
     t0 = time.time()
     with mp.Pool() as pool:
         rows = pool.map(one, jobs, chunksize=4)
     report(a.variants, rows, a.seeds)
+    if a.losses:
+        for r in sorted((r for r in rows if not hunter_won(r[3])), key=lambda r: (r[0], r[5], r[6])):
+            print(f'  lost  {r[0]:20s} {r[5]:9s} seed {r[6]} L{r[1]:g}/B{r[2]}  {r[3]}  discovered {r[4]}')
     print(f'{time.time() - t0:.0f} s wall, {len(rows)} matches')
 
 
