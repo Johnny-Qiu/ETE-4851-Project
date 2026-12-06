@@ -40,10 +40,27 @@ the current Hunter parks beside cinder blocks).
 `python simulation/match2d/hunter_bench.py --seeds 40 default ring` scores Hunter variants (search pattern,
 `@attr=value` overrides) over LiDAR 6/10 m x 1/3/5 blocks against the real Evader, with `hunter_sees_blocks` on.
 `match2d.py --hunter spiral` runs the real default Hunter (the other styles pass fixed tours).
-Options: `--opponent ours|diff|diff_post` (our Evader / a differential-drive opponent / one hiding at the corner
-posts), `--sensing scan|points` (realistic LiDAR + real tracker, default / the old optimistic model). Variant
+Options: `--opponent ours|diff|diff_post|<league name>|league` (our Evader / a differential-drive opponent / one
+hiding at the corner posts / the scripted opponents below), `--sensing scan|points` (realistic LiDAR + real tracker, default / the old optimistic model). Variant
 `shadow` = search where our LiDAR has not looked yet (`robot_navigation/search_map.py`), e.g.
 `"shadow@search_max_radius=5,shadow_until_s=70"`.
+
+## Opponent league (`opponents.py`, 2026-12-06)
+
+Tuning the Hunter only against our own Evader overfits it to one strategy (that Evader was itself tuned against
+our Hunter). `opponents.py` adds scripted, rule-legal Evaders of the kinds other teams are likely to build:
+`blind` (never reacts, leaves on a timer, shortest way), `bolter` (leaves as soon as its stationary minute ends),
+`edge` (round the outside, away from the Hunter), `freezer` (safety-stops near the Hunter), `juker` (swerves
+sideways), `reverser` (backs off), `fast` (1.6-2.0 m/s differential drive). Each draws its hide spot, leave time,
+speed, drive and reaction distances per seed and bench cell, and knows the field (posts and blocks).
+
+```
+python simulation/match2d/hunter_bench.py --seeds 10 --opponent league default "default@guard_from_s=0"
+python simulation/match2d/hunter_bench.py --seeds 10 --opponent fast,edge --losses default
+```
+`--opponent league` = ours, diff, diff_post and the seven scripted ones; the report gives each opponent's Hunter
+win rate, the mean and the worst. Tune for the worst (and read `fast` as a stress test: no chase catches a car
+50 % faster than ours, only positioning does). `--losses` lists every lost match to replay.
 
 ## Sensing (default `sensing='scan'`, 2026-12-05)
 

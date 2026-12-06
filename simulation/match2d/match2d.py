@@ -15,7 +15,8 @@ before going to CoppeliaSim or the car. What is real and what is a stand-in:
   any one footprint corner has a clear line, true position + noise, finite-difference velocity).
 - Opponent model (evader_model): 'ours' = our Evader on our 4WS car; 'diff' = the same Evader logic on a
   differential-drive robot (turns in place, never backs out of its hide, 360 deg LiDAR); 'diff_post' = that robot
-  hiding at the corner posts (escape-length limit lifted).
+  hiding at the corner posts (escape-length limit lifted); opponents.LEAGUE names = scripted opponents that are
+  not our Evader (opponents.py), each with its parameters drawn per seed.
 - STAND-IN for the referee: valid shot = beep while closest exterior gap < 18 in (0.457 m) and clear line of sight;
   extraction = any footprint corner inside the diagonally opposite zone; out of bounds; 3:00 timeout.
 
@@ -26,6 +27,7 @@ Run:  python simulation/match2d/match2d.py --seed 3            (one match, print
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import random
 import sys
@@ -39,6 +41,7 @@ from robot_perception import tracking  # noqa: E402
 from robot_navigation.event_common import BOUND, Decision, Observation, Track, corners, exterior_gap, wrap  # noqa: E402
 from robot_navigation.evader import Evader  # noqa: E402
 from robot_navigation.hunter import Hunter  # noqa: E402
+import opponents  # noqa: E402
 
 SHOT_RANGE = 0.457  # 18 in, rule limit
 POST_XY = 7.763542982482911  # config/event_posts.json
@@ -173,8 +176,12 @@ class MatchConfig:
     lidar_hz: float = 10.
     range_noise: float = 0.02       # m, 1-sigma per return (scan)
     track_noise: float = 0.03       # m, 1-sigma position noise (points)
-    evader_model: str = 'ours'      # 'ours', 'diff', 'diff_post' (see module doc)
+    evader_model: str = 'ours'      # 'ours', 'diff', 'diff_post', or an opponents.LEAGUE name (see module doc)
     n_blocks: int = 3               # cinder blocks (cover), random in the inner field
+    # 'random' (n_blocks anywhere 2.5-6.5 m out) or the announced layout of the proposed rules (event_blocks.json):
+    # 'pinwheel' (coin flip per seed), 'ccw' or 'cw'. With an announced layout n_blocks is ignored, every Evader
+    # knows the blocks (the Hunter still finds them as grey_block tracks, as on the real car).
+    block_layout: str = 'random'
     # Blocks reach the Hunter as grey_block tracks. Off by default: the current Hunter treats a block as an
     # intercept target and parks beside it (see SHARED_NOTES 2026-12-04). Turn on to test a Hunter fix.
     hunter_sees_blocks: bool = False
@@ -292,6 +299,20 @@ def make_field(rng, n_blocks):
             continue
         blocks.append((x, y, rng.uniform(0, math.pi), 0.41, 0.20))
     return posts, blocks
+
+
+BLOCKS_JSON = ROOT / 'ros2_ws' / 'src' / 'robot_navigation' / 'config' / 'event_blocks.json'
+
+
+def announced_blocks(layout, seed=0):
+    """Fixed cinder blocks from config/event_blocks.json (proposed Event 3 rules, docs/RULES_CHANGES.md).
+
+    layout 'ccw' / 'cw', or 'pinwheel' = the referee's coin flip, drawn from the seed. Returns (name, boxes)."""
+    cfg = json.loads(BLOCKS_JSON.read_text())
+    if layout == 'pinwheel':
+        layout = random.Random(f'coin/{seed}').choice(('ccw', 'cw'))
+    size = cfg['block_size_m']
+    return layout, [(b['x'], b['y'], b['yaw_rad'], size['length'], size['width']) for b in cfg['layouts'][layout]]
 
 
 # ---------------------------------------------------------------- Nav2 stand-in
@@ -732,7 +753,7 @@ class DiffEvader(Evader):
     def nose_blocked(self, pose, length=.8, inflate=.2):
         return False
 
-    def add_scanned_covers(self, tracks):
+    def add_scanned_covers(self, tracks, pose=None):
         for t in tracks:
             if t.grey_block:
                 b = min(self.true_blocks, key=lambda b: math.hypot(b[0] - t.x, b[1] - t.y), default=None)
@@ -760,6 +781,10 @@ class Match:
         self.cfg = cfg = cfg or MatchConfig()
         self.rng = random.Random(cfg.seed)
         self.posts, self.blocks = make_field(self.rng, cfg.n_blocks)
+        self.layout = None
+        if cfg.block_layout != 'random':
+            self.layout, self.blocks = announced_blocks(cfg.block_layout, cfg.seed)
+            cfg.evader_scans = False
         self.obstacles = self.posts + self.blocks
         # Same constructor arguments as event_node.py (posts + grey blocks as cover; fixed search tour).
         # Covers as (x, y, yaw, length, width); the Evader also accepts bare (x, y) as event_node.py sends today.
@@ -770,7 +795,17 @@ class Match:
         ekw = dict(cfg.evader_kwargs)
         if ekw.get('pocket_hide'):
             ekw.setdefault('pockets', post_pockets())
-        if cfg.evader_model != 'ours' and cfg.evader.drive != 'diff':
+        if evader_factory is None and cfg.evader_model in opponents.LEAGUE:
+            # Scripted opponent: knows the field (posts and blocks). Its own rng (the field stays the same), drawn per
+            # seed, block count and LiDAR range, so each bench cell meets a different opponent.
+            def car_config(drive, speed):
+                c = diff_car() if drive == 'diff' else CarConfig()
+                c.max_speed, c.accel = speed, max(c.accel, speed)
+                return c
+            sm, cfg.evader = opponents.league_opponent(cfg.evader_model, solid + [tuple(b) for b in self.blocks],
+                                                       random.Random(f'opp/{cfg.seed}/{cfg.n_blocks}/{cfg.lidar_range:g}'), car_config)
+            evader_factory = lambda covers: sm  # noqa: E731
+        if cfg.evader_model in ('diff', 'diff_post') and cfg.evader.drive != 'diff':
             cfg.evader = diff_car()
         if evader_factory is None and cfg.evader_model != 'ours':
             if cfg.evader_model == 'diff_post':

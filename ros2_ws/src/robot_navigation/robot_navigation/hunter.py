@@ -87,6 +87,15 @@ class Hunter:
         # shadow search only until this referee time, then the spiral (an
         # Evader may leave its hide from ~1:08; the centre is on every escape).
         self.search_max_radius=None;self.shadow_until_s=math.inf
+        # Late guard (inf: off): from this referee time, with no Evader in
+        # sight, loop the centre (guard_n points on a guard_r circle) instead
+        # of searching. Every direct escape converges on the origin, and an
+        # Evader must be moving by ~arrival + 2 min, so late in the round the
+        # centre sees more escapes than a far viewpoint. 75 s against the
+        # match2d opponent league (fresh seeds 7000+, 900 matches): mean Hunter
+        # wins 65 -> 79 %, worst non-fast opponent 60 -> 71 %; guarding from the
+        # start 76 %, 2.5-3.5 m circles no better. Strategy tunables.
+        self.guard_from_s=75.;self.guard_r=2.;self.guard_n=8;self.guard_index=None;self.guard_dir=1
 
     def tick(self,o):
         if not inside(o.pose,0):return Decision('DONE',velocity=(0.,0.),result='out_of_bounds')
@@ -110,6 +119,8 @@ class Hunter:
                     # It was seen and is now lost: it may be anywhere again.
                     self.map.reset();self.view=None;self.chased=False
                 self.state='SEARCH';return self.shadow_search(o)
+            if o.now>=self.guard_from_s:
+                self.state='GUARD';return self.guard(o)
             self.state='SEARCH'
             if self.spiral is not None and not self.search_points:
                 self.search_points=spiral_points(**{'start':o.pose[2],**self.spiral})
@@ -142,7 +153,7 @@ class Hunter:
             if distance(target.xy,self.predicted(self.lost,o.now).xy)<self.rejoin_m:
                 self.hidden_zone[target.id]=self.hidden_zone[self.lost.id]
         self.hidden_zone.setdefault(target.id,zone(target.xy))
-        self.lost=replace(target);self.chased=True
+        self.lost=replace(target);self.chased=True;self.guard_index=None
         own=corners(o.pose,self.length,self.width)
         gap=exterior_gap(own,corners((*target.xy,target.yaw),target.length,target.width))
         previous=self.previous.get(target.id);self.previous[target.id]=(o.now,gap)
@@ -200,6 +211,29 @@ class Hunter:
             self.view_time=o.now
         if self.view is None:return Decision('SEARCH',goal=(.6,.6,math.pi/2),speed_limit=.3)
         return Decision('SEARCH',goal=self.view)
+
+    def guard(self,o):
+        """Loop the centre on guard_n points of a guard_r circle, heading along it.
+
+        The front LiDAR then sweeps every direction once a lap. Joins at the
+        nearest point within 60 deg of our heading (else the least turn) and
+        keeps turning the way we already face (an Ackermann car cannot turn
+        round on the spot).
+        """
+        n,r=self.guard_n,self.guard_r
+        pts=[(r*math.cos(2*math.pi*i/n),r*math.sin(2*math.pi*i/n)) for i in range(n)]
+        if self.guard_index is None:
+            a=math.atan2(o.pose[1],o.pose[0])
+            self.guard_dir=1 if math.cos(wrap(o.pose[2]-(a+math.pi/2)))>=0 else -1
+            turn=[abs(wrap(math.atan2(p[1]-o.pose[1],p[0]-o.pose[0])-o.pose[2])) for p in pts]
+            ahead=[i for i in range(n) if turn[i]<math.pi/3 and distance(o.pose,pts[i])>.8]
+            self.guard_index=(min(ahead,key=lambda i:distance(o.pose,pts[i])) if ahead
+                              else min(range(n),key=lambda i:turn[i]))
+        q=pts[self.guard_index%n]
+        if distance(o.pose,q)<.8:
+            self.guard_index+=self.guard_dir;q=pts[self.guard_index%n]
+        a=math.atan2(q[1],q[0])+self.guard_dir*math.pi/2
+        return Decision('GUARD',goal=(*q,a))
 
     def predicted(self,track,now):
         """Dead-reckoned copy of a lost track at `now`, kept inside the field."""

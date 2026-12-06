@@ -1975,6 +1975,35 @@ plan against an opponent Evader that is differential drive (turns in place, neve
 - Video: `simulation/match2d/videos/event3_hunter_shadow_search_post_hider.mp4` (seed 5004, diff_post, LiDAR returns
   and unseen cells drawn; found 1:10.8, hit 1:16.8; the spiral finds it at 1:20.4).
 
+## 2026-12-06 — Claude (desktop): opponent league in match2d; Hunter late centre guard (league 65 % -> 79 %)
+
+Johnny's point: every opponent the Hunter was tuned against ran OUR Evader's decisions ('diff'/'diff_post' change
+only the body), and our Evader was itself tuned against our Hunter. A Hunter tuned against one smart Evader is not
+safe against simpler ones: its cut-off / lead logic predicts how OUR Evader flees.
+- `simulation/match2d/opponents.py`: seven scripted, rule-legal Evaders that are not evader.py: blind (never reacts,
+  timer, shortest way), bolter (leaves as its stationary minute ends), edge (round the outside, away from the
+  Hunter, crossing both axes far from the centre), freezer (safety stop near the Hunter), juker (2 m swerve),
+  reverser, fast (1.6-2.0 m/s diff drive). Hide spot (cover / open / far corner), leave time, speed, drive and
+  reaction distances are drawn per seed AND bench cell. `hunter_bench.py --opponent league` = these + ours, diff,
+  diff_post; it reports each opponent, the mean and the worst. `--losses` lists lost matches.
+- Baseline (default Hunter, seeds 5000, 1200 matches): mean 62 %, worst fast 21 %, then edge 52, juker 53, diff_post
+  58. Opt-in shadow search: mean 55 %, much better vs blind/edge (86/77) but diff 12 %, fast 8 %: tuning against one
+  opponent would have picked the wrong search.
+- Why the Hunter lost: (1) direct runners went through the centre while the outward spiral had the Hunter 6+ m
+  out on the far side (juker seed 5007: seen 2 s before it crossed); (2) never found, mostly with 6 m LiDAR; (3) the
+  fast robot: we got within ~1 m and never closer. No chase catches a car 50 % faster; only being ahead does.
+- **Hunter `guard_from_s` (new, default 75 s):** with no Evader in sight from then on, loop the centre (8 points on
+  a 2 m circle, heading along it, so the front LiDAR sweeps all round once a lap); chase as before when one is seen.
+  Fresh seeds 7000 (900 matches each): mean 65.1 -> 78.8 %, worst non-fast opponent 60 -> 71 % (bolter); blind 73 ->
+  100, freezer 76 -> 93, juker 60 -> 87, diff_post 60 -> 93, edge 64 -> 76, ours 86 -> 87, diff 71 -> 73; fast 22 ->
+  12 % (the spiral sometimes caught it still parked). Guard from the start (no search) 76.3 %; 3-3.5 m circles no
+  better. Tuning sweeps were on seeds 5000, the numbers above are the held-out check.
+- Our Evader (laptop) still fails to deploy by 1:00 in ~3 % of league matches ('ours' only, the one-face block
+  issue above); those count as Hunter wins, so 'ours' is optimistic. None of the scripted opponents break a rule
+  except 1-3 'moved in stationary minute' of 900 (fleeing a Hunter 2 m away before the referee's discovery).
+- Not yet checked in CoppeliaSim (guard loop with the real 4WS plant). Next for the Hunter: bolter and edge
+  (runners that leave early or go wide), then the fast robot: meet it where it must cross an axis, not behind it.
+
 ## 2026-12-06 — Claude (laptop): sim/event3 merged into johnny/dev; Evader v9 started (step 0 + re-baseline)
 - Merge 71b1c46: desktop Hunter (spiral, REACQUIRE, close pursuit) and match2d scan sensing are now on johnny/dev.
   match2d conflict resolution: the desktop's diff-drive model and (v, w) DiffFollower kept; laptop's
@@ -2024,3 +2053,31 @@ Details: docs/EVADER_TUNING_LOG.md "v8.2", data `johnny/test_logs/2026-12-06_eve
   75 / 32. The 20 ft proposal stands.
 - event_node: `evader_block_layout:=ccw|cw`, `evader_hide_pick:=random`, `evader_hide_seed` (-1 = draw at launch).
   The launch log gives the heading to place the car at. Not yet run under ROS.
+
+## 2026-12-06 — Claude (desktop): Hunter on the proposed pinwheel block layout (no Hunter change)
+Johnny's Open row: the opponents' fields will use the proposed layout; "our spiral Hunter wins 0 % at 20-22 ft".
+- Tools: match2d `MatchConfig.block_layout` ('random' default; 'pinwheel' = referee coin flip per seed, 'ccw', 'cw',
+  from config/event_blocks.json; the Evader is given the blocks, the Hunter finds them as grey_block tracks as on the
+  car). `hunter_bench.py --field pinwheel` (cells = LiDAR 6 / 10 m only); the report now lists rule-violation wins
+  per opponent. Merge fix: match2d DiffEvader.add_scanned_covers takes the laptop's new `pose` argument ('diff'
+  crashed with scanning on).
+- The 0 % came from rules_experiments.py: hunter.py's spiral on the typical / strong opponent car profiles against
+  our v8 Evader, not our car. Our Hunter on the pinwheel, league, fresh seeds 7000 x 30 (600 matches): mean 72.7 %
+  (78.8 % on random blocks, same seeds): ours 57, diff 72, diff_post 100, blind 97, bolter 70, edge 65, freezer 92,
+  juker 78, reverser 85, fast 12.
+- Caution: on a fixed field our deterministic Evader takes the same hide every seed, so ours / diff / diff_post are
+  ~2 matches (ccw / cw) per LiDAR cell, repeated. Judge on the seven scripted opponents. Our losses are all 6 m
+  LiDAR: e.g. seed 5001, hide (0.7, 6.7) behind the north block 0.7 m from the side zone; it leaves at 1:14 as the
+  Hunter turns away, crosses y = 0 at x = -5 on a diagonal; the centre guard sees it at 4.4 m and arrives 2 m short.
+- Rejected (seeds 5000 x 20): one lap of a ring just inside the blocks before the guard (from it the front LiDAR
+  looks behind each block ~35 deg off its ray): 58.8 / 67.2 / 73.5 % (ring 5.1 / 4.1 / 3.6 m) vs 71.8; guard_r 3 /
+  4 m: 72.8 / 68.5. Ring code not kept.
+- guard_from_s 63 (guard from the start): fresh 78.8 vs 72.7 %, but the scripted seven are unchanged (mean 70.7 vs
+  71.3); the gain is ours 57 -> 97 and diff 72 -> 97, and 23 of diff's 97 are 'Evader moved in its stationary
+  minute' (match2d's diff model of our Evader; laptop may want to look). 69 s: 77.7 %. Not adopted: the random field
+  favoured 75 s (78.8 vs 76.3) and the layout is still a proposal. Revisit once the laptop's Evader randomises its
+  hide (then 'ours' varies per seed).
+- Bolter (Johnny asked if it still matters): RULES_CHANGES.md leaves Section 5 as it was: stationary 1 min from
+  arrival, then it must leave within 1 min unless discovered. An Evader parked at 0:10 may leave unseen from 1:10, so
+  the bolter (leaves at arrival + 60-62 s) is still legal and stays in the league. Leaving before its own minute
+  ends was never legal; "free to move at 1:00" was the variant tested and rejected.
