@@ -1864,3 +1864,12 @@ past; the Evader then drove forward past it at 0.5 m while the 2 s goal hold kep
     within noise; kept at 63 for tracker settling, now a tunable).
   - The rest is mostly a speed race between equal cars from ~6 m. Bigger levers are on the real stack: goal
     replacement latency (above) and Hunter top speed (match2d caps both cars at 1.2 m/s).
+- Robustness (seeds 5000+, old = close pursuit off, new = default): Hunter 1.0 m/s 77.9 -> 89.2 %, 1.5 m/s 83.3 ->
+  99.2 %, tracker noise 0.10 m 80.4 -> 77.5 % (worse). With 0.10 m noise the sim's 0.5 s finite-difference velocity
+  shows ~0.3 m/s on a parked Evader, so close pursuit chases phantom motion (the real tracker is planned as a
+  Kalman filter + moving-for-1 s flag, so this is pessimistic).
+  - New tunable `close_min_speed` (default 0.05 = unchanged) and hunter_bench `--noise`, `--hunter-speed`.
+  - Partial sweep (tuning seeds; stopped by low memory on the desktop, not finished): close_min_speed 0.5 at
+    0.10 m noise 81.2/81.7 % vs default 81.7/77.9 % (seeds 3000/4000); at 0.03 m noise 88.3 vs 87.5 % (3000 only).
+    Promising, NOT validated on held-out seeds, so not the default. Next: finish that sweep (0.03 m noise seeds
+    4000, then held-out 5000/6000/7000 at both noise levels) and adopt 0.5 if it holds.

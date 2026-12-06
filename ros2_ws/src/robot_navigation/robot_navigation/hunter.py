@@ -66,6 +66,9 @@ class Hunter:
         self.guard_away=False;self.evader_speed=1.2;self.close_m=3.;self.close_lead_s=-1.
         # Close-range goals are replaced at most this often (Nav2 replans each one).
         self.close_replan_s=.2
+        # Close pursuit only for a target at least this fast: a noisy track of a
+        # parked Evader shows ~0.3 m/s at 0.1 m position noise (match2d).
+        self.close_min_speed=.05
         # Hold still after placement (1:00) until this referee time, for the
         # tracker to settle. Strategy tunable.
         self.start_s=63.
@@ -155,7 +158,7 @@ class Hunter:
     def pursue(self,o,target,state):
         """Nav2 goal toward a target (seen now, or remembered while lost)."""
         speed=math.hypot(target.vx,target.vy)
-        if speed>.05 and self.close_m>0:
+        if speed>self.close_min_speed and self.close_m>0:
             gap=exterior_gap(corners(o.pose,self.length,self.width),corners((*target.xy,target.yaw),target.length,target.width))
             if gap<self.close_m:
                 if self.goal is not None and o.now-self.goal_time<self.close_replan_s:

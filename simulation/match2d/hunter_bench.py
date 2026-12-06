@@ -40,7 +40,7 @@ def hunter_kwargs(base):
 
 
 def one(job):
-    seed, name, lidar, blocks = job
+    seed, name, lidar, blocks, noise, hspeed = job
     base, _, attrs = name.partition('@')
     kw = hunter_kwargs(base)
     sets = {k: float(v) for k, v in (p.split('=') for p in attrs.split(',') if p)}
@@ -51,8 +51,9 @@ def one(job):
             setattr(h, k, v)
         return h
 
-    m = Match(MatchConfig(seed=seed, lidar_range=lidar, n_blocks=blocks, hunter_sees_blocks=True),
-              hunter_factory=factory)
+    cfg = MatchConfig(seed=seed, lidar_range=lidar, n_blocks=blocks, hunter_sees_blocks=True, track_noise=noise)
+    cfg.hunter.max_speed = hspeed
+    m = Match(cfg, hunter_factory=factory)
     result = m.run()
     return name, lidar, blocks, result, m.discovered
 
@@ -77,8 +78,10 @@ def main():
     ap.add_argument('variants', nargs='+')
     ap.add_argument('--seeds', type=int, default=20, help='seeds per cell (6 cells per variant)')
     ap.add_argument('--first-seed', type=int, default=5000)
+    ap.add_argument('--noise', type=float, default=MatchConfig.track_noise, help='tracker position noise, m (1 sigma)')
+    ap.add_argument('--hunter-speed', type=float, default=1.2, help='Hunter top speed, m/s (Evader stays 1.2)')
     a = ap.parse_args()
-    jobs = [(s, n, li, bl) for n in a.variants for li, bl in itertools.product(LIDARS, BLOCKS)
+    jobs = [(s, n, li, bl, a.noise, a.hunter_speed) for n in a.variants for li, bl in itertools.product(LIDARS, BLOCKS)
             for s in range(a.first_seed, a.first_seed + a.seeds)]
     t0 = time.time()
     with mp.Pool() as pool:
