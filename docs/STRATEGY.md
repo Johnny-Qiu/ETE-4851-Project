@@ -21,7 +21,7 @@ Field frame `map`: origin at the course centre, +X east, +Y north (field-map dir
 | Safe-zone pairs | I ↔ III, II ↔ IV (diagonally opposite) |
 | Posts | U-shape, 32 × 16 in footprint, 8 in tall; pocket ≈ 16 in wide × 8 in deep; colours red / orange / blue / violet, colour-to-corner assignment changes; opening direction per STL (`simulation/coppeliasim/assets/grass_games_map.stl`) |
 | Post tags | 4 ArUco/AprilTags per post: inside face of the back wall (in the pocket), outside back face, outside of each arm. Family/IDs (pending) |
-| Cinder blocks | 8 × 16 in footprint (assume 8 in tall), count and positions unknown until competition day |
+| Cinder blocks | 8 × 16 in footprint, 8 in tall. **Proposed Event 3 layout (2026-12-06, docs/RULES_CHANGES.md):** 4-block pinwheel, one per zone, centre 20 ft (6.10 m) out along each centerline and 2 ft (0.61 m) off it, long face toward the origin, coin flip picks ccw / cw mirror. Config `robot_navigation/config/event_blocks.json`. Event 4 placement pending |
 | Our LiDAR | RPLIDAR C1, 12 m max, **front sector only** (INTERFACES.md). Objects under ~7 in tall are invisible to it |
 | Our speed | **1.64 m/s** at 100 % throttle, flying start, lane run (speed test #1, 2026-11-29). Grass not measured yet; assume 1.15–1.4 m/s (15–30 % loss). Autonomous cruise will be lower (LiDAR/telemetry 10 Hz). Old 0.225 m/s calibration figure was a slow test setting |
 | Shape | wheels sit at the corners, little overhang past the axles, so short straight reversing clears obstacles |

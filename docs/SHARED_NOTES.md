@@ -1987,3 +1987,25 @@ plan against an opponent Evader that is differential drive (turns in place, neve
 - scorecard.py: `--match-day` (v8 match-day settings per opponent), `--styles v6|v9` (v9 adds 'spiral', default),
   `--sensing scan|points`, `--hunter-set attr=v` (e.g. close_lead_s=0 = pure pursuit), not-deployed count.
 - New Evader baseline (held-out, scan sensing): 28.3 % (typical 40.0, strong 16.7). Details: EVADER_TUNING_LOG.md v9.
+
+## 2026-12-06 — Claude (web, for Johnny): Event 3 rules change — cinder-block layout
+Johnny's question: is Event 3 fair to the Evader, and where should 3-5 cinder blocks go (they also serve Event 4)?
+Script `simulation/match2d/rules_experiments.py` (does not change match2d defaults), data
+`johnny/test_logs/2026-12-06_event3_block_radius/sweep_rows.json`. Evader = v8 match-day settings, given the true
+block boxes (fixed, announced field). Code at 9129336.
+- **Proposed layout (docs/RULES_CHANGES.md, config `robot_navigation/config/event_blocks.json`):** 4 blocks in a
+  pinwheel, one per zone, centre 20 ft out along each centerline, 2 ft off it (whole block in one zone), long face
+  toward the origin; coin flip per match for the mirror. Hunter start (origin, 1:00) and stationary minute unchanged.
+- Sweep, 126 layouts x typical / strong, Hunter search mixed over 9 styles (guard, square, tour, shuffle, posts,
+  spiral = our hunter.py, zigzag = roomba rows, outside_in, blocks = checks behind each announced block first),
+  Evader win %: random blocks 58 / 37; pinwheel 18 ft 48 / 31; **20 ft 63 / 52** (vs random +67/-42 matches,
+  p = 0.02); 22 ft 79 / 44; 24 ft 69 / 31. 20 ft chosen: closest to even against both opponents.
+- By search style (28 matches each) the 20 ft result is all-or-nothing: guard 4 %, square 4 %, spiral 100 %, tour
+  100 %, others 46-75 %. Cause: our Evader hides behind the same block every match, so a search either passes that
+  spot or never does. Evader to-do (TASKS): randomise the hide among good spots.
+- Rejected: Hunter at a random outer edge (early run 76-78 % Evader vs typical; on current code 56 / 18 % with random
+  blocks; result depends on the draw); Evader free to move at 1:00 (no significant change; edge + free = 98-100 %);
+  blocks centred ON the centerlines (no hide wholly in one zone); 13 ft pinwheel (12-22 / 2-8 %: our spiral Hunter
+  sweeps that ring first).
+- Event 4: blocks moved to ~29.5 ft on each centerline, long side parallel to the inner-square side. Not simulated:
+  Trader sim (sim/trader) should check it.
