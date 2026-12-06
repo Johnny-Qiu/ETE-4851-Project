@@ -2117,3 +2117,7 @@ faster Evader. Data: `johnny/test_logs/2026-12-06_event3_lidar12/` (hunter_*.txt
   approach only helps if we commit to a suspected hide BEFORE seeing anything (drive straight out at a block or post
   from the centre, which keeps it between us) — that is a "raid" search, not built.
 - Our Evader in the league ('ours') still breaks the stationary minute in a few matches (2–4 of 30), as before.
+- **Rules re-check at 12 m** (`radius12.py`: the laptop's v8.2 radius setup with typical 6 -> 12 m, strong 10 -> 12 m,
+  our Evader 10 -> 12 m; 126 layouts per cell), Evader wins vs typical / strong: random 46 / 29 %, 18 ft 55 / 40,
+  **20 ft 55 / 39**, 22 ft 56 / 21, 24 ft 57 / 21 (was 71 / 44 at 20 ft with the old ranges). 20 ft stands;
+  RULES_CHANGES.md now says the radius is fixed per match and only the mirror is drawn.
