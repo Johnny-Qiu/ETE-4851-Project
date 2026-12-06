@@ -194,6 +194,9 @@ class MatchConfig:
     evader_scans: bool = True       # Evader gets only the posts up front and finds blocks with its own LiDAR
     evader_kwargs: dict = field(default_factory=dict)  # extra Evader(...) tunables, e.g. {'threat_radius': 6}
     evader: CarConfig = field(default_factory=CarConfig)
+    # Our Evader's rear camera as a chaser detector (RearCamConfig; None = off, the Evader is blind behind its front
+    # 180 deg LiDAR as the real car is today). Only for evader_model 'ours' with sensing 'scan'.
+    rear_cam: object = None
 
 
 # ---------------------------------------------------------------- geometry helpers
@@ -743,6 +746,131 @@ class ScanTracker:
         return self.tracks
 
 
+@dataclass
+class RearCamConfig:
+    """Our rear camera as a chaser detector (EVADER_TUNING_LOG.md v9 step 1). Geometry is measured
+    (johnny/config/camera_geometry.json, J19); the detector numbers are guesses until the step 1 bench test.
+
+    Range comes from the image row where the opponent's lowest visible edge meets the ground: r = h / tan(depression).
+    One row near 5 m is ~0.25 m of range, so the error grows with range squared; the car's own pitch on grass shifts
+    the horizon and adds a slowly varying error on top."""
+    fov_deg: float = 72.            # horizontal (focal 438 px over 640 px)
+    lens_x: float = -0.11           # m, behind the car centre
+    height: float = 0.205           # m, lens above the ground
+    focal_v_px: float = 499.
+    min_range: float = 0.40         # m: closer, the ground contact is below the bottom row (range reported as this)
+    range_m: float = 5.             # m: farther, the ground-row range is not trusted and nothing is reported
+    hz: float = 15.                 # detector frame rate
+    latency_s: float = 0.1          # image stamp -> track available
+    p_detect: float = 0.9           # per frame
+    confirm_frames: int = 2         # consecutive detections before a track is reported
+    lost_s: float = 0.3             # no detection this long: track dropped (velocity history reset)
+    row_sigma_px: float = 1.5       # bottom-edge row error per frame (detection + quantisation)
+    pitch_sigma_deg: float = 0.3    # own-car pitch on grass, Gauss-Markov
+    pitch_tau_s: float = 0.5
+    bearing_sigma_deg: float = 1.
+    clearance_m: float = 0.02       # opponent body bottom above the ground: range reads long by h / (h - c)
+    half_depth_m: float = 0.15      # added to the near-face range to place the track at the opponent's centre
+    vel_window_s: float = 0.5       # velocity = least-squares slope of the positions in this window
+
+
+class RearCamera:
+    """Our car's rear camera seeing the other car. Blocks and posts occlude (the lens is at block height, so it does
+    not see the ground behind a block). Reports at most one Track (id 'rearcam') with a regression velocity."""
+
+    def __init__(self, rng, cfg: RearCamConfig):
+        self.rng, self.cfg = rng, cfg
+        self.next_frame = -1.
+        self.pitch = 0.
+        self.pending = []         # (stamp, x, y) measured, not yet delivered (latency)
+        self.hist = []            # delivered (stamp, x, y) of the current track
+        self.run = 0              # consecutive detections
+        self.last_det = -math.inf
+        self.moving_since = None
+        self.detections = 0       # frames with a detection (diagnostics)
+
+    def lens(self, pose):
+        c = self.cfg
+        return (pose[0] + c.lens_x * math.cos(pose[2]), pose[1] + c.lens_x * math.sin(pose[2]))
+
+    def measure(self, pose, other, occluders):
+        """One frame: (x, y) of the other car's estimated centre in the world, or None."""
+        c = self.cfg
+        o = self.lens(pose)
+        back = wrap(pose[2] + math.pi)
+        box = (*other.pose, other.cfg.length, other.cfg.width)
+        fp = other.footprint()
+        pts = [other.pose[:2]] + fp + [((fp[i][0] + fp[i - 1][0]) / 2, (fp[i][1] + fp[i - 1][1]) / 2) for i in range(4)]
+        vis = []
+        for p in pts:
+            b = math.atan2(p[1] - o[1], p[0] - o[0])
+            if abs(wrap(b - back)) <= math.radians(c.fov_deg) / 2 and \
+                    not any(seg_hits_box(o, p, ob) for ob in occluders):
+                vis.append(b)
+        if not vis:
+            return None
+        ref = vis[0]
+        bearing = ref + sum(wrap(b - ref) for b in vis) / len(vis)
+        u = (math.cos(bearing), math.sin(bearing))
+        r = ray_t(o, u, box)
+        if r is None:
+            r = min(math.hypot(p[0] - o[0], p[1] - o[1]) for p in pts)
+        if r > 1.6 * c.range_m or self.rng.random() > c.p_detect:
+            return None
+        h = c.height
+        if r < c.min_range:
+            r_est = c.min_range
+        else:
+            dep = math.atan2(h - c.clearance_m, r) + self.rng.gauss(0, c.row_sigma_px) / c.focal_v_px + self.pitch
+            if dep <= math.radians(.5):
+                return None   # at or above the horizon: no range
+            r_est = max(c.min_range, h / math.tan(dep))
+        if r_est > c.range_m:
+            return None
+        b = bearing + math.radians(self.rng.gauss(0, c.bearing_sigma_deg))
+        d = r_est + c.half_depth_m
+        return o[0] + d * math.cos(b), o[1] + d * math.sin(b)
+
+    def observe(self, now, me, other, occluders):
+        c = self.cfg
+        if now + 1e-9 >= self.next_frame:
+            dt = 1. / c.hz
+            self.next_frame = now + dt
+            a = math.exp(-dt / c.pitch_tau_s)
+            self.pitch = a * self.pitch + math.sqrt(1 - a * a) * math.radians(c.pitch_sigma_deg) * self.rng.gauss(0, 1)
+            m = self.measure(me.pose, other, occluders) if other.active else None
+            if m is None:
+                self.run = 0
+            else:
+                self.run += 1
+                self.detections += 1
+                self.last_det = now
+                if self.run >= c.confirm_frames:
+                    self.pending.append((now, *m))
+        while self.pending and self.pending[0][0] <= now - c.latency_s + 1e-9:
+            self.hist.append(self.pending.pop(0))
+        if now - self.last_det > c.lost_s:
+            self.hist, self.pending, self.moving_since = [], [], None
+        if not self.hist:
+            return []
+        self.hist[:] = [h for h in self.hist if self.hist[-1][0] - h[0] <= c.vel_window_s + 1e-9]
+        t, x, y = self.hist[-1]
+        vx = vy = 0.
+        if len(self.hist) >= 3:
+            n = len(self.hist)
+            tm = sum(h[0] for h in self.hist) / n
+            stt = sum((h[0] - tm) ** 2 for h in self.hist)
+            if stt > 1e-9:
+                vx = sum((h[0] - tm) * h[1] for h in self.hist) / stt
+                vy = sum((h[0] - tm) * h[2] for h in self.hist) / stt
+        if math.hypot(vx, vy) > .05:
+            self.moving_since = self.moving_since if self.moving_since is not None else now
+        else:
+            self.moving_since = None
+        return [Track('rearcam', x, y, vx, vy, seen=t, yaw=math.atan2(vy, vx), length=.3, width=.3,
+                      moving_for=0. if self.moving_since is None else now - self.moving_since)]
+
+
 class DiffEvader(Evader):
     """Our Evader's decisions driven by a differential-drive robot: it turns in place, so it never reverses out of
     its hide first (FLEE starts straight on a route). A competent opponent: a cinder block it sees is placed with its
@@ -839,6 +967,9 @@ class Match:
                              'hunter': ScanTracker(self.rng, cfg, cfg.hunter, self.posts, range_m=h_range, fov_deg=h_fov)}
         else:
             self.trackers = {'evader': Tracker(self.rng, cfg), 'hunter': Tracker(self.rng, cfg, cfg.hunter_sensors)}
+        # Own rng, so switching the camera on leaves every other noise stream of the seed unchanged.
+        self.rear_cam = (RearCamera(random.Random(f'rearcam/{cfg.seed}'), cfg.rear_cam)
+                         if cfg.rear_cam is not None and cfg.sensing == 'scan' and cfg.evader_model == 'ours' else None)
         self.t = 0.
         self.hit = False
         self.shots = []          # (t, gap, los, valid)
@@ -868,6 +999,8 @@ class Match:
     def _strategy(self, name, car, sm, other):
         tracks = self.trackers[name].observe(self.t, car, other, self.posts, self.blocks,
                                              include_blocks=(self.cfg.hunter_sees_blocks if name == 'hunter' else self.cfg.evader_scans))
+        if name == 'evader' and self.rear_cam is not None:
+            tracks = tracks + self.rear_cam.observe(self.t, car, other, self.obstacles)
         self.sees[name] = any(not tr.grey_block and not tr.known_post for tr in tracks)
         self.last_tracks[name] = tracks
         o = Observation(now=self.t, pose=car.pose, tracks=tracks, hit_confirmed=self.hit,

@@ -4,8 +4,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from match2d import (GoalFollower, CarConfig, Car, DiffFollower, Match, MatchConfig, ScanTracker, Sensor,  # noqa: E402
-                     Tracker, diff_car, dubins_paths, opponent_config, point_in_box, sample_path, seg_hits_box, wrap)
+from match2d import (GoalFollower, CarConfig, Car, DiffFollower, Match, MatchConfig, RearCamConfig, RearCamera,  # noqa: E402
+                     ScanTracker, Sensor, Tracker, diff_car, dubins_paths, opponent_config, point_in_box, sample_path, seg_hits_box, wrap)
 from robot_navigation.search_map import SearchMap  # noqa: E402
 
 
@@ -178,3 +178,37 @@ def test_announced_pinwheel_layout_is_the_coin_flip_of_event_blocks_json():
             assert abs(math.hypot(x, y) - math.hypot(6.096, .6096)) < 1e-6
             assert x * y != 0 and min(abs(x), abs(y)) > .5        # 2 ft off the centerline: inside one zone
     assert seen == {'ccw', 'cw'}
+
+
+def _rear_cam_track(hunter_xy, occluders=(), steps=20, **kw):
+    """Our car at the origin facing +x; a still opponent at hunter_xy; last camera output after `steps` ticks."""
+    import random
+    cam = RearCamera(random.Random(1), RearCamConfig(**kw))
+    me = Car('evader', CarConfig())
+    other = Car('hunter', CarConfig(length=.3, width=.3), pose=(*hunter_xy, 0.))
+    out = []
+    for k in range(steps):
+        out = cam.observe(k * .05, me, other, list(occluders))
+    return out
+
+
+def test_rear_camera_sees_behind_only_and_ranges_from_the_ground_row():
+    exact = dict(row_sigma_px=0., pitch_sigma_deg=0., bearing_sigma_deg=0., clearance_m=0., p_detect=1.)
+    tr = _rear_cam_track((-2.26, 0.), **exact)          # centre 2.26 m back: near face 2.0 m from the lens
+    assert len(tr) == 1 and tr[0].id == 'rearcam'
+    assert abs(tr[0].x + 2.26) < .02 and abs(tr[0].y) < .02 and math.hypot(tr[0].vx, tr[0].vy) < .05
+    assert _rear_cam_track((2.5, 0.), **exact) == []    # ahead: the LiDAR's job
+    assert _rear_cam_track((-1.0, 2.5), **exact) == []  # 112 deg off the rear axis: outside the 72 deg view
+    assert _rear_cam_track((-7.0, 0.), **exact) == []   # beyond the trusted 5 m
+    block = (-1.2, 0., math.pi / 2, .4064, .2032)       # cinder block across the line of sight
+    assert _rear_cam_track((-2.26, 0.), occluders=[block], **exact) == []
+    # body clearance reads long by h / (h - c); confirm + latency delay the first report
+    tr = _rear_cam_track((-2.26, 0.), **dict(exact, clearance_m=.02))
+    assert -2.26 - .3 < tr[0].x < -2.26 - .15
+    assert _rear_cam_track((-2.26, 0.), steps=3, **exact) == []
+
+
+def test_rear_camera_off_by_default_and_on_only_for_our_evader():
+    assert Match(MatchConfig(seed=1)).rear_cam is None
+    assert Match(MatchConfig(seed=1, rear_cam=RearCamConfig())).rear_cam is not None
+    assert Match(MatchConfig(seed=1, rear_cam=RearCamConfig(), evader_model='diff')).rear_cam is None

@@ -499,6 +499,67 @@ swings ~1.2 m wide at 1.35 m/s, or needs ~1.3 s to stop + 0.6 s to spin + 1.3 s 
 - Sim: replace the Evader's 360 deg sensor with front LiDAR sector + rear camera (FOV, ~5 m range, noise growing
   with range squared, ~0.1 s latency). Re-baseline v8 with it first, so v9 is compared against an honest v8.
 
+**Step 1, sim part done (2026-12-06).** The bench test on the car still needs a detector; not written yet.
+
+match2d `RearCamera` (`MatchConfig(rear_cam=RearCamConfig())`; off by default, so other benches keep their numbers;
+our Evader only):
+- Reports a 'rearcam' track when the other car is inside 72 deg behind us and within 5 m, and not hidden by a
+  block or post.
+- Range comes from the ground row: lens 0.205 m high, focal 499 px, lens 0.11 m behind centre.
+- The detector numbers below are guesses until the bench test:
+
+| Error source | Value used |
+|---|---|
+| Row noise | 1.5 px |
+| Own-car pitch on grass | 0.3 deg, 0.5 s correlation |
+| Opponent body clearance | 2 cm (reads ~10 % long) |
+| Bearing noise | 1 deg |
+| Frame rate | 15 Hz |
+| Latency | 0.1 s |
+| Detection | 90 % per frame, 2 frames to confirm |
+| Velocity | least-squares slope over 0.5 s |
+
+Resulting error (`test_match2d.py` checks the geometry):
+
+| Range | Range error (1 sigma) | Speed error (1 sigma) |
+|---|---|---|
+| 2 m | 0.15 m | 0.35 m/s |
+| 3 m | 0.34 m | 0.8 m/s |
+| 4 m | 0.39 m | 0.9 m/s |
+
+A Hunter standing still ~3.5 m behind reads as "coming at us" in ~35 % of frames. A real detector needs a better
+filter (Kalman with range-dependent noise, IMU pitch) before closing speed at 3+ m can trigger anything.
+
+Re-baseline: v8.2 pinwheel setup (20 ft, coin flip, random Hunter heading, random hide, car facing away), 126
+layouts x typical / strong. Data and scripts: `johnny/test_logs/2026-12-06_v9_rear_camera/`.
+
+| Rear camera | typical | strong | Discordant vs off (only this / only off) |
+|---|---|---|---|
+| off (**new v9 baseline**) | 83 / 126 (66 %) | 44 / 126 (35 %) | |
+| on | 82 / 126 (65 %) | 45 / 126 (36 %) | 2 / 2 (p = 1.0) |
+| on, ideal (no noise, 10 m, no latency) | 83 / 126 (66 %) | 45 / 126 (36 %) | 3 / 2 (p = 1.0) |
+
+v8.2 measured 69 / 43 % on this setup before the desktop's late-centre-guard Hunter (37e9d9f) was merged; 66 / 35 %
+is the baseline from here.
+
+**Why the camera changes nothing (`loss_geometry.py`, camera on, all 124 hits):**
+- Every hit comes after we left the hide: FLEE 121, FLEE_BACKOUT 2, FLEE_STALL 1.
+- In the last 3 s before the hit, the Hunter is ahead of us (front LiDAR, +-90 deg) 91 % of the time, beside us
+  (blind band between LiDAR and camera) 8 %, and behind us in the camera's view 1 %.
+- Only 3 of 124 losses are chases from behind.
+- The match2d Hunter catches us head-on: it cuts us off on the way to the safe zone (hunter.py aims at the
+  earliest point on our line it can reach). It does not run us down from behind.
+
+**What this means for steps 2-5 (decision for Johnny):**
+- The corner break as specified (a chaser behind us, judged with the rear camera) targets ~2 % of our sim losses.
+- The loss that matters is a Hunter **closing from ahead or from the side** while we flee.
+- The same idea (a sharp turn around a block corner so cover ends up between us) can be armed from the front
+  LiDAR track, which is already accurate (2 cm, real tracker).
+- Proposed: step 2 arms on any closing Hunter (front LiDAR first, rear camera as an extra input).
+- Proposed: the chase suite (step 5) starts with the Hunter cutting across our route, as well as behind us.
+- The rear-camera detector on the car moves down the list: it matters against real opponents that chase from
+  behind, which the sim's Hunters rarely do.
+
 ### Step 2: when to arm (Johnny's trigger)
 - Far or not closing: v8 evade, unchanged.
 - **Arm** when the chaser is within `cb_arm_m` (~4 m) and the gap has been closing faster than `cb_close_mps` for

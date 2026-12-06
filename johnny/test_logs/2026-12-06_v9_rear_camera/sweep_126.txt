@@ -1,0 +1,12 @@
+off       | typical 83/126 (66%) | strong 44/126 (35%) | rule losses 1
+   results: {'evader_wins_extracted': 127, 'hunter_wins_hit': 124, 'hunter_wins_rule_evader_moved_in_stationary_minute': 1}
+on        | typical 82/126 (65%) | strong 45/126 (36%) | rule losses 1
+   results: {'evader_wins_extracted': 127, 'hunter_wins_hit': 124, 'hunter_wins_rule_evader_moved_in_stationary_minute': 1}
+on_ideal  | typical 83/126 (66%) | strong 45/126 (36%) | rule losses 1
+   results: {'evader_wins_extracted': 128, 'hunter_wins_hit': 123, 'hunter_wins_rule_evader_moved_in_stationary_minute': 1}
+on vs off [typical]: only on 1, only off 2, sign test p = 1.000
+on vs off [strong]: only on 1, only off 0, sign test p = 1.000
+on vs off [all]: only on 2, only off 2, sign test p = 1.000
+on_ideal vs off [typical]: only on_ideal 2, only off 2, sign test p = 1.000
+on_ideal vs off [strong]: only on_ideal 1, only off 0, sign test p = 1.000
+on_ideal vs off [all]: only on_ideal 3, only off 2, sign test p = 1.000

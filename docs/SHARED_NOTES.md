@@ -2081,3 +2081,17 @@ Johnny's Open row: the opponents' fields will use the proposed layout; "our spir
   arrival, then it must leave within 1 min unless discovered. An Evader parked at 0:10 may leave unseen from 1:10, so
   the bolter (leaves at arrival + 60-62 s) is still legal and stays in the league. Leaving before its own minute
   ends was never legal; "free to move at 1:00" was the variant tested and rejected.
+
+## 2026-12-06 — Claude (laptop): Evader v9 step 1 — rear camera in match2d; losses are head-on, not from behind
+Details: docs/EVADER_TUNING_LOG.md "v9 plan", Step 1. Data `johnny/test_logs/2026-12-06_v9_rear_camera/`.
+- Merged origin/sim/event3 (desktop pinwheel Hunter work) into johnny/dev (9bd570f).
+- match2d: `MatchConfig(rear_cam=RearCamConfig())` gives our Evader a rear-camera chaser track. It uses the measured
+  camera geometry (camera_geometry.json); range error grows with range squared (0.15 m at 2 m, 0.35-0.4 m at
+  3-4 m). Off by default, so Hunter benches keep their numbers. `scorecard.py --rear-cam` / `--compare-rear-cam`.
+- New Evader baseline (v8.2 pinwheel setup, desktop's late centre guard merged): 66 / 35 % (typical / strong,
+  126 layouts). Was 69 / 43 % before the guard.
+- The camera changes nothing: on 65 / 36 %, ideal camera 66 / 36 %, p = 1.0.
+- Reason: all 124 hits happen while fleeing. In the last 3 s the Hunter is ahead of us 91 % of the time, beside
+  8 %, behind 1 %; only 3 / 124 are chases from behind.
+- Desktop: hunter.py's cut-off intercept is what wins. Johnny: the corner break should arm on a Hunter closing
+  from ahead or the side (front LiDAR), not only behind (question in the tuning log).
