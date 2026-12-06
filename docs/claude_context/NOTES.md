@@ -627,3 +627,16 @@ Caveats / follow-ups:
   the chaser's range/closing; normal v8 evade when far, arm the sharp turn when it is clearly advancing; any block
   or post corner, any edge/angle; test against the worst case = a Hunter that leads its aim (covers pure pursuit).
   Plan: EVADER_TUNING_LOG.md "v9 plan"; Open row in TASKS.md.
+
+## 2026-12-06 — Tug scaling to a 20 lb robot
+- Johnny: at ~9 lb the robot towed 4 cinder blocks + a wooden caster dolly (with the earlier 15 lbf before slip).
+  Implied starting resistance ~15 lbf / ~160 lb load ~ 0.09 (plausible for small casters).
+- Traction scales with weight: 20/9 = 2.2x -> ~33 lbf, ~9 blocks + dolly (robust to block 28-37 lb, dolly 10-20 lb).
+- At 33 lbf each 50:1 motor needs ~1.07 N*m (~109 kg*mm, ~1.5 A): just over the 100 kg*mm gearbox continuous
+  rating, well under 250 instantaneous -> at 20 lb the robot becomes motor-limited, not traction-limited. More weight
+  won't buy more pull. Short bouts only; mount at ~45 % of its FEA worst case.
+- 2026-12-06 Evader v9 started. Merged desktop's sim/event3 (Hunter close pursuit + realistic scan LiDAR in match2d)
+  into johnny/dev (71b1c46). Decisions: keep desktop diff-drive model; v9 "lead"/"pursuit" Hunters = hunter.py
+  close_lead_s -1 / 0 (no new Hunter needed). Step 0: block_fit + 180 deg scan turn at the origin (default on; off
+  for forward-only QA). New baseline "v8.1" held-out 28.3 % (typical 40.0, strong 16.7) on `scorecard.py --match-day`;
+  old v0-v8 numbers not comparable. Next: rear camera sim model (step 1), chase suite.
