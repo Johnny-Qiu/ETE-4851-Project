@@ -180,7 +180,7 @@ class MatchConfig:
     n_blocks: int = 3               # cinder blocks (cover), random in the inner field
     # 'random' (n_blocks anywhere 2.5-6.5 m out) or the announced layout of the proposed rules (event_blocks.json):
     # 'pinwheel' (coin flip per seed), 'ccw' or 'cw'. With an announced layout n_blocks is ignored, every Evader
-    # knows the blocks and the Hunter gets them as covers (event_node blocks parameter).
+    # knows the blocks (the Hunter still finds them as grey_block tracks, as on the real car).
     block_layout: str = 'random'
     # Blocks reach the Hunter as grey_block tracks. Off by default: the current Hunter treats a block as an
     # intercept target and parks beside it (see SHARED_NOTES 2026-12-04). Turn on to test a Hunter fix.
@@ -823,8 +823,6 @@ class Match:
         # What event_node gives the Hunter: the posts file and its own LiDAR's range / field of view / mount.
         if hasattr(self.hunter_sm, 'covers') and not self.hunter_sm.covers:
             self.hunter_sm.covers = [tuple(p) for p in self.posts]
-        if self.layout and hasattr(self.hunter_sm, 'blocks') and not self.hunter_sm.blocks:
-            self.hunter_sm.blocks = [tuple(b) for b in self.blocks]
         for k, v in (('sensor_range', h_range), ('sensor_fov', math.radians(h_fov)),
                      ('sensor_offset', cfg.hunter.lidar_offset)):
             if hasattr(self.hunter_sm, k):

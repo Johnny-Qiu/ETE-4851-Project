@@ -166,3 +166,15 @@ def test_unopposed_league_opponents_extract():
         m = Match(MatchConfig(seed=4, evader_model=name, sensing='points'), hunter_factory=lambda car: Idle())
         m.hunter.pose = (14.8, 0., math.pi / 2)
         assert m.run() == 'evader_wins_extracted', name
+
+
+def test_announced_pinwheel_layout_is_the_coin_flip_of_event_blocks_json():
+    seen = set()
+    for seed in range(8):
+        m = Match(MatchConfig(seed=seed, block_layout='pinwheel', n_blocks=1))
+        seen.add(m.layout)
+        assert len(m.blocks) == 4 and not m.cfg.evader_scans   # the field is announced: the Evader is given it
+        for x, y, *_ in m.blocks:
+            assert abs(math.hypot(x, y) - math.hypot(6.096, .6096)) < 1e-6
+            assert x * y != 0 and min(abs(x), abs(y)) > .5        # 2 ft off the centerline: inside one zone
+    assert seen == {'ccw', 'cw'}

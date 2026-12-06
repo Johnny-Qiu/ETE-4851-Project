@@ -93,6 +93,9 @@ def report(names, rows, seeds):
             print(f'{n:34s} Hunter {rate(rs):5.1f} %  '
                   f'discovered {len(found)}/{len(rs)} median {found[len(found) // 2] if found else -1:5.1f} s  | {cells}')
         print('    ' + ', '.join(f'{k} {v}' for k, v in collections.Counter(r[3] for r in rs).most_common()))
+        odd = collections.Counter((r[5], r[3]) for r in rs if r[3] not in ('hunter_wins_hit', 'evader_wins_extracted'))
+        if odd:
+            print('    other results by opponent: ' + ', '.join(f'{o} {res} {v}' for (o, res), v in odd.most_common()))
 
 
 def main():

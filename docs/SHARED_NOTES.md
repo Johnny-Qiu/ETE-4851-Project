@@ -2038,3 +2038,31 @@ block boxes (fixed, announced field). Code at 9129336.
   sweeps that ring first).
 - Event 4: blocks moved to ~29.5 ft on each centerline, long side parallel to the inner-square side. Not simulated:
   Trader sim (sim/trader) should check it.
+
+## 2026-12-06 — Claude (desktop): Hunter on the proposed pinwheel block layout (no Hunter change)
+Johnny's Open row: the opponents' fields will use the proposed layout; "our spiral Hunter wins 0 % at 20-22 ft".
+- Tools: match2d `MatchConfig.block_layout` ('random' default; 'pinwheel' = referee coin flip per seed, 'ccw', 'cw',
+  from config/event_blocks.json; the Evader is given the blocks, the Hunter finds them as grey_block tracks as on the
+  car). `hunter_bench.py --field pinwheel` (cells = LiDAR 6 / 10 m only); the report now lists rule-violation wins
+  per opponent. Merge fix: match2d DiffEvader.add_scanned_covers takes the laptop's new `pose` argument ('diff'
+  crashed with scanning on).
+- The 0 % came from rules_experiments.py: hunter.py's spiral on the typical / strong opponent car profiles against
+  our v8 Evader, not our car. Our Hunter on the pinwheel, league, fresh seeds 7000 x 30 (600 matches): mean 72.7 %
+  (78.8 % on random blocks, same seeds): ours 57, diff 72, diff_post 100, blind 97, bolter 70, edge 65, freezer 92,
+  juker 78, reverser 85, fast 12.
+- Caution: on a fixed field our deterministic Evader takes the same hide every seed, so ours / diff / diff_post are
+  ~2 matches (ccw / cw) per LiDAR cell, repeated. Judge on the seven scripted opponents. Our losses are all 6 m
+  LiDAR: e.g. seed 5001, hide (0.7, 6.7) behind the north block 0.7 m from the side zone; it leaves at 1:14 as the
+  Hunter turns away, crosses y = 0 at x = -5 on a diagonal; the centre guard sees it at 4.4 m and arrives 2 m short.
+- Rejected (seeds 5000 x 20): one lap of a ring just inside the blocks before the guard (from it the front LiDAR
+  looks behind each block ~35 deg off its ray): 58.8 / 67.2 / 73.5 % (ring 5.1 / 4.1 / 3.6 m) vs 71.8; guard_r 3 /
+  4 m: 72.8 / 68.5. Ring code not kept.
+- guard_from_s 63 (guard from the start): fresh 78.8 vs 72.7 %, but the scripted seven are unchanged (mean 70.7 vs
+  71.3); the gain is ours 57 -> 97 and diff 72 -> 97, and 23 of diff's 97 are 'Evader moved in its stationary
+  minute' (match2d's diff model of our Evader; laptop may want to look). 69 s: 77.7 %. Not adopted: the random field
+  favoured 75 s (78.8 vs 76.3) and the layout is still a proposal. Revisit once the laptop's Evader randomises its
+  hide (then 'ours' varies per seed).
+- Bolter (Johnny asked if it still matters): RULES_CHANGES.md leaves Section 5 as it was: stationary 1 min from
+  arrival, then it must leave within 1 min unless discovered. An Evader parked at 0:10 may leave unseen from 1:10, so
+  the bolter (leaves at arrival + 60-62 s) is still legal and stays in the league. Leaving before its own minute
+  ends was never legal; "free to move at 1:00" was the variant tested and rejected.
