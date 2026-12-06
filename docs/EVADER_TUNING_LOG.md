@@ -405,3 +405,85 @@ Next:
 2. Run event_node with `evader_v8:=true` on the car (not yet run under ROS).
 3. A juke test that does not depend on hunter.py: a sim Hunter that chases straight at our current position.
 
+## v9 plan: corner break against a chasing Hunter (2026-12-05, planned, not started)
+
+Johnny's spec:
+- When a Hunter is closing on us, use any cinder block or post corner (long edge, short edge, any approach angle) to
+  turn sharp and fast. Our tight turn (0.40 m radius at full lock) keeps its speed; a diff-drive chaser must
+  swing wide or brake, spin and accelerate again. Losing sight of us even for a moment helps.
+- Far away: evade as usual (v8). Once the distance is closing and the robot is clearly advancing, plan routes that
+  use sharp, fast corner turns.
+- Judge this with the **rear camera** (our LiDAR only covers the front).
+- Plan for the **worst case**: a Hunter that aims where it thinks we are going (hunter.py already does). This also
+  covers robots that only chase our current position.
+
+Expected gain (estimate, to be measured): per 90 deg corner about 1.5-2 m on a diff-drive chaser at speed (it
+swings ~1.2 m wide at 1.35 m/s, or needs ~1.3 s to stop + 0.6 s to spin + 1.3 s to re-accelerate). Needs
+~0.37 g grip at 1.2 m/s (circle_slip.py). The turn also spoils a leading Hunter's aim point.
+
+### Step 1: sense the chaser behind us (real car + sim)
+- Rear camera (NexiGo, 640 x 360 upright, ~72 deg wide, lens 0.205 m high, horizon row 114, tilt 7.5 deg): find
+  a non-grass, non-grey blob below the horizon. Its range comes from the row where it touches the ground
+  (ground-plane geometry, as in lane.py). Closing speed comes from the range change over ~0.3-0.5 s (filtered).
+- Range resolution is ~0.09 m per pixel row at 3 m and ~0.24 m at 5 m, so the tracker is only trusted out to ~5 m.
+- Cinder blocks are grey and fixed on the map; the Hunter is the blob that moves in the world frame.
+- Front LiDAR tracks the Hunter while it is ahead; the rear camera takes over behind; a handover band in between.
+- Bench test: a robot-sized box at 0.5-5 m behind the car, then moving toward it. Measure range error, closing-
+  speed error and latency, and add the results to the sim sensor model.
+- Sim: replace the Evader's 360 deg sensor with front LiDAR sector + rear camera (FOV, ~5 m range, noise growing
+  with range squared, ~0.1 s latency). Re-baseline v8 with it first, so v9 is compared against an honest v8.
+
+### Step 2: when to arm (Johnny's trigger)
+- Far or not closing: v8 evade, unchanged.
+- **Arm** when the chaser is within `cb_arm_m` (~4 m) and the gap has been closing faster than `cb_close_mps` for
+  >= 0.3 s (clearly advancing), or the predicted catch time (range - 0.46 m) / closing speed is under
+  `cb_catch_s`.
+- **Disarm** when the gap is opening again or the chaser has been lost for > 1 s. Tune all three numbers on the
+  tuning seeds only.
+
+### Step 3: pick a corner
+- Candidates: every corner of every cover within ~4 m ahead of us. Blocks are used either way round, at any
+  approach angle; posts and block clusters too.
+- Turn direction wraps around the corner, so the cover ends up between us and the Hunter.
+- Feasibility checks:
+  - we reach the turn-in point before the Hunter could;
+  - the approach line is clear;
+  - the full-lock arc at 0.40 m, plus 0.25 m margin and our 0.30 m width, clears the block;
+  - the exit heading does not point us into the boundary.
+- Score:
+  - predicted gap after the turn, from the Hunter turn model in step 5, using its worst setting;
+  - a line-of-sight bonus, only if the opponent's sensor sits below the 8 in cover height;
+  - minus time lost toward the safe zone, minus exposure.
+- Chain corners if a second one is in reach.
+
+### Step 4: carry out the turn
+- Approach at full speed on a line that passes the corner at the planned offset. Optionally use a crab shift
+  (same-phase steer) to tighten up to the edge; the base node has no crab mode yet (modes 4ws / front / rear), so
+  this needs a new base-node steer mode.
+- Start full lock one turn radius before the corner, allowing for the 0.21 s steering lag. Hold it for the planned
+  angle.
+- Hand back to the v8 planner in race mode (we are being chased), keeping the cover between us and the Hunter.
+- Abort to plain v8 if the Hunter is not where the plan assumed by the turn-in point.
+
+### Step 5: worst-case test bed (sim)
+- Hunter aim: `lead` (hunter.py intercept, the worst case and the main number) and `pursuit` (drives at our
+  current position). Both with and without memory of the last-seen spot.
+- Opponent turning, swept because nobody has measured it: diff lat_accel 1.5 / 3 / 5 m/s^2 (5 = turns about as
+  well as we do), pivot threshold, max yaw rate. Sensor above / below 8 in (whether blocks hide us at all).
+- New **chase suite**: start each match with the Hunter 2-4 m behind a fleeing Evader near cover (random layout,
+  angle, speed). The normal scorecard produces only ~3 chases from behind in 190 losses, too few to measure.
+- Our car: measured grip from circle_slip.py (`CarConfig.grip_accel`), 0.21 s steering lag, real 0.40 m minimum
+  radius (sim now 0.55, decide which after the slide test).
+
+### Step 6: adopt or not
+- Adopt for an opponent class if, on evaluation seeds, v9 beats v8 by paired sign test p < 0.05 against the `lead`
+  Hunter at the middle turn limit (3 m/s^2), and is not significantly worse in any other sweep cell (chase suite
+  and v6 scorecard).
+- Otherwise keep it in the code, off by default, and record why.
+
+### Step 7: real car
+1. circle_slip.py on grass (grip vs speed).
+2. Rear-camera range test (step 1).
+3. Dry run around a real cinder block with a teammate driving a chaser behind us.
+4. event_node parameter `evader_corner_break`; match-day table updated.
+
