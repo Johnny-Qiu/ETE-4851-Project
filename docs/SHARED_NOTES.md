@@ -1873,3 +1873,18 @@ past; the Evader then drove forward past it at 0.5 m while the 2 s goal hold kep
     0.10 m noise 81.2/81.7 % vs default 81.7/77.9 % (seeds 3000/4000); at 0.03 m noise 88.3 vs 87.5 % (3000 only).
     Promising, NOT validated on held-out seeds, so not the default. Next: finish that sweep (0.03 m noise seeds
     4000, then held-out 5000/6000/7000 at both noise levels) and adopt 0.5 if it holds.
+- Sweep finished 2026-12-05: close_min_speed 0.5 is REJECTED (default stays 0.05). Hunter %, default vs 0.5:
+  0.03 m noise, seeds 4000 92.1 vs 86.2, held-out 5000/6000/7000 93.3/92.9/92.5 vs 89.6/87.9/87.5;
+  0.10 m noise held-out 77.5/80.8/80.8 vs 76.7/75.8/77.1. It loses even at the noise it was meant to fix (likely: slow
+  real Evader motion, e.g. backing out of a hide, falls under 0.5 m/s; not traced).
+- CoppeliaSim check (coppelia_match.py, blocks 3, `--hunter spiral --hunter-sees-blocks`; old = `close_m=0`):
+  16 seeds = the 12 where 2D (same car config) old and new differ (11 new gains, 1 loss) + 4 controls.
+  2D predicted new +10 net; CoppeliaSim gave new 10/16 vs old 9/16 (+1). Gains 5005, 5040, 5049, 5019; losses
+  5004, 5001, 5022 (5001/5022 were both-win/both-lose controls in 2D).
+  - CoppeliaSim is NOT repeatable run to run: seed 5055 old ended at 60.0 s on "evader not deployed in one zone"
+    while the new run (identical until the Hunter is placed at 60 s) deployed normally. So single-seed flips are
+    partly noise. A repeat (2 more runs per variant on the 7 disagreeing seeds) was stopped by low memory after
+    one run (5004 old: Hunter win again).
+  - Verdict: close pursuit is a clear 2D gain, about neutral in CoppeliaSim on this sample. Not reverted (no
+    evidence it hurts); needs repeated CoppeliaSim runs (several per seed) before trusting either direction.
+  - coppelia_match.py: new `--hunter-set attr=v,...`, `--hunter-sees-blocks`, `--no-video` (~45 s a match).

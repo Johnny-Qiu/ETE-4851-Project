@@ -56,4 +56,6 @@ Windows); truth poses stand in for localization and the camera/LiDAR scripts are
 & "C:\Program Files\CoppeliaRobotics\CoppeliaSimEdu\coppeliaSim.exe" -GzmqRemoteApi.rpcPort=23010
 python simulation/match2d/coppelia_match.py --seed 13 --out simulation/match2d/videos/event3_coppelia.mp4
 ```
+A/B of Hunter versions without a video (~45 s a match): `--hunter spiral --hunter-sees-blocks --no-video
+--hunter-set close_m=0` (Hunter attribute overrides, as hunter_bench's `@attr=v`).
 If it stops with `zmq.error.Again`, CoppeliaSim is showing a dialog: close it or restart that instance.

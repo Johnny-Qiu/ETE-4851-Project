@@ -269,11 +269,17 @@ def main():
     ap.add_argument('--out', default='event3_coppelia.mp4')
     ap.add_argument('--seconds', type=float, default=14.)
     ap.add_argument('--fps', type=int, default=30)
+    ap.add_argument('--hunter-set', default='', help='Hunter attribute overrides, e.g. close_m=0,close_min_speed=0.5')
+    ap.add_argument('--hunter-sees-blocks', action='store_true', help='as hunter_bench.py (the real tracker will)')
+    ap.add_argument('--no-video', action='store_true', help='only print the result and events')
     a = ap.parse_args()
 
     car = CarConfig(min_turn_radius=0.5)  # model lock radius 0.40 m + margin
     m = CoppeliaMatch(MatchConfig(seed=a.seed, n_blocks=a.blocks, hunter_style=a.hunter, dt=CTRL_DT,
-                                  hunter=car, evader=CarConfig(min_turn_radius=0.5)))
+                                  hunter=car, evader=CarConfig(min_turn_radius=0.5),
+                                  hunter_sees_blocks=a.hunter_sees_blocks))
+    for k, v in (p.split('=') for p in a.hunter_set.split(',') if p):
+        setattr(m.hunter_sm, k, float(v))
     client = RemoteAPIClient(port=a.port)
     client.socket.setsockopt(zmq.RCVTIMEO, 60000)
     sim = client.require('sim')
@@ -317,6 +323,8 @@ def main():
     print(f'result {m.result} at {m.t:.1f} s sim, {time.time() - wall:.0f} s wall, {len(captured)} frames')
     for t, e in m.events:
         print(f'{t:7.2f}  {e}')
+    if a.no_video:
+        return
 
     # Video: deployment fast, the hunt fast, slow motion from 3 s before the flee trigger to 2 s after it,
     # the chase, then a 2 s hold on the result. --seconds is ignored when there is a flee trigger.
