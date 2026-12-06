@@ -281,5 +281,42 @@ class EvaderPocket(unittest.TestCase):
         self.assertGreater(d.velocity[0], 0.)
 
 
+class V8Test(unittest.TestCase):
+    """v8: stealth routing, wide planner box, big-cover filter for the juke / re-hide."""
+
+    def test_stealth_cost_counts_only_exposure_until_chased(self):
+        e = Evader(covers=[(5., 5., 0., .4, .2)], stealth=True, hunter_range=6.)
+        e._now = 70.
+        far, near = (12., 0.), (3., 0.)
+        self.assertEqual(e._step_cost(far, 30., .5, (0., 0.)), 0.)            # outside its 6 m range: free
+        self.assertAlmostEqual(e._step_cost(near, 30., .5, (0., 0.)), 3.)    # in view: 6 s per s
+        e.chased_at = 69.5                                                   # now it is coming at us: race cost
+        self.assertGreater(e._step_cost(far, 30., .5, (0., 0.)), 0.)
+
+    def test_chased_is_set_by_a_hunter_heading_at_us(self):
+        e = Evader(covers=[(5., 5., 0., .4, .2)], stealth=True)
+        p = (8., 8., 0.)
+        h = Track('hunter', 4., 4., vx=.7, vy=.7, seen=80., moving_for=1)
+        e.tick(Observation(80., p, tracks=[h]))
+        self.assertTrue(e.chased)
+        e._now = 83.
+        self.assertFalse(e.chased)
+
+    def test_wide_routes_can_leave_the_near_box(self):
+        e = Evader(covers=[(5., 5., 0., .4, .2)], wide_routes=True, stealth=True, hunter_range=10.)
+        e.home = (1, 1)
+        e._now = 70.
+        cost, route = e.plan_escape((7., 7., 0.), (0., 0.))
+        self.assertTrue(route)
+        self.assertGreater(max(math.hypot(*q) for q in route), 9.)   # goes round outside the Hunter's 10 m
+
+    def test_big_cover_filter_merges_close_blocks(self):
+        blocks = [(3., 3., 0., .41, .2), (3., 3.5, 0., .41, .2), (-4., 2., 0., .41, .2), (7.7, 7.7, 0., .81, .41)]
+        e = Evader(covers=blocks, stall_min_cover_m=.7)
+        big = e._stall_covers()
+        self.assertEqual(len(big), 2)                                # the post + one merged pair; lone block dropped
+        self.assertTrue(any(abs(b[0] - 3.) < .01 and b[4] > .6 for b in big))
+
+
 if __name__ == '__main__':
     unittest.main()

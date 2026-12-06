@@ -87,7 +87,9 @@ class Evader:
                  stall_rings=(.8, 1.3, 2.), stall_exposure_weight=1.5, stall_goal_weight=.15, stall_hold_m=.35,
                  park_accept_m=.3, park_accept_hidden=.05, settle_s=45.,
                  pocket_hide=False, pockets=(), pocket_gap=.03, pocket_stage_m=1.6, pocket_side_m=1.0, pocket_speed=.25,
-                 pocket_k_lat=3., pocket_k_yaw=2., pocket_exit_m=.6, pocket_exit_speed=.8):
+                 pocket_k_lat=3., pocket_k_yaw=2., pocket_exit_m=.6, pocket_exit_speed=.8,
+                 wide_routes=False, wide_wall_m=.8, stealth=False, hunter_range=None, stealth_weight=6.,
+                 chase_range=8., chase_memory_s=2., stall_min_cover_m=0., stall_cluster_m=.8, stall_retreat=True):
         # hide_mode 'shadow' (scored poses behind covers, see module doc) or 'radial' (original: hide_offset m
         # beyond the cover centre, facing the origin). hide_gap: min footprint-to-cover clearance (Nav2 inflation
         # 0.45 m makes the cost high this close, not lethal). unknown_cover_size: square assumed for bare (x, y).
@@ -148,6 +150,22 @@ class Evader:
         self.pocket_exit_m, self.pocket_exit_speed = pocket_exit_m, pocket_exit_speed
         self.pocket, self.pocket_staged, self.pocket_exit_from = None, False, None
         self.pocket_side_m, self.pocket_side_done = pocket_side_m, False
+        # v8 wide routes (Johnny: the Hunter is blind at spawn and does not know our zone, so a longer route around
+        # the outside can be safer than the diagonal through the centre): the escape planner searches the whole
+        # field (wide_wall_m inside the boundary) instead of a box spanning us and the near corner of the safe zone.
+        self.wide_routes, self.wide_wall_m = wide_routes, wide_wall_m
+        # v8 stealth: until the Hunter is chasing us (seen within chase_range with its velocity pointed at us, in
+        # the last chase_memory_s), score escape steps by exposure to its sensor (hunter_range, its view, cover)
+        # at stealth_weight s per s, not by the race margin: a blind Hunter cannot race us to a route it has
+        # not seen. Once it chases, the v4 race-margin cost is used again.
+        self.stealth, self.stealth_weight = stealth, stealth_weight
+        self.hunter_range = hunter_range or sensor_range
+        # v8 juke + re-hide (Johnny: stopping to hide on the way to the safe zone is allowed): v5 stall restricted
+        # to cover big enough to break line of sight around (longest side >= stall_min_cover_m: the U posts, or
+        # blocks whose centres are within stall_cluster_m of each other, taken as one box), optionally without
+        # the open-field retreats. Use with stall=True, stall_hold_undiscovered=True.
+        self.stall_min_cover_m, self.stall_cluster_m, self.stall_retreat = stall_min_cover_m, stall_cluster_m, stall_retreat
+        self.chase_range, self.chase_memory_s, self.chased_at, self._now = chase_range, chase_memory_s, None, 0.
         self.hide, self.hide_yaw = self._choose_hide(hide_mode, hide_gap, hide_offset)
         self.hidden = self.hidden_fraction(*self.hide, self.hide_yaw)
         self._apply_pocket()
@@ -431,13 +449,18 @@ class Evader:
 
     def _exposed(self, q, hunter_xy):
         """Hunter has a clear line of sight to q (no cover in between) within sensor range and view."""
-        return distance(q, hunter_xy) <= self.sensor_range and self.in_hunter_view(q, hunter_xy) and \
+        return distance(q, hunter_xy) <= self.hunter_range and self.in_hunter_view(q, hunter_xy) and \
             not any(_seg_hits_box(hunter_xy, q, b) for b in self.boxes)
 
     def _step_cost(self, q, t_us, dt, hunter_xy):
         """Penalty seconds for being at q at time t_us for dt seconds."""
         if hunter_xy is None:
             return 0.
+        if self.stealth and not self.chased:
+            cost = self.stealth_weight * dt if self._exposed(q, hunter_xy) else 0.
+            if distance(q, hunter_xy) < self.keep_out_m:
+                cost += self.keep_out_cost
+            return cost
         margin = max(0., distance(q, hunter_xy) - self.capture_radius) / self.hunter_speed - t_us
         cost = self.margin_weight * max(0., self.safe_margin_s - margin) * dt
         if self._exposed(q, hunter_xy):
@@ -456,6 +479,9 @@ class Evader:
         ys = sorted((pose[1], -sy * 5.))
         x0, x1 = max(-lim, xs[0] - 2.5), min(lim, xs[1] + 2.5)
         y0, y1 = max(-lim, ys[0] - 2.5), min(lim, ys[1] + 2.5)
+        if self.wide_routes:
+            x0 = y0 = -(15.24 - self.wide_wall_m)
+            x1 = y1 = 15.24 - self.wide_wall_m
         nx, ny = int((x1 - x0) / g) + 1, int((y1 - y0) / g) + 1
         cell = lambda i, j: (x0 + i * g, y0 + j * g)
         free = {}
@@ -599,14 +625,40 @@ class Evader:
         hidden = self.hidden_fraction(q[0], q[1], yaw, views=[hunter_xy])
         return -min(margin, 2.) + self.stall_exposure_weight * (1 - hidden) + self.stall_goal_weight * self._zone_distance(q)
 
+    def _stall_covers(self):
+        """Covers to hide behind: all of them, or (v8, stall_min_cover_m > 0) only the big ones plus clusters of
+        small ones merged into one axis-aligned box."""
+        if self.stall_min_cover_m <= 0:
+            return self.boxes
+        big = [b for b in self.boxes if max(b[3], b[4]) >= self.stall_min_cover_m]
+        small = [b for b in self.boxes if max(b[3], b[4]) < self.stall_min_cover_m]
+        groups, seen = [], set()
+        for i in range(len(small)):
+            if i in seen:
+                continue
+            group, todo = [], [i]
+            seen.add(i)
+            while todo:
+                k = todo.pop()
+                group.append(small[k])
+                for j in range(len(small)):
+                    if j not in seen and distance(small[k], small[j]) < self.stall_cluster_m:
+                        seen.add(j)
+                        todo.append(j)
+            if len(group) > 1:
+                pts = [c for b in group for c in _box_corners(b)]
+                xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+                groups.append(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, 0., max(xs) - min(xs), max(ys) - min(ys)))
+        return big + groups
+
     def _stall_candidates(self, pose, hunter_xy):
         away = math.atan2(pose[1] - hunter_xy[1], pose[0] - hunter_xy[0])
-        for r in self.stall_away:   # open-field retreat straight away from the Hunter (+-45 deg)
+        for r in (self.stall_away if self.stall_retreat else ()):   # open-field retreat away from the Hunter (+-45 deg)
             for k in (-1, 0, 1):
                 q = (pose[0] + r * math.cos(away + k * math.pi / 4), pose[1] + r * math.sin(away + k * math.pi / 4))
                 if inside(q, self.stall_wall_m) and self._clear_of_covers(q[0], q[1], away, .2):
                     yield q
-        for b in self.boxes:
+        for b in self._stall_covers():
             if distance(b, pose) > 4.:
                 continue
             half = math.hypot(b[3], b[4]) / 2
@@ -660,6 +712,7 @@ class Evader:
 
     # ------------------------------------------------------------------ main tick
     def tick(self, o):
+        self._now = o.now
         if o.hit_confirmed:
             return Decision('DONE', velocity=(0., 0.), result='hunter_hit')
         if o.now >= 180:
@@ -670,6 +723,11 @@ class Evader:
         hunter = min(hunters, key=lambda t: distance(t.xy, o.pose)) if hunters else None
         if hunter:
             self.last_hunter = (o.now, hunter.x, hunter.y)
+            dx, dy = o.pose[0] - hunter.x, o.pose[1] - hunter.y
+            v, d = math.hypot(hunter.vx, hunter.vy), math.hypot(dx, dy)
+            if d < self.close_radius or (d < self.chase_range and v > .05 and
+                                         hunter.vx * dx + hunter.vy * dy > math.cos(math.pi / 6) * v * d):
+                self.chased_at = o.now
             if math.hypot(hunter.vx, hunter.vy) > .1:
                 self.hunter_heading = (o.now, math.atan2(hunter.vy, hunter.vx))
         if self.state == 'DEPLOY' and self.scan_s > 0 and self.scan_until is None:
@@ -763,6 +821,11 @@ class Evader:
                 return Decision('FLEE', goal=(q[0] + .5 * math.cos(d), q[1] + .5 * math.sin(d), d), speed_limit=self.speed)
             nxt = self.route[1]
             return Decision('FLEE', goal=(*q, math.atan2(nxt[1] - q[1], nxt[0] - q[0])), speed_limit=self.speed)
+
+    @property
+    def chased(self):
+        """v8: the Hunter has recently been seen coming at us (or very close): it knows where we are."""
+        return self.chased_at is not None and self._now - self.chased_at <= self.chase_memory_s
 
     def _hunter_estimate(self, now):
         if self.last_hunter and now - self.last_hunter[0] < 5:

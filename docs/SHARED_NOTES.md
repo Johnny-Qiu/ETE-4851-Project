@@ -1760,3 +1760,15 @@ useful targets for testing our Hunter against diff-drive Evaders.
   Codex/CoppeliaSim unaffected (the scene uses the STL).
 - Pocket hide trial (`pocket_hide`, default off): bad vs the strong team (1/120 if it checks the posts), good vs a
   typical team that checks the posts (57 vs 26/120). Details EVADER_TUNING_LOG.md v7.
+
+## 2026-12-05 — Claude (laptop): Evader v8
+- Johnny: the Hunter searches blind; after the stationary minute the Evader may go to the safe zone undiscovered
+  and **may stop and hide again on the way**.
+- New Evader options (off by default): stealth routes (until the Hunter chases us, avoid its sensor view instead of
+  racing it), wide routes (planner covers the whole field), re-hide behind big cover only (posts, block clusters).
+- Held-out sim: typical opponents 32 -> 49 / 120 wins (p = 0.003), strong 22 -> 17 (not significant) -> v8 on vs
+  the 3 typical teams, off vs the strong one; leave early vs everyone.
+- event_node: new params `evader_v8`, `evader_opponent_range_m`; posts now passed as real boxes from
+  event_posts.json (was 0.45 m squares). Not yet run under ROS.
+- Real-car check for the juke: `johnny/diagnostics/circle_slip.py` (full-lock circles, IMU yaw rate vs speed/radius).
+- Details + match-day table: EVADER_TUNING_LOG.md v8.

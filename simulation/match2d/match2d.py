@@ -102,6 +102,8 @@ class CarConfig:
     drive: str = 'ackermann'        # 'ackermann' (our 4WS car) or 'diff' (differential drive: pivots in place)
     max_yaw_rate: float = 2.5       # rad/s, diff drive only
     lat_accel: float = 1.5          # m/s^2, diff drive only: yaw rate capped at lat_accel / speed when fast
+    grip_accel: float | None = None  # m/s^2, our 4WS car only: speed capped at sqrt(grip_accel / curvature) in turns
+                                     # (None = no cap; measure with johnny/diagnostics/circle_slip.py, lateral_g * 9.81)
 
 
 @dataclass
@@ -462,6 +464,9 @@ class Car:
             cap = min(self.cfg.max_yaw_rate, self.cfg.lat_accel / max(abs(self.v), 1e-3))
             self.w = max(-cap, min(cap, w))
         else:
+            if self.cfg.grip_accel and abs(curvature) > 1e-6:
+                vcap = math.sqrt(self.cfg.grip_accel / abs(curvature))
+                self.v = max(-vcap, min(vcap, self.v))
             self.w = self.v * curvature
         x, y, yaw = self.pose
         yaw2 = wrap(yaw + self.w * dt)

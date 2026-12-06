@@ -42,6 +42,7 @@ opponent will differ.
 | v4 | 2026-12-04 | react on 0.3 s of approach; steering backout toward the route; obstacle-aware grid escape planner | 26.7 % | scorecard |
 | v5 | 2026-12-05 | FLEE_STALL: hold behind cover / retreat when the Hunter blocks the escape, break when our lead opens. **Not adopted** (`stall=False` default = v4) | 22.9 % (stall on) | scorecard |
 | v6 | 2026-12-05 | opponent models (differential drive; typical / strong), new scorecard; per-opponent modes: leave early vs strong (patient significantly worse), early = patient vs typical | typical 27.5 %, strong 10.8 % | v6 scorecard |
+| v8 | 2026-12-05 | stealth + wide escape routes, re-hide behind big cover; on vs typical, off vs strong (`evader_v8`) | typical 26.7 -> 40.8 % (p = 0.003), strong 18.3 % (v8 off) | v6 scorecard (+ v7 U posts) |
 
 ## v0: Codex original (sim/dev, 2026-12-01)
 
@@ -335,3 +336,72 @@ Next:
 2. If yes: event_node parameter `evader_pocket_hide` + pockets from `event_posts.json`, and a reverse-into-pocket
    test on the real car (rear camera + back-wall tag) on a mock U of cinder blocks.
 3. Fix event_node's post covers (bare centres -> real U boxes).
+
+## v8: stealth routes, wide routes, re-hide behind big cover (2026-12-05)
+
+Johnny's points: (1) the Hunter spawns knowing nothing, so it has to search blind; a longer route around the
+outside can beat the diagonal through the centre. (2) We keep speed in tight turns, so swing hard around obstacles
+to shake off a chasing Hunter. (3) Rules: after the stationary minute the Evader may head for the safe zone without
+being discovered, and **it may stop and hide again on the way**. (4) We will not see the other teams' strategies
+before match day.
+
+How the v7 losses happen (tuning seeds 6000-6119, early mode, `losses.py`-style, scratch):
+- Hit from behind: **3 of 190 losses**. Head-on 124, from the side 63. A juke against a chase from behind has
+  almost nothing to fix in the sim.
+- Strong opponent: the Hunter was within 4 m when we left the hide in 59 / 120 matches (3 wins): it found us
+  while we were parked. Typical: 34 / 120 (8 wins).
+- Where we left with the Hunter far away (> 6 m), it was at the centre (median 0.7 m from the origin, it had just
+  spawned) and our route still passed within ~3 m of it: the v4 planner assumes the Hunter knows our route and
+  races us to every point, so a long route always looks worse.
+
+Built (`evader.py`, all off by default):
+- `stealth`: until the Hunter is **chasing** (seen within `chase_range` 8 m with its velocity pointed at us, or
+  within 2 m, in the last 2 s), the escape planner prices each step by exposure only: inside the opponent's sensor
+  range (`hunter_range`), field of view and line of sight costs `stealth_weight` 6 s per s; no race margin. Once
+  it chases, the v4 cost comes back.
+- `wide_routes`: the planner searches the whole field (0.8 m inside the boundary), so a route can go round the
+  outside and cross into the safe zone far from the centre.
+- Juke / re-hide = v5 stall restricted to **big cover** (`stall_min_cover_m` 0.7: the U posts, or blocks within
+  0.8 m of each other merged into one box), no open-field retreats, and parking allowed before discovery
+  (`stall_hold_undiscovered`, now legal). The v5 finding still holds: a single block (0.41 x 0.20 m) is smaller
+  than our turning circle, so we do not orbit lone blocks.
+- `hunter_range`: the opponent's sensor range for the exposure test (was our own 10 m for everyone).
+- `match2d`: `CarConfig.grip_accel` caps our speed in turns at sqrt(grip / curvature) (None = no cap, as before).
+- `event_node`: parameters `evader_v8` (bool) and `evader_opponent_range_m`; posts now go to the Evader as their
+  real boxes from `event_posts.json` (were 0.45 m squares, v7 open item).
+
+Results (v6 scorecard; typical opponent given `hunter_range=6`):
+
+| Test | Seeds | Typical | Strong |
+|---|---|---|---|
+| early vs patient (Johnny's point 3/4) | tuning 6000-6119 | 37 vs 27 / 120 | 13 vs 7 / 120 (all: p = 0.03) |
+| wide routes alone | tuning | 37 vs 34 | 13 vs 14 |
+| hunter_range 6 (typical) | tuning / eval 5000-5119 | 37 -> 48 / 29 -> 32 (p = 0.58) | |
+| + stealth + wide | tuning | 48 -> 55 (p = 0.23) | 13 -> 9 (p = 0.29) |
+| + big-cover re-hide | tuning | 55 -> 57 (6 matches differ) | 9 -> 9 |
+| **v8 all vs v7 (both typical hunter_range 6)** | **eval 5000-5119** | **32 -> 49 (p = 0.003)** | **22 -> 17 (p = 0.23)** |
+
+Findings:
+- **Typical opponents: v8 on.** Significant on the held-out seeds, same direction on the tuning seeds. Most of it is
+  the stealth / wide routes; the big-cover re-hide only triggers in ~10 / 120 matches (1-5 random blocks, posts far
+  out at the corners), so it rarely matters in this sim. On a real field with more or bigger cover it could matter more.
+- **Strong opponent: v8 off.** Worse on both seed sets (not significant). It is faster with a 10 m front view, so
+  a longer route gives it more time to come across us.
+- **Leave early against everyone** (Johnny's point 4: we cannot tune per team strategy before match day).
+- The juke against a chase from behind is not tested in isolation: the sim almost never produces that chase,
+  because hunter.py aims at where we will be, so it comes at us head-on. Real teams that chase straight at us
+  (pure pursuit) would produce it more often.
+
+Match-day settings (event_node parameters):
+
+| Opponent | evader_leave_mode | evader_v8 | evader_opponent_range_m | evader_hunter_fov_deg | evader_opponent_speed_ratio |
+|---|---|---|---|---|---|
+| the 3 typical teams | early | true | their LiDAR range (sim 6) | 360 | ~0.85 |
+| the strong team | early | false | 10 | 180 | ~1.1 |
+
+Next:
+1. Real car: `johnny/diagnostics/circle_slip.py` full-lock circles on grass at 0.4-1.2 m/s (grip vs speed). Put the
+   measured sideways limit into `CarConfig.grip_accel` (`lateral_g` x 9.81) and re-run the v8 numbers.
+2. Run event_node with `evader_v8:=true` on the car (not yet run under ROS).
+3. A juke test that does not depend on hunter.py: a sim Hunter that chases straight at our current position.
+
