@@ -230,6 +230,7 @@ def test_close_moving_target_is_chased_directly_without_the_goal_hold():
     # Within close_m a moving Evader is chased close_lead_s ahead of it, and
     # the goal follows it every close_replan_s instead of the 2 s hold.
     hunter = Hunter(length=.34, width=.28)
+    hunter.close_lead_s = .5  # fixed lead; the computed lead is tested below
     hunter.hidden_zone['e'] = (1, 1)
     pose = (1., 1., 0.)
     target = Track('e', 2.5, 1., vy=1., seen=80., moving_for=2.)
@@ -240,3 +241,14 @@ def test_close_moving_target_is_chased_directly_without_the_goal_hold():
     target = Track('e', 2.5, 1.5, vy=1., seen=80.5, moving_for=2.)
     moved = hunter.tick(Observation(80.5, pose, tracks=[target])).goal
     assert moved[1] > goal[1] + .3  # followed it, no 2 s hold
+
+
+def test_close_pursuit_aims_at_a_reachable_point_ahead_of_the_target():
+    # Default lead: the earliest point on its line within reach, so the goal
+    # is ahead of it (not at it), and nearer the faster it is crossing.
+    hunter = Hunter(length=.34, width=.28)
+    hunter.hidden_zone['e'] = (1, 1)
+    target = Track('e', 3., 1., vy=1., seen=80., moving_for=2.)
+    goal = hunter.tick(Observation(80., (1., 1., 0.), tracks=[target])).goal
+    assert goal[1] > target.y + .2
+    assert goal[1] < target.y + 2. * 1. + .1  # within the 2 s cap

@@ -1855,3 +1855,12 @@ past; the Evader then drove forward past it at 0.5 m while the 2 s goal hold kep
   The 2D stand-in replans instantly. On the real stack Nav2 goal preemption latency decides this. If it is slow,
   the close-range chase could send direct velocity commands at 25 Hz instead (Decision.velocity, as the Evader
   backout does), at the cost of Nav2 obstacle avoidance near blocks. Decision for Johnny, not built.
+- Round 2 (same day). Remaining losses (seeds 4000+, 34/240): Evaders hiding ~6 m out; the Evader bolts when the
+  Hunter is ~3.5 m away and the Hunter ends up in an equal-speed race (seed 4015: also a ~2 s U-turn at the start).
+  - Adopted: close-range lead computed as the earliest point on the Evader's line we can reach (cap 2 s), was a
+    fixed 0.5 s. Held-out 5000/6000/7000+: 91.7/89.6/91.2 % -> 92.9/92.9/92.5 %.
+  - Tried, not adopted: cut-off instead of close pursuit in a tail chase (`tail_cos` 0.9/0.7/0.5: 86.7–78.8 vs
+    87.5 %, 86.2–75.8 vs 85.8 %; code removed); close_m 4 m (no gain); start before 1:03 (`start_s` 60.5–62:
+    within noise; kept at 63 for tracker settling, now a tunable).
+  - The rest is mostly a speed race between equal cars from ~6 m. Bigger levers are on the real stack: goal
+    replacement latency (above) and Hunter top speed (match2d caps both cars at 1.2 m/s).

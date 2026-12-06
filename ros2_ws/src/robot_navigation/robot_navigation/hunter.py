@@ -60,17 +60,21 @@ class Hunter:
         # away from its entry (reversing out of a hide) will turn back toward
         # it, so guard its shortest escape line, assuming it runs at
         # evader_speed, instead of leading the reverse. close_m: inside this
-        # gap a moving target is chased directly, close_lead_s ahead, with no
+        # gap a moving target is chased directly, close_lead_s ahead (<0: the
+        # earliest point on its line we can reach, cap 2 s), with no
         # goal hold (a 2 s hold at ~1 m/s let it slip past at 0.5 m).
-        self.guard_away=False;self.evader_speed=1.2;self.close_m=3.;self.close_lead_s=.5
+        self.guard_away=False;self.evader_speed=1.2;self.close_m=3.;self.close_lead_s=-1.
         # Close-range goals are replaced at most this often (Nav2 replans each one).
         self.close_replan_s=.2
+        # Hold still after placement (1:00) until this referee time, for the
+        # tracker to settle. Strategy tunable.
+        self.start_s=63.
 
     def tick(self,o):
         if not inside(o.pose,0):return Decision('DONE',velocity=(0.,0.),result='out_of_bounds')
         if o.hit_confirmed:return Decision('DONE',velocity=(0.,0.),result='valid_hit')
         if o.now>=180:return Decision('DONE',velocity=(0.,0.),result='timeout_hunter_wins')
-        if o.now<63:return Decision('START',velocity=(0.,0.))
+        if o.now<self.start_s:return Decision('START',velocity=(0.,0.))
         # Cinder blocks are cover to look behind, never a target to approach or
         # shoot (a parked-target first shot would otherwise waste a shot on one).
         candidates=[t for t in o.tracks if 0<=o.now-t.seen<.3 and not t.known_post and not t.grey_block]
@@ -156,7 +160,16 @@ class Hunter:
             if gap<self.close_m:
                 if self.goal is not None and o.now-self.goal_time<self.close_replan_s:
                     return Decision(state,goal=self.goal,speed_limit=self.speed)
-                lead=(target.x+target.vx*self.close_lead_s,target.y+target.vy*self.close_lead_s)
+                lead_s=self.close_lead_s
+                if lead_s<0:
+                    # Earliest point on its line we can be within shot reach of
+                    # (centre distance: half lengths + 0.3 m), capped at 2 s.
+                    reach=(self.length+target.length)/2+.3;lead_s=2.
+                    for i in range(1,41):
+                        t=i*.05
+                        if math.hypot(target.x+target.vx*t-o.pose[0],target.y+target.vy*t-o.pose[1])<=self.intercept_speed*t+reach:
+                            lead_s=t;break
+                lead=(target.x+target.vx*lead_s,target.y+target.vy*lead_s)
                 heading=math.atan2(lead[1]-o.pose[1],lead[0]-o.pose[0])
                 relative=heading-target.yaw
                 support=(abs(math.cos(relative))*target.length+abs(math.sin(relative))*target.width)/2
