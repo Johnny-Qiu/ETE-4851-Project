@@ -553,7 +553,7 @@ Caveats / follow-ups:
   CG ~30 mm from face (~19 N, ~0.56 N*m bending on the 2 mm flange); C = A+B. Hand check: 26 N per M3 screw, ~4 MPa
   bearing -> torque case is mild; shock/bending of the thin flange is the likely governing case.
 - Pending: G-code (layer direction, walls, infill), motor mass check, which FEA tool, whether the motor rear is supported.
-- 2026-12-03 FEA RESULT (own voxel hex8 FEA, 0.5 mm, files in fea_motor_mount/): STL flange is 2.00 mm, not 3 mm as Johnny
+- 2026-12-03 FEA RESULT (own voxel hex8 FEA, 0.5 mm, files in ETE-4851-Project/hardware/mechanical/fea_motor_mount/): STL flange is 2.00 mm, not 3 mm as Johnny
   remembered; G-code infill paths agree. Printed on the big diagonal rib face (build dir in STL frame (0,0.683,-0.731)),
   PolyMaker ASA, 3 walls, 15 % adaptive cubic, 0.2 mm, 10.8 g (model 11.7 g with walls solid + infill at 5 % stiffness).
   BCs: M5 washer rings fixed, rest of extrusion contact compression-only (iterated); load via 6 screw zones (RBE3).
@@ -579,3 +579,64 @@ Caveats / follow-ups:
 - 2026-12-04 overnight: Evader v2 committed (3251cc6): sim scorecard 12.1 -> 21.2 %. Rule decision: in the
   stationary minute flee only when discovered (Hunter approaching >= 1 s or < 2 m). Hide gap 0.25 m from cover
   because Nav2 inflation is 0.45 m. Next: LiDAR-at-front sim + hide poses that keep the approach in view.
+
+## 2026-12-04 — Ballast case (side of car), preview v3 before SolidCraft
+- Files: OneDrive .../Mech Hardware/Ballast Case/preview_v1-3.html (low-poly three.js previews). Photos/sketches in
+  .../Mech Hardware/Pictures/Ballast.
+- Weights: 16 oz = 31 dia, 12 end, 108 with eyelets (body ~92). 12 oz = 30 dia, 10 end, 93 with eyelets, body 74.
+- Layout: weights lie side by side across the case. A = 16|16 (68 W), B = 16|16|12 (12 oz in a 3rd lane, ~99 W).
+  Width limit 68 dropped for B; M5 holes stay at x=0, 88 apart, in both.
+- M5 socket-head bolts go through the case and the rail, with a nut behind. The bolts sit in the centre posts, in a
+  10 mm bore down to a 5 mm seat. Bed 256x256x260.
+- Height minimised (~31 mm): cover is a frame with windows so weights rest on the rail; roof has 16 mm windows.
+  Posts have 1 mm chamfers, drop 1.5 mm into cover sockets, and are tied by roof bridges + gussets. Outer edges
+  chamfered 3 mm.
+- v4 (compact): the weights are 0.2 apart (16 oz centres x=+-15.5, 12 oz at x=46.2). The outer wall tapers from
+  y=37 to the ends, and the end tops slope down from y=37. The B footprint gets large cut corners on the 12 oz side.
+  The 12 oz now has 16-style supports: a post on each side at its taper, joined by a roof bridge arching over it, at
+  y=+-28. The separate end-stop wall is gone. Sizes: A 67 x 113 x 31.3, B 97.2 x 113 x 31.3.
+- 2026-12-04 final CAD (SolidCraft, not parametric). Built from v4 with these changes:
+  - B gets 2 more M5 holes between the 16 oz and 12 oz lanes at (32.5, +-44), each in a 16 mm round post.
+  - All 4 bores are 11 mm, from the top down to a 5 mm floor, with a 5.1 mm through-hole.
+  - The end slope now starts at y=+-40 (was 37) so the 3 mm chamfers build.
+  - The kernel's chamfer tool failed on the sloped faces, so the outer chamfers are 45 deg planar cuts.
+  - Files: OneDrive .../Mech Hardware/Ballast Case/print/ (STL, 3MF laid on print faces, STEP, .sc).
+  - Hood prints roof-down and needs supports under the sloped ends; the cover prints flat.
+- 2026-12-04 rev 2 (hide the weights): no openings. The underside of the top is recessed to leave a 1 mm skin over
+  each weight, and the cover top is recessed 2 mm to leave a 1 mm floor under each weight. Height 31.3 -> 33.3.
+  A 3 mm wire hole goes through the -y left angled corner wall at z=8. The print/ files are overwritten with rev 2.
+- 2026-12-04 Evader v4 (9ed250e): Johnny wants the Evader to react on the first clear sighting of an approaching
+  Hunter and use cover as an obstacle (drive around the far side of the block). Implemented as 0.3 s discovery +
+  steering backout + grid escape planner; scorecard 26.7 %. All Evader versions + numbers: docs/EVADER_TUNING_LOG.md.
+- 2026-12-05 Evader v5 stall mode: built and measured, NOT adopted (stall=False default = v4, 26.7 %; v5 22.9-23.8 %).
+  Open rules question for Johnny: may an Evader that left its hide undiscovered park again elsewhere?
+  (stall_hold_undiscovered knob). Details: docs/EVADER_TUNING_LOG.md v5.
+- 2026-12-05 Evader v6: opponents are all differential drive (3 slower with LiDAR like ours, 1 faster with front
+  180 LiDAR + stereo). Match-day: vs the strong team evader_leave_mode=early (patient significantly worse in sim);
+  vs the 3 typical teams patient (Johnny's preference; equal to early in sim). Opponent numbers in match2d
+  OPPONENTS are guesses until measured. Details: docs/EVADER_TUNING_LOG.md v6.
+- 2026-12-05 Evader v7 part 1 (4564e94): deployment give-up fixed. Johnny's U-pocket hide (reverse in, nose out)
+  built as pocket_hide, OFF by default: never vs the strong team (1/120 when it checks posts); vs the typical teams
+  only if practice shows they drive out to the posts (57 vs 26/120 in sim). match2d posts were turned 90 deg, fixed.
+- 2026-12-05 Evader v8 (3d0eb5a). Johnny's rule answers: after the stationary minute the Evader may go undiscovered,
+  and it MAY stop and hide again on the way to the safe zone (closes the v5 stall_hold_undiscovered question).
+  We won't see other teams' strategies before match day. Decisions: leave early vs everyone; evader_v8 on vs the
+  3 typical teams (held-out sim 32 -> 49/120, p = 0.003), off vs the strong team (22 -> 17, n.s.). Sim: only 3/190
+  losses are from behind, so the juke rarely applies; the gain is stealth/wide routes. Next: circle_slip.py on grass.
+- 2026-12-05 v9 corner-break PLAN (not started, Johnny: "update the plans but don't execute"): rear camera judges
+  the chaser's range/closing; normal v8 evade when far, arm the sharp turn when it is clearly advancing; any block
+  or post corner, any edge/angle; test against the worst case = a Hunter that leads its aim (covers pure pursuit).
+  Plan: EVADER_TUNING_LOG.md "v9 plan"; Open row in TASKS.md.
+
+## 2026-12-06 — Tug scaling to a 20 lb robot
+- Johnny: at ~9 lb the robot towed 4 cinder blocks + a wooden caster dolly (with the earlier 15 lbf before slip).
+  Implied starting resistance ~15 lbf / ~160 lb load ~ 0.09 (plausible for small casters).
+- Traction scales with weight: 20/9 = 2.2x -> ~33 lbf, ~9 blocks + dolly (robust to block 28-37 lb, dolly 10-20 lb).
+- At 33 lbf each 50:1 motor needs ~1.07 N*m (~109 kg*mm, ~1.5 A): just over the 100 kg*mm gearbox continuous
+  rating, well under 250 instantaneous -> at 20 lb the robot becomes motor-limited, not traction-limited. More weight
+  won't buy more pull. Short bouts only; mount at ~45 % of its FEA worst case.
+- 2026-12-06 Evader v9 started. Merged desktop's sim/event3 (Hunter close pursuit + realistic scan LiDAR in match2d)
+  into johnny/dev (71b1c46). Decisions: keep desktop diff-drive model; v9 "lead"/"pursuit" Hunters = hunter.py
+  close_lead_s -1 / 0 (no new Hunter needed). Step 0: block_fit + 180 deg scan turn at the origin (default on; off
+  for forward-only QA). New baseline "v8.1" held-out 28.3 % (typical 40.0, strong 16.7) on `scorecard.py --match-day`;
+  old v0-v8 numbers not comparable. Next: rear camera sim model (step 1), chase suite.

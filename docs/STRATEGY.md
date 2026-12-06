@@ -21,7 +21,7 @@ Field frame `map`: origin at the course centre, +X east, +Y north (field-map dir
 | Safe-zone pairs | I ↔ III, II ↔ IV (diagonally opposite) |
 | Posts | U-shape, 32 × 16 in footprint, 8 in tall; pocket ≈ 16 in wide × 8 in deep; colours red / orange / blue / violet, colour-to-corner assignment changes; opening direction per STL (`simulation/coppeliasim/assets/grass_games_map.stl`) |
 | Post tags | 4 ArUco/AprilTags per post: inside face of the back wall (in the pocket), outside back face, outside of each arm. Family/IDs (pending) |
-| Cinder blocks | 8 × 16 in footprint (assume 8 in tall), count and positions unknown until competition day |
+| Cinder blocks | 8 × 16 in footprint, 8 in tall. **Proposed Event 3 layout (2026-12-06, docs/RULES_CHANGES.md):** 4-block pinwheel, one per zone, centre 20 ft (6.10 m) out along each centerline and 2 ft (0.61 m) off it, long face toward the origin, coin flip picks ccw / cw mirror. Config `robot_navigation/config/event_blocks.json`. Event 4 placement pending |
 | Our LiDAR | RPLIDAR C1, 12 m max, **front sector only** (INTERFACES.md). Objects under ~7 in tall are invisible to it |
 | Our speed | **1.64 m/s** at 100 % throttle, flying start, lane run (speed test #1, 2026-11-29). Grass not measured yet; assume 1.15–1.4 m/s (15–30 % loss). Autonomous cruise will be lower (LiDAR/telemetry 10 Hz). Old 0.225 m/s calibration figure was a slow test setting |
 | Shape | wheels sit at the corners, little overhang past the axles, so short straight reversing clears obstacles |
@@ -129,34 +129,62 @@ straight chase never closes; position beats speed.
 
 ### 1A. Evader
 
+Updated 2026-12-05 to the implemented state machine (v4 behaviour + v6 per-opponent modes, v5 stall coded but off; `robot_navigation/evader.py`); history and measured
+effect of each change in `docs/EVADER_TUNING_LOG.md`.
+
 ```
-DEPLOY  (0:00)
-  choose hide spot H (rules below); drive there; on arrival record t_arrive
-  park facing the origin (front LiDAR then watches the Hunter's start), back to the cover
+SCAN    (0:00, 1 s at the origin, stationary)
+  collect the cinder blocks the LiDAR tracker reports (position, yaw, length, width); posts are known
+DEPLOY
+  hide pose H = the pose behind a cover that hides the most of our body from the Hunter's spawn
+  (origin + its first 1 m), robust to 7 cm / 0.1 rad parking error, + a little for distance from the origin
+  (a farther shadow survives the Hunter's first moves). A block hides us fully only with its 16 in face
+  toward the origin. Approach must be clear for the last 1.2 m -> we park nose-in toward the cover.
+  on arrival (stopped) record t_arrive
 HIDE    (stationary)
-  track the Hunter from 1:00
-  IF Hunter track is heading toward us (bearing to us within 30° (tune) of its velocity, for ≥ 1 s)
-     OR Hunter within 4 m (tune)                       -> FLEE
-  IF t_now >= t_arrive + 60 s AND Hunter is far (> 6 m (tune)) and moving away -> FLEE
-  IF t_now >= t_arrive + 60 s + 40 s (tune: leave margin to reach the line by 3:00) -> FLEE
+  track the Hunter with the LiDAR from 1:00
+  discovered = Hunter heading at us (velocity within 30 deg of the bearing to us) for 0.3 s (tune) while
+               within 8 m, OR Hunter within 2 m                           -> FLEE at once (rules allow it)
+  stationary minute (t_arrive .. +60 s): only "discovered" may end HIDE
+  after it: Hunter heading at us for 0.1 s, OR within 4 m, OR a route with >= 1.5 s time margin exists,
+            OR Hunter not in view                                          -> FLEE
+  v6 per-opponent mode (event_node parameter evader_leave_mode, chosen before the match):
+    early   (above; use against the strong front-180 LiDAR + stereo team: patient loses there, 3 % vs 11 % in sim)
+    patient after the minute only "discovered" or the leave deadline ends HIDE (Johnny's choice vs the 3 typical
+            teams; equal to early in the sim)
+    forward-only Hunter (evader_hunter_fov_deg 180): also leave when it drives away from us
+  leave deadline: t_arrive + 115 s, and early enough to reach the safe zone before 3:00
 FLEE
-  two routes: through each of the two side zones (e.g. from I: via II or via IV)
-  pick the route whose closest approach to the Hunter's predicted path is largest
-  goal = a point 0.3 m inside the safe zone across the chosen border; drive at max speed
-  re-pick the route every 1 s if the Hunter moves to block it
+  if the nose is at the cover: FLEE_BACKOUT = reverse on full lock so the nose swings toward the escape
+  route (stops when it points within ~30 deg of the route and the way ahead is clear; <= 1.2 m, 3 s)
+  route = grid search (0.5 m) from us into the safe zone, around covers (0.5 m clearance), minimising
+          travel time + penalty where the Hunter could get there within 1.5 s of us
+          + penalty for every second the Hunter has a clear line of sight to us
+  -> it prefers going around the far side of our cover and keeping covers between us and the Hunter
+     (no line of sight = no valid shot, and the Hunter must drive around)
+  replan every 0.5 s; switch route only if the new one is 0.3 s better
+  lead = min over the route of (Hunter's straight-line distance to the point - our distance along the route)
+FLEE_STALL (v5, OFF by default: did not beat v4, see EVADER_TUNING_LOG.md v5)  the Hunter blocks the escape
+  enter when lead < 0.3 m (tune); hold point = ring 0.8/1.3/2.0 m around a cover within 4 m on the far side
+          from the Hunter, or a retreat 2-3 m straight away from it; scored by reaching it before the Hunter,
+          cover between us, a little toward the safe zone; switch hold point only if 1 s better
+  hold still there only once discovered and while the Hunter is > 3 m away; otherwise go on to the next point
+  break -> FLEE when lead >= 1.0 m (tune; it went round the wrong side / is behind us), Hunter unseen 2 s,
+          or 180 s - route time - 4 s
 DONE    when the safe-zone plane is crossed
 ```
 
+v7 (2026-12-05): deployment fallback (accept a near-miss park that hides as well; from 45 s park anywhere fully in one
+zone). Pocket hide (reverse into a U post, nose out; `pocket_hide`, OFF): never against the strong team; against the
+typical teams only if practice shows they check the posts. Numbers in EVADER_TUNING_LOG.md v7.
+
 Hide-spot rules:
-- Reachable before 0:55 with margin (any spot on the field is, at ≥ 0.6 m/s).
-- Escape length ≤ 11 m (tune): ~10–18 s at 0.6–1.0 m/s. Shorter is still better, the run is when we get caught.
-- Prefer behind a cinder block or post **relative to the origin** (blocks the Hunter's first look). Note posts are
-  only 8 in tall: they hide us only from LiDARs mounted below that.
-- Avoid the post corners themselves as a default: they are the first places hunters check, and the escape from a
-  post is 10.8 m through the centre.
-- Stay ≥ 0.5 m from both centerlines and the boundary so the whole robot is inside one zone.
-- Starting choice (sim to confirm): ~4–5 m from the origin, on the side of a cover object away from the origin,
-  near the middle of the zone's inner half. On competition day pick the best cinder block that fits these rules.
+- Reachable before 0:55 with margin.
+- Escape length ≤ 11 m (tune). Hiding behind posts (escapes 16-22 m) tested worse against a 10 m LiDAR Hunter.
+- Hiding needs the Hunter's LiDAR to be below the 8 in block / post height. A 0.41 m block only just covers our
+  0.40 m car, so the Hunter usually sees us within its first metre of driving: the escape decides the round.
+- Stay ≥ 0.25 m (whole footprint) from both centerlines and ≥ 0.5 m from the boundary so the whole robot is in
+  one zone.
 
 ### 1B. Hunter
 

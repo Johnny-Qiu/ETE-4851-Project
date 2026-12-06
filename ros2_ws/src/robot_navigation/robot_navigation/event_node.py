@@ -46,9 +46,22 @@ class EventNode(Node):
         self.own_size=(2*max(abs(p[0]) for p in footprint),2*max(abs(p[1]) for p in footprint))
         posts=json.loads(Path(self.get_parameter('posts_file').value).read_text())
         self.departure_policy=departure_policy(geometry,self.own_size,posts)
+        # Evader settings per opponent (EVADER_TUNING_LOG.md v6): leave_mode early|patient, the opponent's sensor
+        # field of view in degrees (180 = front-only LiDAR/camera) and its top speed relative to ours.
+        # v8 (EVADER_TUNING_LOG.md): evader_v8 = stealth/wide escape routes + re-hide behind big cover (on vs the
+        # slower teams, off vs the strong one); evader_opponent_range_m = the opponent's sensor range (0 = ours, 10 m).
+        for key,value in [('evader_leave_mode','early'),('evader_hunter_fov_deg',360.),('evader_opponent_speed_ratio',1.),
+                          ('evader_v8',False),('evader_opponent_range_m',0.)]:self.declare_parameter(key,value)
+        self.evader_opponent=dict(leave_mode=self.get_parameter('evader_leave_mode').value,
+                                  hunter_fov_deg=float(self.get_parameter('evader_hunter_fov_deg').value),
+                                  hunter_speed=1.5*float(self.get_parameter('evader_opponent_speed_ratio').value),
+                                  hunter_range=float(self.get_parameter('evader_opponent_range_m').value) or None)
+        if self.get_parameter('evader_v8').value:
+            self.evader_opponent.update(wide_routes=True,stealth=True,stall=True,stall_hold_undiscovered=True,
+                                        stall_min_cover_m=.7,stall_retreat=False)
         role=self.get_parameter('role').value
         if role=='trader' and self.forward_only:raise ValueError('Forward-only QA is not a validated Trading Post departure policy')
-        self.core_factory={'evader':lambda:Evader([p['center'] for p in posts]+[(t['x'],t['y']) for t in getattr(self,'input',{}).get('tracks',[]) if t.get('grey_block',False)],align_radius=turning_radius(geometry) if self.forward_only or self.align_deployment else None,straight_approach=self.forward_only),
+        self.core_factory={'evader':lambda:Evader([(*p['center'],math.atan2(p['outward'][1],p['outward'][0]),p['depth_m'],p['width_m']) if 'outward' in p and 'depth_m' in p else p['center'] for p in posts]+[(t['x'],t['y']) for t in getattr(self,'input',{}).get('tracks',[]) if t.get('grey_block',False)],align_radius=turning_radius(geometry) if self.forward_only or self.align_deployment else None,straight_approach=self.forward_only,**self.evader_opponent),
                    'hunter':lambda:Hunter(length=self.own_size[0],width=self.own_size[1],feedback_rate_hz=geometry['telemetry_rate_hz'],covers=posts),
                    'trader':lambda:TradingPost((0,0),posts,geometry['wheelbase_m'],geometry['track_width_m'],departure_policy=self.departure_policy)}[role]
         self.core=self.core_factory()

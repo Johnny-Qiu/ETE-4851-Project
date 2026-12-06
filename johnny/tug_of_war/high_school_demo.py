@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """HIGH SCHOOL DEMO: tug.py with the settings used in the 2026-12-03 practice runs as defaults.
 
-Defaults: 100 % pull for 10 s after a 5 s countdown, heading hold on, REAR axle steers, FRONT servo held centred
-(the board disarms during the countdown and is re-armed automatically at the start of the pull; harmless).
+Defaults: starts pulling at 100 % as soon as the board arms (no countdown, no Enter) and keeps pulling until
+Ctrl+C, heading hold on, REAR axle steers, FRONT servo held centred. --duration N stops after N s;
+--countdown N waits N s first (the board disarms during a countdown and is re-armed at the pull; harmless).
 Same program as tug.py otherwise; every option can still be overridden.
 
     bash ~/ETE-4851-Project/johnny/stop_all.sh                  # the dashboard must not hold the serial port
-    python3 ~/ETE-4851-Project/johnny/tug_of_war/high_school_demo.py   # arms, counts down 5 s, pulls 10 s
+    python3 ~/ETE-4851-Project/johnny/tug_of_war/high_school_demo.py   # arms and pulls straight away until Ctrl+C
     python3 high_school_demo.py --duty 50                       # gentler demo; --help for all options
     python3 high_school_demo.py --check                         # board + IMU status only, never arms
 
@@ -156,13 +157,15 @@ def run(args, port, clock=time.monotonic, sleep=time.sleep, wait_for_go=None, lo
                     for k in range(int(args.countdown), 0, -1):
                         print(k, flush=True)
                         sleep(1)
-                else:
+                elif args.countdown < 0:
                     input('Press Enter to PULL (Ctrl+C to abort) ')
+                # countdown 0 (demo default): pull straight away
                 now = clock()
                 tug.begin(now, yaw)
-                pull_end = now + args.duration
+                pull_end = now + args.duration if args.duration > 0 else None   # 0 = until Ctrl+C
                 phase = 'pull'
-                print(f'PULL {args.duty:.0f} % for up to {args.duration:.0f} s; hold heading '
+                how_long = f'for up to {args.duration:.0f} s' if args.duration > 0 else 'until Ctrl+C'
+                print(f'PULL {args.duty:.0f} % {how_long}; hold heading '
                       f'{"off" if args.no_hold else "on"}; steering '
                       f'{STEER_TEXT[args.steer_mode]}. '
                       f'Stop: Ctrl+C or touch ~/tug_stop', flush=True)
@@ -215,8 +218,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--duty', type=float, default=100.0, help='pull throttle %% (default 100)')
     ap.add_argument('--ramp', type=float, default=0.3, help='seconds from 0 to --duty')
-    ap.add_argument('--duration', type=float, default=10.0, help='auto stop after this many seconds of pulling (demo: 10)')
-    ap.add_argument('--countdown', type=float, default=5.0, help='start after N s (demo: 5; 0 = wait for Enter)')
+    ap.add_argument('--duration', type=float, default=0.0,
+                    help='auto stop after this many seconds of pulling (demo default 0 = run until Ctrl+C)')
+    ap.add_argument('--countdown', type=float, default=0.0,
+                    help='start N s after arming (demo default 0 = start immediately; -1 = wait for Enter)')
     ap.add_argument('--reverse', action='store_true', help='pull by driving backwards (rope on the front)')
     ap.add_argument('--no-hold', action='store_true', help='steering stays centred')
     ap.add_argument('--steer-mode', choices=('front', 'rear', '4ws'), default='rear',

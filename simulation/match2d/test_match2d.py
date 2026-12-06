@@ -4,8 +4,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from match2d import (GoalFollower, CarConfig, Car, DiffFollower, Match, MatchConfig, ScanTracker, diff_car,  # noqa: E402
-                     dubins_paths, sample_path, seg_hits_box, wrap)
+from match2d import (GoalFollower, CarConfig, Car, DiffFollower, Match, MatchConfig, ScanTracker, Sensor,  # noqa: E402
+                     Tracker, diff_car, dubins_paths, opponent_config, point_in_box, sample_path, seg_hits_box, wrap)
 from robot_navigation.search_map import SearchMap  # noqa: E402
 
 
@@ -50,6 +50,41 @@ def test_evader_deploys_in_time():
         m = Match(MatchConfig(seed=seed, sensing='points'))
         m.run()
         assert any('DEPLOY -> HIDE' in e for _, e in m.events), seed
+
+
+def test_diff_drive_spins_in_place_and_reaches_goals_around_a_block():
+    cfg = CarConfig(drive='diff', length=.3, width=.3, max_speed=1.0, min_turn_radius=.15)
+    car = Car('h', cfg)
+    for _ in range(4):
+        car.step(0., 0., .05, target_w=2.5)
+    assert car.v == 0 and car.pose[2] > .1          # turned without moving (yaw accel limited)
+    block = [(1.5, 0., 0., .41, .2)]
+    for goal in ((-2., 0., None), (3., 0., None)):  # behind it; past a block in the way
+        car, nav = Car('h', cfg), DiffFollower(cfg)
+        nav.set_goal(goal)
+        for _ in range(300):
+            v, w = nav.command(car.pose, car.v, None, block)
+            car.step(v, 0., .05, target_w=w)
+            assert not any(point_in_box(c, b) for c in car.footprint() for b in block)
+        assert math.dist(car.pose[:2], goal[:2]) < .2
+
+
+def test_sensor_field_of_view_and_confirmation():
+    cfg = MatchConfig()
+    front = Tracker(None, cfg, (Sensor(10., 180.),))
+    assert front.visible((0, 0), (3, 0), [], heading=0.)
+    assert not front.visible((0, 0), (-3, 0), [], heading=0.)   # behind a front-180 LiDAR
+    assert not front.visible((0, 0), (11, 0), [], heading=0.)
+    slow = Tracker(None, cfg, (Sensor(6., 360., .5),))
+    assert slow.confirm_s == .5
+
+
+def test_opponent_profiles_build_and_finish():
+    for opp in ('twin', 'typical', 'strong'):
+        m = Match(opponent_config(opp, seed=3))
+        assert m.run()
+    m = Match(opponent_config('strong', seed=3))
+    assert m.hunter.cfg.drive == 'diff' and m.hunter.cfg.max_speed > m.evader.cfg.max_speed
 
 
 class _Car:

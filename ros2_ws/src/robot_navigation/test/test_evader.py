@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from robot_navigation.evader import Evader, _box_corners
+from robot_navigation.evader import Evader, _box_corners, _seg_hits_box
 from robot_navigation.events import Observation, Track
 
 BLOCK = (3., -4., .3, .41, .20)
@@ -35,7 +35,7 @@ class EvaderHide(unittest.TestCase):
         self.assertTrue(e._clear_of_covers(*e.hide, e.hide_yaw, e.hide_gap - 1e-6))
 
     def test_scan_finds_blocks_then_deploys_behind_one(self):
-        e = Evader()  # nothing known up front
+        e = Evader(scan_turn_rad=0.)  # nothing known up front; no scan turn
         blk = Track('block7', 3., -4., seen=0., yaw=math.atan2(-4., 3.) + math.pi / 2, length=.41, width=.20,
                     grey_block=True)
         self.assertEqual(e.tick(Observation(0., (0., 0., 0.), tracks=[blk])).state, 'SCAN')
@@ -43,6 +43,36 @@ class EvaderHide(unittest.TestCase):
         self.assertEqual(d.state, 'DEPLOY')
         self.assertLess(math.dist(e.hide, blk.xy), 1.)
         self.assertGreaterEqual(e.hidden_fraction(*e.hide, e.hide_yaw, views=((0., 0.),)), .99)  # from the spawn
+
+    def test_scan_turn_reverses_through_half_a_turn_then_deploys(self):
+        e = Evader()
+        e.tick(Observation(0., (0., 0., 0.)))
+        t, yaw, n = 1.05, 0., 0
+        while True:
+            d = e.tick(Observation(t, (0., 0., yaw)))
+            if d.state != 'SCAN':
+                break
+            self.assertLess(d.velocity[0], 0)            # reversing on full lock
+            yaw = math.remainder(yaw + d.velocity[1] * .05, 2 * math.pi)
+            t, n = t + .05, n + 1
+        self.assertEqual(d.state, 'DEPLOY')
+        self.assertGreater(n * .05 * .4 / e.turn_radius, math.pi - .1)   # turned about 180 deg first
+
+    def test_block_track_becomes_a_full_block_behind_the_visible_face(self):
+        e = Evader()
+        me = (0., 0., 0.)
+        # Long face seen: 0.38 x 0.05 m face 3 m ahead, normal along +x.
+        b = e.block_from_track(Track('b', 3., 0., yaw=math.pi / 2, length=.38, width=.05, grey_block=True), me)
+        self.assertAlmostEqual(b[0], 3. + (.2032 - .05) / 2, places=3)
+        self.assertEqual(b[3:], (.4064, .2032))
+        self.assertAlmostEqual(abs(math.sin(b[2])), 1., places=6)
+        # 8 in end seen: long axis turned 90 deg, centre pushed half the 16 in length.
+        b = e.block_from_track(Track('b', 3., 0., yaw=math.pi / 2, length=.15, width=.05, grey_block=True), me)
+        self.assertAlmostEqual(b[0], 3. + (.4064 - .05) / 2, places=3)
+        self.assertAlmostEqual(abs(math.cos(b[2])), 1., places=6)
+        # Can't tell: 16 x 16 in square. Without our pose (or block_fit off): the track as-is.
+        self.assertEqual(e.block_from_track(Track('b', 3., 0., length=.25, width=.05), me)[3:], (.4064, .4064))
+        self.assertEqual(e.block_from_track(Track('b', 3., 0., length=.25, width=.05)), (3., 0., 0., .25, .05))
 
     def test_flee_backs_out_of_a_nose_in_hide(self):
         e = Evader([BLOCK])
@@ -77,7 +107,245 @@ class EvaderFlee(unittest.TestCase):
         p = (*e.hide, e.hide_yaw)
         e.tick(Observation(20, p))
         near = Track('hunter', p[0] - 1., p[1] - 1., seen=62)
-        self.assertEqual(e.tick(Observation(62, p, tracks=[near])).state, 'FLEE')
+        self.assertTrue(e.tick(Observation(62, p, tracks=[near])).state.startswith('FLEE'))
+
+
+
+class EvaderV4(unittest.TestCase):
+    FACE = (-3., -4., math.atan2(-4., -3.) + math.pi / 2, .41, .20)  # 16 in face toward the origin
+
+    def test_escape_route_keeps_away_from_the_hunter_and_clear_of_cover(self):
+        e = Evader([self.FACE])
+        pose = (*e.hide, e.hide_yaw)
+        hunter = (0., -2.5)
+        cost, route = e.plan_escape(pose, hunter)
+        self.assertTrue(route)
+        pts, prev = [], pose[:2]
+        for q in route:
+            pts += [(prev[0] + f / 10 * (q[0] - prev[0]), prev[1] + f / 10 * (q[1] - prev[1])) for f in range(11)]
+            prev = q
+        sx, sy = e.home
+        self.assertLess(route[-1][0] * sx, 0)
+        self.assertLess(route[-1][1] * sy, 0)
+        self.assertGreater(min(math.dist(p, hunter) for p in pts), 1.)
+        self.assertFalse(any(_seg_hits_box(a, b, self.FACE) for a, b in zip(pts, pts[1:])))
+
+    def test_backout_steers_the_nose_toward_the_route(self):
+        e = Evader([self.FACE])
+        p = (*e.hide, e.hide_yaw)
+        e.tick(Observation(10., p))
+        d = e.tick(Observation(70.1, p))
+        self.assertEqual(d.state, 'FLEE_BACKOUT')
+        want = math.atan2(e.route[0][1] - p[1], e.route[0][0] - p[0])
+        err = math.atan2(math.sin(want - p[2]), math.cos(want - p[2]))
+        self.assertLess(d.velocity[0], 0)
+        self.assertGreater(d.velocity[1] * err, 0)  # yaw rate turns the nose toward the route
+
+    def test_discovered_after_0_3_s_of_approach_within_8_m_only(self):
+        for start, expect in ((6., 'FLEE'), (9.5, 'HIDE')):
+            e = Evader()
+            p = (*e.hide, e.hide_yaw)
+            e.tick(Observation(20., p))
+            ux, uy = -math.cos(math.atan2(p[1], p[0])), -math.sin(math.atan2(p[1], p[0]))
+            def hunter(t, d):
+                return Track('hunter', p[0] + ux * d, p[1] + uy * d, vx=-ux, vy=-uy, seen=t, moving_for=1)
+            e.tick(Observation(63., p, tracks=[hunter(63., start)]))
+            d = e.tick(Observation(63.35, p, tracks=[hunter(63.35, start - .35)]))
+            self.assertTrue(d.state.startswith(expect), (start, d.state))
+
+
+class EvaderV5Stall(unittest.TestCase):
+    """v5 stall mode (off by default: it did not beat v4 on the scorecard, see EVADER_TUNING_LOG.md)."""
+    FACE = EvaderV4.FACE
+
+    def test_off_by_default(self):
+        e = Evader([self.FACE])
+        self.assertFalse(e.stall)
+
+    def test_lead_positive_when_chased_negative_when_hunter_ahead(self):
+        e = Evader()                           # safe zone x < 0, y < 0
+        pose, route = (3.5, 3.5, -3 * math.pi / 4), [(-1., -1.)]
+        self.assertGreater(e.route_lead(pose, route, (5., 5.)), 1.5)     # 2.1 m behind us
+        self.assertLess(e.route_lead(pose, route, (1., 1.)), 0.)         # on our route
+        bend = [(-1., 3.5), (-1., -1.)]                                  # an L route: it cuts the corner
+        self.assertLess(e.route_lead((3.5, 3.5, math.pi), bend, (5.5, 3.5)), 0.)
+
+    def _flee_with_hunter(self, hunter_xy, t=70.):
+        """Hide, then the Hunter at hunter_xy drives straight at us (discovered) -> FLEE; returns the next tick."""
+        e = Evader([self.FACE], stall=True)
+        p = (*e.hide, e.hide_yaw)
+        e.tick(Observation(10., p))
+        d = math.dist(p[:2], hunter_xy)
+        ux, uy = (p[0] - hunter_xy[0]) / d, (p[1] - hunter_xy[1]) / d
+        trk = lambda now: Track('hunter', *hunter_xy, vx=ux, vy=uy, seen=now, moving_for=1)
+        e.tick(Observation(t, p, tracks=[trk(t)]))
+        e.tick(Observation(t + .15, p, tracks=[trk(t + .15)]))
+        self.assertEqual(e.state, 'FLEE')
+        self.assertTrue(e.flee_reason.startswith(('discovered', 'Hunter within')), e.flee_reason)
+        e.backout_from = None                      # skip the backout to look at the route decision
+        return e, p, e.tick(Observation(t + .2, p, tracks=[trk(t + .2)]))
+
+    def test_stalls_behind_cover_when_the_hunter_blocks_the_escape(self):
+        e, p, d = self._flee_with_hunter((-1.8, -2.4))   # between our hide and the origin
+        self.assertEqual(d.state, 'FLEE_STALL')
+        self.assertTrue(e.stalling)
+        q = e.stall_goal
+        self.assertGreater(math.dist(q, (-1.8, -2.4)), math.dist(p[:2], (-1.8, -2.4)))   # not toward it
+        self.assertGreater(e.hidden_fraction(q[0], q[1], 0., views=[(-1.8, -2.4)]), .3)   # cover in between
+
+    def test_no_stall_when_the_hunter_is_behind_us(self):
+        e, p, d = self._flee_with_hunter((-5.5, -6.5))
+        self.assertFalse(e.stalling)
+        self.assertTrue(d.state.startswith('FLEE'))
+        self.assertNotEqual(d.state, 'FLEE_STALL')
+
+    def test_breaks_for_the_zone_once_the_lead_opens(self):
+        e, p, d = self._flee_with_hunter((-1.8, -2.4))
+        self.assertTrue(e.stalling)
+        far = Track('hunter', -6., -7., seen=71.)            # Hunter went round the far side
+        d = e.tick(Observation(71., p, tracks=[far]))
+        self.assertFalse(e.stalling)
+        self.assertEqual(d.state, 'FLEE')
+        self.assertIn('lead', e.stall_reason)
+
+    def test_does_not_stop_at_the_hold_point_with_the_hunter_close(self):
+        e, p, d = self._flee_with_hunter((-1.8, -2.4))
+        q = e.stall_goal
+        here = (q[0], q[1], 0.)
+        near = Track('hunter', q[0] + 1.5, q[1] + 1.5, seen=70.3)
+        d = e.tick(Observation(70.3, here, tracks=[near]))
+        if d.state == 'FLEE_STALL':
+            self.assertIsNone(d.velocity)       # a new goal, not a stop
+            self.assertIsNotNone(d.goal)
+
+
+class EvaderV6(unittest.TestCase):
+    def _hidden(self, **kw):
+        e = Evader(**kw)
+        p = (*e.hide, e.hide_yaw)
+        e.tick(Observation(10., p))
+        return e, p
+
+    def test_patient_stays_until_discovered(self):
+        e, p = self._hidden(leave_mode='patient')
+        far = Track('hunter', -4., -4., vx=-1., seen=75., moving_for=1)   # far, not coming: early would leave
+        self.assertEqual(e.tick(Observation(75., p, tracks=[far])).state, 'HIDE')
+        self.assertEqual(e.tick(Observation(80., p)).state, 'HIDE')        # not in view: still waits
+        early, p2 = self._hidden()
+        self.assertTrue(early.tick(Observation(80., p2)).state.startswith('FLEE'))
+
+    def test_leaves_when_a_forward_looking_hunter_drives_away(self):
+        for fov, expect in ((180., 'FLEE'), (360., 'HIDE')):
+            e, p = self._hidden(hunter_fov_deg=fov, go_margin_s=99., threat_radius=0.)
+            ux, uy = math.cos(math.atan2(p[1], p[0])), math.sin(math.atan2(p[1], p[0]))
+            # 5 m toward the centre from us, driving further away from us
+            h = lambda t: Track('hunter', p[0] - 5 * ux, p[1] - 5 * uy, vx=-ux, vy=-uy, seen=t, moving_for=1)
+            e.tick(Observation(75., p, tracks=[h(75.)]))
+            d = e.tick(Observation(75.1, p, tracks=[h(75.1)]))
+            self.assertTrue(d.state.startswith(expect), (fov, d.state, e.flee_reason))
+
+    def test_route_behind_a_forward_looking_hunter_is_not_exposed(self):
+        e = Evader(hunter_fov_deg=180.)
+        e.hunter_heading = (0., 0.)            # facing +x
+        self.assertTrue(e._exposed((3., 0.), (0., 0.)))
+        self.assertFalse(e._exposed((-3., 0.), (0., 0.)))
+
+
+class EvaderDeployFallback(unittest.TestCase):
+    """v7: seed 5080 parked 4 cm off but 9 deg off the hide yaw, retried for 54 s and gave up (rule loss)."""
+
+    def test_accepts_a_near_miss_that_hides_as_well(self):
+        e = Evader([BLOCK], scan_s=0.)
+        pose = (e.hide[0] + .04, e.hide[1], e.hide_yaw + .16)
+        self.assertGreaterEqual(e.hidden_fraction(*pose), e.hidden - e.park_accept_hidden)
+        self.assertEqual(e.tick(Observation(10., pose)).state, 'HIDE')
+
+    def test_parks_anywhere_in_one_zone_after_settle_time(self):
+        far = (2., 2., 0.)
+        self.assertNotEqual(Evader([BLOCK], scan_s=0.).tick(Observation(30., far)).state, 'HIDE')
+        self.assertEqual(Evader([BLOCK], scan_s=0.).tick(Observation(46., far)).state, 'HIDE')
+        on_line = (0.05, 2., 0.)                     # straddles a centerline: not a legal park
+        d = Evader([BLOCK], scan_s=0.).tick(Observation(51., on_line))
+        self.assertNotIn(d.state, ('HIDE', 'DEPLOY_STOP'))
+
+
+class EvaderPocket(unittest.TestCase):
+    POCKET = (7.7635, 7.7635, math.pi / 4)       # back face midpoint, outward yaw (config/event_posts.json)
+
+    def _e(self):
+        return Evader([BLOCK], scan_s=0., pocket_hide=True, pockets=[self.POCKET])
+
+    def test_hide_is_in_the_pocket_nose_out(self):
+        e = self._e()
+        along, lat, h = e.pocket_frame((*e.hide, e.hide_yaw))
+        self.assertAlmostEqual(along, e.pocket_gap + e.car[0] / 2)
+        self.assertAlmostEqual(lat, 0.)
+        self.assertAlmostEqual(h, 0.)
+
+    def test_reverses_in_and_steers_toward_the_axis(self):
+        e = self._e()
+        c, s = math.cos(math.pi / 4), math.sin(math.pi / 4)
+        stage = e.pocket_gap + e.car[0] / 2 + e.pocket_stage_m
+        at = lambda a, l: (self.POCKET[0] + a * c - l * s, self.POCKET[1] + a * s + l * c, math.pi / 4)
+        far = e.tick(Observation(10., (3., 3.5, 0.)))                          # first goal: beside the U
+        along, lat, _ = e.pocket_frame((*far.goal[:2], 0.))
+        self.assertEqual(far.state, 'DEPLOY')
+        self.assertAlmostEqual(abs(lat), e.pocket_side_m)
+        self.assertGreater(along, e.car[0] / 2)
+        e.pocket_side_done = True
+        self.assertEqual(e.tick(Observation(11., (3., 3., 0.))).goal[:2], at(stage, 0.)[:2])   # then staging
+        d = e.tick(Observation(20., at(stage, .05)))
+        self.assertEqual(d.state, 'DEPLOY_POCKET')
+        self.assertLess(d.velocity[0], 0.)
+        self.assertGreater(d.velocity[1], 0.)    # left of the axis, reversing: yaw left so the tail swings right
+        self.assertEqual(e.tick(Observation(25., e.hide + (e.hide_yaw,))).state, 'HIDE')
+
+    def test_flee_starts_straight_out_of_the_pocket(self):
+        e = self._e()
+        p = (*e.hide, e.hide_yaw)
+        e.pocket_staged = True
+        self.assertEqual(e.tick(Observation(20., p)).state, 'HIDE')
+        h = Track('hunter', p[0] - 1.5, p[1] - 1.5, seen=81., moving_for=1)
+        d = e.tick(Observation(81., p, tracks=[h]))
+        self.assertEqual(d.state, 'FLEE_POCKET_EXIT')
+        self.assertGreater(d.velocity[0], 0.)
+
+
+class V8Test(unittest.TestCase):
+    """v8: stealth routing, wide planner box, big-cover filter for the juke / re-hide."""
+
+    def test_stealth_cost_counts_only_exposure_until_chased(self):
+        e = Evader(covers=[(5., 5., 0., .4, .2)], stealth=True, hunter_range=6.)
+        e._now = 70.
+        far, near = (12., 0.), (3., 0.)
+        self.assertEqual(e._step_cost(far, 30., .5, (0., 0.)), 0.)            # outside its 6 m range: free
+        self.assertAlmostEqual(e._step_cost(near, 30., .5, (0., 0.)), 3.)    # in view: 6 s per s
+        e.chased_at = 69.5                                                   # now it is coming at us: race cost
+        self.assertGreater(e._step_cost(far, 30., .5, (0., 0.)), 0.)
+
+    def test_chased_is_set_by_a_hunter_heading_at_us(self):
+        e = Evader(covers=[(5., 5., 0., .4, .2)], stealth=True)
+        p = (8., 8., 0.)
+        h = Track('hunter', 4., 4., vx=.7, vy=.7, seen=80., moving_for=1)
+        e.tick(Observation(80., p, tracks=[h]))
+        self.assertTrue(e.chased)
+        e._now = 83.
+        self.assertFalse(e.chased)
+
+    def test_wide_routes_can_leave_the_near_box(self):
+        e = Evader(covers=[(5., 5., 0., .4, .2)], wide_routes=True, stealth=True, hunter_range=10.)
+        e.home = (1, 1)
+        e._now = 70.
+        cost, route = e.plan_escape((7., 7., 0.), (0., 0.))
+        self.assertTrue(route)
+        self.assertGreater(max(math.hypot(*q) for q in route), 9.)   # goes round outside the Hunter's 10 m
+
+    def test_big_cover_filter_merges_close_blocks(self):
+        blocks = [(3., 3., 0., .41, .2), (3., 3.5, 0., .41, .2), (-4., 2., 0., .41, .2), (7.7, 7.7, 0., .81, .41)]
+        e = Evader(covers=blocks, stall_min_cover_m=.7)
+        big = e._stall_covers()
+        self.assertEqual(len(big), 2)                                # the post + one merged pair; lone block dropped
+        self.assertTrue(any(abs(b[0] - 3.) < .01 and b[4] > .6 for b in big))
 
 
 if __name__ == '__main__':

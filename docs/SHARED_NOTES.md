@@ -1815,6 +1815,55 @@ the one that covers most of the body from the Hunter at its spawn after 1 min. I
   `outputs/slam_explorer_pi.zip`). `pi_motor_imu` kept (3 HAL files differ).
 - New repo `CLAUDE.md` with "Where files go". Desktop now has only ETE-4851-Project in Projects (Trader worktree removed).
   Laptop: add the same section to your private CLAUDE.md if it is not there.
+## 2026-12-04 — Claude (laptop): Evader v4 + tuning log
+
+Evader progression now lives in `docs/EVADER_TUNING_LOG.md` (every version, what changed, why, measured effect,
+how to reproduce). v4: discovery after 0.3 s of the Hunter heading at us within 8 m; FLEE_BACKOUT reverses on
+full lock toward the route; grid escape planner around covers that penalises arriving after the Hunter, being in
+its line of sight and passing within 1.2 m of it. Scorecard 18.3 % → 26.7 % (240 matches). STRATEGY.md 1A
+rewritten to the implemented state machine. Video: `simulation/match2d/videos/event3_v4_seed17_around_block.mp4`.
+Hunter (desktop) untouched.
+
+## 2026-12-05 — Claude (laptop): Evader v5 stall mode built, not adopted (default stays v4)
+
+`evader.py` has a FLEE_STALL mode (hold behind cover / retreat when the Hunter blocks the escape, break when our
+lead on the route opens), off by default (`stall=False`): on the 240-match scorecard it scored 22.9-23.8 % vs v4
+26.7 %; its +8 points on the tuning seeds were noise. Default behaviour is byte-for-byte v4 (scorecard reproduces
+26.7 %). Findings and next ideas in `docs/EVADER_TUNING_LOG.md` v5: when v4 flees the Hunter is always between us
+and the zone, and 106/109 hits are head-on. match2d gained `MatchConfig.hunter_memory` / `scorecard.py
+--hunter-memory` (sim-only wrapper: the Hunter drives to the last-seen Evader spot before searching; hunter.py
+unchanged). Desktop (Hunter): note that the real Hunter forgets a lost Evader at once.
+
+## 2026-12-05 — Claude (laptop): Evader v6, opponent models + new scorecard
+
+match2d now models the real opponents (Johnny: all four are differential drive): `CarConfig(drive='diff')` +
+`DiffFollower`, `Sensor(range, fov_deg, confirm_s)`, and `OPPONENTS` profiles 'typical' (slower, 360 LiDAR 6 m) and
+'strong' (faster, front 180 LiDAR + stereo, remembers the last-seen spot). `scorecard.py` default is now the v6
+suite: 120 layouts x 2 opponents, `--compare` gives a paired sign test; the old matrix is `--suite legacy`
+(reproduces 26.7 %). Evader: `leave_mode` early/patient and `hunter_fov_deg`; event_node parameters
+`evader_leave_mode`, `evader_hunter_fov_deg`, `evader_opponent_speed_ratio` (defaults = v4; not run under ROS yet).
+Result: vs the strong team leave early (patient 3 % vs 11 %, p = 0.02); vs the typical teams early = patient
+(~28-30 %). Details: docs/EVADER_TUNING_LOG.md v6. Desktop (Hunter): the 'typical' / 'strong' profiles also make
+useful targets for testing our Hunter against diff-drive Evaders.
+
+## 2026-12-05 — Claude (laptop): Evader v7 part 1
+- Deployment give-up fixed (seed 5080: parked 9 deg off the hide yaw, retried until 0:55, rule loss).
+- match2d posts now the real U (back wall toward the origin, pocket outward); before they were turned 90 deg.
+  Codex/CoppeliaSim unaffected (the scene uses the STL).
+- Pocket hide trial (`pocket_hide`, default off): bad vs the strong team (1/120 if it checks the posts), good vs a
+  typical team that checks the posts (57 vs 26/120). Details EVADER_TUNING_LOG.md v7.
+
+## 2026-12-05 — Claude (laptop): Evader v8
+- Johnny: the Hunter searches blind; after the stationary minute the Evader may go to the safe zone undiscovered
+  and **may stop and hide again on the way**.
+- New Evader options (off by default): stealth routes (until the Hunter chases us, avoid its sensor view instead of
+  racing it), wide routes (planner covers the whole field), re-hide behind big cover only (posts, block clusters).
+- Held-out sim: typical opponents 32 -> 49 / 120 wins (p = 0.003), strong 22 -> 17 (not significant) -> v8 on vs
+  the 3 typical teams, off vs the strong one; leave early vs everyone.
+- event_node: new params `evader_v8`, `evader_opponent_range_m`; posts now passed as real boxes from
+  event_posts.json (was 0.45 m squares). Not yet run under ROS.
+- Real-car check for the juke: `johnny/diagnostics/circle_slip.py` (full-lock circles, IMU yaw rate vs speed/radius).
+- Details + match-day table: EVADER_TUNING_LOG.md v8.
 
 ## 2026-12-04 — Claude (desktop): Hunter spiral search + REACQUIRE (match2d Hunter 59 % -> 79 %)
 
@@ -1954,3 +2003,38 @@ safe against simpler ones: its cut-off / lead logic predicts how OUR Evader flee
   except 1-3 'moved in stationary minute' of 900 (fleeing a Hunter 2 m away before the referee's discovery).
 - Not yet checked in CoppeliaSim (guard loop with the real 4WS plant). Next for the Hunter: bolter and edge
   (runners that leave early or go wide), then the fast robot: meet it where it must cross an axis, not behind it.
+
+## 2026-12-06 — Claude (laptop): sim/event3 merged into johnny/dev; Evader v9 started (step 0 + re-baseline)
+- Merge 71b1c46: desktop Hunter (spiral, REACQUIRE, close pursuit) and match2d scan sensing are now on johnny/dev.
+  match2d conflict resolution: the desktop's diff-drive model and (v, w) DiffFollower kept; laptop's
+  Sensor/OPPONENTS profiles (typical/strong pinned to the v6-v8 yaw numbers), U-post pockets, MemoryHunter and 4WS
+  grip cap kept; ScanTracker takes a per-car range / field of view (opponent profiles). event_node: laptop Evader
+  line + desktop Hunter line. Desktop: please merge johnny/dev back into sim/event3 before your next Hunter change.
+- Desktop's block-track finding fixed in evader.py: `block_fit` (one-face track -> full 16 x 8 in block behind the
+  visible face) and `scan_turn_rad` (reverse ~180 deg at the origin after the 1 s look so the front LiDAR sees blocks
+  behind). Deployment failures: 0 / 480 here before and after (the 22-27 % did not reproduce in the scorecard).
+- scorecard.py: `--match-day` (v8 match-day settings per opponent), `--styles v6|v9` (v9 adds 'spiral', default),
+  `--sensing scan|points`, `--hunter-set attr=v` (e.g. close_lead_s=0 = pure pursuit), not-deployed count.
+- New Evader baseline (held-out, scan sensing): 28.3 % (typical 40.0, strong 16.7). Details: EVADER_TUNING_LOG.md v9.
+
+## 2026-12-06 — Claude (web, for Johnny): Event 3 rules change — cinder-block layout
+Johnny's question: is Event 3 fair to the Evader, and where should 3-5 cinder blocks go (they also serve Event 4)?
+Script `simulation/match2d/rules_experiments.py` (does not change match2d defaults), data
+`johnny/test_logs/2026-12-06_event3_block_radius/sweep_rows.json`. Evader = v8 match-day settings, given the true
+block boxes (fixed, announced field). Code at 9129336.
+- **Proposed layout (docs/RULES_CHANGES.md, config `robot_navigation/config/event_blocks.json`):** 4 blocks in a
+  pinwheel, one per zone, centre 20 ft out along each centerline, 2 ft off it (whole block in one zone), long face
+  toward the origin; coin flip per match for the mirror. Hunter start (origin, 1:00) and stationary minute unchanged.
+- Sweep, 126 layouts x typical / strong, Hunter search mixed over 9 styles (guard, square, tour, shuffle, posts,
+  spiral = our hunter.py, zigzag = roomba rows, outside_in, blocks = checks behind each announced block first),
+  Evader win %: random blocks 58 / 37; pinwheel 18 ft 48 / 31; **20 ft 63 / 52** (vs random +67/-42 matches,
+  p = 0.02); 22 ft 79 / 44; 24 ft 69 / 31. 20 ft chosen: closest to even against both opponents.
+- By search style (28 matches each) the 20 ft result is all-or-nothing: guard 4 %, square 4 %, spiral 100 %, tour
+  100 %, others 46-75 %. Cause: our Evader hides behind the same block every match, so a search either passes that
+  spot or never does. Evader to-do (TASKS): randomise the hide among good spots.
+- Rejected: Hunter at a random outer edge (early run 76-78 % Evader vs typical; on current code 56 / 18 % with random
+  blocks; result depends on the draw); Evader free to move at 1:00 (no significant change; edge + free = 98-100 %);
+  blocks centred ON the centerlines (no hide wholly in one zone); 13 ft pinwheel (12-22 / 2-8 %: our spiral Hunter
+  sweeps that ring first).
+- Event 4: blocks moved to ~29.5 ft on each centerline, long side parallel to the inner-square side. Not simulated:
+  Trader sim (sim/trader) should check it.

@@ -8,8 +8,13 @@ Needs: Python 3.10+, `pip install matplotlib imageio imageio-ffmpeg pytest`.
 
 ```
 python simulation/match2d/match2d.py --seed 0                    # one match, event log (state changes, shots, result)
+# opponents (v6): match2d.opponent_config('typical'|'strong'|'twin', seed=..., ...) -> MatchConfig; see OPPONENTS
 python simulation/match2d/batch.py --seeds 100                   # win rates over 100 seeds
 python simulation/match2d/batch.py --seeds 100 --evader hide_offset=1.0 --evader hide_pick=farthest
+python simulation/match2d/scorecard.py                                  # v6 scorecard: 120 layouts x typical/strong opponents
+python simulation/match2d/scorecard.py --seeds 60 --first-seed 6000 --compare leave_mode=patient   # paired A/B on tuning seeds
+python simulation/match2d/scorecard.py --opponents strong --evader-strong hunter_fov_deg=180.
+python simulation/match2d/scorecard.py --suite legacy --seeds 10 --first-seed 2000   # pre-v6 matrix (v0-v5 numbers)
 python simulation/match2d/render.py --seed 0 --out event3.mp4    # 10 s sped-up video (1920x1080)
 python -m pytest -q simulation/match2d
 ```

@@ -1,0 +1,65 @@
+{
+  "_doc": "Event 3 cinder-block layout (proposed rules change, Johnny 2026-12-06; see docs/RULES_CHANGES.md). Field frame: origin at course centre, +x east, +y north, metres. Each block lies flat, 16 x 8 x 8 in, long (16 in) face toward the origin. 'pinwheel' = one block per zone, 20 ft (6.096 m) out along each centerline and 2 ft (0.61 m) off it to the block centre. A coin flip before each match picks 'ccw' or 'cw' (mirror). yaw_rad = direction of the block's long side.",
+  "block_size_m": {
+    "length": 0.4064,
+    "width": 0.2032,
+    "height": 0.2032
+  },
+  "radius_m": 6.096,
+  "offset_m": 0.6096,
+  "layouts": {
+    "ccw": [
+      {
+        "zone": "I",
+        "x": 6.096,
+        "y": 0.6096,
+        "yaw_rad": 1.5708
+      },
+      {
+        "zone": "II",
+        "x": -0.6096,
+        "y": 6.096,
+        "yaw_rad": 0.0
+      },
+      {
+        "zone": "III",
+        "x": -6.096,
+        "y": -0.6096,
+        "yaw_rad": 1.5708
+      },
+      {
+        "zone": "IV",
+        "x": 0.6096,
+        "y": -6.096,
+        "yaw_rad": 0.0
+      }
+    ],
+    "cw": [
+      {
+        "zone": "IV",
+        "x": 6.096,
+        "y": -0.6096,
+        "yaw_rad": 1.5708
+      },
+      {
+        "zone": "I",
+        "x": 0.6096,
+        "y": 6.096,
+        "yaw_rad": 0.0
+      },
+      {
+        "zone": "II",
+        "x": -6.096,
+        "y": 0.6096,
+        "yaw_rad": 1.5708
+      },
+      {
+        "zone": "III",
+        "x": -0.6096,
+        "y": -6.096,
+        "yaw_rad": 0.0
+      }
+    ]
+  },
+  "event4": "pending: blocks may be moved for the Trading Post (see docs/RULES_CHANGES.md)"
+}
