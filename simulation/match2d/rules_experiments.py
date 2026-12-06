@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'ros2_ws', 'src', 'robot_navigation'))
 import match2d
-from match2d import Match, opponent_config, BOUND
+from match2d import Match, opponent_config, BOUND, wrap
 from scorecard import v6_layout, evader_kwargs_for
 
 V8 = dict(wide_routes=True, stealth=True, stall=True, stall_hold_undiscovered=True, stall_min_cover_m=.7,
@@ -131,13 +131,15 @@ FT = 0.3048
 SWEEP_STYLES = ('guard', 'square', 'tour', 'shuffle', 'posts', 'spiral', 'zigzag', 'outside_in', 'blocks')
 
 
-def pinwheel(r_m, off_m=2 * FT):
+def pinwheel(r_m, off_m=2 * FT, mirror=False):
+    """mirror=True: the 'cw' coin-flip layout (ccw reflected in the x axis)."""
     def f(rng, n):
         posts, _ = _random_field(rng, 0)
         out = []
         for k in range(4):
             a = k * math.pi / 2; c, s = math.cos(a), math.sin(a)
-            out.append((r_m * c - off_m * s, r_m * s + off_m * c, a + math.pi / 2, .4064, .2032))
+            x, y, yaw = r_m * c - off_m * s, r_m * s + off_m * c, a + math.pi / 2
+            out.append((x, -y, -yaw, .4064, .2032) if mirror else (x, y, yaw, .4064, .2032))
         return posts, out
     return f
 
@@ -166,24 +168,36 @@ def sweep_points(style, rng, blocks=(), _orig=match2d.hunter_search_points):
 
 
 def sweep_one(args):
-    seed, opp, lay = args
+    seed, opp, lay, *rest = args
+    extra = dict(rest[0]) if rest else {}           # Evader tunables
+    match_kw = dict(rest[1]) if len(rest) > 1 else {}   # MatchConfig fields, e.g. hunter_spawn_yaw=None
+    coin = match_kw.pop('coin_flip', False)          # referee coin flip: mirror the pinwheel on odd draws
+    mirror = coin and random.Random(seed * 13 + 5).random() < .5
+    face_hide = match_kw.pop('face_hide', False)     # we place our car at the origin facing its chosen hide
+    if extra.get('hide_pick') == 'random':
+        extra.setdefault('hide_seed', seed * 7919 + (opp == 'strong'))
     style = SWEEP_STYLES[seed % len(SWEEP_STYLES)]
     _, n_blocks = v6_layout(seed)
-    make = _random_field if lay == 'random' else pinwheel(lay * FT)
+    make = _random_field if lay == 'random' else pinwheel(lay * FT, mirror=mirror)
     match2d.make_field = make
     blocks = make(random.Random(0), 4)[1] if lay != 'random' else []
     match2d.hunter_search_points = lambda st, rng: sweep_points(st, rng, blocks)
     if style == 'blocks' and lay == 'random':
         style = 'spiral'
     m = Match(opponent_config(opp, seed=seed, hunter_style=style, n_blocks=n_blocks, evader_scans=False,
-                              evader_kwargs=evader_kwargs_for(opp, {}, PER)))
+                              evader_kwargs=evader_kwargs_for(opp, extra, PER), **match_kw))
+    if face_hide:
+        hx, hy = m.evader_sm.hide
+        flip = math.pi if face_hide == 'away' else 0.   # 'away': the scan turn (180 deg) leaves us facing it
+        m.evader.pose = (*m.evader.pose[:2], wrap(math.atan2(hy - m.evader.pose[1], hx - m.evader.pose[0]) + flip))
     m.run()
-    return dict(seed=seed, opp=opp, lay=lay, style=SWEEP_STYLES[seed % len(SWEEP_STYLES)], result=m.result,
+    hide = tuple(round(v, 2) for v in m.evader_sm.hide)
+    return dict(seed=seed, opp=opp, lay=lay, hide=hide, mirror=mirror, style=SWEEP_STYLES[seed % len(SWEEP_STYLES)], result=m.result,
                 win=m.result.startswith('evader_wins'))
 
 
-def sweep(seeds=126, first=5000, radii_ft=('random', 18, 20, 22, 24), out=None):
-    jobs = [(s, o, l) for l in radii_ft for o in ('typical', 'strong') for s in range(first, first + seeds)]
+def sweep(seeds=126, first=5000, radii_ft=('random', 18, 20, 22, 24), out=None, extra=None, match_kw=None):
+    jobs = [(s, o, l, extra or {}, match_kw or {}) for l in radii_ft for o in ('typical', 'strong') for s in range(first, first + seeds)]
     with mp.Pool() as p:
         rows = p.map(sweep_one, jobs, chunksize=3)
     if out:

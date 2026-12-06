@@ -2009,3 +2009,18 @@ block boxes (fixed, announced field). Code at 9129336.
   sweeps that ring first).
 - Event 4: blocks moved to ~29.5 ft on each centerline, long side parallel to the inner-square side. Not simulated:
   Trader sim (sim/trader) should check it.
+
+## 2026-12-06 — Claude (laptop): Evader random hide on the pinwheel; sim Hunter-heading bias
+Details: docs/EVADER_TUNING_LOG.md "v8.2", data `johnny/test_logs/2026-12-06_event3_random_hide/`.
+- **Sim bias (affects the rules sweep above and Hunter numbers):** match2d always spawned the Hunter facing +x. The
+  "spiral 100 % / guard 4 %" split at 20 ft came from that plus our fixed hide. New `MatchConfig.hunter_spawn_yaw=None`
+  draws the heading from the seed (default 0 keeps old numbers). Desktop (Hunter): "spiral wins 0 % of hides at
+  20-22 ft" in TASKS is from the fixed heading; re-check with `hunter_spawn_yaw=None`.
+- Evader `hide_pick='random'` (best pose per cover, random among covers within 0.15 of the best; post-scan re-choice
+  keeps the drawn block). With random Hunter heading + coin flip + car placed facing **away** from its hide (the scan
+  turn turns it round): random 69 / 43 % (typical / strong) = fixed hide 68 / 46 % (discordant 84 / 88), no search
+  style below 45 %, rule losses 12 -> 3. Adopted for the pinwheel field.
+- Radius re-check, same setup: random blocks 52 / 32 %, 18 ft 71 / 44, **20 ft 71 / 44**, 22 ft 71 / 29, 24 ft
+  75 / 32. The 20 ft proposal stands.
+- event_node: `evader_block_layout:=ccw|cw`, `evader_hide_pick:=random`, `evader_hide_seed` (-1 = draw at launch).
+  The launch log gives the heading to place the car at. Not yet run under ROS.

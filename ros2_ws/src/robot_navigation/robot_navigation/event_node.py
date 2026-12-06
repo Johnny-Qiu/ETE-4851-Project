@@ -6,6 +6,7 @@ Perception/referee observations use the same contract on car and simulation.
 import json
 import math
 import os
+import random
 import signal
 from pathlib import Path
 import time
@@ -59,12 +60,33 @@ class EventNode(Node):
         if self.get_parameter('evader_v8').value:
             self.evader_opponent.update(wide_routes=True,stealth=True,stall=True,stall_hold_undiscovered=True,
                                         stall_min_cover_m=.7,stall_retreat=False)
+        # Event 3 pinwheel (docs/RULES_CHANGES.md, EVADER_TUNING_LOG.md v9): evader_block_layout ccw|cw = the referee's
+        # coin flip ('' = blocks unknown, found by the scan). evader_hide_pick random = hide behind a block drawn at
+        # random among the good ones (a fixed hide on a fixed field loses to any search passing it). The draw is
+        # made once at launch (evader_hide_seed -1 = new draw) so a reset keeps it; the log says which way to
+        # place the car.
+        for key,value in [('evader_block_layout',''),('evader_blocks_file',''),('evader_hide_pick','best'),('evader_hide_seed',-1)]:self.declare_parameter(key,value)
+        self.event_blocks=[]
+        layout=self.get_parameter('evader_block_layout').value
+        if layout:
+            cfg=json.loads(Path(self.get_parameter('evader_blocks_file').value or share/'config/event_blocks.json').read_text())
+            size=cfg['block_size_m']
+            self.event_blocks=[(b['x'],b['y'],b['yaw_rad'],size['length'],size['width']) for b in cfg['layouts'][layout]]
+        seed=int(self.get_parameter('evader_hide_seed').value)
+        self.evader_opponent.update(hide_pick=self.get_parameter('evader_hide_pick').value,
+                                    hide_seed=seed if seed>=0 else random.SystemRandom().randrange(2**31))
         role=self.get_parameter('role').value
         if role=='trader' and self.forward_only:raise ValueError('Forward-only QA is not a validated Trading Post departure policy')
-        self.core_factory={'evader':lambda:Evader([(*p['center'],math.atan2(p['outward'][1],p['outward'][0]),p['depth_m'],p['width_m']) if 'outward' in p and 'depth_m' in p else p['center'] for p in posts]+[(t['x'],t['y']) for t in getattr(self,'input',{}).get('tracks',[]) if t.get('grey_block',False)],align_radius=turning_radius(geometry) if self.forward_only or self.align_deployment else None,straight_approach=self.forward_only,**self.evader_opponent),
+        self.core_factory={'evader':lambda:Evader([(*p['center'],math.atan2(p['outward'][1],p['outward'][0]),p['depth_m'],p['width_m']) if 'outward' in p and 'depth_m' in p else p['center'] for p in posts]+self.event_blocks+[(t['x'],t['y']) for t in getattr(self,'input',{}).get('tracks',[]) if t.get('grey_block',False) and all(math.hypot(t['x']-b[0],t['y']-b[1])>.6 for b in self.event_blocks)],align_radius=turning_radius(geometry) if self.forward_only or self.align_deployment else None,straight_approach=self.forward_only,**self.evader_opponent),
                    'hunter':lambda:Hunter(length=self.own_size[0],width=self.own_size[1],feedback_rate_hz=geometry['telemetry_rate_hz'],covers=posts),
                    'trader':lambda:TradingPost((0,0),posts,geometry['wheelbase_m'],geometry['track_width_m'],departure_policy=self.departure_policy)}[role]
         self.core=self.core_factory()
+        if role=='evader':
+            hx,hy=self.core.hide
+            face=math.atan2(hy,hx)+(math.pi if self.core.scan_turn_rad>0 and not self.forward_only else 0.)
+            self.get_logger().info(f'Evader hide ({hx:.2f}, {hy:.2f}) m [{self.core.hide_pick}, seed {self.core.hide_seed}]; '
+                                   f'place the car at the origin facing {math.degrees(math.atan2(math.sin(face),math.cos(face))):.0f} deg '
+                                   f'(0 = +x east, 90 = +y north)')
         self.role=role;self.tf=Buffer();self.listener=TransformListener(self.tf,self)
         self.action=ActionClient(self,NavigateToPose,'navigate_to_pose')
         self.map_client=self.create_client(LoadMap,'map_server/load_map')

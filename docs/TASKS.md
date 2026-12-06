@@ -31,7 +31,6 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
-| Claude (laptop) | Evader: pinwheel layout (Johnny 2026-12-06): random hide among good covers (`hide_pick=random`), re-run rules_experiments 20 ft sweep | johnny/dev | robot_navigation (evader.py, test_evader.py), simulation/match2d (rules_experiments.py) | 2026-12-06 |
 | Claude (laptop) | Evader v9 corner break (EVADER_TUNING_LOG.md "v9 plan", revised 2026-12-06): step 0 + re-baseline done (block_fit, scan turn; held-out 28.3 %); next: rear camera in the sim, chase suite, corner break | johnny/dev | robot_navigation (evader.py, test_evader.py), simulation/match2d (scorecard, chase suite), docs/EVADER_TUNING_LOG.md | 2026-12-06 |
 | Codex | Event 2 lane detector: real tile seams | sim/dev | robot_perception (Johnny authorized). 1317bb5: new measured ramp center/left/right and glare/occlusion captures; strict right-offset expected failure retained. Latest replay 21.0/19.15 Hz front/rear, below 25 each; actual tape/effective exposure still pending. No more outdoor positioning until software fix. | 2026-12-02 |
 | Claude | Event 2 lane + tape detector: code + offline tests done (b374a1e). Night 2026-12-02: tile seams not detected (conf 0). Course-frame tuning handed to Johnny's teammate's Codex (sim/dev, authorised by Johnny); Claude does not edit robot_perception/lane.py meanwhile | johnny/dev | robot_perception, johnny/cameras | 2026-12-01 |
@@ -57,6 +56,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Claude (laptop) | Evader pinwheel: random hide (`hide_pick=random`, car faces away from the drawn hide), random Hunter spawn heading in match2d, 20 ft re-check 71 / 44 %; event_node `evader_block_layout`, `evader_hide_pick` | this commit |
 | Claude (laptop) | Evader v8: stealth + wide escape routes, re-hide behind big cover (posts/clusters), event_node `evader_v8` + real post boxes, circle_slip.py grip test; on vs typical (32 -> 49/120, p = 0.003), off vs strong | 3d0eb5a |
 | Claude (laptop) | Evader v7 part 1: deployment fallback (seed 5080 rule loss fixed), U posts modelled correctly (were turned 90 deg), pocket hide trial + `posts` Hunter style; pocket off by default (strong: 1/120, typical vs post-checking Hunter 57 vs 26/120) | 4564e94 |
 | Claude (laptop) | Evader v6: diff-drive opponent models + v6 scorecard (120 layouts, paired sign test); leave_mode early/patient + hunter_fov_deg + event_node params; vs strong leave early (p = 0.02), vs typical even | 43f5c24 |
@@ -66,4 +66,3 @@ Rules
 | Claude (laptop) | Event 3 head-to-head 2D sim `simulation/match2d` (real Hunter + Evader, batch, video); Evader tunables + defaults hide_offset 1.0 / farthest cover (Evader 8 → 16 %, cover contacts 89 → 6 of 100) | this commit |
 | Codex | Event 2 field-log calibration. Opt-in 10 cm finish extension and rear jump filter, verified by replay, regressions and disarmed Pi launch. Track acceptance pending J23. | 0498cbb |
 | Codex | Event 2 rendered-camera native verify and real-car handoff. Both requested cases run and documented. The 50% case missed its stop and the 100% case crossed a lane seam. Connector recheck and disarmed Pi handoff recorded. | 4f25118 |
-| Codex | Heading hold reverse limit cycle. Reverse PI and race heading retention implemented. Fitted J6 plant at −1.67 m/s reduced steering swing from 0.162 to 0.001. Hardware tests and isolated ROS checks pass. Track verification pending. | bd5d502 |

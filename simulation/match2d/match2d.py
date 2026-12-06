@@ -180,6 +180,7 @@ class MatchConfig:
     hunter_sees_blocks: bool = False
     hunter: CarConfig = field(default_factory=CarConfig)
     hunter_style: str = 'tour'      # see hunter_search_points
+    hunter_spawn_yaw: object = 0.   # heading when placed at the origin (rad); None = uniform random from the seed
     hunter_memory: bool = False     # wrap the Hunter in MemoryHunter (chases the last-seen Evader position)
     hunter_sensors: tuple = ()      # Sensor(...) list for the Hunter; empty = a LiDAR of lidar_range, cfg.hunter.lidar_fov_deg
     rule_checks: bool = True        # Evader rule violations end the match as a Hunter win
@@ -881,7 +882,12 @@ class Match:
         cfg = self.cfg
         if not self.hunter.active and self.t >= cfg.hunter_spawn_s:
             self.hunter.active = True
-            self.log('hunter: placed at origin')
+            if cfg.hunter_spawn_yaw is None:
+                yaw = random.Random(cfg.seed * 101 + 3).uniform(-math.pi, math.pi)
+            else:
+                yaw = float(cfg.hunter_spawn_yaw)
+            self.hunter.pose = (*self.hunter.pose[:2], yaw)
+            self.log(f'hunter: placed at origin, yaw {math.degrees(yaw):.0f} deg')
         de = self._strategy('evader', self.evader, self.evader_sm, self.hunter)
         dh = self._strategy('hunter', self.hunter, self.hunter_sm, self.evader) if self.hunter.active else None
         if dh is not None and dh.beep_s > 0:
