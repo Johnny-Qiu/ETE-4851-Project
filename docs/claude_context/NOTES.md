@@ -623,3 +623,7 @@ Caveats / follow-ups:
   We won't see other teams' strategies before match day. Decisions: leave early vs everyone; evader_v8 on vs the
   3 typical teams (held-out sim 32 -> 49/120, p = 0.003), off vs the strong team (22 -> 17, n.s.). Sim: only 3/190
   losses are from behind, so the juke rarely applies; the gain is stealth/wide routes. Next: circle_slip.py on grass.
+- 2026-12-05 v9 corner-break PLAN (not started, Johnny: "update the plans but don't execute"): rear camera judges
+  the chaser's range/closing; normal v8 evade when far, arm the sharp turn when it is clearly advancing; any block
+  or post corner, any edge/angle; test against the worst case = a Hunter that leads its aim (covers pure pursuit).
+  Plan: EVADER_TUNING_LOG.md "v9 plan"; Open row in TASKS.md.
