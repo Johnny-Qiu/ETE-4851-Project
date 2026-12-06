@@ -56,6 +56,15 @@ class Hunter:
         # keep chasing its dead-reckoned position this long instead of resuming
         # the search tour. Never shoots without a fresh track. Strategy tunable.
         self.memory_s=4.;self.lost=None;self.rejoin_m=3.
+        # Chase tunables (match2d hunter_bench). guard_away (off: no gain on held-out seeds): an Evader moving
+        # away from its entry (reversing out of a hide) will turn back toward
+        # it, so guard its shortest escape line, assuming it runs at
+        # evader_speed, instead of leading the reverse. close_m: inside this
+        # gap a moving target is chased directly, close_lead_s ahead, with no
+        # goal hold (a 2 s hold at ~1 m/s let it slip past at 0.5 m).
+        self.guard_away=False;self.evader_speed=1.2;self.close_m=3.;self.close_lead_s=.5
+        # Close-range goals are replaced at most this often (Nav2 replans each one).
+        self.close_replan_s=.2
 
     def tick(self,o):
         if not inside(o.pose,0):return Decision('DONE',velocity=(0.,0.),result='out_of_bounds')
@@ -141,6 +150,20 @@ class Hunter:
 
     def pursue(self,o,target,state):
         """Nav2 goal toward a target (seen now, or remembered while lost)."""
+        speed=math.hypot(target.vx,target.vy)
+        if speed>.05 and self.close_m>0:
+            gap=exterior_gap(corners(o.pose,self.length,self.width),corners((*target.xy,target.yaw),target.length,target.width))
+            if gap<self.close_m:
+                if self.goal is not None and o.now-self.goal_time<self.close_replan_s:
+                    return Decision(state,goal=self.goal,speed_limit=self.speed)
+                lead=(target.x+target.vx*self.close_lead_s,target.y+target.vy*self.close_lead_s)
+                heading=math.atan2(lead[1]-o.pose[1],lead[0]-o.pose[0])
+                relative=heading-target.yaw
+                support=(abs(math.cos(relative))*target.length+abs(math.sin(relative))*target.width)/2
+                stand_off=self.length/2+support+.05
+                goal=(lead[0]-stand_off*math.cos(heading),lead[1]-stand_off*math.sin(heading),heading)
+                self.goal=goal;self.goal_time=o.now
+                return Decision(state,goal=goal,speed_limit=self.speed)
         cut=self.cut_off(o.pose,target,self.hidden_zone[target.id])
         if cut is not None:return Decision(state,goal=self.steady(cut,o.now,heading=False),speed_limit=self.speed)
         if math.hypot(target.vx,target.vy)<=.05:
@@ -204,8 +227,10 @@ class Hunter:
         # No extrapolation of a sideways runner's crossing: it turns when it
         # chooses, and predicting 3 m ahead sent the Hunter the wrong way
         # (side_fast 0/4 with it, 3/3 without). The 2 s goal hold limits churn.
-        if (target.vx*(entry[0]-target.x)+target.vy*(entry[1]-target.y))<-.05*speed*to_entry:return None
-        point=self.earliest_on_track(pose,target,home)
+        away=(target.vx*(entry[0]-target.x)+target.vy*(entry[1]-target.y))<-.05*speed*to_entry
+        if away and not self.guard_away:return None
+        if away:speed=self.evader_speed
+        point=None if away else self.earliest_on_track(pose,target,home)
         if point is None:
             point=entry
             for i in range(1,int(to_entry/.1)+1):

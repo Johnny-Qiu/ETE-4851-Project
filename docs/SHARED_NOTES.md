@@ -1838,3 +1838,20 @@ Johnny's choice: search close to the origin first, then spiral out. hunter.py be
   (laptop: add 'spiral' to HUNTER_STYLES when you next re-baseline the Evader).
 - Tests: 150 passed, 17 skipped (two stale-track tests now expect REACQUIRE, then SEARCH after memory_s; new spiral
   and zone carry-over tests). Not yet run in CoppeliaSim or on the car.
+
+## 2026-12-05 — Claude (desktop): Hunter close-range pursuit (match2d Hunter ~76 % -> ~90 %)
+
+Johnny asked for unattended tuning of the chase losses. Loss breakdown after the spiral (default Hunter, seeds
+4000+, 67 losses of 240): 48 got within 0.5–1 m of the Evader but never under 0.457 m, 14 never within 1 m, 4 in range
+without a shot, 1 three-miss. Not lost targets: the Hunter saw the Evader ~95 % of the time.
+Trace (seed 4007): the Evader reverses out of its hide; the Hunter led that reverse motion 8 s ahead and swung
+past; the Evader then drove forward past it at 0.5 m while the 2 s goal hold kept the Hunter on a stale goal.
+- hunter.py `pursue`: a moving target within `close_m` = 3 m gap is chased directly, `close_lead_s` = 0.5 s ahead,
+  goal stand-off 0.05 m, goal replaced every `close_replan_s` = 0.2 s (no 2 s hold).
+- `guard_away` (guard the shortest escape line when the Evader moves away from it) is built but off: no reliable
+  gain (tuning 93.8 vs 91.2 %, held-out 91.2 vs 91.7 % and 87.9 vs 89.6 %).
+- Held-out results, 240 matches each: seeds 5000+ 79.2 -> 91.7 %, seeds 6000+ 72.1 -> 89.6 %.
+- Sensitive to how fast a new goal takes effect: replan every tick 97.5/93.3 %, 0.2 s 91.2/87.9 %, 0.5 s 85.0/87.1 %.
+  The 2D stand-in replans instantly. On the real stack Nav2 goal preemption latency decides this. If it is slow,
+  the close-range chase could send direct velocity commands at 25 Hz instead (Decision.velocity, as the Evader
+  backout does), at the cost of Nav2 obstacle avoidance near blocks. Decision for Johnny, not built.

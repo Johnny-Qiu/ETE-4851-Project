@@ -7,6 +7,7 @@ from robot_navigation.hunter import SEARCH_RING, spiral_points
 
 def test_intercept_leads_a_crossing_target_and_rejects_a_stale_track():
     hunter = Hunter(length=.34, width=.24)
+    hunter.close_m = 0.  # longer-range lead; close-range pursuit has its own test
     target = Track('crossing', 6., 3., vy=.5, seen=80., moving_for=2.)
     decision = hunter.tick(Observation(80., (2., 2., 0.), tracks=[target]))
     assert decision.state == 'INTERCEPT'
@@ -48,6 +49,7 @@ def test_fleeing_target_is_cut_off_on_its_way_into_the_opposite_zone():
     # Hid in zone I, now fleeing west through zone IV toward zone III: it must
     # cross x=0 at y=-1.5. Block that path instead of trailing it.
     hunter = Hunter(length=.34, width=.28)
+    hunter.close_m = 0.  # cut-off geometry; close-range pursuit has its own test
     hunter.hidden_zone['flee'] = (1, 1)
     target = Track('flee', 3., -1.5, vx=-.8, seen=80., moving_for=2.)
     goal = hunter.tick(Observation(80., (2., .5, -1.57), tracks=[target])).goal
@@ -222,3 +224,19 @@ def test_reacquired_evader_keeps_the_zone_it_hid_in():
     again = Track('b', -.8, 3., vx=-1., seen=82., moving_for=2.)
     hunter.tick(Observation(82., (2., 0., math.pi), tracks=[again]))
     assert hunter.hidden_zone['b'] == (1, 1)
+
+
+def test_close_moving_target_is_chased_directly_without_the_goal_hold():
+    # Within close_m a moving Evader is chased close_lead_s ahead of it, and
+    # the goal follows it every close_replan_s instead of the 2 s hold.
+    hunter = Hunter(length=.34, width=.28)
+    hunter.hidden_zone['e'] = (1, 1)
+    pose = (1., 1., 0.)
+    target = Track('e', 2.5, 1., vy=1., seen=80., moving_for=2.)
+    goal = hunter.tick(Observation(80., pose, tracks=[target])).goal
+    lead = (2.5, 1. + hunter.close_lead_s)
+    assert math.hypot(goal[0] - lead[0], goal[1] - lead[1]) < .6
+    assert abs(goal[2] - math.atan2(lead[1] - pose[1], lead[0] - pose[0])) < 1e-6
+    target = Track('e', 2.5, 1.5, vy=1., seen=80.5, moving_for=2.)
+    moved = hunter.tick(Observation(80.5, pose, tracks=[target])).goal
+    assert moved[1] > goal[1] + .3  # followed it, no 2 s hold
