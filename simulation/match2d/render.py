@@ -51,9 +51,12 @@ def main():
     ap.add_argument('--out', default='event3_match.mp4')
     ap.add_argument('--seconds', type=float, default=10.)
     ap.add_argument('--fps', type=int, default=30)
+    ap.add_argument('--hunter', default='tour', help="search style; 'spiral' = hunter.py as event_node.py runs it")
+    ap.add_argument('--hunter-sees-blocks', action='store_true', help='as hunter_bench.py')
     a = ap.parse_args()
 
-    m = Match(MatchConfig(seed=a.seed, n_blocks=a.blocks))
+    m = Match(MatchConfig(seed=a.seed, n_blocks=a.blocks, hunter_style=a.hunter,
+                          hunter_sees_blocks=a.hunter_sees_blocks))
     result = m.run()
     frames = m.frames
     dt = m.cfg.dt
