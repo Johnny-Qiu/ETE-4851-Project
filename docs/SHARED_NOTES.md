@@ -2081,3 +2081,39 @@ Details: docs/EVADER_TUNING_LOG.md "v8.2", data `johnny/test_logs/2026-12-06_eve
   75 / 32. The 20 ft proposal stands.
 - event_node: `evader_block_layout:=ccw|cw`, `evader_hide_pick:=random`, `evader_hide_seed` (-1 = draw at launch).
   The launch log gives the heading to place the car at. Not yet run under ROS.
+
+## 2026-12-06 — Claude (desktop): Hunter at 12 m LiDAR on the pinwheel; tail-chase goal (league 82 -> 85 %)
+Johnny: assume every team has a 12 m LiDAR like ours; the pinwheel mirror is a coin flip per match (not fixed); 20 ft
+is the fixed radius (RULES_CHANGES.md now says so); the Hunter must still hunt, not only guard; options against a
+faster Evader. Data: `johnny/test_logs/2026-12-06_event3_lidar12/` (hunter_*.txt = bench output with lost matches).
+- hunter_bench: `--lidar` (default **12**, both cars; was cells 6 / 10 m) and `--spawn-yaw` (default **random**, the
+  laptop's heading-bias fix). All numbers below: `--field pinwheel` (coin flip per seed), league, 30 seeds x 10
+  opponents = 300 matches per variant; tuning seeds 5000, fresh seeds 7000.
+- Baseline at 12 m (seeds 5000): 81.3 % (ours 80, juker 70, edge 80, bolter 87, fast 13). Without the late centre
+  loop (`guard_from_s=999`): 74.7 %. Search longer before the loop (guard from 85 / 95 / 110 s): 74.3 / 75.7 / 75.0 %.
+  Shadow search (go where we have not looked): 67.3 %; until 75 s then the loop 72.3 %; also capped at 8 m 73.3 %.
+  More searching keeps losing: finding the Evader far out starts its run from where we cannot catch it.
+- **Adopted, hunter.py `close_goal_min_m` = 1.5 (with `tail_min_speed` 0.5, `tail_cos` 0.7):** in a tail chase
+  (target >= 0.5 m/s, moving away from us) the close-pursuit goal is slid on along the Evader's motion until it is
+  1.5 m from us. Cause (juker seed 5000): the goal sat ~0.4 m ahead, the Nav2 stand-in brakes toward its goal
+  (so does Nav2), and we trailed a 0.92 m/s Evader at 0.9 m all the way to its safe zone. Tuning 81.3 -> 84.7 %;
+  **fresh seeds 7000: 82.0 -> 85.3 %** (juker 90 -> 100, edge 83 -> 93, bolter 77 -> 83, none worse); 2 m 85.7 %;
+  random-block field (seeds 5000 x 10): 81.3 -> 83.3 %. Applied to every moving target instead (no tail test):
+  1 m 77.0 %, 1.5 m 54.7 % (overshoots a pivoting or stopping robot: diff_post 97 -> 20). New unit test.
+  On the real stack this depends on how Nav2/MPPI slows toward a goal 1.5 m out; check in CoppeliaSim.
+- **Shots fired short:** the Hunter's own gap reads ~0.1–0.15 m below the true gap in tail chases (juker seeds
+  5000 / 5010: estimated 0.36 / 0.27 m, true 0.48 / 0.43 m), so shot 1 is often a miss. Projecting the track ahead by
+  its age + 0.1 s (`gap_lead_s`) did not fix it (seed 5010 still 0.35 vs 0.48) and lost overall (52.7 % with the
+  untargeted goal push). Not kept. Likely one-face track footprints; open item.
+- **Faster Evader (fast: 1.6–2.0 m/s diff drive, flees on sight within 4–8 m, runs wide):** 13 % at every Hunter
+  setting above. Hunter top speed (seeds 5000 x 60, fast only): 1.2 m/s 11.7 %, 1.4 m/s 18.3 %, **1.64 m/s (our
+  measured flat-out pavement speed) 36.7 %**. Speed is the biggest lever we have against it; grass speed (J5) decides.
+  Seed 5002 trace: it parks right behind the west block; from the origin the block hides us until 1.8 m, then it
+  pivots and runs round the far side.
+- **Covered approach (Johnny's "drive behind the U / use the cover") tried, not kept:** a parked target with a post or
+  block beside it was approached via a staging point behind that cover (out of its sight), then from its escape
+  side; v2 first joins the cover's shadow line up to 6 m out. 78.3 % (v1), 80.7 % (v2) vs 81.3 %; fast 13 % either way.
+  Why: line of sight is mutual: when we see a parked Evader it sees us, and the fast one flees on sight. Hiding the
+  approach only helps if we commit to a suspected hide BEFORE seeing anything (drive straight out at a block or post
+  from the centre, which keeps it between us) — that is a "raid" search, not built.
+- Our Evader in the league ('ours') still breaks the stationary minute in a few matches (2–4 of 30), as before.

@@ -70,6 +70,14 @@ class Hunter:
         # Close pursuit only for a target at least this fast: a noisy track of a
         # parked Evader shows ~0.3 m/s at 0.1 m position noise (match2d).
         self.close_min_speed=.05
+        # Close pursuit goal at least this far from us (0: off), see pursue.
+        # match2d 12 m pinwheel league, fresh seeds 7000: 82.0 -> 85.3 % (juker
+        # 90 -> 100, edge 83 -> 93), no opponent worse; 2 m 85.7 %. Untargeted
+        # (every moving target): 1 m 77 %, 1.5 m 55 %.
+        self.close_goal_min_m=1.5
+        # ... only in a tail chase: target at least this fast, moving away
+        # from us (cosine between its velocity and our bearing to it).
+        self.tail_min_speed=.5;self.tail_cos=.7
         # Hold still after placement (1:00) until this referee time, for the
         # tracker to settle. Strategy tunable.
         self.start_s=63.
@@ -263,6 +271,17 @@ class Hunter:
                 support=(abs(math.cos(relative))*target.length+abs(math.sin(relative))*target.width)/2
                 stand_off=self.length/2+support+.05
                 goal=(lead[0]-stand_off*math.cos(heading),lead[1]-stand_off*math.sin(heading),heading)
+                bx,by=target.x-o.pose[0],target.y-o.pose[1];bd=max(1e-6,math.hypot(bx,by))
+                tail=speed>=self.tail_min_speed and (target.vx*bx+target.vy*by)/(speed*bd)>=self.tail_cos
+                if self.close_goal_min_m>0 and tail:
+                    # Nav2 slows toward its goal: a goal just ahead of us in a
+                    # tail chase brakes us below the Evader's speed. Slide it on
+                    # along the Evader's motion (cells it has not reached yet)
+                    # until it is close_goal_min_m away; shots go by gap anyway.
+                    ux,uy=target.vx/speed,target.vy/speed;gx,gy=goal[0],goal[1];k=0
+                    while distance(o.pose,(gx,gy))<self.close_goal_min_m and k<30 and inside((gx+.1*ux,gy+.1*uy),.6):
+                        gx+=.1*ux;gy+=.1*uy;k+=1
+                    goal=(gx,gy,math.atan2(gy-o.pose[1],gx-o.pose[0]))
                 self.goal=goal;self.goal_time=o.now
                 return Decision(state,goal=goal,speed_limit=self.speed)
         cut=self.cut_off(o.pose,target,self.hidden_zone[target.id])

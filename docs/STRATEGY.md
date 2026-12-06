@@ -22,7 +22,7 @@ Field frame `map`: origin at the course centre, +X east, +Y north (field-map dir
 | Posts | U-shape, 32 × 16 in footprint, 8 in tall; pocket ≈ 16 in wide × 8 in deep; colours red / orange / blue / violet, colour-to-corner assignment changes; opening direction per STL (`simulation/coppeliasim/assets/grass_games_map.stl`) |
 | Post tags | 4 ArUco/AprilTags per post: inside face of the back wall (in the pocket), outside back face, outside of each arm. Family/IDs (pending) |
 | Cinder blocks | 8 × 16 in footprint, 8 in tall. **Proposed Event 3 layout (2026-12-06, docs/RULES_CHANGES.md):** 4-block pinwheel, one per zone, centre 20 ft (6.10 m) out along each centerline and 2 ft (0.61 m) off it, long face toward the origin, coin flip picks ccw / cw mirror. Config `robot_navigation/config/event_blocks.json`. Event 4 placement pending |
-| Our LiDAR | RPLIDAR C1, 12 m max, **front sector only** (INTERFACES.md). Objects under ~7 in tall are invisible to it |
+| Our LiDAR | RPLIDAR C1, 12 m max, **front sector only** (INTERFACES.md). Objects under ~7 in tall are invisible to it. Planning assumption (Johnny 2026-12-06): every other team also has a 12 m LiDAR |
 | Our speed | **1.64 m/s** at 100 % throttle, flying start, lane run (speed test #1, 2026-11-29). Grass not measured yet; assume 1.15–1.4 m/s (15–30 % loss). Autonomous cruise will be lower (LiDAR/telemetry 10 Hz). Old 0.225 m/s calibration figure was a slow test setting |
 | Shape | wheels sit at the corners, little overhang past the axles, so short straight reversing clears obstacles |
 
@@ -212,6 +212,14 @@ INTERCEPT (evader confirmed)
   predict its path to the nearest crossing into that zone; drive to a point on that path that we reach first
   if it is stationary: approach directly, from the side its escape route leaves
   this is the "veering toward it" moment: it will flee now, so commit fully
+  close pursuit (< 3 m gap, built): goal at the earliest reachable point ahead of it, replaced every 0.2 s; in a
+  tail chase (it runs away from us at >= 0.5 m/s) the goal is kept >= 1.5 m ahead of us so Nav2 never brakes
+  toward it (2026-12-06: league 82 -> 85 %)
+GUARD   (built, from 1:15 with no Evader in sight): loop a 2 m circle round the centre, front LiDAR sweeping all round
+  once a lap (12 m range: most of the inner field). Searching longer or farther out tested worse (74-76 % vs 81 %)
+FASTER EVADER (1.6-2.0 m/s, sim 13 %): no chase catches it from behind. What helps: our own top speed (sim 12 / 18 /
+  37 % at 1.2 / 1.4 / 1.64 m/s), being central when it runs, and the 3:00 timeout. A diff drive pivots in place, so
+  it is only limited to wide turns while running flat out (grip: radius ~ v^2 / 4 m/s^2, 0.6-1 m)
 SHOOT   (shot ladder, agreed 2026-11-30: keep firing as the gap closes)
   every shot needs: line of sight clear (no occupied costmap cells between us)
                     AND target track fresh (< 0.3 s) AND we are still closing (gap shrinking)

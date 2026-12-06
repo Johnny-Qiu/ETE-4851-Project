@@ -1,0 +1,9 @@
+default                            Hunter mean  83.3 %  worst  13.3 % (fast)  discovered 294/300 median  80.7 s
+    ours  60  diff  87  diff_post  97  blind 100  bolter  90  edge  93  freezer 100  juker  93  reverser 100  fast  13
+    hunter_wins_hit 244, evader_wins_extracted 50, hunter_wins_rule_evader_moved_in_stationary_minute 5, hunter_wins_timeout 1
+    other results by opponent: diff_post hunter_wins_rule_evader_moved_in_stationary_minute 3, ours hunter_wins_rule_evader_moved_in_stationary_minute 1, diff hunter_wins_rule_evader_moved_in_stationary_minute 1, reverser hunter_wins_timeout 1
+default@close_goal_min_m=0         Hunter mean  81.3 %  worst  13.3 % (fast)  discovered 294/300 median  80.7 s
+    ours  53  diff  87  diff_post  97  blind 100  bolter  83  edge  93  freezer 100  juker  90  reverser  97  fast  13
+    hunter_wins_hit 238, evader_wins_extracted 56, hunter_wins_rule_evader_moved_in_stationary_minute 5, hunter_wins_timeout 1
+    other results by opponent: diff_post hunter_wins_rule_evader_moved_in_stationary_minute 3, ours hunter_wins_rule_evader_moved_in_stationary_minute 1, diff hunter_wins_rule_evader_moved_in_stationary_minute 1, reverser hunter_wins_timeout 1
+255 s wall, 600 matches

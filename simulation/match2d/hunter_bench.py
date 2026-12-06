@@ -34,7 +34,7 @@ import opponents
 from match2d import Match, MatchConfig
 from robot_navigation import hunter as H
 
-LIDARS = (6., 10.)
+LIDARS = (12.,)   # m; Johnny 2026-12-06: assume every team has a 12 m LiDAR like our RPLIDAR C1 (both cars)
 BLOCKS = (1, 3, 5)
 LEAGUE = ('ours', 'diff', 'diff_post') + opponents.LEAGUE
 
@@ -52,7 +52,7 @@ def hunter_kwargs(base):
 
 
 def one(job):
-    seed, name, lidar, blocks, noise, hspeed, opponent, sensing, layout = job
+    seed, name, lidar, blocks, noise, hspeed, opponent, sensing, layout, spawn_yaw = job
     base, _, attrs = name.partition('@')
     kw = hunter_kwargs(base)
     sets = {k: float(v) for k, v in (p.split('=') for p in attrs.split(',') if p)}
@@ -64,7 +64,8 @@ def one(job):
         return h
 
     cfg = MatchConfig(seed=seed, lidar_range=lidar, n_blocks=blocks, hunter_sees_blocks=True, track_noise=noise,
-                      evader_model=opponent, sensing=sensing, block_layout=layout)
+                      evader_model=opponent, sensing=sensing, block_layout=layout,
+                      hunter_spawn_yaw=spawn_yaw)
     cfg.hunter.max_speed = hspeed
     m = Match(cfg, hunter_factory=factory)
     result = m.run()
@@ -101,7 +102,7 @@ def report(names, rows, seeds):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('variants', nargs='+')
-    ap.add_argument('--seeds', type=int, default=20, help='seeds per cell (6 cells per variant)')
+    ap.add_argument('--seeds', type=int, default=20, help='seeds per cell (cells = LiDAR ranges x block counts)')
     ap.add_argument('--first-seed', type=int, default=5000)
     ap.add_argument('--noise', type=float, default=MatchConfig.track_noise, help='tracker position noise, m (1 sigma)')
     ap.add_argument('--hunter-speed', type=float, default=1.2, help='Hunter top speed, m/s (Evader stays 1.2)')
@@ -111,14 +112,20 @@ def main():
     ap.add_argument('--field', default='random', choices=('random', 'pinwheel', 'ccw', 'cw'),
                     help="cinder blocks: 'random' (1/3/5 anywhere) or the announced layout of the proposed rules "
                          "(event_blocks.json; 'pinwheel' = coin flip per seed, cells are then LiDAR range only)")
+    ap.add_argument('--lidar', default=','.join(f'{x:g}' for x in LIDARS),
+                    help='LiDAR range(s) in m for both cars, comma list (each is a bench cell)')
+    ap.add_argument('--spawn-yaw', default='random',
+                    help="Hunter heading when placed at the origin: 'random' (drawn per seed) or radians")
     a = ap.parse_args()
+    lidars = tuple(float(x) for x in a.lidar.split(','))
+    spawn_yaw = None if a.spawn_yaw == 'random' else float(a.spawn_yaw)
     opps = LEAGUE if a.opponent == 'league' else tuple(a.opponent.split(','))
     bad = [o for o in opps if o not in LEAGUE]
     if bad:
         ap.error(f'unknown opponent(s) {bad}; choose from {LEAGUE}')
     blocks = BLOCKS if a.field == 'random' else (4,)
-    jobs = [(s, n, li, bl, a.noise, a.hunter_speed, o, a.sensing, a.field) for n in a.variants for o in opps
-            for li, bl in itertools.product(LIDARS, blocks) for s in range(a.first_seed, a.first_seed + a.seeds)]
+    jobs = [(s, n, li, bl, a.noise, a.hunter_speed, o, a.sensing, a.field, spawn_yaw) for n in a.variants for o in opps
+            for li, bl in itertools.product(lidars, blocks) for s in range(a.first_seed, a.first_seed + a.seeds)]
     t0 = time.time()
     with mp.Pool() as pool:
         rows = pool.map(one, jobs, chunksize=4)

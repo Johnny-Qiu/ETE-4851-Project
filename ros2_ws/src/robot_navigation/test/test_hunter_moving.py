@@ -257,6 +257,26 @@ def test_close_pursuit_aims_at_a_reachable_point_ahead_of_the_target():
     assert goal[1] < target.y + 2. * 1. + .1  # within the 2 s cap
 
 
+def test_tail_chase_goal_stays_far_enough_ahead_not_to_brake():
+    # Nav2 slows toward its goal: in a tail chase the goal is slid on along the
+    # Evader's motion to close_goal_min_m from us (match2d juker seed 5000:
+    # trailed a 0.92 m/s Evader at ~0.9 m to its safe zone).
+    hunter = Hunter(length=.34, width=.28)
+    hunter.hidden_zone['e'] = (-1, -1)
+    pose = (0., 0., 0.)
+    away = Track('e', 1., 0., vx=1., seen=80., moving_for=2.)
+    goal = hunter.tick(Observation(80., pose, tracks=[away])).goal
+    assert math.hypot(*goal[:2]) >= hunter.close_goal_min_m - 1e-6
+    assert abs(goal[1]) < 1e-6 and goal[0] > away.x   # on its line, ahead of it
+    # Not a tail chase (too slow, or crossing): the goal is not pushed.
+    for i, other in enumerate((Track('s', 1., 0., vx=.3, seen=81., moving_for=2.),
+                               Track('c', 1., 0., vy=1., seen=82., moving_for=2.))):
+        hunter = Hunter(length=.34, width=.28)
+        hunter.hidden_zone[other.id] = (-1, -1)
+        goal = hunter.tick(Observation(other.seen, pose, tracks=[other])).goal
+        assert math.hypot(*goal[:2]) < hunter.close_goal_min_m
+
+
 def test_late_guard_loops_the_centre_and_still_chases_a_seen_target():
     hunter = Hunter(length=.34, width=.24)
     hunter.guard_from_s = 80.
