@@ -618,3 +618,8 @@ Caveats / follow-ups:
 - 2026-12-05 Evader v7 part 1 (4564e94): deployment give-up fixed. Johnny's U-pocket hide (reverse in, nose out)
   built as pocket_hide, OFF by default: never vs the strong team (1/120 when it checks posts); vs the typical teams
   only if practice shows they drive out to the posts (57 vs 26/120 in sim). match2d posts were turned 90 deg, fixed.
+- 2026-12-05 Evader v8 (3d0eb5a). Johnny's rule answers: after the stationary minute the Evader may go undiscovered,
+  and it MAY stop and hide again on the way to the safe zone (closes the v5 stall_hold_undiscovered question).
+  We won't see other teams' strategies before match day. Decisions: leave early vs everyone; evader_v8 on vs the
+  3 typical teams (held-out sim 32 -> 49/120, p = 0.003), off vs the strong team (22 -> 17, n.s.). Sim: only 3/190
+  losses are from behind, so the juke rarely applies; the gain is stealth/wide routes. Next: circle_slip.py on grass.
