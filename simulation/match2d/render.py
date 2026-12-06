@@ -53,11 +53,39 @@ def main():
     ap.add_argument('--fps', type=int, default=30)
     ap.add_argument('--hunter', default='tour', help="search style; 'spiral' = hunter.py as event_node.py runs it")
     ap.add_argument('--hunter-sees-blocks', action='store_true', help='as hunter_bench.py')
+    ap.add_argument('--variant', default=None, help="a hunter_bench.py variant, e.g. 'shadow@search_max_radius=5'")
+    ap.add_argument('--opponent', default='ours', choices=('ours', 'diff', 'diff_post'))
+    ap.add_argument('--lidar', type=float, default=10.)
+    ap.add_argument('--sensing', default='scan', choices=('scan', 'points'))
     a = ap.parse_args()
 
-    m = Match(MatchConfig(seed=a.seed, n_blocks=a.blocks, hunter_style=a.hunter,
-                          hunter_sees_blocks=a.hunter_sees_blocks))
-    result = m.run()
+    factory = None
+    if a.variant:
+        from hunter_bench import hunter_kwargs
+        from robot_navigation import hunter as H
+        base, _, attrs = a.variant.partition('@')
+        sets = {k: float(v) for k, v in (q.split('=') for q in attrs.split(',') if q)}
+
+        def factory(car):
+            h = H.Hunter(**hunter_kwargs(base), length=car.length, width=car.width)
+            for k, v in sets.items():
+                setattr(h, k, v)
+            return h
+    m = Match(MatchConfig(seed=a.seed, n_blocks=a.blocks, hunter_style=a.hunter, lidar_range=a.lidar,
+                          hunter_sees_blocks=a.hunter_sees_blocks, evader_model=a.opponent, sensing=a.sensing),
+              hunter_factory=factory)
+    # What the Hunter senses, every 0.2 s: its LiDAR returns and the cells its search map still has as unknown.
+    sensed = {}
+    while m.result is None:
+        m.step()
+        k = len(m.frames) - 1
+        if m.hunter.active and k % 4 == 0:
+            tr = m.trackers['hunter']
+            smap = getattr(m.hunter_sm, 'map', None)
+            sensed[k] = (list(getattr(tr, 'points', [])),
+                         [(smap.cells[c], smap.weight[c]) for c in smap.unseen] if smap is not None else [])
+    m.log(f'RESULT {m.result}')
+    result = m.result
     frames = m.frames
     dt = m.cfg.dt
     times = schedule(frames[-1].t, m.cfg.hunter_spawn_s, a.seconds, a.fps)
@@ -80,6 +108,9 @@ def main():
     fig.text(0.02, 0.95, 'Event 3 Search & Destroy: Hunter vs Evader (2D sim, real state machines)',
              fontsize=22, weight='bold')
     title = fig.text(0.02, 0.91, '', fontsize=16)
+    if sensed:
+        fig.text(0.02, 0.015, 'dots: Hunter LiDAR returns (red = on the Evader)    orange: what the Hunter has not seen yet '
+                 '(dark = hidden from the centre by cover)', fontsize=13, color='#444444')
     status = fig.text(0.52, 0.91, '', fontsize=16, family='monospace')
     banner = fig.text(0.5, 0.1, '', fontsize=44, weight='bold', ha='center', va='center',
                       bbox=dict(fc='white', ec='k', alpha=0.9), visible=False)
@@ -92,6 +123,20 @@ def main():
         for art in dyn:
             art.remove()
         dyn = []
+        snap = sensed.get(i - i % 4)
+        if snap is not None:
+            pts, unseen = snap
+            if unseen:
+                heavy = [p for p, w in unseen if w > 1]
+                light = [p for p, w in unseen if w <= 1]
+                for group, alpha in ((light, 0.12), (heavy, 0.45)):
+                    if group:
+                        dyn.append(axf.scatter([p[0] for p in group], [p[1] for p in group], s=9, marker='s',
+                                               c='#ff7f0e', alpha=alpha, lw=0, zorder=1))
+            for ax, size in ((axf, 6), (axz, 18)):
+                if pts:
+                    dyn.append(ax.scatter([p[0] for p in pts], [p[1] for p in pts], s=size,
+                                          c=['#d62728' if p[2] == 'car' else '#222222' for p in pts], zorder=9, lw=0))
         for ax, scale in ((axf, 1.0), (axz, 1.0)):
             for pose, col, name, trail_key in ((f.evader, E_COL, 'E', 'evader'), (f.hunter, H_COL, 'H', 'hunter')):
                 if pose is None:

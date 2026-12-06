@@ -8,8 +8,14 @@ before going to CoppeliaSim or the car. What is real and what is a stand-in:
 - STAND-IN for Nav2 + MPPI: GoalFollower, a pure-pursuit follower on a short heading-aware path, limited by a
   minimum turning radius, max speed and acceleration, with a simple detour around obstacles. It can reverse a
   short distance to a goal behind it.
-- STAND-IN for perception: a 360 deg LiDAR-like tracker with range limit, occlusion by posts/blocks, position noise
-  and finite-difference velocity (same Track fields the ROS tracker fills).
+- Perception (sensing='scan', default): simulated RPLIDAR C1 scans (0.72 deg steps, 10 Hz, range noise, sensor
+  0.14 m ahead of centre, front 180 deg only on our car) through the REAL robot_perception cluster() rules (>= 3
+  points per blob) and Kalman Tracker. Blobs are labelled by the object most of their points hit (car / block /
+  post), standing in for the camera classifier. sensing='points' is the old optimistic model (seen if the centre or
+  any one footprint corner has a clear line, true position + noise, finite-difference velocity).
+- Opponent model (evader_model): 'ours' = our Evader on our 4WS car; 'diff' = the same Evader logic on a
+  differential-drive robot (turns in place, never backs out of its hide, 360 deg LiDAR); 'diff_post' = that robot
+  hiding at the corner posts (escape-length limit lifted).
 - STAND-IN for the referee: valid shot = beep while closest exterior gap < 18 in (0.457 m) and clear line of sight;
   extraction = any footprint corner inside the diagonally opposite zone; out of bounds; 3:00 timeout.
 
@@ -28,6 +34,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'ros2_ws' / 'src' / 'robot_navigation'))
+sys.path.insert(0, str(ROOT / 'ros2_ws' / 'src' / 'robot_perception'))
+from robot_perception import tracking  # noqa: E402
 from robot_navigation.event_common import BOUND, Observation, Track, corners, exterior_gap, wrap  # noqa: E402
 from robot_navigation.evader import Evader  # noqa: E402
 from robot_navigation.hunter import Hunter  # noqa: E402
@@ -69,6 +77,21 @@ class CarConfig:
     accel: float = 1.0              # m/s^2 (also braking)
     min_turn_radius: float = 0.55   # m, 4WS opposite-phase
     reverse_speed: float = 0.4
+    # drive 'ackermann' (our 4WS car: curvature-limited) or 'diff' (differential drive: turns in place; yaw rate
+    # and yaw acceleration limits; wheel speeds |v| +- w*track/2 within max_speed, so turning costs forward
+    # speed; lateral grip |v*w| <= lat_accel).
+    drive: str = 'ackermann'
+    max_yaw_rate: float = 3.0       # rad/s (diff)
+    yaw_accel: float = 10.          # rad/s^2 (diff)
+    track: float = 0.25             # m, wheel separation (diff)
+    lat_accel: float = 4.           # m/s^2, ~0.4 g on grass (diff)
+    lidar_fov_deg: float = 180.     # our C1: rear half blocked by the car body (SHARED_NOTES "Sensors")
+    lidar_offset: float = 0.1397    # m ahead of centre
+
+
+def diff_car():
+    """An opponent differential-drive robot (assumed: our size and top speed, 360 deg LiDAR at its centre)."""
+    return CarConfig(drive='diff', min_turn_radius=0.05, lidar_fov_deg=360., lidar_offset=0.)
 
 
 @dataclass
@@ -78,7 +101,12 @@ class MatchConfig:
     duration: float = 180.
     hunter_spawn_s: float = 60.
     lidar_range: float = 10.        # m
-    track_noise: float = 0.03       # m, 1-sigma position noise
+    sensing: str = 'scan'           # 'scan' (realistic LiDAR + real tracker) or 'points' (old optimistic model)
+    lidar_step_deg: float = 0.72    # RPLIDAR C1 at 10 Hz
+    lidar_hz: float = 10.
+    range_noise: float = 0.02       # m, 1-sigma per return (scan)
+    track_noise: float = 0.03       # m, 1-sigma position noise (points)
+    evader_model: str = 'ours'      # 'ours', 'diff', 'diff_post' (see module doc)
     n_blocks: int = 3               # cinder blocks (cover), random in the inner field
     # Blocks reach the Hunter as grey_block tracks. Off by default: the current Hunter treats a block as an
     # intercept target and parks beside it (see SHARED_NOTES 2026-12-04). Turn on to test a Hunter fix.
@@ -122,6 +150,32 @@ def point_in_box(p, box, inflate=0.):
     dx, dy = p[0] - cx, p[1] - cy
     c, s = math.cos(-yaw), math.sin(-yaw)
     return abs(dx * c - dy * s) <= L / 2 + inflate and abs(dx * s + dy * c) <= W / 2 + inflate
+
+
+def ray_t(o, u, box):
+    """Distance along the unit ray o + t*u to where it enters an oriented box; None if it misses (or starts inside)."""
+    cx, cy, yaw, L, W = box
+    c, s = math.cos(yaw), math.sin(yaw)
+    ox, oy = o[0] - cx, o[1] - cy
+    p = (ox * c + oy * s, -ox * s + oy * c)
+    d = (u[0] * c + u[1] * s, -u[0] * s + u[1] * c)
+    t0, t1 = -math.inf, math.inf
+    for i, h in ((0, L / 2), (1, W / 2)):
+        if abs(d[i]) < 1e-12:
+            if abs(p[i]) > h:
+                return None
+            continue
+        a, b = (-h - p[i]) / d[i], (h - p[i]) / d[i]
+        t0, t1 = max(t0, min(a, b)), min(t1, max(a, b))
+    return t0 if t1 >= t0 > 0 else None
+
+
+def angular_span(o, box):
+    """(centre bearing, half-width of the box's angular extent seen from o, nearest corner distance)."""
+    ac = math.atan2(box[1] - o[1], box[0] - o[0])
+    rel = [wrap(math.atan2(p[1] - o[1], p[0] - o[0]) - ac) for p in corners(box[:3], box[3], box[4])]
+    near = min(math.hypot(p[0] - o[0], p[1] - o[1]) for p in corners(box[:3], box[3], box[4]))
+    return ac + (max(rel) + min(rel)) / 2, (max(rel) - min(rel)) / 2, near
 
 
 def make_field(rng, n_blocks):
@@ -246,19 +300,35 @@ class GoalFollower:
             if not self._collides(pts[3:], obstacles):
                 best = pts
                 break
-        if best is None:  # one via point beside the first blocking obstacle, either side
+        if best is None:  # via points beside blocking obstacles, either side; two if one is not enough
             direct = sample_path(pose, min(dubins_paths(pose, goal, R), key=lambda z: z[0])[1], R)
-            box = next((bx for bx in obstacles if self._collides(direct, [bx])), None)
+            h = math.atan2(gy - pose[1], gx - pose[0])
+
+            def vias(a, b):
+                seg = sample_path(a, min(dubins_paths(a, b, R), key=lambda z: z[0])[1], R)
+                out = []
+                for box in obstacles:
+                    if self._collides(seg, [box]):
+                        off = max(box[3], box[4]) / 2 + self.clearance + 0.6
+                        out += [(box[0] - s * off * math.sin(h), box[1] + s * off * math.cos(h), h) for s in (1, -1)]
+                return out
+
+            def leg(a, b):
+                length, segs = min(dubins_paths(a, b, R), key=lambda z: z[0])
+                return length, sample_path(a, segs, R)
+
             cands = []
-            if box is not None:
-                h = math.atan2(gy - pose[1], gx - pose[0])
-                off = max(box[3], box[4]) / 2 + self.clearance + 0.6
-                for side in (1, -1):
-                    via = (box[0] - side * off * math.sin(h), box[1] + side * off * math.cos(h), h)
-                    a = min(dubins_paths(pose, via, R), key=lambda z: z[0])
-                    bb = min(dubins_paths(via, goal, R), key=lambda z: z[0])
-                    pts = sample_path(pose, a[1], R) + sample_path(via, bb[1], R)[1:]
-                    cands.append((self._collides(pts[3:], obstacles), a[0] + bb[0], pts))
+            for via in vias(pose, goal):
+                (la, pa), (lb, pb) = leg(pose, via), leg(via, goal)
+                pts = pa + pb[1:]
+                bad = self._collides(pts[3:], obstacles)
+                cands.append((bad, la + lb, pts))
+                if bad:   # a second via around whatever this route still hits
+                    for via2 in vias(via, goal) + vias(pose, via):
+                        first, second = (via, via2) if self._collides(pb, obstacles) else (via2, via)
+                        (l1, p1), (l2, p2), (l3, p3) = leg(pose, first), leg(first, second), leg(second, goal)
+                        pts2 = p1 + p2[1:] + p3[1:]
+                        cands.append((self._collides(pts2[3:], obstacles), l1 + l2 + l3, pts2))
             best = min(cands, key=lambda z: (z[0], z[1]))[2] if cands else direct
         self.path, self.i = best, 0
 
@@ -306,6 +376,52 @@ class GoalFollower:
         return min(vmax, stop_speed, max(0.3, vmax * math.cos(min(abs(err), 1.2)))), k
 
 
+class DiffFollower(GoalFollower):
+    """Nav2 stand-in for a differential-drive robot: the same path planner (near-zero turning radius, so straight
+    legs with turns in place), tracked by turning toward a carrot and driving when roughly facing it. Returns
+    (v, w), not (v, curvature)."""
+    turn_first = 0.9     # rad: heading error above which it turns in place before driving
+    k_yaw = 3.0
+
+    def command(self, pose, v, speed_limit, obstacles):
+        if self.goal is None:
+            return 0., 0.
+        x, y, yaw = pose
+        gx, gy, gyaw = self.goal
+        if self.reverse_left > 0:
+            self.reverse_left -= abs(v) * 0.05
+            return -self.car.reverse_speed, 0.
+        wmax = self.car.max_yaw_rate
+        if self.done:
+            if math.hypot(gx - x, gy - y) > 3 * self.xy_tol:
+                self.done, self.path = False, []
+            elif gyaw is not None and abs(wrap(gyaw - yaw)) > self.yaw_tol / 2:
+                return 0., max(-wmax, min(wmax, self.k_yaw * wrap(gyaw - yaw)))
+            else:
+                return 0., 0.
+        if not self.path:
+            self.plan(pose, obstacles)
+        window = self.path[self.i:self.i + 30]
+        j = min(range(len(window)), key=lambda n: math.hypot(window[n][0] - x, window[n][1] - y))
+        self.i += j
+        near = self.path[self.i]
+        if math.hypot(near[0] - x, near[1] - y) > self.off_path:
+            self.plan(pose, obstacles)
+        remaining = (len(self.path) - 1 - self.i) * 0.1
+        if remaining < 0.05 or math.hypot(gx - x, gy - y) < self.xy_tol:
+            self.done = True
+            return 0., 0.
+        tx, ty, _ = self.path[min(len(self.path) - 1, self.i + int(self.lookahead / 0.1))]
+        if math.hypot(tx - x, ty - y) < 1e-6:
+            tx, ty = gx, gy
+        err = wrap(math.atan2(ty - y, tx - x) - yaw)
+        w = max(-wmax, min(wmax, self.k_yaw * err))
+        vmax = min(self.car.max_speed, speed_limit or self.car.max_speed)
+        stop_speed = math.sqrt(2 * self.car.accel * 0.8 * max(0., remaining))
+        tv = 0. if abs(err) > self.turn_first else min(vmax, stop_speed) * math.cos(err)
+        return tv, w
+
+
 # ---------------------------------------------------------------- car + perception
 @dataclass
 class Car:
@@ -317,10 +433,21 @@ class Car:
     active: bool = True
     trail: list = field(default_factory=list)
 
-    def step(self, target_v, curvature, dt):
-        dv = max(-self.cfg.accel * dt, min(self.cfg.accel * dt, target_v - self.v))
+    def step(self, target_v, curvature, dt, target_w=None):
+        cfg = self.cfg
+        dv = max(-cfg.accel * dt, min(cfg.accel * dt, target_v - self.v))
         self.v += dv
-        self.w = self.v * curvature
+        if cfg.drive == 'diff':
+            tw = self.v * curvature if target_w is None else target_w
+            tw = max(-cfg.max_yaw_rate, min(cfg.max_yaw_rate, tw))
+            self.w += max(-cfg.yaw_accel * dt, min(cfg.yaw_accel * dt, tw - self.w))
+            excess = abs(self.v) + abs(self.w) * cfg.track / 2 - cfg.max_speed   # outer wheel at its limit
+            if excess > 0:
+                self.v = math.copysign(max(0., abs(self.v) - excess), self.v)
+            if abs(self.v * self.w) > cfg.lat_accel:                              # grip
+                self.v = math.copysign(cfg.lat_accel / abs(self.w), self.v)
+        else:
+            self.w = self.v * curvature
         x, y, yaw = self.pose
         yaw2 = wrap(yaw + self.w * dt)
         mid = yaw + self.w * dt / 2
@@ -377,6 +504,118 @@ class Tracker:
         return tracks
 
 
+class ScanTracker:
+    """One car's LiDAR (simulated scan) + the real robot_perception clustering and Kalman tracker."""
+
+    def __init__(self, rng, cfg: MatchConfig, car: CarConfig, posts):
+        self.rng, self.cfg, self.car = rng, cfg, car
+        self.step = math.radians(cfg.lidar_step_deg)
+        self.n_rays = int(round(math.radians(car.lidar_fov_deg) / self.step))
+        self.tracker = tracking.Tracker(posts=[{'center': p[:2], 'width_m': p[3], 'depth_m': p[4]} for p in posts])
+        self.next_scan = -1.
+        self.tracks = []
+        self.points = []          # last scan returns [(x, y, label)] (for videos)
+
+    def sensor(self, pose):
+        off = self.car.lidar_offset
+        return (pose[0] + off * math.cos(pose[2]), pose[1] + off * math.sin(pose[2]))
+
+    def scan(self, pose, objects):
+        """Returns in scan order: [(x, y, range, label)] for rays that hit something within range."""
+        o = self.sensor(pose)
+        fov = math.radians(self.car.lidar_fov_deg)
+        start = pose[2] - fov / 2 if fov < 2 * math.pi - 1e-6 else pose[2] - math.pi
+        rays = {}
+        for box, label in objects:
+            if math.hypot(box[0] - o[0], box[1] - o[1]) - math.hypot(box[3], box[4]) / 2 > self.cfg.lidar_range:
+                continue
+            ac, half, _ = angular_span(o, box)
+            k0 = math.ceil(((ac - half - start) % (2 * math.pi)) / self.step)
+            for k in range(k0, k0 + int(2 * half / self.step) + 2):
+                k %= int(round(2 * math.pi / self.step))
+                if k < self.n_rays:
+                    rays.setdefault(k, []).append((box, label))
+        out = []
+        for k in sorted(rays):
+            a = start + k * self.step
+            u = (math.cos(a), math.sin(a))
+            best = None
+            for box, label in rays[k]:
+                t = ray_t(o, u, box)
+                if t is not None and (best is None or t < best[0]):
+                    best = (t, label)
+            if best is None:
+                continue
+            r = best[0] + self.rng.gauss(0, self.cfg.range_noise)
+            if r <= self.cfg.lidar_range:
+                out.append((o[0] + r * u[0], o[1] + r * u[1], r, best[1]))
+        return out
+
+    def blobs(self, pts):
+        """robot_perception.tracking.cluster() with the same rules, keeping each blob's majority label."""
+        groups, cur = [], []
+        for p in pts:
+            if cur:
+                q = cur[-1]
+                gap = max(0.12, 3.0 * p[2] * self.step)
+                if math.hypot(p[0] - q[0], p[1] - q[1]) > gap:
+                    groups.append(cur)
+                    cur = []
+            cur.append(p)
+        if cur:
+            groups.append(cur)
+        out = []
+        for g in groups:
+            if len(g) < 3:
+                continue
+            f = tracking.shape([(p[0], p[1]) for p in g])
+            if max(f['length'], f['width']) <= 1.2:
+                labels = [p[3] for p in g]
+                f['label'] = max(set(labels), key=labels.count)
+                out.append(f)
+        return out
+
+    def observe(self, now, me, other, posts, blocks, include_blocks):
+        if now + 1e-9 >= self.next_scan:
+            self.next_scan = now + 1. / self.cfg.lidar_hz
+            objects = [(p, 'post') for p in posts] + [(b, 'block') for b in blocks]
+            if other.active:
+                objects.append(((*other.pose, other.cfg.length, other.cfg.width), 'car'))
+            pts = self.scan(me.pose, objects)
+            self.points = [(p[0], p[1], p[3]) for p in pts]
+            self.tracker.update(now, self.blobs(pts))
+            label = {tr.id: tr.blob.get('label') for tr in self.tracker.tracks}
+            self.tracks = []
+            for d in self.tracker.outputs():
+                lab = label.get(d['id'])
+                if lab == 'post':
+                    d['known_post'] = True
+                if lab == 'block':
+                    if not include_blocks:
+                        continue
+                    d['grey_block'] = True
+                self.tracks.append(Track(**d))
+        return self.tracks
+
+
+class DiffEvader(Evader):
+    """Our Evader's decisions driven by a differential-drive robot: it turns in place, so it never reverses out of
+    its hide first (FLEE starts straight on a route). A competent opponent: a cinder block it sees is placed with its
+    true footprint (our tracker gives one face only: thin and pulled toward the viewer), so the Hunter is not
+    credited with wins from the opponent driving into a block."""
+    true_blocks = ()
+
+    def nose_blocked(self, pose, length=.8, inflate=.2):
+        return False
+
+    def add_scanned_covers(self, tracks):
+        for t in tracks:
+            if t.grey_block:
+                b = min(self.true_blocks, key=lambda b: math.hypot(b[0] - t.x, b[1] - t.y), default=None)
+                if b is not None and math.hypot(b[0] - t.x, b[1] - t.y) < .5:
+                    self.scanned[t.id] = tuple(b)
+
+
 # ---------------------------------------------------------------- the match
 @dataclass
 class Frame:
@@ -401,14 +640,34 @@ class Match:
         # Same constructor arguments as event_node.py (posts + grey blocks as cover; fixed search tour).
         # Covers as (x, y, yaw, length, width); the Evader also accepts bare (x, y) as event_node.py sends today.
         covers = [tuple(p) for p in self.posts] + ([] if cfg.evader_scans else [tuple(b) for b in self.blocks])
+        if cfg.evader_model != 'ours' and cfg.evader.drive != 'diff':
+            cfg.evader = diff_car()
+        if evader_factory is None and cfg.evader_model != 'ours':
+            kw = dict(cfg.evader_kwargs)
+            if cfg.evader_model == 'diff_post':
+                kw.setdefault('max_escape', 40.)
+            evader_factory = lambda covers: DiffEvader(covers, **kw)  # noqa: E731
         self.evader_sm = (evader_factory or (lambda covers: Evader(covers, **cfg.evader_kwargs)))(covers)
+        if isinstance(self.evader_sm, DiffEvader):
+            self.evader_sm.true_blocks = [tuple(b) for b in self.blocks]
         points = hunter_search_points(cfg.hunter_style, random.Random(cfg.seed + 7919))
         self.hunter_sm = (hunter_factory or (lambda car: Hunter(**({} if points is None else {'search_points': points}), length=car.length,
                                                                 width=car.width)))(cfg.hunter)
+        # What event_node gives the Hunter: the posts file and its own LiDAR's range / field of view / mount.
+        if hasattr(self.hunter_sm, 'covers') and not self.hunter_sm.covers:
+            self.hunter_sm.covers = [tuple(p) for p in self.posts]
+        for k, v in (('sensor_range', cfg.lidar_range), ('sensor_fov', math.radians(cfg.hunter.lidar_fov_deg)),
+                     ('sensor_offset', cfg.hunter.lidar_offset)):
+            if hasattr(self.hunter_sm, k):
+                setattr(self.hunter_sm, k, v)
         self.evader = Car('evader', cfg.evader)
         self.hunter = Car('hunter', cfg.hunter, active=False)
-        self.nav = {'evader': GoalFollower(cfg.evader), 'hunter': GoalFollower(cfg.hunter)}
-        self.trackers = {'evader': Tracker(self.rng, cfg), 'hunter': Tracker(self.rng, cfg)}
+        self.nav = {n: (DiffFollower if c.drive == 'diff' else GoalFollower)(c)
+                    for n, c in (('evader', cfg.evader), ('hunter', cfg.hunter))}
+        if cfg.sensing == 'scan':
+            self.trackers = {n: ScanTracker(self.rng, cfg, c, self.posts) for n, c in (('evader', cfg.evader), ('hunter', cfg.hunter))}
+        else:
+            self.trackers = {'evader': Tracker(self.rng, cfg), 'hunter': Tracker(self.rng, cfg)}
         self.t = 0.
         self.hit = False
         self.shots = []          # (t, gap, los, valid)
@@ -437,7 +696,7 @@ class Match:
     def _strategy(self, name, car, sm, other):
         tracks = self.trackers[name].observe(self.t, car, other, self.posts, self.blocks,
                                              include_blocks=(self.cfg.hunter_sees_blocks if name == 'hunter' else self.cfg.evader_scans))
-        self.sees[name] = any(not tr.grey_block for tr in tracks)
+        self.sees[name] = any(not tr.grey_block and not tr.known_post for tr in tracks)
         self.last_tracks[name] = tracks
         o = Observation(now=self.t, pose=car.pose, tracks=tracks, hit_confirmed=self.hit,
                         line_of_sight=self.los, linear_speed_mps=car.v, angular_speed_rps=car.w)
@@ -454,6 +713,7 @@ class Match:
             self.goal[name] = None
             vx, wz = d.velocity if d.velocity is not None and d.state != 'DONE' else (0., 0.)
             tv, k = vx, (wz / vx if abs(vx) > 1e-3 else 0.)   # direct command (e.g. reverse out of a hide)
+            tw = wz
         else:
             g = d.goal
             if g is not None:
@@ -462,8 +722,10 @@ class Match:
             nav.set_goal(g)
             self.goal[name] = g
             tv, k = nav.command(car.pose, car.v, d.speed_limit, self.obstacles)
+            tw = k if car.cfg.drive == 'diff' else None   # DiffFollower returns (v, w)
+            k = 0. if car.cfg.drive == 'diff' else k
         before = car.pose
-        car.step(tv, k, self.cfg.dt)
+        car.step(tv, k, self.cfg.dt, target_w=tw if car.cfg.drive == 'diff' else None)
         hit_obstacle = any(any(point_in_box(c, box) for c in car.footprint()) for box in self.obstacles)
         hit_car = self.hunter.active and self.evader.active and self.gap() == 0.
         if hit_obstacle or hit_car:

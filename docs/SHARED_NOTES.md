@@ -1888,3 +1888,40 @@ past; the Evader then drove forward past it at 0.5 m while the 2 s goal hold kep
   - Verdict: close pursuit is a clear 2D gain, about neutral in CoppeliaSim on this sample. Not reverted (no
     evidence it hurts); needs repeated CoppeliaSim runs (several per seed) before trusting either direction.
   - coppelia_match.py: new `--hunter-set attr=v,...`, `--hunter-sees-blocks`, `--no-video` (~45 s a match).
+
+## 2026-12-05/06 — Claude (desktop): realistic LiDAR in match2d, diff-drive opponent, Hunter shadow search
+
+Johnny's asks: realistic sensing for both cars; a Hunter that only searches what it has not seen from the origin;
+plan against an opponent Evader that is differential drive (turns in place, never backs out of a hide).
+- Finding first: the old sim counted the Evader seen if ONE footprint corner had a clear line. Seed 5040 (the close
+  chase video) was "found" with zero LiDAR rays on the Evader, even at 0.25 deg. Almost every first sighting was a
+  one-corner glimpse, so the ~92 % Hunter numbers and 64 s discoveries were optimistic.
+- match2d `sensing='scan'` (now the DEFAULT, both cars): simulated RPLIDAR C1 scans through the real
+  robot_perception cluster() rules + Kalman Tracker (details in simulation/match2d/README.md). `sensing='points'`
+  keeps the old model. Hunter vs our Evader, tuning seeds 3000: 88.3 % (points) -> 75.8 % (scan).
+- Opponent models (`evader_model`): 'diff' = our Evader logic on a differential-drive robot (turn in place, yaw rate
+  3 rad/s, yaw accel 10, wheel limit |v| + w*track/2 <= 1.2 m/s, grip |v*w| <= 4 m/s^2, no backout, 360 deg LiDAR,
+  true block footprints = a competent opponent); 'diff_post' = the same hiding at a corner post.
+- **Evader (laptop) finding:** with the real tracker a cinder block is one face: centre pulled ~0.1 m toward the
+  viewer, length/width lower bounds (e.g. 0.16 x 0.05 m), sometimes the wrong axis. evader.py add_scanned_covers
+  uses them as-is, so the hide can overlap the real block: our Evader then fails to deploy by 1:00 in 22-27 % of
+  matches (hunter_bench held-out, `hunter_wins_rule_evader_not_deployed_in_one_zone`). Fix in evader.py: standard
+  8 x 16 in size, centre pushed away from the viewer. Its front-only LiDAR also sees only the blocks ahead in SCAN.
+  test_match2d's two match-loop tests pin sensing='points' until then.
+- Nav stand-in fix: GoalFollower tried one via point beside the first blocking obstacle; a hide behind a post with a
+  block on the way drove into the block forever. Now via points beside every blocking obstacle, two if needed.
+- Hunter `search='shadow'` (new search_map.py; default still 'spiral'): grid of cells the Evader could occupy,
+  cleared by our LiDAR model (range - 1 m, front 180 deg, covers = posts file + block tracks); cells hidden from the
+  origin by a cover weigh 8x; viewpoints only look outward (finding a hider from outside starts a tail chase we
+  lose). Tunables search_max_radius, shadow_until_s (then the spiral). event_node now passes the posts to the Hunter.
+- Results (Hunter %, spiral vs shadow@search_max_radius=5,shadow_until_s=70), held-out seeds 5000 / 6000, 240 each:
+  diff (block hider) 73.3/61.2 vs 55.4/57.1 (WORSE); diff_post 60.4/57.9 vs 74.6/73.8 (better); ours, deployed
+  matches only, 76/69 vs 84/80 (better). Mixed, so not the default yet.
+- Why it loses to the block hider: it finds it sooner, the opponent sees it heading in and flees with the Hunter
+  ~2.6 m away (median), and our 0.55 m turning radius car cannot close to shot range on a robot that pivots (15 shots
+  in 58 losses). The spiral wins more of those by staying central and meeting the runner. Next: the close-range
+  endgame against a pivoting opponent (approach to cut off its escape, not head-on), then shadow as default.
+- Uncapped shadow search was much worse (17-19 % vs diff): ~6 s between the Hunter's start (63 s) and the
+  opponent leaving after its stationary minute (~69 s), so being central matters more than seeing everything.
+- Video: `simulation/match2d/videos/event3_hunter_shadow_search_post_hider.mp4` (seed 5004, diff_post, LiDAR returns
+  and unseen cells drawn; found 1:10.8, hit 1:16.8; the spiral finds it at 1:20.4).

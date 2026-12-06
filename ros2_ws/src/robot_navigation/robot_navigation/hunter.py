@@ -3,6 +3,7 @@ import math
 from dataclasses import replace
 
 from .event_common import BOUND, Decision, corners, distance, exterior_gap, inside, wrap, zone
+from .search_map import SearchMap, as_box
 
 
 # Search viewpoints visited around the field (adjacent zones in turn), never
@@ -34,7 +35,7 @@ def spiral_points(r0=1.5,dr=3.,per_turn=4,r_max=11.,start=0.,turn=1,back_in=True
 
 
 class Hunter:
-    def __init__(self, search_points=None,speed=1.5,length=.4,width=.3,feedback_rate_hz=25,spiral=None):
+    def __init__(self, search_points=None,speed=1.5,length=.4,width=.3,feedback_rate_hz=25,spiral=None,covers=(),search='spiral'):
         # search_points=None: outward spiral (spiral_points, kwargs in `spiral`)
         # rotated at the first SEARCH tick to start ahead of our heading.
         self.spiral=dict(spiral or {}) if search_points is None else None
@@ -72,11 +73,26 @@ class Hunter:
         # Hold still after placement (1:00) until this referee time, for the
         # tracker to settle. Strategy tunable.
         self.start_s=63.
+        # search 'shadow' (search_map.py): go only where our LiDAR has not
+        # looked yet, behind the known covers (posts file + cinder block
+        # tracks). 'spiral' / search_points: the older blind tours.
+        self.search=search;self.covers=[as_box(c) for c in covers];self.map=None
+        # Our LiDAR as the map assumes it (event_node / match2d set these):
+        # range, field of view (front half on our car), mount ahead of centre.
+        # A cell counts as seen only inside range minus search_margin_m.
+        self.sensor_range=10.;self.sensor_fov=math.pi;self.sensor_offset=.14;self.search_margin_m=1.
+        self.view=None;self.view_time=-math.inf;self.view_timeout_s=10.;self.map_time=-math.inf
+        self.view_check=-math.inf;self.chased=False
+        # Viewpoints within this distance of the centre (None: anywhere), and
+        # shadow search only until this referee time, then the spiral (an
+        # Evader may leave its hide from ~1:08; the centre is on every escape).
+        self.search_max_radius=None;self.shadow_until_s=math.inf
 
     def tick(self,o):
         if not inside(o.pose,0):return Decision('DONE',velocity=(0.,0.),result='out_of_bounds')
         if o.hit_confirmed:return Decision('DONE',velocity=(0.,0.),result='valid_hit')
         if o.now>=180:return Decision('DONE',velocity=(0.,0.),result='timeout_hunter_wins')
+        if self.search=='shadow':self.update_map(o)
         if o.now<self.start_s:return Decision('START',velocity=(0.,0.))
         # Cinder blocks are cover to look behind, never a target to approach or
         # shoot (a parked-target first shot would otherwise waste a shot on one).
@@ -89,6 +105,11 @@ class Hunter:
                 sx,sy=self.hidden_zone[self.lost.id]
                 if not (ghost.x*sx<0 and ghost.y*sy<0):
                     self.state='REACQUIRE';return self.pursue(o,ghost,'REACQUIRE')
+            if self.search=='shadow' and o.now<self.shadow_until_s:
+                if self.chased:
+                    # It was seen and is now lost: it may be anywhere again.
+                    self.map.reset();self.view=None;self.chased=False
+                self.state='SEARCH';return self.shadow_search(o)
             self.state='SEARCH'
             if self.spiral is not None and not self.search_points:
                 self.search_points=spiral_points(**{'start':o.pose[2],**self.spiral})
@@ -121,7 +142,7 @@ class Hunter:
             if distance(target.xy,self.predicted(self.lost,o.now).xy)<self.rejoin_m:
                 self.hidden_zone[target.id]=self.hidden_zone[self.lost.id]
         self.hidden_zone.setdefault(target.id,zone(target.xy))
-        self.lost=replace(target)
+        self.lost=replace(target);self.chased=True
         own=corners(o.pose,self.length,self.width)
         gap=exterior_gap(own,corners((*target.xy,target.yaw),target.length,target.width))
         previous=self.previous.get(target.id);self.previous[target.id]=(o.now,gap)
@@ -149,6 +170,36 @@ class Hunter:
             self.shots.append(gap);self.last_shot=o.now
             return Decision('SHOOT',velocity=(0.,0.),beep_s=.5,result='shot_attempt')
         return self.pursue(o,target,'INTERCEPT')
+
+    def update_map(self,o):
+        """Clear what our LiDAR sees now (5 Hz); cinder block tracks become covers."""
+        if self.map is None:self.map=SearchMap(self.covers)
+        off=self.sensor_offset
+        sensor=(o.pose[0]+off*math.cos(o.pose[2]),o.pose[1]+off*math.sin(o.pose[2]))
+        for t in o.tracks:
+            # One face of a block: its centre is ~0.1 m further than the track's; standard 8 x 16 in size.
+            if t.grey_block and self.map.add_cover((t.x,t.y,t.yaw,max(t.length,.41),max(t.width,.2)),viewer=sensor):
+                self.view=None
+        if o.now-self.map_time<.2:return
+        self.map_time=o.now
+        self.map.update(sensor,o.pose[2],self.sensor_range-self.search_margin_m,self.sensor_fov)
+
+    def shadow_search(self,o):
+        """Drive to the viewpoint that clears the most unknown cells per second, facing them."""
+        rng=self.sensor_range-self.search_margin_m
+        stale=self.view is not None and (distance(o.pose,self.view)<.6 or o.now-self.view_time>self.view_timeout_s)
+        if self.view is not None and not stale and o.now-self.view_check>=1.:
+            # Once a second: has the drive there already cleared what it was for?
+            self.view_check=o.now
+            stale=self.map.gain(self.view[:2],rng,self.map.unseen_sample(400),self.sensor_fov)[0]==0
+        if self.view is None or stale:
+            nv=lambda:self.map.next_view(o.pose,rng,self.intercept_speed,self.sensor_fov,max_radius=self.search_max_radius)
+            self.view=nv()
+            if self.view is None:   # everything seen and no Evader: it moved; start over
+                self.map.reset();self.view=nv()
+            self.view_time=o.now
+        if self.view is None:return Decision('SEARCH',goal=(.6,.6,math.pi/2),speed_limit=.3)
+        return Decision('SEARCH',goal=self.view)
 
     def predicted(self,track,now):
         """Dead-reckoned copy of a lost track at `now`, kept inside the field."""

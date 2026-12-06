@@ -4,8 +4,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from match2d import (GoalFollower, CarConfig, Car, Match, MatchConfig, dubins_paths, sample_path,  # noqa: E402
-                     seg_hits_box, wrap)
+from match2d import (GoalFollower, CarConfig, Car, DiffFollower, Match, MatchConfig, ScanTracker, diff_car,  # noqa: E402
+                     dubins_paths, sample_path, seg_hits_box, wrap)
+from robot_navigation.search_map import SearchMap  # noqa: E402
 
 
 def test_dubins_endpoints_reach_goal():
@@ -36,7 +37,9 @@ def test_occlusion():
 
 
 def test_match_is_deterministic_and_finishes():
-    a, b = Match(MatchConfig(seed=4)), Match(MatchConfig(seed=4))
+    # sensing='points': with scan sensing our Evader can misplace its hide on a one-face block track (see
+    # SHARED_NOTES 2026-12-05); this test is about the match loop.
+    a, b = Match(MatchConfig(seed=4, sensing='points')), Match(MatchConfig(seed=4, sensing='points'))
     assert a.run() == b.run() and a.t == b.t
     assert a.result in ('hunter_wins_hit', 'evader_wins_extracted', 'hunter_wins_timeout',
                         'evader_wins_three_misses', 'hunter_out_of_bounds', 'evader_out_of_bounds')
@@ -44,6 +47,63 @@ def test_match_is_deterministic_and_finishes():
 
 def test_evader_deploys_in_time():
     for seed in range(5):
-        m = Match(MatchConfig(seed=seed))
+        m = Match(MatchConfig(seed=seed, sensing='points'))
         m.run()
         assert any('DEPLOY -> HIDE' in e for _, e in m.events), seed
+
+
+class _Car:
+    def __init__(self, pose, cfg=None, active=True):
+        self.pose, self.cfg, self.active = pose, cfg or CarConfig(), active
+
+
+def _scan_sees(me, other, blocks, scans=5):
+    cfg = MatchConfig()
+    import random
+    t = ScanTracker(random.Random(0), cfg, me.cfg, [])
+    tracks = []
+    for i in range(scans):
+        tracks = t.observe(i * 0.1, me, other, [], blocks, include_blocks=True)
+    return [tr for tr in tracks if not tr.grey_block]
+
+
+def test_scan_sees_an_open_car_but_not_one_behind_a_block():
+    me = _Car((0., 0., 0.))
+    assert _scan_sees(me, _Car((5., 0., math.pi / 2)), [])                       # open, 5 m ahead
+    assert not _scan_sees(me, _Car((5.4, 0., math.pi / 2)), [(5., 0., math.pi / 2, 0.41, 0.2)])  # behind a block
+    assert not _scan_sees(me, _Car((-5., 0., 0.)), [])                           # behind us: front-only LiDAR
+    assert _scan_sees(_Car((0., 0., 0.), diff_car()), _Car((-5., 0., 0.)), [])   # 360 deg opponent LiDAR
+
+
+def test_scan_needs_three_returns_not_a_corner_glimpse():
+    # A car whose one corner pokes 3 cm past a block edge: the old model counted that as seen.
+    me = _Car((0., 0., 0.))
+    block = (6., 0., math.pi / 2, 0.41, 0.2)
+    car = _Car((6.45, 0.03, 0.))   # 0.4 x 0.3 car centred 0.45 m behind the block, its edge 0.03 past the block's
+    assert not _scan_sees(me, car, [block])
+
+
+def test_diff_drive_turns_in_place_and_turning_costs_speed():
+    car = Car('d', diff_car(), pose=(0., 0., 0.))
+    nav = DiffFollower(car.cfg)
+    nav.set_goal((-3., 0., math.pi))
+    for _ in range(30):                     # 1.5 s: turn round on the spot first
+        v, w = nav.command(car.pose, car.v, None, [])
+        car.step(v, 0., 0.05, target_w=w)
+    assert math.hypot(car.pose[0], car.pose[1]) < 0.3 and abs(wrap(car.pose[2] - math.pi)) < 0.6
+    fast = Car('f', diff_car())
+    for _ in range(40):
+        fast.step(1.2, 0., 0.05, target_w=3.)
+    assert fast.v <= 1.2 - 3. * fast.cfg.track / 2 + 1e-6   # outer wheel at its limit
+    assert abs(fast.v * fast.w) <= fast.cfg.lat_accel + 1e-6
+
+
+def test_search_map_keeps_the_shadow_behind_a_cover_unknown():
+    post = (6., 6., -3 * math.pi / 4, 0.81, 0.41)
+    m = SearchMap([post])
+    m.update((0., 0.), 0., 9., fov=2 * math.pi)
+    behind = min(m.unseen, key=lambda k: math.hypot(m.cells[k][0] - 6.6, m.cells[k][1] - 6.6))
+    assert math.hypot(m.cells[behind][0] - 6.6, m.cells[behind][1] - 6.6) < 0.4   # still unknown
+    assert all(k not in m.unseen for k, p in enumerate(m.cells) if math.hypot(*p) < 8 and abs(p[0] - p[1]) > 2)
+    view = m.next_view((0., 0., 0.), 9., 1.2)
+    assert view is not None

@@ -8,6 +8,7 @@ overrides after '@'. Same seeds for every variant, so differences are paired.
 
 Variants:
     default                    hunter.py as event_node.py runs it (outward spiral + target memory)
+    shadow                     search where our LiDAR has not looked yet (search_map.py)
     ring                       the earlier fixed ring (+-5, +-5)
     spiral:k=v:...             spiral_points() kwargs (r0, dr, per_turn, r_max, back_in)
     tour|guard|square|shuffle  match2d.hunter_search_points styles
@@ -32,6 +33,8 @@ BLOCKS = (1, 3, 5)
 def hunter_kwargs(base):
     if base == 'default':
         return {}
+    if base == 'shadow':
+        return {'search': 'shadow'}
     if base == 'ring':
         return {'search_points': H.SEARCH_RING}
     if base.startswith('spiral'):
@@ -40,7 +43,7 @@ def hunter_kwargs(base):
 
 
 def one(job):
-    seed, name, lidar, blocks, noise, hspeed = job
+    seed, name, lidar, blocks, noise, hspeed, opponent, sensing = job
     base, _, attrs = name.partition('@')
     kw = hunter_kwargs(base)
     sets = {k: float(v) for k, v in (p.split('=') for p in attrs.split(',') if p)}
@@ -51,7 +54,8 @@ def one(job):
             setattr(h, k, v)
         return h
 
-    cfg = MatchConfig(seed=seed, lidar_range=lidar, n_blocks=blocks, hunter_sees_blocks=True, track_noise=noise)
+    cfg = MatchConfig(seed=seed, lidar_range=lidar, n_blocks=blocks, hunter_sees_blocks=True, track_noise=noise,
+                      evader_model=opponent, sensing=sensing)
     cfg.hunter.max_speed = hspeed
     m = Match(cfg, hunter_factory=factory)
     result = m.run()
@@ -80,8 +84,10 @@ def main():
     ap.add_argument('--first-seed', type=int, default=5000)
     ap.add_argument('--noise', type=float, default=MatchConfig.track_noise, help='tracker position noise, m (1 sigma)')
     ap.add_argument('--hunter-speed', type=float, default=1.2, help='Hunter top speed, m/s (Evader stays 1.2)')
+    ap.add_argument('--opponent', default='ours', choices=('ours', 'diff', 'diff_post'), help='Evader model (match2d)')
+    ap.add_argument('--sensing', default='scan', choices=('scan', 'points'), help="'points' = the old optimistic sensing")
     a = ap.parse_args()
-    jobs = [(s, n, li, bl, a.noise, a.hunter_speed) for n in a.variants for li, bl in itertools.product(LIDARS, BLOCKS)
+    jobs = [(s, n, li, bl, a.noise, a.hunter_speed, a.opponent, a.sensing) for n in a.variants for li, bl in itertools.product(LIDARS, BLOCKS)
             for s in range(a.first_seed, a.first_seed + a.seeds)]
     t0 = time.time()
     with mp.Pool() as pool:
