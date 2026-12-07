@@ -1,0 +1,157 @@
+Evader wins, pinwheel, seeds 6000..6059, cameras False
+  typical  short  45/60 ( 75.0 %)   tall  31/60 ( 51.7 %)  mix  63.3 %
+  strong   short  19/60 ( 31.7 %)   tall   9/60 ( 15.0 %)  mix  23.3 %
+  losses   hunter_wins_hit 134, hunter_wins_rule_evader_moved_in_stationary_minute 2
+  HIDE ended by  minute over, Hunter not in view 131, discovered 107, Hunter facing away 2
+    loss seed 6001 typical short outside_in: hunter_wins_hit t=72 hide=(-6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6001 typical tall outside_in: hunter_wins_hit t=72 hide=(-6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6001 strong short outside_in: hunter_wins_hit t=70 hide=(-6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6001 strong tall outside_in: hunter_wins_hit t=70 hide=(-6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6002 strong short blocks: hunter_wins_hit t=82 hide=(-0.67, 6.69) reason=discovered: Hunter heading at us (0.9 s)
+    loss seed 6002 strong tall blocks: hunter_wins_hit t=70 hide=(-0.67, 6.69) reason=discovered: Hunter within 2 m
+    loss seed 6003 typical tall guard: hunter_wins_hit t=78 hide=(0.67, -6.69) reason=minute over, Hunter not in view
+    loss seed 6003 strong short guard: hunter_wins_hit t=81 hide=(-6.69, -0.67) reason=minute over, Hunter not in view
+    loss seed 6003 strong tall guard: hunter_wins_hit t=72 hide=(-6.69, -0.67) reason=discovered: Hunter within 2 m
+    loss seed 6005 strong short tour: hunter_wins_hit t=80 hide=(-0.67, -6.69) reason=minute over, Hunter not in view
+    loss seed 6006 strong short shuffle: hunter_wins_hit t=80 hide=(0.67, 6.69) reason=minute over, Hunter not in view
+    loss seed 6006 strong tall shuffle: hunter_wins_hit t=74 hide=(0.67, 6.69) reason=discovered: Hunter within 2 m
+    loss seed 6007 strong short posts: hunter_wins_hit t=71 hide=(6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6007 strong tall posts: hunter_wins_hit t=70 hide=(6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6008 typical tall spiral: hunter_wins_hit t=70 hide=(-6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6008 strong short spiral: hunter_wins_hit t=82 hide=(6.69, -0.67) reason=Hunter facing away
+    loss seed 6008 strong tall spiral: hunter_wins_hit t=72 hide=(6.69, -0.67) reason=discovered: Hunter within 2 m
+    loss seed 6009 strong short zigzag: hunter_wins_hit t=69 hide=(6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6009 strong tall zigzag: hunter_wins_hit t=70 hide=(6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6010 typical short outside_in: hunter_wins_hit t=70 hide=(6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6010 typical tall outside_in: hunter_wins_hit t=72 hide=(6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6010 strong short outside_in: hunter_wins_hit t=69 hide=(6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6010 strong tall outside_in: hunter_wins_hit t=71 hide=(6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6011 strong short blocks: hunter_wins_hit t=84 hide=(-6.69, 0.67) reason=minute over, Hunter not in view
+    loss seed 6011 strong tall blocks: hunter_wins_hit t=69 hide=(-6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6012 typical tall guard: hunter_wins_hit t=71 hide=(0.67, 6.69) reason=discovered: Hunter heading at us (0.3 s)
+    loss seed 6012 strong short guard: hunter_wins_hit t=80 hide=(-6.69, 0.67) reason=minute over, Hunter not in view
+    loss seed 6012 strong tall guard: hunter_wins_hit t=69 hide=(-6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6013 typical tall square: hunter_wins_hit t=71 hide=(-6.69, -0.67) reason=discovered: Hunter within 2 m
+    loss seed 6013 strong short square: hunter_wins_hit t=82 hide=(-0.67, 6.69) reason=minute over, Hunter not in view
+    loss seed 6013 strong tall square: hunter_wins_hit t=82 hide=(-0.67, 6.69) reason=minute over, Hunter not in view
+    loss seed 6014 strong short tour: hunter_wins_hit t=80 hide=(6.69, -0.67) reason=minute over, Hunter not in view
+    loss seed 6014 strong tall tour: hunter_wins_hit t=79 hide=(6.69, -0.67) reason=minute over, Hunter not in view
+    loss seed 6015 typical short shuffle: hunter_wins_hit t=72 hide=(-0.67, 6.69) reason=discovered: Hunter within 2 m
+    loss seed 6015 typical tall shuffle: hunter_wins_hit t=71 hide=(-0.67, 6.69) reason=discovered: Hunter within 2 m
+    loss seed 6015 strong short shuffle: hunter_wins_hit t=69 hide=(-0.67, 6.69) reason=discovered: Hunter within 2 m
+    loss seed 6015 strong tall shuffle: hunter_wins_hit t=69 hide=(-0.67, 6.69) reason=discovered: Hunter within 2 m
+    loss seed 6016 strong tall posts: hunter_wins_hit t=70 hide=(0.67, 6.69) reason=discovered: Hunter within 2 m
+    loss seed 6017 typical short spiral: hunter_wins_hit t=80 hide=(-6.69, 0.67) reason=minute over, Hunter not in view
+    loss seed 6017 typical tall spiral: hunter_wins_hit t=77 hide=(-6.69, 0.67) reason=minute over, Hunter not in view
+    loss seed 6017 strong short spiral: hunter_wins_hit t=75 hide=(-6.69, 0.67) reason=discovered: Hunter heading at us (0.3 s)
+    loss seed 6017 strong tall spiral: hunter_wins_hit t=75 hide=(-6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6018 strong short zigzag: hunter_wins_hit t=69 hide=(-6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6018 strong tall zigzag: hunter_wins_hit t=69 hide=(-6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6020 typical short blocks: hunter_wins_hit t=70 hide=(-0.67, -6.69) reason=discovered: Hunter within 2 m
+    loss seed 6020 typical tall blocks: hunter_wins_hit t=70 hide=(-0.67, -6.69) reason=discovered: Hunter within 2 m
+    loss seed 6020 strong short blocks: hunter_wins_hit t=80 hide=(-6.69, 0.67) reason=discovered: Hunter heading at us (0.3 s)
+    loss seed 6020 strong tall blocks: hunter_wins_hit t=80 hide=(-6.69, 0.67) reason=discovered: Hunter heading at us (0.3 s)
+    loss seed 6021 typical tall guard: hunter_wins_hit t=78 hide=(-0.67, 6.69) reason=minute over, Hunter not in view
+    loss seed 6021 strong short guard: hunter_wins_hit t=84 hide=(6.69, 0.67) reason=minute over, Hunter not in view
+    loss seed 6021 strong tall guard: hunter_wins_hit t=73 hide=(6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6023 typical short tour: hunter_wins_hit t=71 hide=(0.67, 6.69) reason=discovered: Hunter heading at us (0.3 s)
+    loss seed 6023 typical tall tour: hunter_wins_hit t=72 hide=(0.67, 6.69) reason=discovered: Hunter within 2 m
+    loss seed 6023 strong short tour: hunter_wins_hit t=82 hide=(6.69, -0.67) reason=minute over, Hunter not in view
+    loss seed 6023 strong tall tour: hunter_wins_hit t=79 hide=(6.69, -0.67) reason=minute over, Hunter not in view
+    loss seed 6024 strong tall shuffle: hunter_wins_hit t=69 hide=(0.67, -6.69) reason=discovered: Hunter within 2 m
+    loss seed 6025 typical short posts: hunter_wins_hit t=72 hide=(0.67, 6.69) reason=discovered: Hunter heading at us (0.3 s)
+    loss seed 6025 typical tall posts: hunter_wins_hit t=71 hide=(0.67, 6.69) reason=discovered: Hunter heading at us (0.4 s)
+    loss seed 6026 typical tall spiral: hunter_wins_hit t=70 hide=(6.69, -0.67) reason=discovered: Hunter within 2 m
+    loss seed 6026 strong short spiral: hunter_wins_hit t=79 hide=(6.69, -0.67) reason=minute over, Hunter not in view
+    loss seed 6026 strong tall spiral: hunter_wins_hit t=69 hide=(6.69, -0.67) reason=discovered: Hunter within 2 m
+    loss seed 6027 strong short zigzag: hunter_wins_hit t=87 hide=(6.69, 0.67) reason=minute over, Hunter not in view
+    loss seed 6027 strong tall zigzag: hunter_wins_hit t=87 hide=(6.69, 0.67) reason=minute over, Hunter not in view
+    loss seed 6028 typical tall outside_in: hunter_wins_hit t=71 hide=(-6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6028 strong tall outside_in: hunter_wins_hit t=70 hide=(-0.67, -6.69) reason=discovered: Hunter within 2 m
+    loss seed 6029 typical short blocks: hunter_wins_rule_evader_moved_in_stationary_minute t=74 hide=(6.69, -0.67) reason=discovered: Hunter heading at us (0.7 s)
+    loss seed 6029 typical tall blocks: hunter_wins_rule_evader_moved_in_stationary_minute t=74 hide=(6.69, -0.67) reason=discovered: Hunter heading at us (0.7 s)
+    loss seed 6029 strong tall blocks: hunter_wins_hit t=70 hide=(-6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6030 typical tall guard: hunter_wins_hit t=71 hide=(-0.67, -6.69) reason=discovered: Hunter heading at us (0.4 s)
+    loss seed 6030 strong short guard: hunter_wins_hit t=83 hide=(0.67, 6.69) reason=minute over, Hunter not in view
+    loss seed 6030 strong tall guard: hunter_wins_hit t=73 hide=(0.67, 6.69) reason=discovered: Hunter within 2 m
+    loss seed 6031 strong tall square: hunter_wins_hit t=78 hide=(6.69, 0.67) reason=minute over, Hunter not in view
+    loss seed 6032 strong short tour: hunter_wins_hit t=71 hide=(-6.69, -0.67) reason=discovered: Hunter within 2 m
+    loss seed 6032 strong tall tour: hunter_wins_hit t=70 hide=(-6.69, -0.67) reason=discovered: Hunter within 2 m
+    loss seed 6033 strong short shuffle: hunter_wins_hit t=78 hide=(-6.69, -0.67) reason=discovered: Hunter heading at us (0.4 s)
+    loss seed 6033 strong tall shuffle: hunter_wins_hit t=70 hide=(-6.69, -0.67) reason=discovered: Hunter within 2 m
+    loss seed 6034 strong tall posts: hunter_wins_hit t=70 hide=(-6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6035 typical tall spiral: hunter_wins_hit t=71 hide=(-6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6035 strong short spiral: hunter_wins_hit t=82 hide=(6.69, -0.67) reason=Hunter facing away
+    loss seed 6035 strong tall spiral: hunter_wins_hit t=72 hide=(6.69, -0.67) reason=discovered: Hunter within 2 m
+    loss seed 6036 strong short zigzag: hunter_wins_hit t=69 hide=(-0.67, -6.69) reason=discovered: Hunter within 2 m
+    loss seed 6036 strong tall zigzag: hunter_wins_hit t=70 hide=(-0.67, -6.69) reason=discovered: Hunter within 2 m
+    loss seed 6037 typical short outside_in: hunter_wins_hit t=73 hide=(6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6037 typical tall outside_in: hunter_wins_hit t=72 hide=(6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6037 strong short outside_in: hunter_wins_hit t=84 hide=(-0.67, 6.69) reason=minute over, Hunter not in view
+    loss seed 6037 strong tall outside_in: hunter_wins_hit t=69 hide=(-0.67, 6.69) reason=discovered: Hunter within 2 m
+    loss seed 6038 typical short blocks: hunter_wins_hit t=88 hide=(-0.67, 6.69) reason=minute over, Hunter not in view
+    loss seed 6038 typical tall blocks: hunter_wins_hit t=88 hide=(-0.67, 6.69) reason=minute over, Hunter not in view
+    loss seed 6038 strong short blocks: hunter_wins_hit t=79 hide=(0.67, -6.69) reason=discovered: Hunter heading at us (1.5 s)
+    loss seed 6038 strong tall blocks: hunter_wins_hit t=70 hide=(0.67, -6.69) reason=discovered: Hunter within 2 m
+    loss seed 6039 typical tall guard: hunter_wins_hit t=71 hide=(6.69, -0.67) reason=discovered: Hunter within 2 m
+    loss seed 6039 strong tall guard: hunter_wins_hit t=74 hide=(-6.69, 0.67) reason=discovered: Hunter heading at us (0.3 s)
+    loss seed 6040 strong short square: hunter_wins_hit t=83 hide=(6.69, -0.67) reason=minute over, Hunter not in view
+    loss seed 6040 strong tall square: hunter_wins_hit t=82 hide=(6.69, -0.67) reason=minute over, Hunter not in view
+    loss seed 6041 strong short tour: hunter_wins_hit t=77 hide=(-0.67, 6.69) reason=discovered: Hunter heading at us (0.3 s)
+    loss seed 6041 strong tall tour: hunter_wins_hit t=71 hide=(-0.67, 6.69) reason=discovered: Hunter within 2 m
+    loss seed 6042 typical short shuffle: hunter_wins_hit t=80 hide=(0.67, -6.69) reason=minute over, Hunter not in view
+    loss seed 6042 typical tall shuffle: hunter_wins_hit t=80 hide=(0.67, -6.69) reason=minute over, Hunter not in view
+    loss seed 6042 strong tall shuffle: hunter_wins_hit t=69 hide=(-0.67, 6.69) reason=discovered: Hunter within 2 m
+    loss seed 6044 typical tall spiral: hunter_wins_hit t=72 hide=(6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6044 strong short spiral: hunter_wins_hit t=77 hide=(0.67, -6.69) reason=minute over, Hunter not in view
+    loss seed 6044 strong tall spiral: hunter_wins_hit t=75 hide=(0.67, -6.69) reason=discovered: Hunter within 2 m
+    loss seed 6045 strong short zigzag: hunter_wins_hit t=83 hide=(0.67, -6.69) reason=minute over, Hunter not in view
+    loss seed 6045 strong tall zigzag: hunter_wins_hit t=83 hide=(0.67, -6.69) reason=minute over, Hunter not in view
+    loss seed 6046 strong short outside_in: hunter_wins_hit t=69 hide=(-6.69, -0.67) reason=discovered: Hunter within 2 m
+    loss seed 6046 strong tall outside_in: hunter_wins_hit t=70 hide=(-6.69, -0.67) reason=discovered: Hunter within 2 m
+    loss seed 6048 typical tall guard: hunter_wins_hit t=77 hide=(-6.69, 0.67) reason=minute over, Hunter not in view
+    loss seed 6048 strong short guard: hunter_wins_hit t=81 hide=(-6.69, 0.67) reason=minute over, Hunter not in view
+    loss seed 6048 strong tall guard: hunter_wins_hit t=74 hide=(-6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6049 typical tall square: hunter_wins_hit t=72 hide=(6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6049 strong tall square: hunter_wins_hit t=69 hide=(6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6050 strong short tour: hunter_wins_hit t=82 hide=(6.69, -0.67) reason=minute over, Hunter not in view
+    loss seed 6050 strong tall tour: hunter_wins_hit t=71 hide=(6.69, -0.67) reason=discovered: Hunter within 2 m
+    loss seed 6051 typical short shuffle: hunter_wins_hit t=83 hide=(-0.67, 6.69) reason=minute over, Hunter not in view
+    loss seed 6051 typical tall shuffle: hunter_wins_hit t=83 hide=(-0.67, 6.69) reason=minute over, Hunter not in view
+    loss seed 6051 strong short shuffle: hunter_wins_hit t=81 hide=(-0.67, 6.69) reason=minute over, Hunter not in view
+    loss seed 6051 strong tall shuffle: hunter_wins_hit t=74 hide=(-0.67, 6.69) reason=discovered: Hunter within 2 m
+    loss seed 6052 typical tall posts: hunter_wins_hit t=71 hide=(-0.67, -6.69) reason=discovered: Hunter within 2 m
+    loss seed 6052 strong tall posts: hunter_wins_hit t=69 hide=(0.67, 6.69) reason=discovered: Hunter within 2 m
+    loss seed 6053 typical short spiral: hunter_wins_hit t=77 hide=(-6.69, 0.67) reason=minute over, Hunter not in view
+    loss seed 6053 typical tall spiral: hunter_wins_hit t=77 hide=(-6.69, 0.67) reason=minute over, Hunter not in view
+    loss seed 6053 strong short spiral: hunter_wins_hit t=76 hide=(-6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6053 strong tall spiral: hunter_wins_hit t=75 hide=(-6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6054 strong tall zigzag: hunter_wins_hit t=70 hide=(-0.67, -6.69) reason=discovered: Hunter within 2 m
+    loss seed 6056 strong short blocks: hunter_wins_hit t=78 hide=(-6.69, -0.67) reason=discovered: Hunter heading at us (1.6 s)
+    loss seed 6056 strong tall blocks: hunter_wins_hit t=70 hide=(-6.69, -0.67) reason=discovered: Hunter within 2 m
+    loss seed 6057 typical short guard: hunter_wins_hit t=82 hide=(6.69, 0.67) reason=minute over, Hunter not in view
+    loss seed 6057 typical tall guard: hunter_wins_hit t=76 hide=(6.69, 0.67) reason=discovered: Hunter within 2 m
+    loss seed 6057 strong short guard: hunter_wins_hit t=80 hide=(0.67, -6.69) reason=minute over, Hunter not in view
+    loss seed 6057 strong tall guard: hunter_wins_hit t=69 hide=(0.67, -6.69) reason=discovered: Hunter within 2 m
+    loss seed 6058 typical short square: hunter_wins_hit t=72 hide=(-0.67, 6.69) reason=discovered: Hunter within 2 m
+    loss seed 6058 typical tall square: hunter_wins_hit t=71 hide=(-0.67, 6.69) reason=discovered: Hunter within 2 m
+    loss seed 6058 strong short square: hunter_wins_hit t=71 hide=(-0.67, 6.69) reason=discovered: Hunter heading at us (0.3 s)
+    loss seed 6058 strong tall square: hunter_wins_hit t=70 hide=(-0.67, 6.69) reason=discovered: Hunter within 2 m
+    loss seed 6059 strong short tour: hunter_wins_hit t=80 hide=(6.69, -0.67) reason=minute over, Hunter not in view
+    loss seed 6059 strong tall tour: hunter_wins_hit t=79 hide=(6.69, -0.67) reason=minute over, Hunter not in view
+
+Variant {'cameras': True}:
+  typical  short  42/60 ( 70.0 %)   tall  23/60 ( 38.3 %)  mix  54.2 %
+  strong   short  20/60 ( 33.3 %)   tall  10/60 ( 16.7 %)  mix  25.0 %
+  losses   hunter_wins_hit 104, hunter_wins_rule_evader_moved_in_stationary_minute 41
+  HIDE ended by  discovered 128, minute over, Hunter not in view 109, Hunter facing away 3
+
+Paired: baseline vs {'cameras': True}
+  all             base 104/240  variant  95/240  only base  22  only variant  13  p = 0.175
+  strong          base  28/120  variant  30/120  only base   7  only variant   9  p = 0.804
+  strong/short    base  19/60  variant  20/60  only base   2  only variant   3  p = 1.000
+  strong/tall     base   9/60  variant  10/60  only base   5  only variant   6  p = 1.000
+  typical         base  76/120  variant  65/120  only base  15  only variant   4  p = 0.019
+  typical/short   base  45/60  variant  42/60  only base   3  only variant   0  p = 0.250
+  typical/tall    base  31/60  variant  23/60  only base  12  only variant   4  p = 0.077
+  331 s wall; kw {} tall {} short {} opp {'typical': {}, 'strong': {}} match {}

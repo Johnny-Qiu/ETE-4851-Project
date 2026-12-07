@@ -60,6 +60,19 @@ class EventNode(Node):
         if self.get_parameter('evader_v8').value:
             self.evader_opponent.update(wide_routes=True,stealth=True,stall=True,stall_hold_undiscovered=True,
                                         stall_min_cover_m=.7,stall_retreat=False)
+        # v10 (EVADER_TUNING_LOG.md, 2026-12-07): evader_opponent_tall = its sensor is above 8 in, so it sees over the
+        # cinder blocks and the U posts (no cover hides us); evader_open_hide = park in the open 11-13 m out near a
+        # centreline, facing the origin, instead of behind a block (vs the slower teams, short or tall);
+        # evader_discover_cap_m = in the stationary minute react only to a Hunter within its range + this (99 = off);
+        # evader_discover_s = how long it must head at us before we leave in the stationary minute.
+        for key,value in [('evader_opponent_tall',False),('evader_open_hide',False),('evader_discover_cap_m',99.),
+                          ('evader_discover_s',.3)]:self.declare_parameter(key,value)
+        if self.get_parameter('evader_opponent_tall').value:self.evader_opponent.update(cover_hides=False)
+        if self.get_parameter('evader_open_hide').value:
+            self.evader_opponent.update(cover_hides=False,open_hide_r=(11.,12.,13.),max_escape=15.)
+        cap=float(self.get_parameter('evader_discover_cap_m').value)
+        self.evader_opponent.update(discover_cap_m=None if cap>=99 else cap,
+                                    discover_s=float(self.get_parameter('evader_discover_s').value))
         # Event 3 pinwheel (docs/RULES_CHANGES.md, EVADER_TUNING_LOG.md v9): evader_block_layout ccw|cw = the referee's
         # coin flip ('' = blocks unknown, found by the scan). evader_hide_pick random = hide behind a block drawn at
         # random among the good ones (a fixed hide on a fixed field loses to any search passing it). The draw is

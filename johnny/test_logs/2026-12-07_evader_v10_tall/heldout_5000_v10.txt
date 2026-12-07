@@ -1,0 +1,3 @@
+ 206/504 ( 40.9 %)  [typ/S 86 typ/T 60 str/S 47 str/T 13]  vs first: -0 +0 p=1.000   cameras=False   losses {'hunter_wins_hit': 298}
+ 342/504 ( 67.9 %)  [typ/S 117 typ/T 116 str/S 49 str/T 60]  vs first: -20 +156 p=0.000   discover_cap_m=-0.5;typical:cover_hides=False;typical:open_hide_r=(11.,12.,13.);typical:max_escape=15.;typical:discover_s=0.6;strong/tall:discover_s=1.0   losses {'hunter_wins_hit': 160, 'hunter_wins_rule_evader_moved_in_stationary_minute': 2}
+ 288/504 ( 57.1 %)  [typ/S 114 typ/T 115 str/S 46 str/T 13]  vs first: -19 +101 p=0.000   discover_cap_m=-0.5;typical:cover_hides=False;typical:open_hide_r=(11.,12.,13.);typical:max_escape=15.;typical:discover_s=0.6;strong/tall:discover_s=1.0;cameras=False   losses {'hunter_wins_hit': 216}

@@ -2121,3 +2121,22 @@ faster Evader. Data: `johnny/test_logs/2026-12-06_event3_lidar12/` (hunter_*.txt
   our Evader 10 -> 12 m; 126 layouts per cell), Evader wins vs typical / strong: random 46 / 29 %, 18 ft 55 / 40,
   **20 ft 55 / 39**, 22 ft 56 / 21, 24 ft 57 / 21 (was 71 / 44 at 20 ft with the old ranges). 20 ft stands;
   RULES_CHANGES.md now says the radius is fixed per match and only the mirror is drawn.
+
+## 2026-12-07 — Claude (desktop): Evader v10 — tall opponents, open hides, LiDAR + camera fusion
+Details: docs/EVADER_TUNING_LOG.md "v10", data `johnny/test_logs/2026-12-07_evader_v10_tall/`.
+- Johnny's assumption: half the teams are tall enough to see over the cinder blocks. Blocks AND U posts are 8 in, so a
+  tall opponent sees us over every cover. Our LiDAR plane (7.4 in) cannot see over a block; our cameras (8.07 in) can
+  see a tall robot over one.
+- New real code: `robot_perception/fusion.py` (LiDAR tracks + camera detections -> one Kalman-filtered opponent track;
+  camera confirms which LiDAR blob is the robot, keeps it over cover and behind us). Not wired in event_node yet: needs
+  a camera detector node (johnny/perception YOLO) publishing bearing / range per frame.
+- Evader (all off by default): `cover_hides`, `open_hide_r` (park 11-13 m out in the open, facing the origin),
+  `discover_cap_m`. event_node: `evader_open_hide`, `evader_opponent_tall`, `evader_discover_cap_m`,
+  `evader_discover_s`. v10 match day: all `evader_discover_cap_m:=-0.5`; typical `evader_open_hide:=true
+  evader_discover_s:=0.6`; strong tall `evader_discover_s:=1.0`.
+- match2d: `hunter_tall`, `evader_cameras` (camsim.py), `evader_bench.py` (pinwheel, typical/strong x short/tall).
+  Evader geometry speed-up (far-box reject + cached grid edges): a match 16 s -> 6 s, same results.
+- Held-out Evader wins (504 matches): v8.2 40.9 % -> v10 + fusion 67.9 % (typical short 68 -> 93, tall 48 -> 92;
+  strong short 37 -> 39, tall 10 -> 48). Without the cameras strong tall stays at 10 %. Vs a 12 m typical: 28 -> 67 %.
+- Hunter side (desktop Hunter owners): a tall Evader sees our Hunter over blocks too; and the Evaders we will meet may
+  park in the open far out, not behind blocks.

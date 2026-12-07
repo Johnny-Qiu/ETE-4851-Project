@@ -197,6 +197,11 @@ class MatchConfig:
     evader: CarConfig = field(default_factory=CarConfig)
     # Over-the-block camera upper bound (overblock.py): None = off, the opponent's top height in m, or 'oracle'.
     overblock_cam: object = None
+    # Opponent height (2026-12-07): True = the Hunter's sensor sees over 8 in cover (cinder blocks AND the U posts,
+    # both 8 in), so nothing on the field hides us from it. Our cameras (lens 8.07 in) also see it over cover.
+    hunter_tall: bool = False
+    # Our Evader's front + rear cameras fused with its LiDAR (camsim.py, robot_perception/fusion.py).
+    evader_cameras: bool = False
     overblock_parallax_m: float = 0.3
     overblock_ambush: bool = False  # wrap the Hunter in overblock.AmbushHunter (waits in the block's shadow)
     overblock_behind_m: float = 0.55   # AmbushHunter: wait this far past the block's face (larger = on the escape line)
@@ -656,8 +661,9 @@ class Tracker:
 class ScanTracker:
     """One car's LiDAR (simulated scan) + the real robot_perception clustering and Kalman tracker."""
 
-    def __init__(self, rng, cfg: MatchConfig, car: CarConfig, posts, range_m=None, fov_deg=None):
+    def __init__(self, rng, cfg: MatchConfig, car: CarConfig, posts, range_m=None, fov_deg=None, see_over=False):
         self.rng, self.cfg, self.car = rng, cfg, car
+        self.see_over = see_over    # sensor above 8 in: a car behind a post / block still returns (its upper part)
         self.range = cfg.lidar_range if range_m is None else range_m
         self.fov_deg = car.lidar_fov_deg if fov_deg is None else fov_deg
         self.step = math.radians(cfg.lidar_step_deg)
@@ -693,8 +699,10 @@ class ScanTracker:
             best = None
             for box, label in rays[k]:
                 t = ray_t(o, u, box)
-                if t is not None and (best is None or t < best[0]):
+                if t is not None and (best is None or t < best[0] or (self.see_over and label == 'car')):
                     best = (t, label)
+                    if self.see_over and label == 'car':
+                        break
             if best is None:
                 continue
             r = best[0] + self.rng.gauss(0, self.cfg.range_noise)
@@ -844,7 +852,8 @@ class Match:
                     for n, c in (('evader', cfg.evader), ('hunter', cfg.hunter))}
         if cfg.sensing == 'scan':
             self.trackers = {'evader': ScanTracker(self.rng, cfg, cfg.evader, self.posts),
-                             'hunter': ScanTracker(self.rng, cfg, cfg.hunter, self.posts, range_m=h_range, fov_deg=h_fov)}
+                             'hunter': ScanTracker(self.rng, cfg, cfg.hunter, self.posts, range_m=h_range, fov_deg=h_fov,
+                                                   see_over=cfg.hunter_tall)}
         else:
             self.trackers = {'evader': Tracker(self.rng, cfg), 'hunter': Tracker(self.rng, cfg, cfg.hunter_sensors)}
         self.t = 0.
@@ -864,6 +873,10 @@ class Match:
         self.cam = None if cfg.overblock_cam is None else OverBlockCamera(
             cfg.overblock_cam, parallax_m=cfg.overblock_parallax_m, spawn_s=cfg.hunter_spawn_s)
         self.violation = None
+        self.fused = None
+        if cfg.evader_cameras:
+            from camsim import FusedSensing
+            self.fused = FusedSensing(cfg.seed, target_tall=cfg.hunter_tall)
 
     # referee helpers
     def los(self, a, b):
@@ -878,6 +891,8 @@ class Match:
     def _strategy(self, name, car, sm, other):
         tracks = self.trackers[name].observe(self.t, car, other, self.posts, self.blocks,
                                              include_blocks=(self.cfg.hunter_sees_blocks if name == 'hunter' else self.cfg.evader_scans))
+        if name == 'evader' and self.fused is not None:
+            tracks = self.fused.observe(self.t, car, other, tracks, self.obstacles, seg_hits_box)
         if name == 'hunter' and self.cam is not None:
             cam = self.cam.update(self.t, car, other, self.posts, self.blocks)
             if cam is not None and not any(not tr.grey_block and not tr.known_post for tr in tracks):

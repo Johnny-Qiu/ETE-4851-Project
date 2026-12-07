@@ -191,3 +191,22 @@ def test_overblock_strip_matches_hand_geometry():
     assert OverBlockCamera(10 * IN).strip((0., 0.), target, 0.4, [], []) is None          # no block: LiDAR's job
     post = (3.0, 0.0, 0.0, 0.4, 0.8)
     assert OverBlockCamera(10 * IN).strip((0., 0.), target, 0.4, [block], [post]) is None  # posts hide it
+
+
+def test_tall_hunter_sees_over_a_block_short_does_not():
+    import random
+    cfg = MatchConfig(seed=1, n_blocks=0)
+    block = (3., 0., math.pi / 2, .41, .20)
+    target = ((3.6, 0., 0., .4, .3), 'car')
+    for tall, want in ((False, False), (True, True)):
+        st = ScanTracker(random.Random(0), cfg, diff_car(), [], range_m=10., fov_deg=360., see_over=tall)
+        pts = st.scan((0., 0., 0.), [(block, 'block'), target])
+        assert any(p[3] == 'car' for p in pts) == want
+
+
+def test_match_runs_with_fused_cameras_and_tall_hunter():
+    m = Match(opponent_config('typical', seed=3, block_layout='pinwheel', hunter_tall=True, evader_cameras=True,
+                              evader_kwargs=dict(cover_hides=False, open_hide_r=(11., 12., 13.), max_escape=15.)))
+    m.run()
+    assert m.result is not None
+    assert math.hypot(*m.evader_sm.hide) > 10.9

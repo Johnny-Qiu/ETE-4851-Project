@@ -102,3 +102,17 @@ height (inches) showing above a cinder block (>= 4 px strip, 72 deg view, 0.3 m 
 change), then waits 3.5 m back from the block on its escape line (`ambush`, `beh=`). `#cam=oracle...` = always knows
 a block hide (the ceiling). Results: `johnny/test_logs/2026-12-07_overblock_cam/` (ceiling +6.5 points, realistic
 +1.5-2.5, 8 in never seen).
+
+## Tall opponents, our cameras + fusion, Evader bench (`evader_bench.py`, 2026-12-07)
+
+- `MatchConfig.hunter_tall`: the Hunter's sensor is above 8 in, so it sees our car over the cinder blocks AND the U posts
+  (both 8 in): nothing on the field hides us from it. Johnny's planning assumption: half the teams are tall.
+- `MatchConfig.evader_cameras`: our front + rear cameras (`camsim.py`: 72 deg each, ~9 m detection, bearing 0.6 deg,
+  range error 0.05 m + 0.01 r^2, 5 Hz, 0.15 s latency; planning guesses until the YOLO detector is measured on the
+  car) fused with our LiDAR tracks by the real `robot_perception/fusion.py` (one Kalman filter; a camera detection
+  that lines up with a LiDAR blob confirms it, camera-only keeps the track over cover and behind us). Our LiDAR scan
+  plane is 7.4 in, so it never sees over a block; our camera lens is 8.07 in, so it sees a tall robot over one.
+- `evader_bench.py`: the v8.2 match-day setup on the 20 ft pinwheel (coin flip, random Hunter heading, car facing
+  away from a random hide, 9 search styles), every seed in 4 cells: typical / strong x short / tall. `--v10 --cameras`
+  = the v10 match-day settings; `--compare [scope:]K=V` is a paired sign test; `--match hunter_range=12.` changes
+  the opponent's detection range.

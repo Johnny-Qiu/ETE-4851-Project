@@ -375,3 +375,37 @@ class V8Test(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class EvaderTallOpponent(unittest.TestCase):
+    """v10 (2026-12-07): opponents whose sensor sees over 8 in cover; open hides; stationary-minute discovery cap."""
+
+    def test_no_cover_hides_from_a_tall_opponent(self):
+        e = Evader([BLOCK], cover_hides=False)
+        self.assertEqual(e.hidden_fraction(3.5, -4.7, 0.), 0.)
+        self.assertTrue(e._exposed((3.5, -4.7), (0., 0.)))
+        self.assertFalse(Evader([BLOCK])._exposed((3.3, -4.4), (2.7, -3.6)))
+
+    def test_open_hide_is_far_out_in_one_zone_facing_the_origin(self):
+        for seed in range(10):
+            e = Evader([BLOCK], cover_hides=False, open_hide_r=(11., 12., 13.), max_escape=15., hide_pick='random',
+                       hide_seed=seed)
+            r = math.hypot(*e.hide)
+            self.assertGreaterEqual(r, 11. - 1e-6)
+            self.assertLess(abs(math.remainder(e.hide_yaw - math.atan2(-e.hide[1], -e.hide[0]), 2 * math.pi)), 1e-6)
+            fp = _box_corners((*e.hide, e.hide_yaw, *e.car))
+            self.assertEqual(len({zone_key(p) for p in fp}), 1)
+
+    def test_discovery_cap_ignores_a_far_hunter_in_the_stationary_minute(self):
+        def flee_reason(cap):
+            e = Evader([BLOCK], hunter_range=6., discover_cap_m=cap)
+            e.state, e.arrive = 'HIDE', 30.
+            pose = (10., .6, math.pi)
+            reason = None
+            for i in range(10):   # Hunter 7 -> 6.1 m away (cap: 6 - 0.5 m), driving straight at us at 1 m/s
+                t = 61. + .1 * i
+                h = Track('h', 3. + .1 * i, .6, 1., 0., seen=t)
+                reason = e._flee_reason(Observation(now=t, pose=pose, tracks=[h]), h)
+            return reason
+        self.assertIsNotNone(flee_reason(None))
+        self.assertIsNone(flee_reason(-.5))

@@ -45,6 +45,7 @@ opponent will differ.
 | v8 | 2026-12-05 | stealth + wide escape routes, re-hide behind big cover; on vs typical, off vs strong (`evader_v8`) | typical 26.7 -> 40.8 % (p = 0.003), strong 18.3 % (v8 off) | v6 scorecard (+ v7 U posts) |
 | v8.1 | 2026-12-06 | v9 step 0: one-face block tracks -> full blocks, 180 deg scan turn at the origin; **re-baselined** on realistic LiDAR + current Hunter (desktop merge) | 28.3 % (typical 40.0, strong 16.7) | v9 scorecard `--match-day`, held-out |
 | v8.2 | 2026-12-06 | Event 3 pinwheel field (proposed rules): random hide among the good blocks (`hide_pick='random'`), car placed facing away from it; sim fix: random Hunter spawn heading | 20 ft pinwheel typical 69 %, strong 43 % (= fixed hide; no search style below 39 %) | `rules_experiments` sweep, 252 layouts, coin flip |
+| v10 | 2026-12-07 | Tall opponents (see over 8 in blocks and posts; Johnny: half the teams); front + rear cameras fused with the LiDAR (`robot_perception/fusion.py`); open hide 11-13 m out vs typical; stationary-minute discovery cap; strong-tall waits 1 s | held-out 40.9 -> **67.9 %**: typical short 68 -> 93, tall 48 -> 92; strong short 37 -> 39, tall 10 -> 48 (vs a 12 m typical: 28 -> 67) | `evader_bench.py --v10 --cameras`, 126 pinwheel layouts x 4 cells |
 
 ## v0: Codex original (sim/dev, 2026-12-01)
 
@@ -596,3 +597,87 @@ block tracks within 0.6 m of them), `evader_hide_pick:=random`, `evader_hide_see
 and at the start signal). At launch it logs the hide and the heading to place the car at, e.g.
 `Evader hide (0.71, -6.71) m [random, seed ...]; place the car at the origin facing 96 deg`.
 
+
+## v10: tall opponents, open hides, LiDAR + camera fusion (2026-12-07, Claude desktop)
+
+Johnny: keep training the Evader; win against the typical robots first if the fast (strong) one is too hard; assume
+half the teams are tall enough to see over the cinder blocks; when the LiDAR and the camera both have a clear line of
+sight, fuse them to track the Hunter and decide where to go. Data: `johnny/test_logs/2026-12-07_evader_v10_tall/`.
+
+**What "tall" means here.** Blocks and the U posts are both 8 in (STRATEGY.md), so an opponent whose sensor is above
+8 in sees us over every cover on the field. Our own sensors straddle that height: the LiDAR scan plane is 7.4 in (a
+block hides anything behind it), the camera lens 8.07 in (a tall robot shows above a block). So against a tall Hunter
+our cameras are the only sensor that keeps it behind cover, and the rear camera is the only one that sees a chaser.
+
+**Sim (match2d):** `hunter_tall` (the Hunter's scan returns our car through blocks and posts); `evader_cameras` =
+front + rear cameras (`camsim.py`; 72 deg, ~9 m detection, range error 0.05 m + 0.01 r^2 from the box size or the
+ground-plane row, 5 Hz, 0.15 s latency; planning guesses until the YOLO detector runs on the car) fused with the LiDAR
+tracks by the real `robot_perception/fusion.py`. New bench `evader_bench.py`: v8.2 match-day setup on the 20 ft
+pinwheel, every seed in 4 cells (typical / strong x short / tall). Speed-up for all: `_seg_hits_box` rejects far
+boxes first and the escape grid caches its edge checks (a match 16 s -> 6 s; same results); this also matters on the
+Pi (one escape plan was ~0.4 s here).
+
+**Fusion (`robot_perception/fusion.py`, unit tests `test/test_fusion.py`):** one constant-velocity Kalman filter in the
+field frame. LiDAR tracks (not posts / grey blocks) are position fixes (5 cm); a camera detection is a polar fix from
+its lens (bearing 0.6 deg, range error growing with r^2). A camera detection within 5 deg (and 3 sigma in range) of a
+LiDAR blob confirms that blob is the robot and picks it among several; camera-only detections keep the track over
+cover and behind us; a camera outlier never moves a LiDAR track; late frames are applied with extra error for the
+motion since. The Evader gets one 'opponent' track; event_node is not wired yet (no camera detector node publishes
+detections yet).
+
+**What changed in evader.py (all off by default):**
+- `cover_hides=False` (tall opponent): no cover in the hide score or the exposure cost; only range and field of view.
+- `open_hide_r=(11, 12, 13)`, `max_escape=15`: park in the open that far from the origin (the Hunter's spawn), facing
+  the origin (LiDAR + front camera watch the centre), drawn at random among 7.5 deg bins (the escape limit keeps them
+  within ~16 deg of a centreline). Used with `cover_hides=False`.
+- `discover_cap_m`: in the stationary minute only a Hunter within its own range + this margin can have discovered us.
+  Cameras made the naive Evader leave early on far, noisy tracks (41 rule losses in 240 tuning matches); -0.5 m
+  removes them.
+- `discover_s` per opponent (how long the Hunter must head at us before we leave in the stationary minute).
+
+**Tuning (seeds 6000-6059, 60 per cell; paired vs the line above):**
+
+| Change | Cell | Before -> after |
+|---|---|---|
+| cameras on, naive | typical | 76 -> 65 / 120 (p = 0.02; 41 rule losses) |
+| `cover_hides=False` vs tall | typical tall | 30 -> 43 / 60 (p = 0.03) |
+| open hide 9-10 m vs 8 m vs cover | typical tall | 43 / 38 / **52** |
+| `discover_cap_m` -0.5 (+ `discover_s` 0.6) | typical tall | 52 -> 58 / 60 (rule losses 5 -> 0) |
+| margin_weight 6 / 10, keep_out 2 m, safe_margin 2.5 s | typical | all within 3 matches: not kept |
+| open hide vs SHORT typical | typical short | 43 -> 59 / 60 (p < 0.001) |
+| typical with a 12 m range: open 9-10 / 12-13 m | typical tall | 25 / 38 / 60 (cover hide 4 / 60) |
+| open 11-13 m vs 6 m typical | typical | 116 / 120 (9-10 m: 117) |
+| open hide vs strong | strong short | 21 -> 10 / 60: **not for strong** |
+| `discover_s` 0.3 / 0.6 / 1.0 / 1.5 / 2.5 | strong tall | 10 / 25 / **33** / 21 / 9 of 60; strong short best at 0.3 |
+
+Why the open hide wins against typical: a block 20 ft out puts us 6.7 m from the spawn, inside the reach of a Hunter
+that only has to turn and drive a few metres (17 typical-short losses all came at 1:10-1:28). 11-13 m out near a
+centreline is beyond a 6 m detector from the spawn and only just inside a 12 m one, the LiDAR watches the centre, and
+the leave is a race we start with the Hunter far away.
+
+**Held-out (seeds 5000-5125, 504 matches per row):**
+
+| Evader | typical short | typical tall | strong short | strong tall | all |
+|---|---|---|---|---|---|
+| v8.2 (match day until now) | 68 % | 48 % | 37 % | 10 % | 40.9 % |
+| **v10 + camera fusion** | **93 %** | **92 %** | 39 % | **48 %** | **67.9 %** (+156 / -20 matches, p < 0.001) |
+| v10 without cameras | 90 % | 91 % | 37 % | 10 % | 57.1 % |
+
+Against a typical opponent with a 12 m detection range (same seeds, 252 matches): v8.2 28 % (tall 2 / 126) -> v10
+67 % (short 71, tall 63).
+
+The cameras are what wins against the strong tall Hunter (10 -> 48 %): our LiDAR cannot see it over the blocks, the
+cameras can, so we know when it is coming and when it has turned away. Against typical they add little because the
+open hide keeps the fight in the open, where the LiDAR already sees it.
+
+**v10 match day (`evader_bench.V10`, event_node parameters):** all opponents `evader_discover_cap_m:=-0.5`;
+typical (short or tall) `evader_open_hide:=true evader_discover_s:=0.6`; strong short: v8.2 as before; strong tall
+`evader_opponent_tall:=true` is NOT used (tuning: 33 vs 23 / 60 with it, p = 0.09: hide scoring by cover still pays) but
+`evader_discover_s:=1.0`. Tell the Evader the opponent's height before the match (the robots are on the field; the
+YOLO detector also names the team).
+
+**Caveats:** the camera numbers (detection range, range error, rate, latency) are guesses until the detector runs on
+the Pi and is measured on a real opponent; the sim's "discovered" (the Hunter in INTERCEPT) is stricter than a human
+referee may be, and the discovery cap leans on it; the open hide sits 11-13 m out near a centreline, so check the
+real field for spectators / obstacles there; the strong opponent short is still 39 % (open hides hurt it, nothing
+tried here helped).

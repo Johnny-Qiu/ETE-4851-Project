@@ -51,6 +51,10 @@ def _box_corners(b):
 
 def _seg_hits_box(a, b, box, inflate=0.):
     cx, cy, yaw, L, W = box
+    R = (L + W) / 2 + inflate   # >= the half diagonal: cheap reject of segments nowhere near the box
+    if (a[0] < cx - R and b[0] < cx - R) or (a[0] > cx + R and b[0] > cx + R) or \
+            (a[1] < cy - R and b[1] < cy - R) or (a[1] > cy + R and b[1] > cy + R):
+        return False
     c, s = math.cos(-yaw), math.sin(-yaw)
     x0, y0 = (a[0] - cx) * c - (a[1] - cy) * s, (a[0] - cx) * s + (a[1] - cy) * c
     x1, y1 = (b[0] - cx) * c - (b[1] - cy) * s, (b[0] - cx) * s + (b[1] - cy) * c
@@ -93,7 +97,8 @@ class Evader:
                  chase_range=8., chase_memory_s=2., stall_min_cover_m=0., stall_cluster_m=.8, stall_retreat=True,
                  block_fit=True, block_size=(.4064, .2032), block_long_min=.28, block_short_max=.22,
                  scan_turn_rad=math.pi, scan_turn_speed=.4, scan_turn_max_s=8.,
-                 hide_pick='best', hide_pick_margin=.15, hide_seed=None):
+                 hide_pick='best', hide_pick_margin=.15, hide_seed=None,
+                 cover_hides=True, discover_cap_m=None, open_hide_r=(), open_hide_step_deg=7.5, open_hide_clear_m=1.):
         # hide_mode 'shadow' (scored poses behind covers, see module doc) or 'radial' (original: hide_offset m
         # beyond the cover centre, facing the origin). hide_gap: min footprint-to-cover clearance (Nav2 inflation
         # 0.45 m makes the cost high this close, not lethal). unknown_cover_size: square assumed for bare (x, y).
@@ -186,6 +191,15 @@ class Evader:
             raise ValueError(hide_pick)
         self.hide_pick, self.hide_pick_margin, self.hide_seed = hide_pick, hide_pick_margin, hide_seed
         self.hide_rng = random.Random(hide_seed)
+        # 2026-12-07 tall opponents: cover_hides=False when the opponent's sensor is above 8 in (it sees over the
+        # cinder blocks and the U posts, all 8 in): no cover conceals us, so exposure is range + view only and the
+        # hide is not scored by cover. discover_cap_m: in the stationary minute, only a Hunter within its own
+        # sensor range + this margin can have discovered us (a camera-only track far out has a noisy velocity, and
+        # moving before we are discovered loses on the rules). None = off.
+        self.cover_hides, self.discover_cap_m = cover_hides, discover_cap_m
+        self.open_hide_r, self.open_hide_step_deg = tuple(open_hide_r), open_hide_step_deg
+        self.open_hide_clear_m = open_hide_clear_m
+        self._edges = {}
         self.hide, self.hide_yaw = self._choose_hide(hide_mode, hide_gap, hide_offset)
         self.hidden = self.hidden_fraction(*self.hide, self.hide_yaw)
         self._apply_pocket()
@@ -226,6 +240,8 @@ class Evader:
 
     def hidden_fraction(self, x, y, yaw, views=None):
         """Share of (spawn viewpoint, body point) rays blocked by a cover."""
+        if not self.cover_hides:
+            return 0.
         views = views or self.spawn_views
         pts = self.body_points(x, y, yaw)
         blocked = sum(any(_seg_hits_box(v, p, b) for b in self.boxes) for v in views for p in pts)
@@ -272,7 +288,35 @@ class Evader:
                         break
         return out
 
+    def _open_hide(self):
+        """Tall opponent (cover_hides=False): no cover conceals us, distance does. Parking spots in the open at
+        open_hide_r from the origin (the Hunter's spawn), every open_hide_step_deg, facing the origin so the LiDAR and
+        front camera watch the centre. One spot per angle bin; hide_pick 'random' draws among all of them,
+        'best' takes the farthest."""
+        cands = []
+        step = math.radians(self.open_hide_step_deg)
+        for r in self.open_hide_r:
+            for k in range(int(round(2 * math.pi / step))):
+                a = k * step + step / 2
+                x, y = r * math.cos(a), r * math.sin(a)
+                yaw = math.atan2(-y, -x)
+                if self._pose_ok(x, y, yaw) and self._clear_of_covers(x, y, yaw, self.open_hide_clear_m):
+                    cands.append((r, (x, y), yaw))
+        if not cands:
+            return None
+        if self.hide_pick == 'random':
+            prev = getattr(self, 'hide', None)
+            near = [c for c in cands if prev is not None and math.dist(c[1], prev) < 1.]
+            pick = min(near, key=lambda c: math.dist(c[1], prev)) if near else self.hide_rng.choice(cands)
+        else:
+            pick = max(cands, key=lambda c: c[0])
+        return pick[1], pick[2]
+
     def _choose_hide(self, mode, gap, offset):
+        if not self.cover_hides and self.open_hide_r:
+            out = self._open_hide()
+            if out is not None:
+                return out
         cands = []
         for i, b in enumerate(self.boxes):
             x, y = b[0], b[1]
@@ -359,6 +403,7 @@ class Evader:
             return
         new = list(self.scanned.values())
         self.boxes = [b for b in self.boxes if all(math.hypot(b[0] - n[0], b[1] - n[1]) > .3 for n in new)] + new
+        self._edges = {}
         self.hide, self.hide_yaw = self._choose_hide(self.hide_mode, self.hide_gap, self.hide_offset)
         self.hidden = self.hidden_fraction(*self.hide, self.hide_yaw)
         self._apply_pocket()
@@ -518,7 +563,7 @@ class Evader:
     def _exposed(self, q, hunter_xy):
         """Hunter has a clear line of sight to q (no cover in between) within sensor range and view."""
         return distance(q, hunter_xy) <= self.hunter_range and self.in_hunter_view(q, hunter_xy) and \
-            not any(_seg_hits_box(hunter_xy, q, b) for b in self.boxes)
+            not (self.cover_hides and any(_seg_hits_box(hunter_xy, q, b) for b in self.boxes))
 
     def _step_cost(self, q, t_us, dt, hunter_xy):
         """Penalty seconds for being at q at time t_us for dt seconds."""
@@ -581,7 +626,7 @@ class Evader:
                 if not (0 <= a < nx and 0 <= b < ny) or not is_free(a, b):
                     continue
                 r = cell(a, b)
-                if any(_seg_hits_box(q, r, bx, min(infl(q), infl(r))) for bx in self.boxes):
+                if self._edge_blocked(q, r, min(infl(q), infl(r))):
                     continue
                 step = distance(q, r) / self.speed
                 if (i, j) == (si, sj):  # first move: time to turn onto it (forward arc of turn_radius)
@@ -609,6 +654,14 @@ class Evader:
             out.append(pts[far])
             anchor, k = pts[far], far + 1
         return best[goal], out
+
+    def _edge_blocked(self, q, r, inflate):
+        """Grid edge q-r crosses a cover (cached: covers only change at the scan, which clears the cache)."""
+        key = (round(q[0], 3), round(q[1], 3), round(r[0], 3), round(r[1], 3), inflate, len(self.boxes))
+        hit = self._edges.get(key)
+        if hit is None:
+            hit = self._edges[key] = any(_seg_hits_box(q, r, bx, inflate) for bx in self.boxes)
+        return hit
 
     def path_cost(self, pose, route, hunter_xy):
         """Cost of an existing waypoint route under the planner's cost (for switching hysteresis)."""
@@ -931,8 +984,11 @@ class Evader:
             # Stationary minute: the rules allow leaving once discovered, so a short confirmation (discover_s)
             # and only when it is close enough to really be coming for us. After the minute: react_s.
             need = self.discover_s if elapsed < 60 else self.react_s
+            reach = self.discover_range
+            if self.discover_cap_m is not None and elapsed < 60:
+                reach = min(reach, self.hunter_range + self.discover_cap_m)
             approaching = self.approach_s >= need and (
-                (elapsed >= 60 and self.leave_mode == 'early') or dist_h <= self.discover_range)
+                (elapsed >= 60 and self.leave_mode == 'early') or dist_h <= reach)
         else:
             self.discovery_since = None  # lost sight: the 1 s must be continuous
         dist = distance(hunter.xy, o.pose) if hunter else math.inf

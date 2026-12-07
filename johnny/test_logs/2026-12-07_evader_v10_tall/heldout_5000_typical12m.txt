@@ -1,0 +1,2 @@
+  71/252 ( 28.2 %)  [typ/S 69 typ/T 2]  vs first: -0 +0 p=1.000   match.hunter_range=12.;cameras=False   losses {'hunter_wins_hit': 181}
+ 169/252 ( 67.1 %)  [typ/S 89 typ/T 80]  vs first: -21 +119 p=0.000   match.hunter_range=12.;discover_cap_m=-0.5;cover_hides=False;open_hide_r=(11.,12.,13.);max_escape=15.;discover_s=0.6   losses {'hunter_wins_hit': 83}
