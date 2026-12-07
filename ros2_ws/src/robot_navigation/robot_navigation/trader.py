@@ -40,6 +40,40 @@ PRESTAGE_SKIP_M=1.           # already within 1 m of staging (REALIGN, a start a
 FINAL_APPROACH_SPEED_MPS=.5  # run-in speed cap after the waypoint; S1 seed 1 reached staging at 0.99 m/s and shunted
 
 
+# Known cinder blocks (Event 4 obstacles; docs/RULES_CHANGES.md proposal, config/event4_blocks.json). Nav2 drives
+# around them on routed legs; these values guard the Trader's OWN decisions: where it parks Nav2 (prestage) and its
+# open-loop departure, which no costmap checks. With no obstacles given, nothing below changes behaviour.
+# Retunable strategy values, not measurements; sized in simulation/trader2d (README there).
+BLOCK_CLEARANCE_M=.15        # gap between the car's footprint disk and a block along the departure turn and pull
+PRESTAGE_CLEARANCE_M=.30     # gap at the prestage waypoint and along its straight run-in to staging (Nav2 needs room
+                             # to park there and drive straight in; ~ the costmap inflation)
+PRESTAGE_MIN_M=PRESTAGE_SKIP_M  # shortest prestage worth sending; with no clear one, drive straight to staging
+PRESTAGE_STEP_M=.25          # prestage search step, from PRESTAGE_DISTANCE_M down
+DEPART_EXTRA_PULL_M=1.       # departure turned away from a block: pull straight at most this much further to clear
+                             # the post before handing the route to Nav2
+BODY_RADIUS_M=.221           # footprint disk if no departure policy (policy footprint_radius_m, nav2 footprint)
+
+
+def box_gap(p,box):
+    """Distance from point p to an oriented box (cx, cy, yaw, length, width); 0 inside."""
+    cx,cy,yaw,length,width=box[:5];dx,dy=p[0]-cx,p[1]-cy;c,s=math.cos(yaw),math.sin(yaw)
+    return math.hypot(max(abs(dx*c+dy*s)-length/2,0.),max(abs(-dx*s+dy*c)-width/2,0.))
+
+
+def arc_poses(pose,direction,radius,angle,step=.05):
+    """Poses along a forward arc (direction +1 left, -1 right) of the given radius and turn angle."""
+    x,y,yaw=pose;n=max(1,int(math.ceil(radius*abs(angle)/step)));k=direction/radius;out=[]
+    for i in range(1,n+1):
+        new=yaw+direction*abs(angle)*i/n
+        out.append((x+(math.sin(new)-math.sin(yaw))/k,y-(math.cos(new)-math.cos(yaw))/k,new))
+    return out
+
+
+def straight_poses(pose,length,step=.05):
+    x,y,yaw=pose;n=max(1,int(math.ceil(abs(length)/step)))
+    return [(x+length*i/n*math.cos(yaw),y+length*i/n*math.sin(yaw),yaw) for i in range(1,n+1)]
+
+
 def prestage_setting():
     """TRADER_PRESTAGE=off selects the previous direct-to-staging behaviour (kept until Johnny accepts the change);
     a number overrides the waypoint distance in metres."""
@@ -50,7 +84,7 @@ def prestage_setting():
 
 class TradingPost:
     def __init__(self,base,posts,wheelbase=.225,track=.195,speed=1.,time_limit=None,missed_penalty=None,departure_policy=None,
-                 prestage_distance_m='default'):
+                 prestage_distance_m='default',obstacles=()):
         self.posts={p['id']:p for p in posts};self.estimate,self.order=plan_posts(base,posts,speed)
         self.wheelbase=wheelbase;self.track=track;self.speed=speed
         self.state='GO_TO_POST';self.visited=set();self.attempted=set();self.undock_start=None
@@ -62,6 +96,10 @@ class TradingPost:
         if self.prestage_distance_m is not None and not (math.isfinite(self.prestage_distance_m) and self.prestage_distance_m>0):
             raise ValueError('prestage distance must be positive, or None for direct staging')
         self.prestage_post=None;self.prestage_since=None;self.prestage_cleared=None
+        # Known blocks (cx, cy, yaw, length, width); the footprint is checked as a disk (conservative at any heading).
+        self.obstacles=[tuple(float(v) for v in b[:5]) for b in obstacles]
+        self.body_radius=departure_policy['footprint_radius_m'] if departure_policy else BODY_RADIUS_M
+        self.prestage_distances={};self.departure_flipped=False
         # Organizer values stay unset by default; never invent a missed-post penalty.
         while time_limit is not None and missed_penalty is not None and self.estimate>time_limit and len(self.order)>1:
             alternatives=[]
@@ -72,10 +110,50 @@ class TradingPost:
             if self.estimate-cost<=missed_penalty:break
             self.skipped.add(pid);self.order=order;self.estimate=cost
 
+    def clearance(self,poses):
+        """Smallest gap between the footprint disk at any of the poses and a known block (inf with none)."""
+        if not self.obstacles:return math.inf
+        return min(box_gap(p,b) for p in poses for b in self.obstacles)-self.body_radius
+
+    def prestage_distance(self,post):
+        """prestage_distance_m, shortened in PRESTAGE_STEP_M steps until the waypoint and the straight run-in to
+        staging keep PRESTAGE_CLEARANCE_M from every known block; None = no clear waypoint, go direct to staging."""
+        if self.prestage_distance_m is None or not self.obstacles:return self.prestage_distance_m
+        if post['id'] not in self.prestage_distances:
+            nx,ny=post['outward'];x,y,yaw=post['staging'];outward=(x,y,math.atan2(ny,nx));found=None;d=self.prestage_distance_m
+            while d>=PRESTAGE_MIN_M-1e-9:
+                end=(x+nx*d,y+ny*d)
+                if inside(end,1.) and self.clearance(straight_poses(outward,d,.1))>=PRESTAGE_CLEARANCE_M:found=d;break
+                d-=PRESTAGE_STEP_M
+            self.prestage_distances[post['id']]=found
+        return self.prestage_distances[post['id']]
+
     def prestage_pose(self,post):
-        """On the staging axis, prestage_distance_m further out, facing the post like the staging pose."""
+        """On the staging axis, prestage_distance_m further out (shortened near known blocks), facing the post like
+        the staging pose; None when no waypoint is clear of the blocks."""
+        d=self.prestage_distance(post)
+        if d is None:return None
         nx,ny=post['outward'];x,y,yaw=post['staging']
-        return (x+nx*self.prestage_distance_m,y+ny*self.prestage_distance_m,yaw)
+        return (x+nx*d,y+ny*d,yaw)
+
+    def exit_goal(self,p):
+        """nearest_exit, or with known blocks the nearest boundary whose straight run keeps BLOCK_CLEARANCE_M."""
+        if not self.obstacles:return nearest_exit(p)
+        candidates=sorted([(BOUND+.3,p[1],0.),(-BOUND-.3,p[1],math.pi),(p[0],BOUND+.3,math.pi/2),(p[0],-BOUND-.3,-math.pi/2)],
+                          key=lambda q:distance(p,q))
+        for q in candidates:
+            if self.clearance(straight_poses((p[0],p[1],q[2]),distance(p,q),.1))>=BLOCK_CLEARANCE_M:return q
+        return candidates[0]
+
+    def departure_clearance(self,pose,direction,destination,flipped):
+        """Block clearance of the open-loop departure from the stopped undock pose: the quarter turn, the pull and
+        (unflipped) the align arc toward the destination; a flipped departure pulls up to DEPART_EXTRA_PULL_M more."""
+        p=self.departure_policy;poses=arc_poses(pose,direction,p['turn_radius_m'],p['turn_angle_rad'])
+        poses+=straight_poses(poses[-1],p['tangent_distance_m']+(DEPART_EXTRA_PULL_M if flipped else 0.))
+        if not flipped:
+            end=poses[-1];error=wrap(math.atan2(destination[1]-end[1],destination[0]-end[0])-end[2])
+            if abs(error)<=math.pi/2:poses+=arc_poses(end,1 if error>=0 else -1,p['turn_radius_m'],abs(error))
+        return self.clearance(poses)
 
     def approach(self,o,pid,post,at_stage,occupied):
         """Nav2 goal for GO_TO_POST: the pre-staging waypoint first, then staging."""
@@ -84,7 +162,7 @@ class TradingPost:
             return Decision('GO_TO_POST',goal=staging,speed_limit=.2 if occupied or at_stage<.5 else self.speed,goal_checker='staging_goal_checker')
         if self.prestage_post!=pid:
             self.prestage_post,self.prestage_since=pid,o.now
-            if at_stage<=PRESTAGE_SKIP_M:self.prestage_cleared=pid
+            if at_stage<=PRESTAGE_SKIP_M or self.prestage_pose(post) is None:self.prestage_cleared=pid
         if self.prestage_cleared!=pid:
             waypoint=self.prestage_pose(post)
             reached=distance(o.pose,waypoint)<=PRESTAGE_CAPTURE_M and abs(wrap(o.pose[2]-post['yaw']))<=PRESTAGE_HEADING_RAD
@@ -117,7 +195,7 @@ class TradingPost:
                 score=o.now+((len(self.posts)-len(self.visited))*self.missed_penalty if self.missed_penalty is not None else 0)
                 return Decision('DONE',velocity=(0.,0.),geofence=False,
                                 result=f'exited; visited={len(self.visited)}; score={score if self.missed_penalty is not None else "pending_penalty"}')
-            return Decision('EXIT',goal=nearest_exit(o.pose),geofence=False,speed_limit=self.speed)
+            return Decision('EXIT',goal=self.exit_goal(o.pose),geofence=False,speed_limit=self.speed)
         pid=self.order[0];post=self.posts[pid];nx,ny=post['outward'];ox,oy=post['opening']
         occupied=pid in o.occupied_posts
         tag=o.tags.get(pid)
@@ -198,10 +276,17 @@ class TradingPost:
             if self.state=='DEPART_STOP':
                 self.departure_pull_start=o.pose;self.state='DEPART_PULL'
                 return Decision('DEPART_PULL',velocity=(self.departure_policy['tangent_speed_mps'],0.))
-            destination=self.posts[self.order[1]]['staging'] if len(self.order)>1 else nearest_exit(o.pose)
+            destination=self.posts[self.order[1]]['staging'] if len(self.order)>1 else self.exit_goal(o.pose)
             self.departure_destination=destination
             error=wrap(math.atan2(destination[1]-o.pose[1],destination[0]-o.pose[0])-o.pose[2])
-            self.departure_direction=1 if error>=0 else -1;self.departure_turn_start=o.pose[2];self.state='DEPART_TURN'
+            self.departure_direction=1 if error>=0 else -1;self.departure_flipped=False
+            if self.obstacles:
+                # Turn toward the destination unless that sweep comes within BLOCK_CLEARANCE_M of a known block and
+                # the other way is clearer; a flipped departure hands off to Nav2 without the align arc.
+                toward=self.departure_clearance(o.pose,self.departure_direction,destination,False)
+                if toward<BLOCK_CLEARANCE_M and self.departure_clearance(o.pose,-self.departure_direction,destination,True)>toward:
+                    self.departure_direction=-self.departure_direction;self.departure_flipped=True
+            self.departure_turn_start=o.pose[2];self.state='DEPART_TURN'
         if self.state=='DEPART_TURN':
             p=self.departure_policy
             rotation=self.departure_direction*wrap(o.pose[2]-self.departure_turn_start)
@@ -215,6 +300,14 @@ class TradingPost:
             if progress<self.departure_policy['tangent_distance_m']:
                 return Decision('DEPART_PULL',velocity=(self.departure_policy['tangent_speed_mps'],0.))
             self.state='DEPART_ALIGN'
+        if self.state=='DEPART_ALIGN' and self.departure_flipped:
+            # Turned away from a block: keep pulling straight until clear of the post, then Nav2 routes from here.
+            p=self.departure_policy;x,y,yaw=self.departure_pull_start
+            progress=(o.pose[0]-x)*math.cos(yaw)+(o.pose[1]-y)*math.sin(yaw)
+            if distance(o.pose,post['opening'])>=p['handoff_clearance_m'] or progress>=p['tangent_distance_m']+DEPART_EXTRA_PULL_M:
+                self.state='DEPART_CLEAR_STOP';self.stop_since=None
+                return Decision('DEPART_CLEAR_STOP',velocity=(0.,0.),result='departure turned away from a block')
+            return Decision('DEPART_ALIGN',velocity=(p['tangent_speed_mps'],0.),result='departure turned away from a block')
         if self.state=='DEPART_ALIGN':
             p=self.departure_policy;target=self.departure_destination
             error=wrap(math.atan2(target[1]-o.pose[1],target[0]-o.pose[0])-o.pose[2])

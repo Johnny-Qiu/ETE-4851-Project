@@ -2181,3 +2181,26 @@ faster Evader. Data: `johnny/test_logs/2026-12-06_event3_lidar12/` (hunter_*.txt
   our Evader 10 -> 12 m; 126 layouts per cell), Evader wins vs typical / strong: random 46 / 29 %, 18 ft 55 / 40,
   **20 ft 55 / 39**, 22 ft 56 / 21, 24 ft 57 / 21 (was 71 / 44 at 20 ft with the old ranges). 20 ft stands;
   RULES_CHANGES.md now says the radius is fixed per match and only the mirror is drawn.
+
+## 2026-12-07 — Trader handoff (K1, Johnny + Claude Code desktop): known blocks in the run path
+
+- Done: Johnny took up Trader development on `sim/trader` (teammate #3 status unknown; they pick up from here, see
+  TRADER_ROADMAP "K1"). Merged sim/event3 into sim/trader (9fe277a) for match2d. New 2D sim `simulation/trader2d/`
+  (real TradingPost, oracle tags, match2d Nav2 stand-in; README there). `config/event4_blocks.json` = the
+  RULES_CHANGES.md Event 4 block proposal (29.5 ft on each centerline). Trader `obstacles=`: prestage shortened to stay
+  0.30 m clear (else direct to staging), departure quarter-turn flips away from a block within 0.15 m of its sweep and
+  hands off to Nav2 after a straight pull, exit to the nearest boundary with a clear straight run. event_node
+  `trader_block_layout:=proposal` passes the layout (default '' = no blocks = unchanged behaviour).
+  Tests: `test/test_trader_obstacles.py` (10), `simulation/trader2d/test_trader2d.py` (4).
+- Measured (2D only, desktop): proposal layout 20/20 before and after, identical times (257.2 s median from the centre;
+  edge/corner starts 246–253 s), closest block gap 0.58 m; the proposal is never in the Trader's way. Random stress
+  layout `loop`: Trader-own contacts 3/60 runs -> 0/60 (seeds 0–59), held-out 100–199: before 99/100 (1 own contact run, 89/100 clean), after
+  100/100 pass, 94/100 also without stand-in planner contacts.
+- Sim setup state: CoppeliaSim not run. The Events 3/4 scene has no Event 4 blocks yet.
+- Half-done / next step: put the proposal blocks in the CoppeliaSim scene (or a scenario `covers` list) and run
+  `event_benchmark.py --roles trader --n 2` with `trader_block_layout:=proposal`; prestage-A seed 2 still fails the
+  staging-zone gate (S1), unrelated to blocks.
+- Commands: `python simulation/trader2d/trader2d.py --seeds 60 --blocks loop`; `python -m pytest -q simulation/trader2d
+  ros2_ws/src/robot_navigation/test/test_trader_obstacles.py`
+- Uncommitted files: none   Unpushed commits: none
+- Needs Johnny: whether the organizers adopt the Event 4 block proposal; the base location.

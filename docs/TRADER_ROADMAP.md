@@ -7,6 +7,10 @@ Event 3.
 Written 2026-12-03 by Claude Code for Johnny. Revised the same day after S0 stopped: it had assumed the simulator
 needs a Windows PC. It now runs on the Mac (section 4B).
 
+**2026-12-07: Johnny is developing the Trader too** (with Claude Code, on `sim/trader`), because teammate #3's
+status is unknown. Teammate #3, when you're back: pull `sim/trader`, read section 8 "K1" and the newest "Trader"
+note at the end of `docs/SHARED_NOTES.md`, and carry on from there. Nothing in S0–S7 was undone.
+
 This file is the standing plan for many sessions. Read it at the start of **every** session. Work the first
 unchecked session in section 8, tick it (`[x]` + commit hash + one-line result) when its exit check passes, and keep
 going. **Do not stop to report to Johnny after a session**: the "Trader handoff" note (section 6) and this file are
@@ -308,6 +312,26 @@ speed with a heading far from the staging yaw. That is an **arrival-geometry pro
 
 **Exit:** both seeds pass every gate on your Mac with post_4 well under 1.60 m, then repeat at `--n 4`. Post_1
 still 0 restarts. **Milestone A: PR into `sim/dev`.** Johnny confirms on his machine.
+
+### [x] K1 — Known Event 4 blocks in the run path (Johnny + Claude Code, 2026-12-07; not a teammate session)
+The proposed Event 4 layout (docs/RULES_CHANGES.md) puts a cinder block on each centerline, 29.5 ft out, between
+neighbouring posts' staging poses. It is announced in advance like the Event 3 pinwheel, so the Trader may know
+it. That is different from S5, where blocks are found only through the LiDAR.
+- **2D sim** `simulation/trader2d/` (README there): the real `TradingPost` drives a full heat in ~6 s with oracle
+  tags; the Nav2 stand-in comes from match2d. Contacts are split into *own* (Trader-driven: DOCK/UNDOCK/DEPART_*)
+  and *routed* (Nav2 stand-in). Layouts: `proposal` (`config/event4_blocks.json`), `none`, and `loop`, a random
+  stress layout near the loop with the docking lanes kept clear.
+- **Trader** (`trader.py`, `obstacles=` boxes; event_node `trader_block_layout:=proposal`): the prestage waypoint
+  is shortened (2.0 m down to 1.0 m in 0.25 m steps) until it and its run-in keep 0.30 m from every block, else
+  the car goes direct to staging. The departure quarter-turn goes the other way when the sweep toward the next
+  post comes within 0.15 m of a block; a flipped departure pulls straight (≤ 1 m more) until clear of the post,
+  then Nav2 routes. The exit goes to the nearest boundary with a clear straight run. **With no obstacles nothing
+  changes** (test_trader_obstacles.NoObstaclesUnchanged; 2D times identical).
+- Result: proposal layout 20/20 before and after (gap ≥ 0.58 m: it was never in the way). Stress layout: own
+  contacts 3/60 runs -> 0/60, held-out seeds 100–199 1/100 -> 0/100. Remaining routed contacts (6/100) are the stand-in
+  planner's corner cutting: judge those in CoppeliaSim.
+- **Not done:** blocks in the CoppeliaSim scene (`AGV_Events34_Lyrical.ttt`) and a native run with
+  `trader_block_layout:=proposal`; order costs (`plan_posts`) still ignore blocks (small detours, see S6).
 
 ### [ ] S2 — Repeatability and offline harness
 - Runs on your Mac: `--n 4 --seed 20261201`, plus `--n 2` with seeds 20261202 and 20261203 (check that the start

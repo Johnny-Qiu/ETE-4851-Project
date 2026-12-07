@@ -1,0 +1,35 @@
+"""trader2d: the real Trader on the proposed Event 4 blocks, and the departure fix on a stress seed (~6 s each)."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from trader2d import POSTS, TraderConfig, TraderRun, lane_gap, loop_blocks  # noqa: E402
+
+
+def test_proposal_layout_full_heat_passes():
+    s = TraderRun(TraderConfig(seed=0)).run()
+    assert s['passed'] and s['clean'], s
+    assert s['trades'] == 4 and s['contact_steps'] == 0 and s['restarts'] == 0
+    assert s['min_block_gap_m'] > .3
+
+
+def test_departure_turns_away_from_a_block_beside_the_post():
+    """Stress seed 14: the old Trader's departure pull hit block_0 (DEPART_PULL); the turn now goes the other way."""
+    run = TraderRun(TraderConfig(seed=14, blocks='loop'))
+    s = run.run()
+    assert s['passed'], s
+    assert s['contact_steps'] == 0
+    assert any(r == 'departure turned away from a block' for _, _, r in run.transitions)
+
+
+def test_blind_trader_still_hits_it():
+    """Same seed with the Trader not told about the blocks: the departure contact comes back (the sim can see it)."""
+    s = TraderRun(TraderConfig(seed=14, blocks='loop', tell_trader_blocks=False)).run()
+    assert s['contact_steps'] > 0
+    assert any(k.startswith('block') and v[1] == 'DEPART_PULL' for k, v in s['contacts'].items())
+
+
+def test_stress_layout_keeps_docking_lanes_clear():
+    for seed in range(50):
+        for b in loop_blocks(seed):
+            assert all(lane_gap(b[:2], p) >= .75 for p in POSTS)

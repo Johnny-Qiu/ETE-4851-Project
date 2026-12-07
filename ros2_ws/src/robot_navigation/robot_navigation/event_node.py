@@ -75,11 +75,20 @@ class EventNode(Node):
         seed=int(self.get_parameter('evader_hide_seed').value)
         self.evader_opponent.update(hide_pick=self.get_parameter('evader_hide_pick').value,
                                     hide_seed=seed if seed>=0 else random.SystemRandom().randrange(2**31))
+        # Event 4 blocks (docs/RULES_CHANGES.md proposal; config/event4_blocks.json): trader_block_layout = a layout name
+        # ('proposal'), '' = none known. The Trader keeps its own prestage waypoints and open-loop departure clear of them;
+        # Nav2 still finds them with the LiDAR. Validated only in simulation/trader2d so far.
+        for key,value in [('trader_block_layout',''),('trader_blocks_file','')]:self.declare_parameter(key,value)
+        self.trader_blocks=[]
+        if self.get_parameter('trader_block_layout').value:
+            cfg=json.loads(Path(self.get_parameter('trader_blocks_file').value or share/'config/event4_blocks.json').read_text())
+            size=cfg['block_size_m']
+            self.trader_blocks=[(b['x'],b['y'],b['yaw_rad'],size['length'],size['width']) for b in cfg['layouts'][self.get_parameter('trader_block_layout').value]]
         role=self.get_parameter('role').value
         if role=='trader' and self.forward_only:raise ValueError('Forward-only QA is not a validated Trading Post departure policy')
         self.core_factory={'evader':lambda:Evader([(*p['center'],math.atan2(p['outward'][1],p['outward'][0]),p['depth_m'],p['width_m']) if 'outward' in p and 'depth_m' in p else p['center'] for p in posts]+self.event_blocks+[(t['x'],t['y']) for t in getattr(self,'input',{}).get('tracks',[]) if t.get('grey_block',False) and all(math.hypot(t['x']-b[0],t['y']-b[1])>.6 for b in self.event_blocks)],align_radius=turning_radius(geometry) if self.forward_only or self.align_deployment else None,straight_approach=self.forward_only,**self.evader_opponent),
                    'hunter':lambda:Hunter(length=self.own_size[0],width=self.own_size[1],feedback_rate_hz=geometry['telemetry_rate_hz'],covers=posts),
-                   'trader':lambda:TradingPost((0,0),posts,geometry['wheelbase_m'],geometry['track_width_m'],departure_policy=self.departure_policy)}[role]
+                   'trader':lambda:TradingPost((0,0),posts,geometry['wheelbase_m'],geometry['track_width_m'],departure_policy=self.departure_policy,obstacles=self.trader_blocks)}[role]
         self.core=self.core_factory()
         if role=='evader':
             hx,hy=self.core.hide
