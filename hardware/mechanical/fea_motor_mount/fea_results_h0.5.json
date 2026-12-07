@@ -1,0 +1,142 @@
+{
+ "A+ stall torque +2.45 N*m": {
+  "contact_iters": 9,
+  "cg_iters": 47,
+  "contact_nodes": 786,
+  "vm_p995": 6.793016167196417,
+  "vm_max": 16.091056256832765,
+  "vm_max_at": [
+   23.2,
+   7.8,
+   5.9
+  ],
+  "layer_tension_p995": 2.697102934508869,
+  "layer_tension_max": 14.18942375753599,
+  "layer_tension_at": [
+   -11.8,
+   4.2,
+   -0.6
+  ],
+  "p1_max": 14.455477178515284,
+  "max_disp": 0.27973605943781554,
+  "cg_deflection_mm": 0.24651146774982544,
+  "flange_tilt_deg": 0.4693839986641153,
+  "reaction_sum": [
+   0.0,
+   -0.0,
+   -0.0
+  ]
+ },
+ "A- stall torque -2.45 N*m": {
+  "contact_iters": 15,
+  "cg_iters": 49,
+  "contact_nodes": 927,
+  "vm_p995": 6.841119479236701,
+  "vm_max": 16.790707600239948,
+  "vm_max_at": [
+   0.2,
+   6.2,
+   -12.6
+  ],
+  "layer_tension_p995": 2.0939222116826106,
+  "layer_tension_max": 11.977400490021688,
+  "layer_tension_at": [
+   0.2,
+   6.2,
+   -12.6
+  ],
+  "p1_max": 21.669373157257716,
+  "max_disp": 0.2788885204011832,
+  "cg_deflection_mm": 0.2552342349195903,
+  "flange_tilt_deg": 0.4799498763624607,
+  "reaction_sum": [
+   -0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "B  10 g bump (motor 0.19 kg)": {
+  "contact_iters": 13,
+  "cg_iters": 49,
+  "contact_nodes": 1249,
+  "vm_p995": 3.483468370281286,
+  "vm_max": 12.085376914695086,
+  "vm_max_at": [
+   20.8,
+   8.2,
+   -0.6
+  ],
+  "layer_tension_p995": 1.0047458676889942,
+  "layer_tension_max": 8.404383920549073,
+  "layer_tension_at": [
+   20.8,
+   8.2,
+   -0.6
+  ],
+  "p1_max": 14.62441738436086,
+  "max_disp": 0.20269354062116451,
+  "cg_deflection_mm": 0.19585479710930268,
+  "flange_tilt_deg": 0.3291694068095206,
+  "reaction_sum": [
+   0.0,
+   0.0,
+   18.64
+  ]
+ },
+ "C+ stall + bump": {
+  "contact_iters": 8,
+  "cg_iters": 49,
+  "contact_nodes": 831,
+  "vm_p995": 8.286059372925557,
+  "vm_max": 23.179296150637462,
+  "vm_max_at": [
+   22.8,
+   7.8,
+   7.4
+  ],
+  "layer_tension_p995": 2.563509583037216,
+  "layer_tension_max": 13.49338651846029,
+  "layer_tension_at": [
+   -11.8,
+   4.2,
+   -0.6
+  ],
+  "p1_max": 15.018914248756502,
+  "max_disp": 0.3042007674898734,
+  "cg_deflection_mm": 0.399004486054055,
+  "flange_tilt_deg": 0.5917149359740451,
+  "reaction_sum": [
+   0.0,
+   -0.0,
+   18.64
+  ]
+ },
+ "C- stall + bump": {
+  "contact_iters": 15,
+  "cg_iters": 49,
+  "contact_nodes": 882,
+  "vm_p995": 6.711239932854535,
+  "vm_max": 18.41563940646139,
+  "vm_max_at": [
+   21.2,
+   7.8,
+   -0.1
+  ],
+  "layer_tension_p995": 2.1306775225066388,
+  "layer_tension_max": 12.234163998569581,
+  "layer_tension_at": [
+   21.2,
+   7.8,
+   -0.1
+  ],
+  "p1_max": 22.21442978678352,
+  "max_disp": 0.2939964613433937,
+  "cg_deflection_mm": 0.1812045380677628,
+  "flange_tilt_deg": 0.5380234229840918,
+  "reaction_sum": [
+   -0.0,
+   0.0,
+   18.64
+  ]
+ }
+}

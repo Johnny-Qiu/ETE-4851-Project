@@ -1,0 +1,28 @@
+== best
+  typical: 155/252 (62%)
+  strong: 76/252 (30%)
+  by style %: {'spiral': 29, 'zigzag': 57, 'outside_in': 66, 'blocks': 38, 'guard': 45, 'square': 39, 'tour': 57, 'shuffle': 41, 'posts': 41}
+  hides: {(0.7, 6.7): 258, (0.7, -6.7): 246}
+  results: {'hunter_wins_hit': 263, 'evader_wins_extracted': 231, 'hunter_wins_rule_evader_moved_in_stationary_minute': 10}
+== random m=0.15
+  typical: 154/252 (61%)
+  strong: 68/252 (27%)
+  by style %: {'spiral': 36, 'zigzag': 55, 'outside_in': 64, 'blocks': 32, 'guard': 32, 'square': 52, 'tour': 45, 'shuffle': 43, 'posts': 38}
+  hides: {(-6.7, 0.7): 72, (6.7, 0.7): 67, (-0.7, -6.7): 67, (0.7, 6.7): 64, (-0.7, 6.7): 62, (0.7, -6.7): 60, (-6.7, -0.7): 57, (6.7, -0.7): 55}
+  results: {'hunter_wins_hit': 267, 'evader_wins_extracted': 222, 'hunter_wins_rule_evader_moved_in_stationary_minute': 15}
+random m=0.15 vs best: wins only random m=0.15 79, only best 88
+
+#### AWAY
+== best
+  typical: 171/252 (68%)
+  strong: 115/252 (46%)
+  by style %: {'spiral': 46, 'zigzag': 79, 'outside_in': 71, 'blocks': 45, 'guard': 52, 'square': 41, 'tour': 73, 'shuffle': 48, 'posts': 55}
+  hides: {(0.7, 6.7): 258, (0.7, -6.7): 246}
+  results: {'evader_wins_extracted': 286, 'hunter_wins_hit': 217, 'hunter_wins_rule_evader_moved_in_stationary_minute': 1}
+== random m=0.15
+  typical: 173/252 (69%)
+  strong: 109/252 (43%)
+  by style %: {'spiral': 45, 'zigzag': 71, 'outside_in': 75, 'blocks': 46, 'guard': 48, 'square': 52, 'tour': 57, 'shuffle': 46, 'posts': 62}
+  hides: {(-6.7, 0.7): 72, (6.7, 0.7): 67, (-0.7, -6.7): 67, (0.7, 6.7): 64, (-0.7, 6.7): 62, (0.7, -6.7): 60, (-6.7, -0.7): 57, (6.7, -0.7): 55}
+  results: {'evader_wins_extracted': 282, 'hunter_wins_hit': 219, 'hunter_wins_rule_evader_moved_in_stationary_minute': 3}
+random m=0.15 vs best: wins only random m=0.15 84, only best 88

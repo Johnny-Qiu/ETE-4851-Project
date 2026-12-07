@@ -62,4 +62,7 @@ def referee_state(observation,sim_time,wall_time):
     if stop is not None:
         if type(stop) not in (int,float) or not math.isfinite(stop) or not start<=stop<=sim_time+.05:return inactive
         result['stop_s']=float(stop)
+    move=payload.get('opponent_move_at_s')
+    # Optional: referee-decided move time of a reactive scripted opponent.
+    if type(move) in (int,float) and math.isfinite(move) and move>=0:result['opponent_move_at_s']=float(move)
     return result

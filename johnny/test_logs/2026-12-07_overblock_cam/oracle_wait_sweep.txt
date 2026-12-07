@@ -1,0 +1,25 @@
+default                            Hunter mean  84.5 %  worst  15.0 % (fast)  discovered 195/200 median  78.8 s
+    ours  65  diff  95  diff_post 100  blind 100  bolter  80  edge  90  freezer 100  juker 100  reverser 100  fast  15
+    hunter_wins_hit 164, evader_wins_extracted 31, hunter_wins_rule_evader_moved_in_stationary_minute 5
+    other results by opponent: diff hunter_wins_rule_evader_moved_in_stationary_minute 3, ours hunter_wins_rule_evader_moved_in_stationary_minute 2
+default#cam=oracle                 Hunter mean  63.0 %  worst   0.0 % (diff)  discovered 200/200 median  63.0 s
+    ours  35  diff   0  diff_post   0  blind 100  bolter  95  edge  90  freezer 100  juker  90  reverser 100  fast  20
+    hunter_wins_hit 126, evader_wins_extracted 74
+    camera fix in 200/200 matches, median 60.0 s
+default#cam=oracle:ambush          Hunter mean  60.0 %  worst   0.0 % (ours)  discovered 200/200 median  63.0 s
+    ours   0  diff  25  diff_post   0  blind  90  bolter  90  edge  90  freezer  95  juker  90  reverser 100  fast  20
+    hunter_wins_hit 120, evader_wins_extracted 80
+    camera fix in 200/200 matches, median 60.0 s
+default#cam=oracle:ambush:beh=1.5  Hunter mean  73.5 %  worst   0.0 % (diff_post)  discovered 200/200 median  63.0 s
+    ours  35  diff  90  diff_post   0  blind  95  bolter  95  edge  95  freezer 100  juker  95  reverser 100  fast  30
+    hunter_wins_hit 147, evader_wins_extracted 53
+    camera fix in 200/200 matches, median 60.0 s
+default#cam=oracle:ambush:beh=2.5  Hunter mean  76.5 %  worst   0.0 % (diff_post)  discovered 200/200 median  63.0 s
+    ours  55  diff 100  diff_post   0  blind 100  bolter  90  edge  95  freezer 100  juker  90  reverser 100  fast  35
+    hunter_wins_hit 153, evader_wins_extracted 47
+    camera fix in 200/200 matches, median 60.0 s
+default#cam=oracle:ambush:beh=3.5  Hunter mean  82.5 %  worst   0.0 % (diff_post)  discovered 200/200 median  63.0 s
+    ours 100  diff 100  diff_post   0  blind 100  bolter 100  edge  95  freezer 100  juker  95  reverser 100  fast  35
+    hunter_wins_hit 165, evader_wins_extracted 35
+    camera fix in 200/200 matches, median 60.0 s
+599 s wall, 1200 matches

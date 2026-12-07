@@ -8,8 +8,11 @@
     touch ~/tug_stop                                            # stop from another SSH session (or Ctrl+C)
 
 Pull: throttle ramps 0 -> --duty in --ramp s (limits the current surge that browns out servos), then holds.
-Heading hold: the heading at the start of the pull is the target; steering (OPPOSITE phase, both axles, i.e. a yaw
-correction) = PI on the heading error, limited to --max-steer-deg. Not speed-based: the car barely moves in a tug.
+Heading hold: the heading at the start of the pull is the target; steering = PI on the heading error, limited to
+--max-steer-deg. Not speed-based: the car barely moves in a tug.
+Steering: FRONT AXLE ONLY by default; the rear servo is held at rear_center_us the whole time it is powered (team
+decision, James, 2026-12-03). The mode is re-applied every command because Control.stop() (any disarm or link
+fault) resets it to 4ws. --steer-mode 4ws restores both axles, opposite phase.
 No encoder stall stop (the 50:1 tug motors have no encoders). If the board disarms mid-pull (command fault or
 timeout) it re-arms automatically up to --rearm times. Stops: --duration, ~/tug_stop, Ctrl+C, SIGTERM.
 Log: ~/test_logs/tug_<time>.csv (fsync every second).
@@ -33,6 +36,8 @@ from robot_hardware.protocol import Control  # noqa: E402
 
 CONFIG = REPO / 'johnny/config'
 STOP_FILE = Path.home() / 'tug_stop'
+STEER_TEXT = {'front': 'front axle only, rear servo centred', 'rear': 'rear axle only, front servo centred',
+              '4ws': 'both axles'}
 
 
 class TugController:
@@ -113,7 +118,10 @@ def run(args, port, clock=time.monotonic, sleep=time.sleep, wait_for_go=None, lo
                 if line.startswith('H=') and ' CMDERR=' in line:
                     fields = parse(line)
                     if fields.get('VALID') == '1' and fields.get('ERR') == '000' and 'H' in fields:
-                        yaw = compass_to_yaw(float(fields['H']))
+                        try:
+                            yaw = compass_to_yaw(float(fields['H']))
+                        except ValueError:  # damaged serial line (two lines run together): keep last heading
+                            pass
             if c.check_link(now) and phase in ('pull', 'arming'):
                 phase = 'rearm' if phase == 'pull' else 'wait_disarmed'
             if phase == 'pull' and c.state == 'disarmed':   # board disarmed itself (fault / timeout)
@@ -149,7 +157,9 @@ def run(args, port, clock=time.monotonic, sleep=time.sleep, wait_for_go=None, lo
                 pull_end = now + args.duration
                 phase = 'pull'
                 print(f'PULL {args.duty:.0f} % for up to {args.duration:.0f} s; hold heading '
-                      f'{"off" if args.no_hold else "on"}. Stop: Ctrl+C or touch ~/tug_stop', flush=True)
+                      f'{"off" if args.no_hold else "on"}; steering '
+                      f'{STEER_TEXT[args.steer_mode]}. '
+                      f'Stop: Ctrl+C or touch ~/tug_stop', flush=True)
             elif phase == 'rearm':
                 if c.state == 'armed':
                     phase = 'pull'
@@ -165,6 +175,7 @@ def run(args, port, clock=time.monotonic, sleep=time.sleep, wait_for_go=None, lo
             if phase == 'pull' and c.state == 'armed':
                 throttle, steering, err = tug.step(now, yaw)
                 c.drive(round(throttle * 100, 1))
+                c.set_steer_mode(args.steer_mode)   # every frame: Control.stop() on a fault resets it to 4ws
                 c.steer(steering)
             if now >= next_tx:
                 port.write(c.next_frame())
@@ -202,6 +213,9 @@ def main(argv=None):
     ap.add_argument('--countdown', type=float, default=0, help='start after N s instead of waiting for Enter')
     ap.add_argument('--reverse', action='store_true', help='pull by driving backwards (rope on the front)')
     ap.add_argument('--no-hold', action='store_true', help='steering stays centred')
+    ap.add_argument('--steer-mode', choices=('front', 'rear', '4ws'), default='front',
+                    help='front (default): only the front axle steers, rear servo held centred; rear: only the rear '
+                         'axle steers, front servo held centred; 4ws: both axles')
     ap.add_argument('--kp', type=float, default=0.8, help='steering rad per rad of heading error')
     ap.add_argument('--ki', type=float, default=0.3)
     ap.add_argument('--max-steer-deg', type=float, default=8.0, help='max axle angle for corrections (lock 15.84)')
