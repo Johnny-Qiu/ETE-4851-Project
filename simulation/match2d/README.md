@@ -94,3 +94,11 @@ python simulation/match2d/coppelia_match.py --seed 13 --out simulation/match2d/v
 A/B of Hunter versions without a video (~45 s a match): `--hunter spiral --hunter-sees-blocks --no-video
 --hunter-set close_m=0` (Hunter attribute overrides, as hunter_bench's `@attr=v`).
 If it stops with `zmq.error.Again`, CoppeliaSim is showing a dialog: close it or restart that instance.
+
+## Over-the-block camera upper bound (`overblock.py`, 2026-12-07)
+
+`hunter_bench.py ... "default#cam=10:ambush:beh=3.5"`: the Hunter's front camera spots a parked opponent of that
+height (inches) showing above a cinder block (>= 4 px strip, 72 deg view, 0.3 m sideways parallax; `par=` to
+change), then waits 3.5 m back from the block on its escape line (`ambush`, `beh=`). `#cam=oracle...` = always knows
+a block hide (the ceiling). Results: `johnny/test_logs/2026-12-07_overblock_cam/` (ceiling +6.5 points, realistic
++1.5-2.5, 8 in never seen).

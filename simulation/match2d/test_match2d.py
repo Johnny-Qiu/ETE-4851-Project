@@ -178,3 +178,16 @@ def test_announced_pinwheel_layout_is_the_coin_flip_of_event_blocks_json():
             assert abs(math.hypot(x, y) - math.hypot(6.096, .6096)) < 1e-6
             assert x * y != 0 and min(abs(x), abs(y)) > .5        # 2 ft off the centerline: inside one zone
     assert seen == {'ccw', 'cw'}
+
+
+def test_overblock_strip_matches_hand_geometry():
+    """Robot parked right behind a block 6 m out: 10 in shows ~5 px over it, 8 in under 2 px (camera_geometry.json)."""
+    from overblock import IN, OverBlockCamera
+    block = (6.0, 0.0, math.pi / 2, 0.41, 0.20)          # long side across the line of sight
+    target = (6.1 + 0.2 + 0.05, 0.0)                     # 0.4 m car, 5 cm behind the block's far face
+    px10 = OverBlockCamera(10 * IN).strip((0., 0.), target, 0.4, [block], [])
+    px8 = OverBlockCamera(8 * IN).strip((0., 0.), target, 0.4, [block], [])
+    assert 4.0 < px10 < 6.0 and px8 < 2.0
+    assert OverBlockCamera(10 * IN).strip((0., 0.), target, 0.4, [], []) is None          # no block: LiDAR's job
+    post = (3.0, 0.0, 0.0, 0.4, 0.8)
+    assert OverBlockCamera(10 * IN).strip((0., 0.), target, 0.4, [block], [post]) is None  # posts hide it

@@ -1,0 +1,29 @@
+default#cam=oracle:ambush:beh=3.5  Hunter mean  91.0 %  worst  25.0 % (fast)  discovered 200/200 median  82.7 s
+    ours 100  diff 100  diff_post 100  blind 100  bolter  95  edge  90  freezer 100  juker 100  reverser 100  fast  25
+    hunter_wins_hit 182, evader_wins_extracted 18
+    camera fix in 75/200 matches, median 60.0 s
+default#cam=oracle:ambush:beh=4.5  Hunter mean  90.0 %  worst  20.0 % (fast)  discovered 200/200 median  82.1 s
+    ours 100  diff 100  diff_post 100  blind 100  bolter  90  edge  90  freezer 100  juker 100  reverser 100  fast  20
+    hunter_wins_hit 180, evader_wins_extracted 20
+    camera fix in 75/200 matches, median 60.0 s
+default#cam=12:ambush:beh=3.5      Hunter mean  86.0 %  worst  15.0 % (fast)  discovered 195/200 median  78.8 s
+    ours  85  diff  90  diff_post 100  blind 100  bolter  80  edge  90  freezer 100  juker 100  reverser 100  fast  15
+    hunter_wins_hit 167, evader_wins_extracted 28, hunter_wins_rule_evader_moved_in_stationary_minute 5
+    camera fix in 22/200 matches, median 66.8 s
+    other results by opponent: diff hunter_wins_rule_evader_moved_in_stationary_minute 3, ours hunter_wins_rule_evader_moved_in_stationary_minute 2
+default#cam=10:ambush:beh=3.5      Hunter mean  86.0 %  worst  15.0 % (fast)  discovered 195/200 median  78.8 s
+    ours  85  diff  90  diff_post 100  blind 100  bolter  80  edge  90  freezer 100  juker 100  reverser 100  fast  15
+    hunter_wins_hit 167, evader_wins_extracted 28, hunter_wins_rule_evader_moved_in_stationary_minute 5
+    camera fix in 19/200 matches, median 66.8 s
+    other results by opponent: diff hunter_wins_rule_evader_moved_in_stationary_minute 3, ours hunter_wins_rule_evader_moved_in_stationary_minute 2
+default#cam=8:ambush:beh=3.5       Hunter mean  84.5 %  worst  15.0 % (fast)  discovered 195/200 median  78.8 s
+    ours  65  diff  95  diff_post 100  blind 100  bolter  80  edge  90  freezer 100  juker 100  reverser 100  fast  15
+    hunter_wins_hit 164, evader_wins_extracted 31, hunter_wins_rule_evader_moved_in_stationary_minute 5
+    camera fix in 0/200 matches, median -1.0 s
+    other results by opponent: diff hunter_wins_rule_evader_moved_in_stationary_minute 3, ours hunter_wins_rule_evader_moved_in_stationary_minute 2
+default#cam=10:ambush:beh=3.5:par=0.15 Hunter mean  87.0 %  worst  15.0 % (fast)  discovered 196/200 median  78.9 s
+    ours  90  diff  95  diff_post 100  blind 100  bolter  80  edge  90  freezer 100  juker 100  reverser 100  fast  15
+    hunter_wins_hit 170, evader_wins_extracted 26, hunter_wins_rule_evader_moved_in_stationary_minute 4
+    camera fix in 36/200 matches, median 66.2 s
+    other results by opponent: diff hunter_wins_rule_evader_moved_in_stationary_minute 3, ours hunter_wins_rule_evader_moved_in_stationary_minute 1
+653 s wall, 1200 matches

@@ -13,6 +13,11 @@ Variants:
     spiral:k=v:...             spiral_points() kwargs (r0, dr, per_turn, r_max, back_in)
     tour|guard|square|shuffle  match2d.hunter_search_points styles
     ...@attr=v,attr=v          set Hunter attributes after construction, e.g. @memory_s=0,goal_hold_s=1
+    ...#cam=10 | #cam=oracle   over-the-block camera upper bound (overblock.py): opponent 10 in tall, or the
+                               Hunter knows every parked position from 1:00 (ceiling). Goes last: default@x=1#cam=12
+        ...#cam=10:ambush      with the fix, wait in the block's shadow instead of charging (overblock.AmbushHunter)
+        ...#cam=10:par=0.15    sideways lens travel needed for a fix (default 0.3 m)
+        ...#cam=10:ambush:beh=2.5   wait 2.5 m past the block's face (on the escape line; default 0.55 m)
 The Hunter sees cinder blocks as grey_block tracks (as the real tracker will report them).
 
 Opponents (--opponent): ours | diff | diff_post | an opponents.LEAGUE name | a comma list | 'league' (all of
@@ -53,7 +58,9 @@ def hunter_kwargs(base):
 
 def one(job):
     seed, name, lidar, blocks, noise, hspeed, opponent, sensing, layout, spawn_yaw = job
-    base, _, attrs = name.partition('@')
+    spec, _, cam = name.partition('#cam=')
+    base, _, attrs = spec.partition('@')
+    cam_opts = cam.split(':')
     kw = hunter_kwargs(base)
     sets = {k: float(v) for k, v in (p.split('=') for p in attrs.split(',') if p)}
 
@@ -65,11 +72,15 @@ def one(job):
 
     cfg = MatchConfig(seed=seed, lidar_range=lidar, n_blocks=blocks, hunter_sees_blocks=True, track_noise=noise,
                       evader_model=opponent, sensing=sensing, block_layout=layout,
-                      hunter_spawn_yaw=spawn_yaw)
+                      hunter_spawn_yaw=spawn_yaw,
+                      overblock_cam=None if not cam else cam_opts[0] if cam_opts[0] == 'oracle' else float(cam_opts[0]) * match2d.IN,
+                      overblock_ambush='ambush' in cam_opts,
+                      overblock_parallax_m=float(dict(o.split('=') for o in cam_opts if '=' in o).get('par', .3)),
+                      overblock_behind_m=float(dict(o.split('=') for o in cam_opts if '=' in o).get('beh', .55)))
     cfg.hunter.max_speed = hspeed
     m = Match(cfg, hunter_factory=factory)
     result = m.run()
-    return name, lidar, blocks, result, m.discovered, opponent, seed
+    return name, lidar, blocks, result, m.discovered, opponent, seed, m.cam.first if m.cam else None
 
 
 def hunter_won(result):
@@ -94,6 +105,9 @@ def report(names, rows, seeds):
             print(f'{n:34s} Hunter {rate(rs):5.1f} %  '
                   f'discovered {len(found)}/{len(rs)} median {found[len(found) // 2] if found else -1:5.1f} s  | {cells}')
         print('    ' + ', '.join(f'{k} {v}' for k, v in collections.Counter(r[3] for r in rs).most_common()))
+        if '#cam=' in n:
+            fixes = sorted(r[7] for r in rs if r[7] is not None)
+            print(f'    camera fix in {len(fixes)}/{len(rs)} matches, median {fixes[len(fixes) // 2] if fixes else -1:.1f} s')
         odd = collections.Counter((r[5], r[3]) for r in rs if r[3] not in ('hunter_wins_hit', 'evader_wins_extracted'))
         if odd:
             print('    other results by opponent: ' + ', '.join(f'{o} {res} {v}' for (o, res), v in odd.most_common()))

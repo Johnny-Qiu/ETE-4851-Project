@@ -42,6 +42,7 @@ from robot_navigation.event_common import BOUND, Decision, Observation, Track, c
 from robot_navigation.evader import Evader  # noqa: E402
 from robot_navigation.hunter import Hunter  # noqa: E402
 import opponents  # noqa: E402
+from overblock import IN, AmbushHunter, OverBlockCamera  # noqa: E402
 
 SHOT_RANGE = 0.457  # 18 in, rule limit
 POST_XY = 7.763542982482911  # config/event_posts.json
@@ -194,6 +195,11 @@ class MatchConfig:
     evader_scans: bool = True       # Evader gets only the posts up front and finds blocks with its own LiDAR
     evader_kwargs: dict = field(default_factory=dict)  # extra Evader(...) tunables, e.g. {'threat_radius': 6}
     evader: CarConfig = field(default_factory=CarConfig)
+    # Over-the-block camera upper bound (overblock.py): None = off, the opponent's top height in m, or 'oracle'.
+    overblock_cam: object = None
+    overblock_parallax_m: float = 0.3
+    overblock_ambush: bool = False  # wrap the Hunter in overblock.AmbushHunter (waits in the block's shadow)
+    overblock_behind_m: float = 0.55   # AmbushHunter: wait this far past the block's face (larger = on the escape line)
 
 
 # ---------------------------------------------------------------- geometry helpers
@@ -830,6 +836,8 @@ class Match:
                 setattr(self.hunter_sm, k, v)
         if cfg.hunter_memory:
             self.hunter_sm = MemoryHunter(self.hunter_sm)
+        if cfg.overblock_ambush:
+            self.hunter_sm = AmbushHunter(self.hunter_sm, self.blocks, behind_m=cfg.overblock_behind_m)
         self.evader = Car('evader', cfg.evader)
         self.hunter = Car('hunter', cfg.hunter, active=False)
         self.nav = {n: (DiffFollower if c.drive == 'diff' else GoalFollower)(c)
@@ -853,6 +861,8 @@ class Match:
         self.contacts = 0
         self.contacts_by = {}
         self.discovered = None   # time the Hunter first went for a visible Evader
+        self.cam = None if cfg.overblock_cam is None else OverBlockCamera(
+            cfg.overblock_cam, parallax_m=cfg.overblock_parallax_m, spawn_s=cfg.hunter_spawn_s)
         self.violation = None
 
     # referee helpers
@@ -868,6 +878,10 @@ class Match:
     def _strategy(self, name, car, sm, other):
         tracks = self.trackers[name].observe(self.t, car, other, self.posts, self.blocks,
                                              include_blocks=(self.cfg.hunter_sees_blocks if name == 'hunter' else self.cfg.evader_scans))
+        if name == 'hunter' and self.cam is not None:
+            cam = self.cam.update(self.t, car, other, self.posts, self.blocks)
+            if cam is not None and not any(not tr.grey_block and not tr.known_post for tr in tracks):
+                tracks = list(tracks) + [cam]
         self.sees[name] = any(not tr.grey_block and not tr.known_post for tr in tracks)
         self.last_tracks[name] = tracks
         o = Observation(now=self.t, pose=car.pose, tracks=tracks, hit_confirmed=self.hit,
