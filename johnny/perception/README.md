@@ -43,6 +43,11 @@ model learns our viewpoint and what is not a robot.
 |---|---|---|
 | real frames only (`baseline_n640`) | 1.000 / 0.915 | 28 boxes, 23 of 30 frames |
 | + 2000 generated (`synth_n640`, stopped at epoch 51/60: PC low on memory) | 1.000 / 0.903 | **0** |
+| **4 classes, our robot = background (`opp4_n640`, 60 epochs, current)** | **1.000 / 0.911** (P 0.994, R 0.995) | **0** |
+
+The first two had a 5th class `ours`. `opp4_n640` per class mAP50-95: stereo 1.00, shell 0.78, home_depot 0.93,
+case 0.94; it puts no box on our robot in any of the 164 frames it appears in (most are training frames).
+Weights: `<work>/runs/detect/runs/opp4_n640/weights/best.pt` (5.4 MB, not in the repo).
 
 Own-camera split: backgrounds = before_tape, bottom_rear, field_*; test = start_*, mid_ramp_* (never seen).
 Not yet tested: a real opponent seen by our own camera (no such footage exists), and speed on the Pi.
