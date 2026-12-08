@@ -1,7 +1,7 @@
 """Opponent fusion: LiDAR tracks + camera robot detections -> one opponent estimate (Events 3 & 4). Pure Python.
 
 What each sensor gives (our car):
-- LiDAR (robot_perception.tracking): position to a few cm, front 180 deg only, scan plane 0.188 m (7.4 in). A
+- LiDAR (robot_perception.tracking): position to a few cm, front 180 deg only, scan plane 0.163 m (6.4 in, lowered 1 in on 2026-12-08). A
   cinder block or U post (both 8 in) hides anything behind it.
 - Cameras (johnny/perception YOLO detector), front and rear, 72 deg wide, lens 0.205 m up: bearing to ~0.5 deg; range
   from the box bottom on the ground plane (when the robot's base is in view) or from the box height and the team's

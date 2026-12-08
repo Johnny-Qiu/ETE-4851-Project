@@ -21,7 +21,7 @@ LiDAR pose: `johnny/config/lidar_mount.json` (read by `johnny/lidar_mount.py`).
 | `map` | — | SLAM / localization | |
 | `odom` | `map` | SLAM / localization | |
 | `base_link` | `odom` | EKF (`robot_localization`) | car's geometric centre, on the ground plane projection |
-| `laser` | `base_link` | static TF (`johnny/start_lidar_tf.sh`) | x 0.1397, z 0.188; LiDAR is upside down (roll 180°); yaw from the box test |
+| `laser` | `base_link` | static TF (`johnny/start_lidar_tf.sh`) | x 0.1397, z 0.1626 (6.4 in, lowered 1 in 2026-12-08); LiDAR is upside down (roll 180°); yaw from the box test |
 | `imu_link` | `base_link` | static TF | BNO055 upside down; FW9 remap 0x24/0x05 flashed |
 | `camera_front`, `camera_rear` | `base_link` | static TF | poses not measured yet |
 

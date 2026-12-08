@@ -2140,3 +2140,11 @@ Details: docs/EVADER_TUNING_LOG.md "v10", data `johnny/test_logs/2026-12-07_evad
   strong short 37 -> 39, tall 10 -> 48). Without the cameras strong tall stays at 10 %. Vs a 12 m typical: 28 -> 67 %.
 - Hunter side (desktop Hunter owners): a tall Evader sees our Hunter over blocks too; and the Evaders we will meet may
   park in the open far out, not behind blocks.
+
+## 2026-12-08 — Claude (desktop): LiDAR lowered 1 in
+
+- User lowered the LiDAR 1 in so its scan plane hits even the shortest opponent robot. `johnny/config/lidar_mount.json`
+  z_m 0.188 -> 0.1626 (scan plane ~6.4 in). Static TF, URDF and the car's safety maths read this file.
+- Still below the 8 in block tops, so the LiDAR still cannot see over cover (the cameras at 8.07 in can).
+- CoppeliaSim scenes record the LiDAR file's hash: the bridge refuses to start until the scenes are rebuilt with
+  `build_scene.py`. match2d is unaffected (it already assumed every opponent hits the scan plane).
