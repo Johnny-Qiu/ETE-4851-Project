@@ -28,8 +28,8 @@
     "longitudinal_marking": "faint 0.05 m seam",
     "start_base_s": -0.1865
   },
-  "scene_sha256": "9b1f2e294ed668cb1b169a27fae06543f16283670e94f75235b8cba6dcc8f3c1",
-  "source_events_scene_sha256": "8bff84d91dd4541663c44cd953a690e4b317ed843633ff73425912b4710c4187",
+  "scene_sha256": "49920d26762e322bea1f9499424a9fc7b13f7a2f71182fc9913ce42c89f67ce6",
+  "source_events_scene_sha256": "89638ffda31b07c13bdecc994144e533cb0fb372e9dc0d9ef57500ced445d9cf",
   "geometry_sha256": "8c05af37131a370cdd6d60e749d85992863cf5e091ce5f8d6d24979a3ff7a7ae",
   "steering_center_to_lock_s": 0.21,
   "note": "Scenario length/grade/tape width are configured QA values, not measured course facts; tire/plant/camera geometry retained"

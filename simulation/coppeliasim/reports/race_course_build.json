@@ -27,8 +27,8 @@
     "source": "Lane width: STRATEGY 0B; grade/length/lanes/margins/tape width are explicit simulation scenario values, not field measurements",
     "start_base_s": -0.1865
   },
-  "scene_sha256": "e230fdbc9b06e8eff14a724278269622449fc680e6975c18c453d5b3dcef8b26",
-  "source_events_scene_sha256": "3973346375d4a4c03df9cc7fabb353854dca0531315ea9f641891f44d97e4743",
+  "scene_sha256": "8975fb5c6c74eeca86262d777252c1902f35a55c38d6d9fc0226161f297bd0b3",
+  "source_events_scene_sha256": "89638ffda31b07c13bdecc994144e533cb0fb372e9dc0d9ef57500ced445d9cf",
   "geometry_sha256": "8c05af37131a370cdd6d60e749d85992863cf5e091ce5f8d6d24979a3ff7a7ae",
   "steering_center_to_lock_s": 0.21,
   "note": "Scenario length/grade/tape width are configured QA values, not measured course facts; tire/plant/camera geometry retained"

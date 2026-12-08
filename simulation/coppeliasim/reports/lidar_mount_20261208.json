@@ -1,0 +1,360 @@
+{
+  "passed": true,
+  "source_hashes": {
+    "source_lidar_sha256": "c079ceb9704d01d248d4e5a0c9afcf01d1d198e860f2a5fedb3016ae4aa0143b",
+    "source_geometry_sha256": "8c05af37131a370cdd6d60e749d85992863cf5e091ce5f8d6d24979a3ff7a7ae",
+    "source_camera_geometry_sha256": "5b8872e775fc5d7cbc0c09e3063395af9f34ac5c93b05e3f256bc7fc30cea40a",
+    "source_camera_mounts_sha256": "adc913824552d2a9fa275b00b49adebdbd3cf4e71cbc5cd0819c74cb36fbf63b"
+  },
+  "source_camera_models": {
+    "front": {
+      "xyz": [
+        0.17,
+        0.0,
+        0.205
+      ],
+      "direction": 1,
+      "resolution": [
+        640,
+        360
+      ],
+      "focal_length_px": 499.0,
+      "focal_x_px": 440.0,
+      "focal_y_px": 499.0,
+      "horizon_row_px": 85.0,
+      "down_pitch_rad": 0.1881294157940264,
+      "horizontal_fov_rad": 1.257592572830866,
+      "vertical_fov_rad": 0.6923882095886617,
+      "render_focal_px": 440.0,
+      "render_horizontal_fov_rad": 1.257592572830866,
+      "intrinsics_status": "measured_J19_2026_12_02_pinhole_no_distortion",
+      "tire_edge_x_m": 0.17,
+      "lens_to_edge_m": 0.0,
+      "reported_lens_to_edge_m": 0.0,
+      "braking_geometry_ready": true
+    },
+    "rear": {
+      "xyz": [
+        -0.11,
+        0.0,
+        0.205
+      ],
+      "direction": -1,
+      "resolution": [
+        640,
+        360
+      ],
+      "focal_length_px": 499.0,
+      "focal_x_px": 440.0,
+      "focal_y_px": 499.0,
+      "horizon_row_px": 114.0,
+      "down_pitch_rad": 0.13150125041950178,
+      "horizontal_fov_rad": 1.257592572830866,
+      "vertical_fov_rad": 0.6923882095886617,
+      "render_focal_px": 440.0,
+      "render_horizontal_fov_rad": 1.257592572830866,
+      "intrinsics_status": "measured_J19_2026_12_02_pinhole_no_distortion",
+      "tire_edge_x_m": -0.1665,
+      "lens_to_edge_m": 0.05650000000000001,
+      "reported_lens_to_edge_m": null,
+      "braking_geometry_ready": true
+    }
+  },
+  "scenes": {
+    "AGV_Events34_Lyrical.ttt": {
+      "scene_sha256": "89638ffda31b07c13bdecc994144e533cb0fb372e9dc0d9ef57500ced445d9cf",
+      "lidar_z_m": 0.1626,
+      "camera_observations": {
+        "front": {
+          "pose_matrix_max_error": 5.551115123125783e-17,
+          "actual_render_fov_rad": 1.257592572830866,
+          "actual_resolution": [
+            640,
+            360
+          ]
+        },
+        "rear": {
+          "pose_matrix_max_error": 2.498001805406602e-16,
+          "actual_render_fov_rad": 1.257592572830866,
+          "actual_resolution": [
+            640,
+            360
+          ]
+        }
+      },
+      "checks": {
+        "source_hashes_match": true,
+        "lidar_mount_matches": true,
+        "front_camera_matches": true,
+        "rear_camera_matches": true
+      },
+      "passed": true
+    },
+    "AGV_Race_28m84_6deg.ttt": {
+      "scene_sha256": "58bfa5beca1ff50b6253f8fb20558fc227fb03cceefaa2f096489efa92170add",
+      "lidar_z_m": 0.1626,
+      "camera_observations": {
+        "front": {
+          "pose_matrix_max_error": 1.1102230246251565e-16,
+          "actual_render_fov_rad": 1.257592572830866,
+          "actual_resolution": [
+            640,
+            360
+          ]
+        },
+        "rear": {
+          "pose_matrix_max_error": 2.498001805406602e-16,
+          "actual_render_fov_rad": 1.257592572830866,
+          "actual_resolution": [
+            640,
+            360
+          ]
+        }
+      },
+      "checks": {
+        "source_hashes_match": true,
+        "lidar_mount_matches": true,
+        "front_camera_matches": true,
+        "rear_camera_matches": true
+      },
+      "passed": true
+    },
+    "AGV_Race_28m96_6deg_Seams.ttt": {
+      "scene_sha256": "49920d26762e322bea1f9499424a9fc7b13f7a2f71182fc9913ce42c89f67ce6",
+      "lidar_z_m": 0.1626,
+      "camera_observations": {
+        "front": {
+          "pose_matrix_max_error": 1.1102230246251565e-16,
+          "actual_render_fov_rad": 1.257592572830866,
+          "actual_resolution": [
+            640,
+            360
+          ]
+        },
+        "rear": {
+          "pose_matrix_max_error": 2.498001805406602e-16,
+          "actual_render_fov_rad": 1.257592572830866,
+          "actual_resolution": [
+            640,
+            360
+          ]
+        }
+      },
+      "checks": {
+        "source_hashes_match": true,
+        "lidar_mount_matches": true,
+        "front_camera_matches": true,
+        "rear_camera_matches": true
+      },
+      "passed": true
+    },
+    "AGV_Race_QA.ttt": {
+      "scene_sha256": "8975fb5c6c74eeca86262d777252c1902f35a55c38d6d9fc0226161f297bd0b3",
+      "lidar_z_m": 0.1626,
+      "camera_observations": {
+        "front": {
+          "pose_matrix_max_error": 8.326672684688674e-17,
+          "actual_render_fov_rad": 1.257592572830866,
+          "actual_resolution": [
+            640,
+            360
+          ]
+        },
+        "rear": {
+          "pose_matrix_max_error": 2.498001805406602e-16,
+          "actual_render_fov_rad": 1.257592572830866,
+          "actual_resolution": [
+            640,
+            360
+          ]
+        }
+      },
+      "checks": {
+        "source_hashes_match": true,
+        "lidar_mount_matches": true,
+        "front_camera_matches": true,
+        "rear_camera_matches": true
+      },
+      "passed": true
+    }
+  },
+  "box_size_m": [
+    0.4,
+    0.25,
+    0.17
+  ],
+  "range_tolerance_m": 0.01,
+  "saved_scene_sweep": {
+    "scan_plane_m": 0.1626,
+    "clear_center_bin_range_m": 12,
+    "ranges": [
+      {
+        "face_horizontal_range_m": 1,
+        "expected_ray_range_m": 1.0000000000000444,
+        "center_bin_range_m": 1.0000000000130576,
+        "ray_height_at_face_m": 0.16197699314631664,
+        "scan_time_s": 1.0000000000000004,
+        "hit": true
+      },
+      {
+        "face_horizontal_range_m": 2,
+        "expected_ray_range_m": 2.000000000000089,
+        "center_bin_range_m": 2.000000000082818,
+        "ray_height_at_face_m": 0.1619760618237433,
+        "scan_time_s": 1.1000000000000005,
+        "hit": true
+      },
+      {
+        "face_horizontal_range_m": 3,
+        "expected_ray_range_m": 3.0000000000001337,
+        "center_bin_range_m": 3.000000000071088,
+        "ray_height_at_face_m": 0.161970175865073,
+        "scan_time_s": 1.2000000000000006,
+        "hit": true
+      },
+      {
+        "face_horizontal_range_m": 4,
+        "expected_ray_range_m": 4.0000000000001785,
+        "center_bin_range_m": 4.000000000075669,
+        "ray_height_at_face_m": 0.16196428245582212,
+        "scan_time_s": 1.3000000000000007,
+        "hit": true
+      },
+      {
+        "face_horizontal_range_m": 5,
+        "expected_ray_range_m": 5.000000000000222,
+        "center_bin_range_m": 5.000000000073615,
+        "ray_height_at_face_m": 0.16195839649715182,
+        "scan_time_s": 1.4000000000000008,
+        "hit": true
+      },
+      {
+        "face_horizontal_range_m": 6,
+        "expected_ray_range_m": 6.0000000000002665,
+        "center_bin_range_m": 6.000000000073299,
+        "ray_height_at_face_m": 0.16195251053848153,
+        "scan_time_s": 1.5000000000000009,
+        "hit": true
+      },
+      {
+        "face_horizontal_range_m": 7,
+        "expected_ray_range_m": 7.000000000000312,
+        "center_bin_range_m": 7.000000000073949,
+        "ray_height_at_face_m": 0.16194662457981124,
+        "scan_time_s": 1.600000000000001,
+        "hit": true
+      },
+      {
+        "face_horizontal_range_m": 8,
+        "expected_ray_range_m": 8.000000000000357,
+        "center_bin_range_m": 8.000000000070626,
+        "ray_height_at_face_m": 0.16194073862114094,
+        "scan_time_s": 1.700000000000001,
+        "hit": true
+      },
+      {
+        "face_horizontal_range_m": 9,
+        "expected_ray_range_m": 9.000000000000401,
+        "center_bin_range_m": 9.000000000069251,
+        "ray_height_at_face_m": 0.16193485266247065,
+        "scan_time_s": 1.8000000000000012,
+        "hit": true
+      },
+      {
+        "face_horizontal_range_m": 10,
+        "expected_ray_range_m": 10.000000000000444,
+        "center_bin_range_m": 10.00000000007762,
+        "ray_height_at_face_m": 0.16192896670380036,
+        "scan_time_s": 1.9000000000000012,
+        "hit": true
+      }
+    ]
+  },
+  "former_plane_control": {
+    "scan_plane_m": 0.188,
+    "clear_center_bin_range_m": 12,
+    "ranges": [
+      {
+        "face_horizontal_range_m": 1,
+        "expected_ray_range_m": 1.0000000000000446,
+        "center_bin_range_m": 12,
+        "ray_height_at_face_m": 0.18737699314528133,
+        "scan_time_s": 1.0000000000000004,
+        "hit": false
+      },
+      {
+        "face_horizontal_range_m": 2,
+        "expected_ray_range_m": 2.0000000000000893,
+        "center_bin_range_m": 12,
+        "ray_height_at_face_m": 0.187376061822708,
+        "scan_time_s": 1.1000000000000005,
+        "hit": false
+      },
+      {
+        "face_horizontal_range_m": 3,
+        "expected_ray_range_m": 3.000000000000134,
+        "center_bin_range_m": 12,
+        "ray_height_at_face_m": 0.1873701758640377,
+        "scan_time_s": 1.2000000000000006,
+        "hit": false
+      },
+      {
+        "face_horizontal_range_m": 4,
+        "expected_ray_range_m": 4.0000000000001785,
+        "center_bin_range_m": 12,
+        "ray_height_at_face_m": 0.1873642824547868,
+        "scan_time_s": 1.3000000000000007,
+        "hit": false
+      },
+      {
+        "face_horizontal_range_m": 5,
+        "expected_ray_range_m": 5.000000000000223,
+        "center_bin_range_m": 12,
+        "ray_height_at_face_m": 0.18735839649611652,
+        "scan_time_s": 1.4000000000000008,
+        "hit": false
+      },
+      {
+        "face_horizontal_range_m": 6,
+        "expected_ray_range_m": 6.0000000000002665,
+        "center_bin_range_m": 12,
+        "ray_height_at_face_m": 0.18735251053744623,
+        "scan_time_s": 1.5000000000000009,
+        "hit": false
+      },
+      {
+        "face_horizontal_range_m": 7,
+        "expected_ray_range_m": 7.000000000000312,
+        "center_bin_range_m": 12,
+        "ray_height_at_face_m": 0.18734662457877593,
+        "scan_time_s": 1.600000000000001,
+        "hit": false
+      },
+      {
+        "face_horizontal_range_m": 8,
+        "expected_ray_range_m": 8.000000000000357,
+        "center_bin_range_m": 12,
+        "ray_height_at_face_m": 0.18734073862010564,
+        "scan_time_s": 1.700000000000001,
+        "hit": false
+      },
+      {
+        "face_horizontal_range_m": 9,
+        "expected_ray_range_m": 9.000000000000401,
+        "center_bin_range_m": 12,
+        "ray_height_at_face_m": 0.18733485266143535,
+        "scan_time_s": 1.8000000000000012,
+        "hit": false
+      },
+      {
+        "face_horizontal_range_m": 10,
+        "expected_ray_range_m": 10.000000000000444,
+        "center_bin_range_m": 12,
+        "ray_height_at_face_m": 0.18732896670276505,
+        "scan_time_s": 1.9000000000000012,
+        "hit": false
+      }
+    ]
+  },
+  "scope": "Native center-beam scan at rest on flat simulated grass. Range is from laser to box face."
+}
