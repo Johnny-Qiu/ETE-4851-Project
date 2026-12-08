@@ -2151,3 +2151,19 @@ Details: docs/EVADER_TUNING_LOG.md "v9 plan", Step 1. Data `johnny/test_logs/202
   speed 1.0, 0.35 s corner lead, stall boost, aborts on a wrong-way corner or >75 deg heading error.
 - Car pulls left on straights (about 0.2 steering held right all run); a steering trim would tighten the straights.
 - Logs: `johnny/test_logs/2026-12-07_j10_grass/` (5412c3b).
+
+## 2026-12-07 — James/Claude: cornering speed test (circle_slip.py) on grass, full lock
+- Left circles, commanded radius 0.45 m, 2 laps, cmd 0.4 / 0.6 / 0.8 / 1.0 / 1.2 m/s (a7e4213,
+  `johnny/test_logs/2026-12-07_circle_slip/`). IMU yaw rate 0.33 / 0.77 / 1.30 / 1.75 / **2.32 rad/s**; wheel speed
+  0.10 / 0.21 / 0.38 / 0.56 / 0.76 m/s.
+- **No slide at any speed**: IMU yaw rate stayed above v/R every run. Full-lock speed on grass is limited by scrub,
+  not grip: 1.2 m/s commanded gave ~0.76 m/s by the wheels; 0.4 m/s stalled and lurched (same as the J10 corners).
+- Wheel speed reads low at full lock: v/wz = 0.27-0.33 m, under the 0.40 m minimum radius. If the car drove the
+  0.40 m circle, true speed was ~0.93 m/s (wheels 0.82x; compare the unexplained 0.82x in the J15 turn count).
+  So the script's "grip" column (1.38-1.67) is inflated; trust the IMU rate.
+- For match2d (`CarConfig.grip_accel`, Evader owner's call): demonstrated **>= 2.1 m/s^2 (0.22 g)** without sliding
+  (2.32^2 x 0.40). The real slide limit is higher and still unmeasured. The v9 corner break assumed 0.37 g at
+  1.2 m/s; not shown, and full lock on grass cannot reach 1.2 m/s. To measure it: larger radius (`--radius 0.8`)
+  at 1.0-1.5 m/s.
+- Script fixes in a7e4213: base_node publishes no gyro rate (angular_velocity unavailable), so the old script would
+  have read grip 0; it now differentiates the IMU heading. Data wait 3 s -> 10 s (discovery took 0.5-2.1 s).
