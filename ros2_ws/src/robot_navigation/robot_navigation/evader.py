@@ -222,6 +222,11 @@ class Evader:
         self.home = zone(self.hide)
         self.state = 'DEPLOY'
         self.arrive = None
+        # Arrival (HIDE, the stationary minute starts) only after arrive_still_s at rest: CoppeliaSim C2 2026-12-08,
+        # simple and MPPI, the car still rocked from the stop pulse when HIDE was declared on the first slow tick and
+        # the referee called movement in the stationary minute (seed 1). Strategy margin, not a measurement.
+        self.arrive_still_s = 0.   # event_node sets 0.4 s for the car and the simulator
+        self.still_since = None
         self.last_route = -math.inf
         self.route = []
         self.route_score = -math.inf
@@ -883,8 +888,10 @@ class Evader:
             self.scanned = None  # scan done: choose once
         if self.state == 'DEPLOY':
             goal = (*self.hide, self.hide_yaw)
-            if (distance(o.pose, self.hide) < .15 and abs(wrap(o.pose[2] - goal[2])) < .15 and abs(o.linear_speed_mps) < .03 and abs(o.angular_speed_rps) < .05) \
-                    or self._park_ok(o):
+            still = abs(o.linear_speed_mps) < .03 and abs(o.angular_speed_rps) < .05
+            self.still_since = (self.still_since if self.still_since is not None else o.now) if still else None
+            settled = still and o.now - self.still_since >= self.arrive_still_s
+            if settled and ((distance(o.pose, self.hide) < .15 and abs(wrap(o.pose[2] - goal[2])) < .15) or self._park_ok(o)):
                 self.arrive = o.now
                 self.state = 'HIDE'
                 self.home = zone(o.pose)

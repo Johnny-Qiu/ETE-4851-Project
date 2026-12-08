@@ -293,6 +293,18 @@ class EvaderDeployFallback(unittest.TestCase):
         d = Evader([BLOCK], scan_s=0.).tick(Observation(51., on_line))
         self.assertNotIn(d.state, ('HIDE', 'DEPLOY_STOP'))
 
+    def test_arrival_waits_until_the_car_has_settled(self):
+        # CoppeliaSim C2 2026-12-08 seed 1: HIDE on the first slow tick while the car still rocked from the stop
+        # pulse = movement in the stationary minute. With arrive_still_s the minute starts after the settle.
+        e = Evader([BLOCK], scan_s=0.)
+        e.arrive_still_s = .4
+        pose = (*e.hide, e.hide_yaw)
+        self.assertNotEqual(e.tick(Observation(10., pose, linear_speed_mps=.2)).state, 'HIDE')
+        self.assertNotEqual(e.tick(Observation(10.1, pose)).state, 'HIDE')
+        self.assertNotEqual(e.tick(Observation(10.3, pose)).state, 'HIDE')
+        self.assertEqual(e.tick(Observation(10.55, pose)).state, 'HIDE')
+        self.assertAlmostEqual(e.arrive, 10.55)
+
 
 class EvaderPocket(unittest.TestCase):
     POCKET = (7.7635, 7.7635, math.pi / 4)       # back face midpoint, outward yaw (config/event_posts.json)
