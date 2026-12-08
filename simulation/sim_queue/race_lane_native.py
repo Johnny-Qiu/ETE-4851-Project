@@ -211,7 +211,7 @@ def run_case(sim, scene, fraction, case, args):
         dict(images=args.lane_source == 'rendered', visualize=False, bridgeStreaming=True,
              raceLaneTruth=args.lane_source == 'truth', cameraHz=args.camera_hz)))
     rng = random.Random(f'{args.seed}-{fraction}-{case}')
-    detector = {n: LaneDetector(CameraModel.from_config(ROOT / 'johnny/config', n), tile_seams=True)
+    detector = {n: LaneDetector(CameraModel.from_config(ROOT / 'johnny/config', n), tile_seams=args.tile_seams)
                 for n in ('front', 'rear')}
     core = LaneRace(geometry, cameras, course['length_m'], start_edge_gap_m=START_GAP_M, speed_fraction=fraction,
                     target_overshoot_m=.4, tape_width_m=course['tape_width_m'], race_timeout_s=args.race_timeout_s,
@@ -295,8 +295,8 @@ def run_case(sim, scene, fraction, case, args):
                 before = (f.accepted, f.rejected, f.reacquired)
                 valid = core.lane_input(lane, sim_time, sim_time)
                 after = (f.accepted, f.rejected, f.reacquired)
-                result = ('accepted' if after[0] > before[0] else 'rejected' if after[1] > before[1]
-                          else 'reacquired' if after[2] > before[2] else None)
+                result = ('accepted' if after[0] > before[0] else 'reacquired' if after[2] > before[2]
+                          else 'rejected' if after[1] > before[1] else None)   # a re-lock also counts a rejection
                 if valid:
                     image_stats[name]['valid'] += 1
                 if result:
@@ -446,6 +446,8 @@ def main():
     parser.add_argument('--truth-dropout', type=float, default=.1)
     parser.add_argument('--truth-jump-p', type=float, default=.05, help='+-0.6 m lens-offset jumps (2D sim default)')
     parser.add_argument('--seed', type=int, default=0)
+    parser.add_argument('--no-tile-seams', dest='tile_seams', action='store_false',
+                        help='painted-line detector mode (the 28.84 m scene has black lines; the real car uses seams)')
     args = parser.parse_args()
     cv2.setNumThreads(1)
     sim = RemoteAPIClient(host=args.sim_host, port=args.port).require('sim')
@@ -463,7 +465,8 @@ def main():
                                 lane_source=args.lane_source,
                                 truth_noise=dict(m=args.truth_noise_m, deg=args.truth_noise_deg,
                                                  dropout=args.truth_dropout, jump_p=args.truth_jump_p, seed=args.seed),
-                                detector='LaneDetector tile_seams=True, production calibration, rendered JPEG q90',
+                                detector=f'LaneDetector tile_seams={args.tile_seams}, production calibration, '
+                                         'rendered JPEG q90',
                                 race='LaneRace (lane_filter:=true), target_overshoot 0.4, finish_odom_extension 0.10, '
                                      'filter_rear_lane_jumps true, use_confirmed_tape false, base heading hold OFF',
                                 cases={k: CASES[k] for k in args.cases}),
