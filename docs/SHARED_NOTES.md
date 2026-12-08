@@ -2095,3 +2095,8 @@ Details: docs/EVADER_TUNING_LOG.md "v9 plan", Step 1. Data `johnny/test_logs/202
   8 %, behind 1 %; only 3 / 124 are chases from behind.
 - Desktop: hunter.py's cut-off intercept is what wins. Johnny: the corner break should arm on a Hunter closing
   from ahead or the side (front LiDAR), not only behind (question in the tuning log).
+
+## 2026-12-07 — Claude (laptop): tug demo heading on the dashboard
+- high_school_demo.py writes ~/tug_status.json (~10 Hz: H, target, error, throttle, steering, phase).
+- `start_all.sh --tug` (or start_drive_dashboard.sh --tug) starts the dashboard WITHOUT opening the Nucleo port and
+  shows a Tug card (heading dial, error). No drive card in that mode. Commit bb13ab0.

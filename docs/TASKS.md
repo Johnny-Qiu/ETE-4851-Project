@@ -30,7 +30,6 @@ Rules
 
 | Owner | Task | Branch | Folders | Started |
 |---|---|---|---|---|
-| Claude (laptop) | Tug demo heading on the dashboard: high_school_demo.py writes ~/tug_status.json; dashboard `--tug` shows it without the serial port | johnny/dev | johnny/tug_of_war, johnny/drive_dashboard, johnny/start_all.sh | 2026-12-07 |
 | Claude (laptop) | Evader v9 corner break (EVADER_TUNING_LOG.md "v9 plan", revised 2026-12-06): step 0 + re-baseline done (block_fit, scan turn; held-out 28.3 %), v8.2 pinwheel random hide done; step 1 sim part done (rear camera in match2d: no effect, losses are head-on cut-offs, baseline 66 / 35 %); waiting on Johnny: arm the corner break on a Hunter ahead / beside too? Then chase suite, corner break; rear-camera detector for the car later | johnny/dev | robot_navigation (evader.py, test_evader.py), simulation/match2d (scorecard, chase suite), docs/EVADER_TUNING_LOG.md | 2026-12-06 |
 | Codex | Event 2 lane detector: real tile seams | sim/dev | robot_perception (Johnny authorized). 1317bb5: new measured ramp center/left/right and glare/occlusion captures; strict right-offset expected failure retained. Latest replay 21.0/19.15 Hz front/rear, below 25 each; actual tape/effective exposure still pending. No more outdoor positioning until software fix. | 2026-12-02 |
 | Claude | Event 2 lane + tape detector: code + offline tests done (b374a1e). Night 2026-12-02: tile seams not detected (conf 0). Course-frame tuning handed to Johnny's teammate's Codex (sim/dev, authorised by Johnny); Claude does not edit robot_perception/lane.py meanwhile | johnny/dev | robot_perception, johnny/cameras | 2026-12-01 |
@@ -56,6 +55,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Claude (laptop) | Tug demo heading on the dashboard (`start_all.sh --tug` + high_school_demo.py) | bb13ab0 |
 | Claude (laptop) | Evader pinwheel: random hide (`hide_pick=random`, car faces away from the drawn hide), random Hunter spawn heading in match2d, 20 ft re-check 71 / 44 %; event_node `evader_block_layout`, `evader_hide_pick` | 36aee0f |
 | Claude (desktop) | Hunter on the proposed pinwheel layout: match2d `block_layout`, hunter_bench `--field pinwheel`; league 72.7 % (random field 78.8); block ring and bigger guard rejected, guard from start helps only vs our own Evader; no Hunter change (SHARED_NOTES 2026-12-06 pinwheel) | 8fb9717 |
 | Claude (laptop) | Evader v8: stealth + wide escape routes, re-hide behind big cover (posts/clusters), event_node `evader_v8` + real post boxes, circle_slip.py grip test; on vs typical (32 -> 49/120, p = 0.003), off vs strong | 3d0eb5a |
@@ -65,4 +65,3 @@ Rules
 | Claude (laptop) | Evader v4: 0.3 s discovery, steering backout toward the route, obstacle-aware grid escape planner (keeps cover between us and the Hunter); scorecard 18.3 → 26.7 %; progression in docs/EVADER_TUNING_LOG.md | this commit |
 | Claude (laptop) | Evader v2: face-parked hide scored by concealment + distance, rule-correct stationary minute, leave unseen at minute end, time-margin escape routes; scorecard 12.1 → 21.2 % (240 fresh matches), 132 tests pass | this commit |
 | Claude (laptop) | Event 3 head-to-head 2D sim `simulation/match2d` (real Hunter + Evader, batch, video); Evader tunables + defaults hide_offset 1.0 / farthest cover (Evader 8 → 16 %, cover contacts 89 → 6 of 100) | this commit |
-| Codex | Event 2 field-log calibration. Opt-in 10 cm finish extension and rear jump filter, verified by replay, regressions and disarmed Pi launch. Track acceptance pending J23. | 0498cbb |
