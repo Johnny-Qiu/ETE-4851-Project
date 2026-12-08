@@ -16,6 +16,8 @@ import sys
 import time
 
 import rclpy
+from rclpy.parameter import parameter_value_to_python
+from rcl_interfaces.srv import GetParameters
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
 from geometry_msgs.msg import TwistStamped
@@ -25,14 +27,43 @@ from robot_navigation.simulation_fixtures import docking_restarts,undock_travel
 
 
 class MatchMonitor(Monitor):
-    def __init__(self):
+    def __init__(self, controller):
         super().__init__()
+        if controller=='simple':self.states={key:self.states[key] for key in ('map_server','planner_server')}
         self.referee=None;self.referee_wall=-math.inf;self.history=[];self.transitions=[]
-        self.nav_commands=[]
+        self.nav_commands=[];self.contact_rows=[];self.opponent_rows=[];self.track_messages=0;self.max_tracks=0
         self.create_subscription(TwistStamped,'/nav2/cmd_vel',lambda msg:self.nav_commands.append(dict(t=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9,
             vx=msg.twist.linear.x,vy=msg.twist.linear.y,wz=msg.twist.angular.z)),10)
         self.create_subscription(String,'/simulation/referee_status',self.report,10)
+        self.create_subscription(String,'/simulation/opponent_state',self.opponent,20)
+        self.create_subscription(String,'/perception/tracks',self.tracks,10)
         self.start=self.create_client(Trigger,'/game/start')
+
+    def contacts(self,msg):
+        super().contacts(msg)
+        batch=json.loads(msg.data)
+        if batch.get('samples') or not self.contact_rows or batch['time']-self.contact_rows[-1]['time']>=.1:
+            self.contact_rows.append(batch)
+
+    def opponent(self,msg):
+        value=json.loads(msg.data)
+        if value.get('active'):
+            self.opponent_rows.append(dict(value,t=value['time']))
+
+    def tracks(self,msg):
+        self.track_messages+=1
+        self.max_tracks=max(self.max_tracks,len(json.loads(msg.data).get('tracks',[])))
+
+    def node_parameters(self, node, names):
+        client=self.create_client(GetParameters,f'/{node}/get_parameters')
+        try:
+            if not self.wait(client.service_is_ready,5):raise RuntimeError(f'No parameter service for {node}')
+            request=GetParameters.Request();request.names=names
+            future=client.call_async(request)
+            if not self.wait(future.done,5):raise RuntimeError(f'No parameter readback from {node}')
+            return dict(zip(names, map(parameter_value_to_python,future.result().values),strict=True))
+        finally:
+            self.destroy_client(client)
 
     def report(self,msg):
         value=json.loads(msg.data);self.referee=value;self.referee_wall=time.monotonic()
@@ -86,31 +117,71 @@ def main():
     p.add_argument('--sim-host',required=True);p.add_argument('--port',type=int,default=23010)
     p.add_argument('--surface',choices=['grass','pavement'],default='grass');p.add_argument('--perception-mode',choices=['oracle','tracker'],default='oracle')
     p.add_argument('--tuning-file',required=True)
+    p.add_argument('--controller',choices=['mppi','simple'],default='mppi')
+    p.add_argument('--evader-profile',choices=['default','typical'],default='default')
+    p.add_argument('--friday',action='store_true',help='Use the Friday pinwheel field and independent Event 3 referee')
     p.add_argument('--forward-only',action='store_true',help='Explicit QA candidate, not yet selected; forbidden for Trader')
     p.add_argument('--align-deployment',action=argparse.BooleanOptionalAction,default=None,help='Selected for Evader; --no-align-deployment replays old baseline')
     a=p.parse_args()
     if os.environ.get('WSL_DISTRO_NAME')!='AGV-Lyrical' or os.environ.get('ROS_DISTRO')!='lyrical':raise RuntimeError('AGV-Lyrical required')
     scenario_file=Path(a.scenario).resolve();scenario=json.loads(scenario_file.read_text())
+    if bool(scenario.get('friday')) != a.friday:raise ValueError('A Friday scenario requires --friday')
+    if a.friday and (a.perception_mode!='tracker' or scenario['role'] not in ('hunter','evader')):
+        raise ValueError('Friday matches require Event 3 with the native LiDAR tracker')
+    if a.evader_profile!='default' and scenario['role']!='evader':raise ValueError('Evader profile requires Evader')
+    if a.controller=='simple' and (a.forward_only or scenario['role']=='trader'):
+        raise ValueError('The simple controller supports baseline Event 3, without the forward-only or Trader QA policies')
     approach_post=scenario.get('approach_test_post')
     if approach_post and scenario['role']!='trader':raise ValueError('Approach test requires Trader')
     if a.align_deployment is None:a.align_deployment=scenario['role']=='evader'
     if a.forward_only and scenario['role']=='trader':raise ValueError('Trader forward-only departure is unvalidated')
-    output=Path(a.output);output.mkdir(parents=True,exist_ok=True)
+    output=Path(a.output).resolve();output.mkdir(parents=True,exist_ok=True)
+    maps=ROOT/'simulation/coppeliasim/maps'
+    geofence_map=maps/'events34_geofence.yaml';exit_map=maps/'events34.yaml'
+    nav_options=[]
+    if a.friday:
+        from event3_scenarios import write_friday_geofence_map
+        geofence_map=write_friday_geofence_map(geofence_map,output,scenario)
+        exit_output=output/'exit_map';exit_output.mkdir(exist_ok=True)
+        exit_map=write_friday_geofence_map(exit_map,exit_output,scenario)
+        nav_options.append(f'block_layout:={scenario["block_layout"]}')
+        if scenario['role']=='evader':
+            parameters=output/'event_parameters.yaml'
+            parameters.write_text(f'/**:\n  ros__parameters:\n    evader_hide_seed: {scenario["seed"]}\n')
+            nav_options.append(f'event_params_file:={parameters}')
+    if a.evader_profile!='default':nav_options.append(f'evader_profile:={a.evader_profile}')
     client=RemoteAPIClient(host=a.sim_host,port=a.port);client.timeout=10
     sim=client.require('sim')
     if sim.getSimulationState()!=sim.simulation_stopped:raise RuntimeError('Dedicated simulator must be stopped')
     scene=ROOT/'simulation/coppeliasim/scenes/AGV_Events34_Lyrical.ttt';sim.loadScene(windows_path(scene));fixtures(sim,scenario)
+    if a.friday:
+        body=sim.getObject('/AGV')
+        cfg=sim.unpackTable(sim.readCustomDataBlock(body,'LYRICAL_CONFIG'))
+        cfg['simulationOnly']['contactTelemetry']=True
+        # The Friday game launch uses the LiDAR tracker and has no camera detector.
+        cfg['simulationOnly']['skipCameraRendering']=True
+        sim.writeCustomDataBlock(body,'LYRICAL_CONFIG',sim.packTable(cfg))
+        # Inject run-only telemetry without resaving the calibrated production scene.
+        sim.setScriptStringParam(sim.getObject('/AGV/LyricalSensors'),sim.scriptstringparam_text,
+                                 (ROOT/'simulation/coppeliasim/lua/sensors.lua').read_text())
     children=[];logs=[]
     def launch(command,name):
         log=(output/(name+'.log')).open('w');logs.append(log)
         child=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT,start_new_session=True);children.append(child);return child
-    rclpy.init();monitor=MatchMonitor()
+    rclpy.init();monitor=MatchMonitor(a.controller);match_end_t=None
     result=dict(success=False,scenario=scenario,truth_localization=True,perception_mode=a.perception_mode,forward_only=a.forward_only,align_deployment=a.align_deployment,
-                tag_source='oracle geometry gated by real front scan; not image detection',surface=a.surface,
-                tuning=json.loads(Path(a.tuning_file).read_text()),scene_sha256=hashlib.sha256(scene.read_bytes()).hexdigest())
+                tag_source='oracle geometry gated by real front scan; not image detection',surface=a.surface,controller=a.controller,
+                evader_profile=a.evader_profile,friday=a.friday,camera_rendering=not a.friday,
+                tuning=json.loads(Path(a.tuning_file).read_text()) if a.controller=='mppi' else None,
+                scene_sha256=hashlib.sha256(scene.read_bytes()).hexdigest())
     result['source_revision']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     sources=['simulation/coppeliasim/runtime/event_match.py','simulation/coppeliasim/lua/opponent.lua']
     sources+=['ros2_ws/src/robot_navigation/robot_navigation/'+name+'.py' for name in ('events','event_node','sim_game_inputs','parameters','simulation_fixtures','bridge')]
+    if a.friday:
+        sources+=['simulation/coppeliasim/lua/sensors.lua','simulation/coppeliasim/runtime/event3_scenarios.py',
+                  'simulation/coppeliasim/runtime/event3_friday_evidence.py']
+        sources+=['ros2_ws/src/robot_navigation/robot_navigation/'+name+'.py' for name in ('evader','hunter','goal_follower','friday_referee')]
+        sources+=['ros2_ws/src/robot_navigation/launch/'+name+'.launch.py' for name in ('events','nav2_initial')]
     result['source_sha256']={name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in sources}
     try:
         launch(['ros2','launch','robot_navigation','sim.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json',f'sim_host:={a.sim_host}',f'sim_port:={a.port}','native_pacer:=true','truth_localization:=true',f'surface:={a.surface}'],'bridge')
@@ -118,25 +189,43 @@ def main():
         if a.perception_mode=='tracker':
             launch(['ros2','run','robot_perception','tracker_node','--ros-args','-p','use_sim_time:=true','-p','frame:=map','-p',f'posts_file:={ROOT}/ros2_ws/src/robot_navigation/config/event_posts.json'],'tracker')
         launch([sys.executable,'-m','robot_navigation.sim_game_inputs','--ros-args','-p','use_sim_time:=true','-p',f'scenario_file:={scenario_file}','-p',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json','-p',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json','-p',f'camera_geometry_file:={ROOT}/johnny/config/camera_geometry.json','-p',f'posts_file:={ROOT}/ros2_ws/src/robot_navigation/config/event_posts.json','-p',f'perception_mode:={a.perception_mode}'],'inputs')
-        nav=launch(['ros2','launch','robot_navigation','events.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'geofence_map_file:={ROOT}/simulation/coppeliasim/maps/events34_geofence.yaml',f'exit_map_file:={ROOT}/simulation/coppeliasim/maps/events34.yaml',f'role:={scenario["role"]}',f'surface:={a.surface}',f'tuning_file:={Path(a.tuning_file).resolve()}',f'forward_only:={str(a.forward_only).lower()}',f'align_deployment:={str(a.align_deployment).lower()}'],'events')
-        if not monitor.ready(process=nav):raise RuntimeError('Nav2 failed to activate')
+        launched=time.monotonic()
+        nav=launch(['ros2','launch','robot_navigation','events.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'geofence_map_file:={geofence_map}',f'exit_map_file:={exit_map}',f'role:={scenario["role"]}',f'surface:={a.surface}',f'tuning_file:={Path(a.tuning_file).resolve()}',f'forward_only:={str(a.forward_only).lower()}',f'align_deployment:={str(a.align_deployment).lower()}',f'controller:={a.controller}',*nav_options],'events')
+        try:
+            if not monitor.ready(seconds=60,process=nav):raise RuntimeError('Navigation lifecycle did not activate')
+            if not monitor.wait(monitor.action.server_is_ready,10):raise RuntimeError('NavigateToPose action server unavailable')
+        except RuntimeError as exc:
+            raise RuntimeError(f'{exc} (events launch return code {nav.poll()})') from exc
         if not monitor.wait(lambda:monitor.referee and monitor.start.service_is_ready(),10):raise RuntimeError('No simulation referee')
+        if a.perception_mode=='tracker' and not monitor.wait(lambda:monitor.track_messages>0,10):raise RuntimeError('LiDAR tracker is not publishing tracks')
+        result['launch_to_ready_wall_s']=time.monotonic()-launched
+        if a.friday:
+            keys=['role','use_sim_time','evader_block_layout','evader_profile','evader_hide_seed']
+            applied=monitor.node_parameters('event_runner',keys)
+            result['event_parameters']=applied
+            if applied['role']!=scenario['role'] or not applied['use_sim_time'] or applied['evader_block_layout']!=scenario['block_layout']:
+                raise RuntimeError('The event runner did not apply the requested role, time source or layout')
+            if scenario['role']=='evader' and (applied['evader_hide_seed']!=scenario['seed'] or
+                                               applied['evader_profile']!=('' if a.evader_profile=='default' else a.evader_profile)):
+                raise RuntimeError('The event runner did not apply the requested Evader seed and profile')
         monitor.spin(1.)
         if any(abs(row['v'])>.01 or abs(row['w'])>.01 for row in monitor.commands):raise RuntimeError('Motion commanded before explicit start')
         if any(math.dist((row['x'],row['y']),scenario['start_pose'][:2])>.05 for row in monitor.samples):raise RuntimeError('Car moved before explicit start')
         staged=['staging_goal_checker.'+k for k in ('plugin','stateful','xy_goal_tolerance','yaw_goal_tolerance','trans_stopped_velocity','rot_stopped_velocity')]
-        result['prestart_motion_passed']=True;result['controller_parameters']=monitor.parameter_readback(['goal_checker_plugins']+staged)
-        if a.forward_only or a.align_deployment or scenario['role']=='trader':
-            from rcl_interfaces.srv import GetParameters
-            client=monitor.create_client(GetParameters,'/planner_server/get_parameters')
-            if not monitor.wait(client.service_is_ready,5):raise RuntimeError('No planner parameter service')
-            request=GetParameters.Request();request.names=['GridBased.motion_model_for_search']
-            if scenario['role']=='trader':request.names.append('DockApproach.motion_model_for_search')
-            future=client.call_async(request)
-            if not monitor.wait(future.done,5):raise RuntimeError('No planner model readback')
-            result['planner_model']=future.result().values[0].string_value
+        result['prestart_motion_passed']=True
+        if a.controller=='simple':
+            result['controller_parameters']=monitor.node_parameters('goal_follower',['use_sim_time','plan_radius','max_speed','block_layout'])
+            if not result['controller_parameters']['use_sim_time']:raise RuntimeError('Goal follower is not using simulation time')
+            result['planner_model']=monitor.node_parameters('planner_server',['GridBased.plugin'])['GridBased.plugin']
+        else:
+            result['controller_parameters']=monitor.parameter_readback(['goal_checker_plugins']+staged)
+        if a.controller=='mppi' and (a.friday or a.forward_only or a.align_deployment or scenario['role']=='trader'):
+            names=['GridBased.motion_model_for_search']
+            if scenario['role']=='trader':names.append('DockApproach.motion_model_for_search')
+            params=monitor.node_parameters('planner_server',names)
+            result['planner_model']=params[names[0]]
             if scenario['role']=='trader':
-                result['staging_planner_model']=future.result().values[1].string_value
+                result['staging_planner_model']=params[names[1]]
                 if result['staging_planner_model']!='DUBIN':raise RuntimeError('Trader staging planner missing')
             if a.forward_only and (result['planner_model']!='DUBIN' or result['controller_parameters']['FollowPath.vx_min']!=0.):raise RuntimeError('Forward-only candidate not applied')
             if not a.forward_only and (result['planner_model']!='REEDS_SHEPP' or result['controller_parameters']['FollowPath.vx_min']>=0.):raise RuntimeError('Expected reversible default planner and controller')
@@ -148,13 +237,16 @@ def main():
         wall=time.monotonic();began=monitor.sim_time
         if not monitor.wait(lambda:monitor.referee and monitor.referee.get('core'),10):raise RuntimeError('Event adapter published no status after start; inspect events.log')
         def terminal():
-            if any(child.poll() is not None for child in children):raise RuntimeError('A runtime process exited; inspect logs')
+            for child,log in zip(children,logs,strict=True):
+                if (status:=child.poll()) is not None:raise RuntimeError(f'{Path(log.name).name} exited with status {status}')
+            if a.friday:return bool(monitor.referee and monitor.referee.get('referee_result'))
             if approach_post and monitor.referee and approach_post in monitor.referee.get('referee_visited',[]) and approach_post in monitor.referee.get('core',{}).get('visited',[]):return True
             if monitor.referee and monitor.referee.get('core',{}).get('state')=='DONE':return True
             if monitor.referee and monitor.referee.get('out_of_bounds'):return True
             if monitor.collisions:return True
             return False
         done=monitor.wait(terminal,scenario['maximum_wall_s'])
+        match_end_t=monitor.sim_time
         result['real_time_factor']=(monitor.sim_time-began)/(time.monotonic()-wall)
         monitor.spin(.8);result['terminal_reached']=done;result['referee']=monitor.referee;result['transitions']=monitor.transitions
         core=monitor.referee.get('core',{}) if monitor.referee else {};outcome=core.get('result','')
@@ -163,6 +255,13 @@ def main():
         extraction=bool(hide and monitor.pose[0]*hide[0]<0 and monitor.pose[1]*hide[1]<0)
         result['extraction_verified_from_truth_pose']=extraction
         won=(outcome=='extracted' and extraction and not ref.get('valid_hit')) if role=='evader' else (outcome=='valid_hit' and ref.get('valid_hit')) if role=='hunter' else (outcome.startswith('exited;') and len(ref.get('referee_visited',[]))==4 and set(core.get('visited',[]))==set(ref.get('referee_visited',[])))
+        if a.friday:
+            result['core_outcome']=outcome
+            outcome=ref.get('referee_result') or 'timeout_no_referee_result'
+            other='hunter' if role=='evader' else 'evader'
+            won=outcome.startswith(role+'_wins_') or outcome==other+'_out_of_bounds'
+            result['perception_input']=dict(track_messages=monitor.track_messages,max_tracks_per_message=monitor.max_tracks,
+                                            opponent_pose_samples=len(monitor.opponent_rows))
         result.update(outcome=outcome,won=won,collision_steps=monitor.collisions,final_pose=monitor.pose)
         if role=='trader':
             policy=core.get('departure_policy');result['departure_policy']=policy
@@ -175,8 +274,10 @@ def main():
         result['sensor_hz']={key:(len(stamps)-1)/(max(stamps)-min(stamps)) if len(stamps)>1 and max(stamps)>min(stamps) else 0 for key,stamps in monitor.stamps.items()}
         gaps={key:sorted(b-a for a,b in zip(values,values[1:])) for key,values in monitor.arrivals.items()}
         result['arrival_gap_p95_wall_s']={key:values[min(len(values)-1,int(.95*len(values)))] if values else None for key,values in gaps.items()}
-        limits={'wheel':.08,'imu':.08,'scan':.15,'front':.07,'rear':.07}
-        result['timing_passed']=all(abs(result['sensor_hz'].get(k,0)-v)<=max(.5,.05*v) for k,v in dict(wheel=25,imu=25,scan=10,front=30,rear=30).items()) and .95<=result['real_time_factor']<=1.05
+        limits={'wheel':.08,'imu':.08,'scan':.15};expected_hz={'wheel':25,'imu':25,'scan':10}
+        if result['camera_rendering']:
+            limits.update(front=.07,rear=.07);expected_hz.update(front=30,rear=30)
+        result['timing_passed']=all(abs(result['sensor_hz'].get(k,0)-v)<=max(.5,.05*v) for k,v in expected_hz.items()) and .95<=result['real_time_factor']<=1.05
         result['delivery_passed']=all(result['arrival_gap_p95_wall_s'].get(k) is not None and result['arrival_gap_p95_wall_s'][k]<=limit for k,limit in limits.items())
         result['success']=bool(done and won and not ref.get('out_of_bounds',True) and monitor.collisions==0 and monitor.contact_messages>0 and time.monotonic()-monitor.referee_wall<.3 and result['timing_passed'] and result['delivery_passed'])
         if approach_post:
@@ -202,14 +303,29 @@ def main():
     finally:
         # Keep clock/bridge alive while Nav2 shuts down; then stop the bridge.
         for child in reversed(children):
-            if child.poll() is None:os.killpg(child.pid,signal.SIGINT)
+            try:os.killpg(child.pid,signal.SIGINT)
+            except ProcessLookupError:pass
             try:child.wait(timeout=8)
-            except subprocess.TimeoutExpired:os.killpg(child.pid,signal.SIGKILL);child.wait()
+            except subprocess.TimeoutExpired:
+                try:os.killpg(child.pid,signal.SIGKILL)
+                except ProcessLookupError:pass
+                child.wait()
         for log in logs:log.close()
-        if sim.getSimulationState()!=sim.simulation_stopped:sim.stopSimulation();sim.setStepping(False)
         monitor.destroy_node();rclpy.shutdown()
+        try:
+            if sim.getSimulationState()!=sim.simulation_stopped:
+                sim.stopSimulation();sim.setStepping(False)
+                deadline=time.monotonic()+5
+                while sim.getSimulationState()!=sim.simulation_stopped and time.monotonic()<deadline:time.sleep(.05)
+        except Exception as exc:result['cleanup_error']=str(exc)
+        trace=dict(samples=monitor.samples,commands=monitor.commands,nav_commands=monitor.nav_commands,
+                   plans=monitor.plans,referee=monitor.history,contacts=monitor.contact_rows,
+                   opponent=monitor.opponent_rows,match_end_t=match_end_t)
+        (output/'trace.json').write_text(json.dumps(trace))
+        if a.friday:
+            from event3_friday_evidence import attach_evidence
+            attach_evidence(output,result,trace)
         (output/'result.json').write_text(json.dumps(result,indent=2))
-        (output/'trace.json').write_text(json.dumps(dict(samples=monitor.samples,commands=monitor.commands,nav_commands=monitor.nav_commands,plans=monitor.plans,referee=monitor.history)))
         print(json.dumps(result,indent=2),flush=True)
     if not result['success']:raise SystemExit(1)
 

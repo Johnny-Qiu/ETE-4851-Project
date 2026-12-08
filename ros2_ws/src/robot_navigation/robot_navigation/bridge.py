@@ -59,6 +59,7 @@ class Bridge(Node):
         self.truth=self.get_parameter('truth_localization').value
         self.pubs={key:self.create_publisher(typ,topic,qos_profile_sensor_data if key in ['scan','imu'] else 10) for key,topic,typ in [
             ('encoders','/simulation/encoders',String),('contacts','/simulation/contacts',String),('clock','/clock',Clock),('wheel','/wheel/odometry',Odometry),('imu','/imu/data',Imu),('scan','/scan',LaserScan),('status','/drive/status',String),('joints','/joint_states',JointState),('race_lane','/race/lane',String)]}
+        self.pubs['opponent_state']=self.create_publisher(String,'/simulation/opponent_state',10)
         self.cameras={}
         for name in ('front','rear'):
             topic='/camera_wide/'+name
@@ -134,8 +135,13 @@ class Bridge(Node):
         for _ in range(8):
             try:batch=self.batches.get_nowait()
             except queue.Empty:return
-            self.pubs['contacts'].publish(String(data=json.dumps({key:batch[key] for key in ('time','collision_steps','last_collision_time')})))
-            for frame in batch['frames']:self.publish_frame(frame)
+            contacts={key:batch[key] for key in ('time','collision_steps','last_collision_time')}
+            if batch.get('contact_samples'):contacts['samples']=batch['contact_samples']
+            self.pubs['contacts'].publish(String(data=json.dumps(contacts)))
+            for frame in batch['frames']:
+                self.publish_frame(frame)
+                if 'opponent_state' in frame:
+                    self.pubs['opponent_state'].publish(String(data=json.dumps(frame['opponent_state'])))
     def tick(self):
         s=self.sim
         cmd=self.last_command

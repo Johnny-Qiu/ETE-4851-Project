@@ -48,6 +48,7 @@ def start(context):
         nodes.append(Node(package='robot_navigation',executable='goal_follower',name='goal_follower',output='screen',
                           remappings=remaps,parameters=[{'posts_file':str(share/'config/event_posts.json'),
                                                          'block_layout':get('block_layout'),
+                                                         'use_sim_time':sim_time,
                                                          'max_speed':float(get('max_speed'))}]))
     for name,package in navigation:
         extra={'yaml_filename':str(Path(get('map_file')).resolve(strict=True))} if name=='map_server' else {}
