@@ -161,7 +161,7 @@
   <joint name="laser_mount" type="fixed">
     <parent link="base_link" />
     <child link="laser" />
-    <origin xyz="0.1397 0.0 0.188" rpy="3.141592653589793 0 0.0" />
+    <origin xyz="0.1397 0.0 0.1626" rpy="3.141592653589793 0 0.0" />
   </joint>
   <link name="imu_link" />
   <joint name="imu_link_mount" type="fixed">

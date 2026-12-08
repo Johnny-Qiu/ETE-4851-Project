@@ -1,4 +1,6 @@
 {
+  "simulation_step_s": 0.02,
+  "newton_dynamics_step_s": 0.005,
   "geometry": {
     "_notes": "Measured robot facts shared by the real-car code and the CoppeliaSim/Nav2 model. SI units. null = not measured yet. Change a value only after measuring it, and note the change in NOTES.md.",
     "wheel_diameter_m": 0.108,
@@ -80,16 +82,16 @@
     "frame": "laser",
     "x_m": 0.1397,
     "y_m": 0.0,
-    "z_m": 0.188,
+    "z_m": 0.1626,
     "upside_down": true,
     "yaw_rad": null,
-    "_notes": "LiDAR pose relative to the car's geometric centre (base_link): x forward, y left, metres. x = 5.5 in ahead of centre, z = scan plane ~7.4 in. upside_down = roll 180 deg (mirrors left/right). yaw_rad null = use laser_yaw_rad from ~/robot_nav_calibration.json if present, else 0.",
+    "_notes": "LiDAR pose relative to the car's geometric centre (base_link): x forward, y left, metres. x = 5.5 in ahead of centre, z = scan plane ~6.4 in (lowered 1 in on 2026-12-08 so it hits even the shortest robot; was 0.188 m). upside_down = roll 180 deg (mirrors left/right). yaw_rad null = use laser_yaw_rad from ~/robot_nav_calibration.json if present, else 0.",
     "resolved_yaw_rad": 0.0,
     "yaw_source": "documented lidar_mount.json fallback, not a new measurement"
   },
   "geometry_sha256": "8c05af37131a370cdd6d60e749d85992863cf5e091ce5f8d6d24979a3ff7a7ae",
-  "lidar_sha256": "d2da71573427c7ae6fcb3dc185fcecbb7b25184cc2c73c07c9bb1cff5074be5e",
-  "scene_sha256": "3973346375d4a4c03df9cc7fabb353854dca0531315ea9f641891f44d97e4743",
+  "lidar_sha256": "c079ceb9704d01d248d4e5a0c9afcf01d1d198e860f2a5fedb3016ae4aa0143b",
+  "scene_sha256": "89638ffda31b07c13bdecc994144e533cb0fb372e9dc0d9ef57500ced445d9cf",
   "mass_kg": 3.9,
   "post_components": 4,
   "steering": "Measured equivalent axle lock; ideal inner/outer rolling conversion, no crab",
@@ -125,7 +127,5 @@
     "coast_exponent": 1.9543478260869565
   },
   "steering_speed_measured": true,
-  "ros_runtime_tested": false,
-  "simulation_step_s": 0.02,
-  "newton_dynamics_step_s": 0.005
+  "ros_runtime_tested": false
 }
