@@ -61,13 +61,24 @@ def test_jump_rejected():
     assert abs(f.y) < .05
 
 
-def test_reacquire_after_three_consistent():
+def test_reacquire_needs_both_cameras_agreeing():
     f = LaneFilter()
     f.start(0.)
     converge(f)
-    results = [f.update('front', .5, 0., .7, FRONT_X, 0., 1. + i * .1) for i in range(3)]
-    assert results == ['rejected', 'rejected', 'reacquired']
+    # Five consistent frames, both cameras (rear reports the flipped offset): re-lock on the fifth.
+    results = [f.update('front', .5, 0., .7, FRONT_X, 0., 1. + i * .1) if i % 2 == 0
+               else f.update('rear', -.5, 0., .7, REAR_X, 0., 1. + i * .1) for i in range(5)]
+    assert results == ['rejected'] * 4 + ['reacquired']
     assert f.y == pytest.approx(.5, abs=.02)
+
+
+def test_one_camera_on_a_wrong_line_cannot_relock():
+    f = LaneFilter()
+    f.start(0.)
+    converge(f)
+    results = [f.update('front', .6, 0., .7, FRONT_X, 0., 1. + i * .05) for i in range(10)]
+    assert 'reacquired' not in results
+    assert abs(f.y) < .05
 
 
 def test_front_rear_disagree():

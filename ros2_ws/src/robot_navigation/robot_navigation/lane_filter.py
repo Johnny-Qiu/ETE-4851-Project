@@ -26,11 +26,14 @@ def to_lane_frame(camera, offset_m, heading_rad):
 class LaneFilter:
     """Extended Kalman filter on [y, b]. Process noise: sigma_crab^2 per metre travelled on y (unseen sideways
     drift) and gyro_drift_rad_s^2 per second on b. Camera R from confidence. Frames whose normalised innovation
-    exceeds gate_chi2 are rejected; reacquire_n consecutive rejected frames within reacquire_window_s that agree
-    to reacquire_spread_m reset the estimate (no lock-in on a wrong line). Any accepted frame clears that run."""
+    exceeds gate_chi2 are rejected. Re-lock (no lock-in on a wrong estimate): reacquire_n consecutive rejected frames
+    within reacquire_window_s, from BOTH cameras, agreeing to reacquire_spread_m, reset the estimate. One camera
+    alone never re-locks: a camera on a neighbouring seam gives consistent wrong readings (night J23, sim seed 4).
+    Any accepted frame clears the run. After long coasting the y variance is large, so good frames pass the gate
+    normally; re-lock only covers an overconfident wrong estimate."""
 
-    def __init__(self, sigma_crab=.03, gyro_drift_rad_s=math.radians(.5) / 60, gate_chi2=11.8, reacquire_n=3,
-                 reacquire_window_s=.5, reacquire_spread_m=.10):
+    def __init__(self, sigma_crab=.03, gyro_drift_rad_s=math.radians(.5) / 60, gate_chi2=11.8, reacquire_n=5,
+                 reacquire_window_s=1., reacquire_spread_m=.10):
         self.sigma_crab, self.gyro_drift = sigma_crab, gyro_drift_rad_s
         self.gate, self.reacquire_n = gate_chi2, reacquire_n
         self.reacquire_window_s, self.reacquire_spread_m = reacquire_window_s, reacquire_spread_m
@@ -38,7 +41,7 @@ class LaneFilter:
         self.y = self.b = 0.
         self.P = [[0., 0.], [0., 0.]]
         self.accepted = self.rejected = self.reacquired = 0
-        self.gated = []          # (stamp, y_base, b_meas) of consecutive rejected frames
+        self.gated = []          # (stamp, y_base, b_meas, camera) of consecutive rejected frames
 
     def start(self, yaw, y0=None, psi0=None):
         self.y = 0. if y0 is None else y0
@@ -78,9 +81,10 @@ class LaneFilter:
         d2 = (nu[0] * nu[0] * s11 - 2 * nu[0] * nu[1] * s01 + nu[1] * nu[1] * s00) / det
         if d2 > self.gate:
             self.rejected += 1
-            self.gated = [g for g in self.gated if stamp - g[0] <= self.reacquire_window_s] + [(stamp, y_m, b_m)]
+            self.gated = [g for g in self.gated if stamp - g[0] <= self.reacquire_window_s] + [(stamp, y_m, b_m, camera)]
             ys = [g[1] for g in self.gated]
-            if len(self.gated) >= self.reacquire_n and max(ys) - min(ys) <= self.reacquire_spread_m:
+            if (len(self.gated) >= self.reacquire_n and max(ys) - min(ys) <= self.reacquire_spread_m
+                    and len({g[3] for g in self.gated}) > 1):
                 self.y = sum(ys) / len(ys)
                 self.b = math.atan2(sum(math.sin(g[2]) for g in self.gated), sum(math.cos(g[2]) for g in self.gated))
                 self.P = [[.1 ** 2, 0.], [0., math.radians(3.) ** 2]]
@@ -97,3 +101,46 @@ class LaneFilter:
         self.gated = []
         self.accepted += 1
         return 'accepted'
+
+
+
+LOOKAHEAD_PER_MPS = .9     # sim 2026-12-08: 0.6 limit-cycled at 1.5-1.8 m/s with 0.3 s steering lag
+KI = .45                   # integral on the lead-point error per metre travelled: removes the left pull + crab
+
+
+def lookahead(v):
+    return max(.65, LOOKAHEAD_PER_MPS * abs(v))
+
+
+def lane_steer(y, psi, v, wheelbase, integral=0., max_axle_rad=math.radians(6.)):
+    """Yaw-rate command toward the lane centre, both directions of travel (v signed, - = reversing downhill).
+
+    Error on a lead point L ahead in the direction of travel: e = y + sign(v) L sin(psi), plus KI * integral;
+    curvature k = -2 e / L^2 (HeadingRace.steering_trim's law), wz = v k. Reversing, the car's left is the travel
+    direction's right; the signed v in wz = v k turns the reversing car back toward the centre. Capped at
+    max_axle_rad of virtual 4WS axle angle (|wz| <= |v| 2 tan(cap) / wheelbase); 0 below 0.05 m/s."""
+    if abs(v) < .05:
+        return 0.
+    look = lookahead(v)
+    e = y + math.copysign(look, v) * math.sin(psi) + KI * integral
+    wz = -2. * v * e / look ** 2
+    limit = abs(v) * 2 * math.tan(max_axle_rad) / wheelbase
+    return max(-limit, min(limit, wz))
+
+
+class LaneSteer:
+    """lane_steer with the integral state. The integral accumulates the lead-point error per metre travelled
+    (so it does not wind up while stopped at the turnaround) and is clamped to +-0.5 m*m."""
+
+    def __init__(self, max_axle_rad=math.radians(6.)):
+        self.max_axle_rad = max_axle_rad
+        self.integral = 0.
+
+    def reset(self):
+        self.integral = 0.
+
+    def step(self, y, psi, v, wheelbase, dt):
+        if abs(v) >= .05:
+            e = y + math.copysign(lookahead(v), v) * math.sin(psi)
+            self.integral = max(-.5, min(.5, self.integral + e * abs(v) * dt))
+        return lane_steer(y, psi, v, wheelbase, self.integral, self.max_axle_rad)
