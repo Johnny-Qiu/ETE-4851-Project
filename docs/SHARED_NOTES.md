@@ -2100,3 +2100,7 @@ Details: docs/EVADER_TUNING_LOG.md "v9 plan", Step 1. Data `johnny/test_logs/202
 - high_school_demo.py writes ~/tug_status.json (~10 Hz: H, target, error, throttle, steering, phase).
 - `start_all.sh --tug` (or start_drive_dashboard.sh --tug) starts the dashboard WITHOUT opening the Nucleo port and
   shows a Tug card (heading dial, error). No drive card in that mode. Commit bb13ab0.
+- high_school_demo.py default is now `--steer-mode front` (rear servo LOCKED at rear_center_us, front corrects), same
+  as tug.py: Johnny 2026-12-07, the tug rope interferes with the rear steering. It was `rear` since 94b9988.
+  Caution: the board names are the OLD orientation (drive_setup.json `_s1_notes`); check with wheels up which
+  physical axle stays still before a pull.

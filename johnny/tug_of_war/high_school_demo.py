@@ -2,7 +2,8 @@
 """HIGH SCHOOL DEMO: tug.py with the settings used in the 2026-12-03 practice runs as defaults.
 
 Defaults: starts pulling at 100 % as soon as the board arms (no countdown, no Enter) and keeps pulling until
-Ctrl+C, heading hold on, REAR axle steers, FRONT servo held centred. --duration N stops after N s;
+Ctrl+C, heading hold on, FRONT axle steers, REAR servo LOCKED at rear_center_us (the tug rope interferes
+with the rear steering; team decision 2026-12-03, re-confirmed by Johnny 2026-12-07). --duration N stops after N s;
 --countdown N waits N s first (the board disarms during a countdown and is re-armed at the pull; harmless).
 Same program as tug.py otherwise; every option can still be overridden.
 
@@ -249,7 +250,7 @@ def run(args, port, clock=time.monotonic, sleep=time.sleep, wait_for_go=None, lo
     return stop['why'], path
 
 
-def main(argv=None):
+def build_parser():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--duty', type=float, default=100.0, help='pull throttle %% (default 100)')
     ap.add_argument('--ramp', type=float, default=0.3, help='seconds from 0 to --duty')
@@ -259,14 +260,19 @@ def main(argv=None):
                     help='start N s after arming (demo default 0 = start immediately; -1 = wait for Enter)')
     ap.add_argument('--reverse', action='store_true', help='pull by driving backwards (rope on the front)')
     ap.add_argument('--no-hold', action='store_true', help='steering stays centred')
-    ap.add_argument('--steer-mode', choices=('front', 'rear', '4ws'), default='rear',
-                    help='rear (demo default): only the rear axle steers, front servo held centred; front: only the '
-                         'front axle steers, rear servo held centred; 4ws: both axles')
+    ap.add_argument('--steer-mode', choices=('front', 'rear', '4ws'), default='front',
+                    help='front (demo default): only the front axle steers, rear servo LOCKED at rear_center_us; '
+                         'rear: only the rear axle steers, front servo held centred; 4ws: both axles')
     ap.add_argument('--kp', type=float, default=0.8, help='steering rad per rad of heading error')
     ap.add_argument('--ki', type=float, default=0.3)
     ap.add_argument('--max-steer-deg', type=float, default=8.0, help='max axle angle for corrections (lock 15.84)')
     ap.add_argument('--rearm', type=int, default=5, help='automatic re-arms allowed if the board disarms')
     ap.add_argument('--check', action='store_true', help='connect, print 3 s of board/IMU status, never arm')
+    return ap
+
+
+def main(argv=None):
+    ap = build_parser()
     args = ap.parse_args(argv)
     if not 0 < args.duty <= 100:
         ap.error('--duty must be in (0, 100]')

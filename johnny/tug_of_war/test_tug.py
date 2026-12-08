@@ -144,6 +144,20 @@ class Tug(unittest.TestCase):
         self.assertTrue(late, 'kept pulling after the re-arm')
 
 
+class DemoDefaults(unittest.TestCase):
+    def test_demo_locks_rear_servo_by_default(self):
+        a = high_school_demo.build_parser().parse_args([])
+        self.assertEqual(a.steer_mode, 'front')  # rear servo held at rear_center_us (tug rope hits the rear axle)
+        a.__dict__.update(duration=3.0)
+        clock = Clock()
+        board = FakeBoard(clock, lambda t: 90.0 + min(10.0, max(0.0, (t - 0.5) * 20)), fault_at=1.5)
+        with tempfile.TemporaryDirectory() as d:
+            high_school_demo.run(a, board, clock=clock, sleep=clock.sleep, log_dir=d, status_path=None)
+        self.assertTrue(board.steer_log)
+        self.assertTrue(all(p2 == REAR_CENTER for _, _, p2 in board.steer_log))   # rear never moves
+        self.assertTrue(any(p1 != 1500 for _, p1, _ in board.steer_log))         # front corrects
+
+
 class DemoStatusFile(unittest.TestCase):
     """high_school_demo.py writes ~/tug_status.json for the dashboard (--tug)."""
 
