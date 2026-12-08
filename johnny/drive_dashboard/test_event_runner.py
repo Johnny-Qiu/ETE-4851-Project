@@ -82,7 +82,7 @@ class EventRunnerTests(unittest.TestCase):
         self.assertEqual((self.r.phase, self.r.event), ('idle', 'teleop'))
 
     def test_refuses_not_ready_demo_bad_settings_and_double_start(self):
-        for ev in ('event3', 'trader', 'teleop', 'nope'):
+        for ev in ('trader', 'teleop', 'nope'):
             with self.assertRaises(ValueError):
                 self.r.start(ev)
         with self.assertRaises(ValueError):
@@ -118,6 +118,35 @@ class EventRunnerTests(unittest.TestCase):
         self.r.stop('test')
         self.assertEqual(FakePopen.made[0].signals, [signal.SIGINT])
         self.assertEqual(self.calls, ['release', 'reopen'])
+
+    def test_event3_launches_stack_then_go_runs_game_go(self):
+        for bad in ({'role': 'both'}, {'block_layout': 'x'}, {'controller': 'nav'}, {'max_speed': 3},
+                    {'start_yaw_deg': 400}, {'role': 1}):
+            with self.assertRaises(ValueError):
+                self.r.start('event3', bad)
+        self.assertEqual(self.calls, [])
+        self.r.start('event3', {'role': 'evader', 'block_layout': 'cw', 'evader_profile': 'strong_tall',
+                                'start_yaw_deg': 90})
+        self.assertEqual(self.r.phase, 'ready')
+        cmd = FakePopen.made[0].argv[2]
+        for part in ('car.launch.py surface:=grass', 'game_car.launch.py start_yaw:=1.5708 beeper_dry_run:=false',
+                     'events_car.launch.py role:=evader block_layout:=cw controller:=simple max_speed:=1',
+                     'evader_profile:=strong_tall', 'game_go.py" --check --wait 150'):
+            self.assertIn(part, cmd)
+        self.r.go()
+        go = FakePopen.made[1]
+        self.assertIn('game_go.py" --go', go.argv[2])
+        self.assertEqual(self.r.phase, 'racing')
+        go.returncode = 0
+        self.assertTrue(wait_for(lambda: self.r.phase == 'ready'))
+        self.assertIn('Game over', self.r.message)
+        self.r.stop('test')
+        self.assertEqual(self.calls, ['release', 'reopen'])
+
+    def test_event3_hunter_gets_no_evader_profile(self):
+        main, _ = event_runner.commands('event3', check_settings('event3', {'role': 'hunter', 'controller': 'mppi'}))
+        self.assertNotIn('evader_profile', main)
+        self.assertIn('controller:=mppi', main)
 
     def test_stop_order_race_go_before_launch(self):
         self.r.start('race', {})
