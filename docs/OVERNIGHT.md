@@ -99,3 +99,9 @@ work): write a "Codex handoff" in SHARED_NOTES (done / next / uncommitted), push
   owner) as URGENT: blocks the controller:=simple Friday default. MPPI batch on the same seeds running.
 - 05:30 planner: two background workers: C5 Event 2 lane filter in CoppeliaSim (Codex's row, taken while Codex is
   at its limit; simq owner claude-c5) and a strong scripted Hunter for the Friday batch (owner claude-strong).
+- 08:45 planner (interactive, back after the shared Claude 5-hour limit, 05:35-08:40): the watchdog worked (Johnny
+  installed it): retries every 15 min, the 08:40 resume run (ete-4851-project-cf) is working the Event 3 queue (3
+  batches done 05:19-06:08: ev_simple_typical 0/12, ev_mppi_typical + hu_simple to analyze; re-run Evader seeds with
+  the car terminal's follower fix 84dc6f4: a reached-but-re-sent goal backs up and re-approaches tighter). The
+  interactive planner resumed the C5 and strong-opponent workers and starts Codex at 09:30. Laptop: no push since 05:17
+  (same Claude account, same limit).
