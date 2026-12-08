@@ -39,7 +39,11 @@ class EventNode(Node):
         self.declare_parameter('forward_only',False)
         self.forward_only=self.get_parameter('forward_only').value
         self.declare_parameter('align_deployment',True)
-        self.align_deployment=self.get_parameter('align_deployment').value
+        # controller simple (goal_follower) plans Dubins paths to the hide heading itself: the Evader's short align arcs
+        # made it orbit the start for 26-33 s (CoppeliaSim C2 2026-12-08 re-run, MPPI ~4 s), park at DEPLOY_STOP
+        # wherever it was at 50 s. So no align phase with the simple follower.
+        self.declare_parameter('controller','mppi')
+        self.align_deployment=self.get_parameter('align_deployment').value and self.get_parameter('controller').value!='simple'
         for key,value in [('role','evader'),('posts_file',''),('geometry_file',''),('exit_map_file',''),('geofence_map_file','')]:self.declare_parameter(key,value)
         geometry=load_geometry(self.get_parameter('geometry_file').value)
         share=Path(get_package_share_directory('robot_navigation'));cad=Path(get_package_share_directory('robot_description'))/'meshes/cad_manifest.json'

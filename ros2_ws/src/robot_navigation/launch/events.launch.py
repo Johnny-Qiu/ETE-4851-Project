@@ -26,6 +26,7 @@ def runner(context):
              'geometry_file':get('geometry_file'),
              'forward_only':flag('forward_only'),
              'align_deployment':flag('align_deployment'),
+             'controller':get('controller'),
              'posts_file':str(share/'config/event_posts.json'),
              'geofence_map_file':get('geofence_map_file'),
              'exit_map_file':get('exit_map_file')}]
