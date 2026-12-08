@@ -120,3 +120,7 @@ work): write a "Codex handoff" in SHARED_NOTES (done / next / uncommitted), push
   passes it; covers the car via events_car): `_scratch/overnight/simple_no_align.patch`, `git apply` it only after
   claude-strong's ev_strong batch ends (symlink install). Queue: ev_strong (running, has the settle fix), C5 x2,
   hu_simple_c (Hunter block fix), ev_simple_typ_d (planner_1208d: settle fix, + no-align if applied before it starts).
+- 13:40 resume run (desktop), started after the 13:30 cutoff, so no new work: **hu_simple_c (Hunter block fix c7e46d4)
+  12/12 hunter_wins_hit** (was 0/12); **ev_simple_typ_d (settle fix) 5/12 extracted**, 7 hits at 101-127 s (seeds 05/06
+  at both heights among them; failure.gif in WSL /opt/agv-lyrical/runs/event3_friday_planner_1208d/). Queue empty,
+  runner idle (pid 36180). Next: copy those 2 summaries into reports/event3_friday/, look at the 7 Evader hits.
