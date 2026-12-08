@@ -2311,3 +2311,7 @@ Details: docs/EVADER_TUNING_LOG.md "v9 plan", Step 1. Data `johnny/test_logs/202
 - J9: `robot_bringup nav_car.launch.py [controller:=mppi]` (map->odom at the start pose + navigation, no game) and
   `johnny/diagnostics/goal_test.py --forward 3` (arms, sends one goal, SUMMARY line, disarms). Not yet run under
   ROS or on the car.
+
+## 2026-12-08 — Codex handoff (C1 in progress)
+
+Claimed C1 on sim/event3 in c00db12. Next verify the rebuilt scene, measured cameras and short-box scan before claiming C2. At pull, events.launch.py, events_car.launch.py and nav2_initial.launch.py had local changes from concurrent work. No benchmark runs yet.
