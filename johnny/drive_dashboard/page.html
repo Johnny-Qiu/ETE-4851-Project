@@ -28,6 +28,14 @@ details{margin-top:4px}summary{cursor:pointer;color:var(--dim);font-weight:600}.
 </style>
 <header><h1>Swerve dashboard</h1><span id="conn" class="pill">Connecting…</span><span id="mode" class="pill" hidden></span><span id="piBatt" class="pill">Pi battery —</span><span id="imuPill" class="pill">IMU —</span></header>
 <main>
+<section class="card span6" id="eventCard" hidden><div class="cardhead"><h2>Event</h2><span id="evPill" class="pill">Teleop</span></div>
+ <div style="display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap">
+  <label>Program<br><select id="evSel" style="background:#0c1823;color:var(--text);border:1px solid #3a556c;border-radius:7px;padding:5px 8px;min-width:210px"></select></label>
+  <span id="evSettings" style="display:flex;gap:12px;flex-wrap:wrap"></span>
+  <button id="evStart" class="primary">Start</button><button id="evGo" class="primary" hidden>GO - race</button><button id="evStop" hidden>Stop event</button>
+ </div>
+ <p class="hint" id="evNote"></p><p class="msg" id="evMsg"></p>
+ <pre id="evLog" hidden style="max-height:220px;overflow:auto;background:#070d13;border-radius:8px;padding:8px;font-size:12px;white-space:pre-wrap;margin:6px 0 0"></pre></section>
 <section class="card span6" id="driveCard" hidden><div class="drive">
  <div><h2>Drive</h2><div id="state" class="state disarmed">—</div><div id="msg" class="msg"></div><div id="notice" class="notice" hidden></div>
   <button id="arm" class="primary">Arm at zero</button>
@@ -84,6 +92,37 @@ async function post(action,extra={}){
 // Commands go one at a time so the server never sees them out of order. STOP skips the queue.
 let chain=Promise.resolve();
 function send(action,extra){const p=chain.then(()=>post(action,extra));chain=p.catch(()=>{});return p;}
+// ---- Event card: Teleop / Tug / Speed race (event_runner.py). The page's /state poll is the event's lease. ----
+let ev=null,evShown='';
+const evBusy=()=>ev&&ev.phase!=='idle';
+async function postEvent(body){const r=await fetch('/event',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(4000),keepalive:body.action==='stop'});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j;}
+function stopEvent(reason){if(!evBusy()||ev.phase==='stopping')return;postEvent({action:'stop',reason}).then(()=>say('Event stopping: '+reason,false,4000)).catch(e=>say('EVENT STOP FAILED: '+e.message));}
+function evSettingsFor(k){const box=$('evSettings');box.replaceChildren();const spec=ev.events[k].settings;
+ for(const [key,o] of Object.entries(spec)){const l=document.createElement('label');l.append(o.label);l.append(document.createElement('br'));
+  let inp;if(o.choices){inp=document.createElement('select');for(const c of o.choices){const op=document.createElement('option');op.value=c;op.textContent=c;if(c===o.default)op.selected=true;inp.append(op);}}
+  else{inp=document.createElement('input');inp.type='number';inp.min=o.min;inp.max=o.max;inp.step='any';inp.value=o.default;inp.style.width='90px';}
+  inp.dataset.key=key;inp.style.cssText+=';background:#0c1823;color:var(--text);border:1px solid #3a556c;border-radius:7px;padding:4px 6px';l.append(inp);box.append(l);}
+ const e=ev.events[k];$('evNote').textContent=e.ready?e.note:e.reason;$('evStart').disabled=!e.ready||k==='teleop';}
+function renderEvent(e){if(!e){$('eventCard').hidden=true;return;}const first=!ev;ev=e;$('eventCard').hidden=false;
+ if(first){const sel=$('evSel');for(const [k,v] of Object.entries(e.events)){const op=document.createElement('option');op.value=k;op.textContent=v.label+(v.ready?'':' — not ready');op.disabled=!v.ready&&k!=='teleop';sel.append(op);}}
+ const busy=evBusy(),sel=$('evSel');
+ if(busy){sel.value=e.event;sel.disabled=true;}else sel.disabled=false;
+ const k=busy?e.event:sel.value;if(evShown!==k+busy){evShown=k+busy;evSettingsFor(k);}
+ for(const i of $('evSettings').querySelectorAll('input,select'))i.disabled=busy;
+ if(busy)for(const i of $('evSettings').querySelectorAll('[data-key]'))if(e.settings[i.dataset.key]!==undefined)i.value=e.settings[i.dataset.key];
+ $('evStart').hidden=busy;$('evStop').hidden=!busy;$('evGo').hidden=!(e.event==='race'&&e.phase==='ready');
+ $('evPill').textContent=busy?`${e.events[e.event].label} · ${e.phase}`:'Teleop';$('evPill').className='pill '+(busy?'bad':'ok');
+ $('evMsg').textContent=e.message||'';
+ const log=$('evLog');log.hidden=!e.lines.length;const atEnd=log.scrollTop+log.clientHeight>=log.scrollHeight-20;log.textContent=e.lines.join(String.fromCharCode(10));if(atEnd)log.scrollTop=log.scrollHeight;}
+$('evSel').onchange=()=>{evShown='';$('evSel').blur();if(ev)renderEvent(ev);};
+$('evStart').onclick=async()=>{const k=$('evSel').value,settings={};$('evStart').blur();
+ for(const i of $('evSettings').querySelectorAll('[data-key]'))settings[i.dataset.key]=Number(i.value);
+ if(k==='tug'&&!confirm(`TUG: the car ARMS and PULLS at ${settings.duty} % as soon as you press OK, until Stop. Rope on, area clear?`))return;
+ stopNow();try{renderEvent(await postEvent({action:'start',event:k,settings}));say('Started '+ev.events[k].label,false,3000);}catch(e){say('Start failed: '+e.message);}};
+$('evGo').onclick=async()=>{$('evGo').blur();if(!confirm('RACE: car staged behind the start line, lane clear, someone ready to press STOP?'))return;
+ try{renderEvent(await postEvent({action:'go'}));}catch(e){say('GO failed: '+e.message);}};
+$('evStop').onclick=()=>{$('evStop').blur();stopEvent('Stop event pressed');};
 function stopNow(reason){held.clear();paintKeys();if(!drive)return;post('stop').then(()=>{if(reason)say(reason,false,2500);}).catch(e=>say('STOP request failed: '+e.message));}
 // Snap mode: A/D command a fixed steering position; releasing returns to center.
 // Progressive mode: A/D move the steering while held (original Bridge behaviour).
@@ -108,15 +147,16 @@ async function tick(){
 setInterval(tick,50);
 function paintKeys(){for(const k of 'wasd')$('k'+k).classList.toggle('on',held.has(k));const t=((held.has('w')?1:0)-(held.has('s')?1:0))*Number($('power').value);$('reqThr').textContent=t+'%';}
 function typing(t){return t&&(t.tagName==='TEXTAREA'||t.tagName==='SELECT'||(t.tagName==='INPUT'&&t.type!=='range'));}
-addEventListener('keydown',e=>{if(!drive)return;
+addEventListener('keydown',e=>{if((e.code==='Space'||e.key==='Escape')&&evBusy()){e.preventDefault();stopEvent('Space / Esc');return;}
+ if(!drive)return;
  if(e.code==='Space'||e.key==='Escape'){e.preventDefault();stopNow('Stopped from keyboard');return;}
  const k=KEYMAP[e.code];if(!k||typing(e.target))return;e.preventDefault();
  if(e.ctrlKey||e.metaKey||e.altKey){held.clear();paintKeys();return;}
  if(mine()&&!held.has(k)){held.add(k);paintKeys();tick();}});
 addEventListener('keyup',e=>{const k=KEYMAP[e.code];if(k&&held.delete(k)){e.preventDefault();paintKeys();tick();}});
-addEventListener('blur',()=>stopNow('Window lost focus — disarmed'));addEventListener('pagehide',()=>stopNow());
+addEventListener('blur',()=>stopNow('Window lost focus — disarmed'));addEventListener('pagehide',()=>{stopNow();stopEvent('page closed');});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopNow();});
-$('stop').onclick=()=>stopNow('STOP pressed');
+$('stop').onclick=()=>{stopEvent('STOP pressed');stopNow('STOP pressed');};
 $('arm').onclick=()=>{if(held.size)return say('Release all keys before arming');$('arm').blur();send('arm').then(()=>say('Arming at zero…',false,2000)).catch(e=>say(e.message));};
 $('center').onclick=()=>{held.delete('a');held.delete('d');paintKeys();$('center').blur();send('steer',{value:0}).catch(e=>say(e.message));};
 for(const [id,lbl] of [['power','powerLbl'],['steerSpeed','steerLbl']])$(id).oninput=()=>{$(lbl).textContent=$(id).value+'%';paintKeys();tick();};
@@ -232,7 +272,7 @@ function renderTug(t,f,fresh){const card=$('tugCard');if(!t){card.hidden=true;re
  $('tugErr').style.color=Math.abs(e)>5?'var(--bad)':Math.abs(e)>2?'var(--warn)':'';
  rows('tugKv',[['Heading now (°)',fresh&&isFinite(h)?h.toFixed(1):'—'],['Target (°)',tg!=null?tg.toFixed(1):'—'],
   ['Throttle',Math.round(t.throttle*100)+' %'],['Steering',Math.round(t.steering*100)+' %'],
-  ['Mode',`${t.steer_mode} axle · hold ${t.hold?'on':'off'} · duty ${t.duty} %`],['Re-arms',t.rearms]]);
+  ['Mode',`${{rear:'front steers, rope end locked',front:'rope end steers, front locked','4ws':'both axles steer'}[t.steer_mode]||t.steer_mode} · hold ${t.hold?'on':'off'} · duty ${t.duty} %`],['Re-arms',t.rearms]]);
  const c=$('tugDial'),x=c.getContext('2d'),r=95,cx=110,cy=110;x.clearRect(0,0,220,220);
  x.strokeStyle='#3a556c';x.lineWidth=2;x.beginPath();x.arc(cx,cy,r,0,2*Math.PI);x.stroke();
  x.fillStyle='#9db0c1';x.font='13px system-ui';x.textAlign='center';x.textBaseline='middle';
@@ -240,7 +280,7 @@ function renderTug(t,f,fresh){const card=$('tugCard');if(!t){card.hidden=true;re
  const ray=(deg,col,w)=>{const q=deg*Math.PI/180;x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+r*Math.sin(q),cy-r*Math.cos(q));x.stroke();};
  if(tg!=null)ray(tg,'#9db0c1',3);if(fresh&&isFinite(h))ray(h,Math.abs(e)>5?'#e06060':'#4fd18b',5);}
 function offline(m){stopNow();$('conn').textContent=m;$('conn').className='pill bad';if(drive){drive={...drive,fresh:false,ready:false};renderDrive(drive);}rows('imu',[]);renderPiBattery(null,m);draw({fresh:false,frame_label:'No scan'});}
-async function state(){try{const s=await(await get('/state')).json();$('conn').textContent='Connected';$('conn').className='pill ok';if(s.drive)renderDrive(s.drive);renderCamctl(s.camctl);
+async function state(){try{const s=await(await get('/state')).json();$('conn').textContent='Connected';$('conn').className='pill ok';if(s.drive)renderDrive(s.drive);else if(drive){drive=null;$('driveCard').hidden=true;held.clear();}renderEvent(s.event);renderCamctl(s.camctl);
  const f=s.fields;$('imuStatus').textContent=s.board_fresh?(f.VALID==='1'?'Live · valid':'Live · IMU invalid'):'No fresh board data';
  rows('imu',[['Heading (°)',s.imu_valid?f.H:'—'],['Roll (°)',s.imu_valid?f.R:'—'],['Pitch (°)',s.imu_valid?f.P:'—'],['Calibration S/G/A/M',s.board_fresh?f.CAL:'—'],['Communication error',s.board_fresh?f.ERR:'—']]);
  $('imuPill').textContent='IMU CAL '+(s.board_fresh?f.CAL:'—');$('imuPill').className='pill '+(s.board_fresh&&f.CAL==='3/3/3/3'?'ok':'warn');
@@ -257,5 +297,5 @@ async function camera(n){try{const b=await(await get('/'+n+'.jpg')).blob(),u=URL
  catch(e){camTimes[n]=[];$(n).hidden=true;$(n+'Status').textContent='No fresh image';}}
 async function scanLoop(){if(!document.hidden){try{draw(await(await get('/scan')).json());}catch(e){draw({fresh:false,frame_label:'No scan'});}}setTimeout(scanLoop,LIDAR_POLL_MS);}
 async function camLoop(n){const t=performance.now();if(!document.hidden)await camera(n);setTimeout(()=>camLoop(n),Math.max(0,CAMERA_POLL_MS-(performance.now()-t)));}
-async function loop(){if(!document.hidden)await state();setTimeout(loop,300);}loop();scanLoop();camLoop('front');camLoop('rear');
+async function loop(){if(!document.hidden||evBusy())await state();setTimeout(loop,300);}loop();scanLoop();camLoop('front');camLoop('rear');
 </script></html>

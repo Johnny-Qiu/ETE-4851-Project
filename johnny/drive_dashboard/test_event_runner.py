@@ -1,0 +1,145 @@
+"""EventRunner with fake processes: no car, no ROS, no serial port.
+Run: python3 -m unittest johnny/drive_dashboard/test_event_runner.py"""
+import io
+import signal
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import event_runner  # noqa: E402
+from event_runner import EventRunner, check_settings  # noqa: E402
+
+
+class FakePopen:
+    made = []
+
+    def __init__(self, argv, stdin=None, stdout=None, stderr=None, start_new_session=False):
+        self.argv, self.pid, self.returncode = argv, 1000 + len(FakePopen.made), None
+        self.stdin = io.BytesIO()
+        self.stdout = io.BytesIO(b'hello\rprogress 1\nline two\n')
+        self.signals = []
+        FakePopen.made.append(self)
+
+    def poll(self):
+        return self.returncode
+
+
+def fake_signal(proc, sig):
+    proc.p.signals.append(sig)
+    if sig == signal.SIGINT:
+        proc.p.returncode = 130
+
+
+class Clock:
+    def __init__(self):
+        self.t = 0.0
+
+    def __call__(self):
+        return self.t
+
+
+def wait_for(cond, s=2.0):
+    end = time.time() + s
+    while time.time() < end and not cond():
+        time.sleep(0.02)
+    return cond()
+
+
+class EventRunnerTests(unittest.TestCase):
+    def setUp(self):
+        FakePopen.made = []
+        self._sig = event_runner.Proc.signal
+        event_runner.Proc.signal = fake_signal
+        self.calls = []
+        self.tmp = tempfile.TemporaryDirectory()
+        self.clock = Clock()
+        self.r = EventRunner(lambda: self.calls.append('release'), lambda: self.calls.append('reopen'),
+                             popen=FakePopen, log_dir=self.tmp.name, clock=self.clock,
+                             status_file=Path(self.tmp.name) / 'tug_status.json')
+
+    def tearDown(self):
+        event_runner.Proc.signal = self._sig
+        self.tmp.cleanup()
+
+    def touch_loop(self):
+        self.r.touch()
+
+    def test_tug_start_releases_port_runs_demo_and_stop_disarms_and_reopens(self):
+        self.r.start('tug', {'duty': 60})
+        self.assertEqual(self.calls, ['release'])
+        self.assertEqual(self.r.phase, 'running')
+        cmd = FakePopen.made[0].argv[2]
+        self.assertIn('high_school_demo.py', cmd)
+        self.assertIn('--duty 60', cmd)
+        self.assertTrue(wait_for(lambda: any('line two' in l for l in self.r.snapshot()['lines'])))
+        self.assertTrue(any('progress 1' in l for l in self.r.snapshot()['lines']))   # \r updates split
+        self.r.stop('test')
+        self.assertEqual(FakePopen.made[0].signals, [signal.SIGINT])                    # Ctrl+C first
+        self.assertEqual(self.calls, ['release', 'reopen'])
+        self.assertEqual((self.r.phase, self.r.event), ('idle', 'teleop'))
+
+    def test_refuses_not_ready_demo_bad_settings_and_double_start(self):
+        for ev in ('event3', 'trader', 'teleop', 'nope'):
+            with self.assertRaises(ValueError):
+                self.r.start(ev)
+        with self.assertRaises(ValueError):
+            self.r.start('tug', {'duty': 150})
+        with self.assertRaises(ValueError):
+            self.r.start('race', {'speed_fraction': 0.6})
+        self.assertEqual(self.calls, [])                       # port never released for a refused start
+        self.r.start('tug', {})
+        with self.assertRaises(ValueError):
+            self.r.start('race', {})
+        demo = EventRunner(lambda: None, lambda: None, popen=FakePopen, log_dir=self.tmp.name, demo=True)
+        with self.assertRaises(ValueError):
+            demo.start('tug', {})
+        self.r.stop('test')
+
+    def test_settings_defaults(self):
+        self.assertEqual(check_settings('tug', {}), {'duty': 100})
+        self.assertEqual(check_settings('race', {}), {'course_length_m': 28.96, 'speed_fraction': 0.5})
+
+    def test_race_go_answers_yes_then_back_to_ready_when_race_go_exits(self):
+        self.r.start('race', {'speed_fraction': 1.0})
+        self.assertEqual(self.r.phase, 'ready')
+        self.assertIn('race_car.launch.py course_length_m:=28.96 speed_fraction:=1', FakePopen.made[0].argv[2])
+        self.r.go()
+        go = FakePopen.made[1]
+        self.assertIn('race_go.py', go.argv[2])
+        self.assertEqual(go.stdin.getvalue(), b'y\n')
+        self.assertEqual(self.r.phase, 'racing')
+        with self.assertRaises(ValueError):
+            self.r.go()
+        go.returncode = 0
+        self.assertTrue(wait_for(lambda: self.r.phase == 'ready'))
+        self.r.stop('test')
+        self.assertEqual(FakePopen.made[0].signals, [signal.SIGINT])
+        self.assertEqual(self.calls, ['release', 'reopen'])
+
+    def test_stop_order_race_go_before_launch(self):
+        self.r.start('race', {})
+        self.r.go()
+        order = []
+        event_runner.Proc.signal = lambda proc, sig: (order.append(proc.name), fake_signal(proc, sig))
+        self.r.stop('test')
+        self.assertEqual(order, ['race_go', 'race'])
+
+    def test_page_lease_stops_event(self):
+        self.r.start('tug', {})
+        self.clock.t += event_runner.LEASE_S + 1
+        self.assertTrue(wait_for(lambda: self.r.phase == 'idle'))
+        self.assertIn('page not seen', self.r.message)
+        self.assertEqual(self.calls, ['release', 'reopen'])
+
+    def test_program_exit_returns_to_teleop(self):
+        self.r.start('tug', {})
+        FakePopen.made[0].returncode = 1
+        self.assertTrue(wait_for(lambda: self.r.phase == 'idle'))
+        self.assertEqual(self.calls, ['release', 'reopen'])
+
+
+if __name__ == '__main__':
+    unittest.main()
