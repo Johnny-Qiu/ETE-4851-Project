@@ -2167,3 +2167,21 @@ Details: docs/EVADER_TUNING_LOG.md "v9 plan", Step 1. Data `johnny/test_logs/202
   at 1.0-1.5 m/s.
 - Script fixes in a7e4213: base_node publishes no gyro rate (angular_velocity unavailable), so the old script would
   have read grip 0; it now differentiates the IMU heading. Data wait 3 s -> 10 s (discovery took 0.5-2.1 s).
+
+## 2026-12-08 — James/Claude: J23 at night (Event 2, 50 %): lane detector blind while moving
+- Main Pi workspace rebuilt (was Dec 2, before the race fixes): robot_description/hardware/perception/navigation/
+  bringup; stale robot_navigation install removed (broken event_blocks.json symlink). Launch = the J23 command
+  (heading_fallback, tile_seams, finish_odom_extension_m 0.10, filter_rear_lane_jumps), FW10.
+- Run 1 (cameras exposure 10 ms / gain 30, daylight setting): DONE 71.1 s, veered off centre to the LEFT.
+  Run 2 (25 ms / gain 80): DONE 72.2 s, more centred, still drifted left on the descent.
+- Cause: camera confidence >= 0.5 on only 15-39 % of moving frames (frames arrive, detector reports 0); camera
+  steering 13-26 % of the run vs 90-99 % in the Dec 3 daylight runs. Parked under the same lights: 100 % of frames
+  at 25 ms / gain 80 (10 ms / gain 30 lost the front). Low along the whole ramp incl. the lit first 3 m -> motion at
+  night (long exposure + vibration blurs the faint seams), not one dark patch. Exposure cannot fix it at night.
+- Even when seen, offsets jumped +-0.7 m. Heading hold covers the gaps but cannot see lateral drift, and the camera
+  trim is capped at +-2 deg (Dec 3 daylight still crossed the right line on the descent).
+- Fix in a41bec9: race_go.py waited a fixed 1.5 s and then refused to start on the loaded Pi ("No FW9
+  /drive/status"); now waits up to 10 s for drive/race status and both cameras.
+- Next (Claude): EKF lane-centering race mode: EKF (wheels + IMU) runs in the race, camera lane offset is fused as
+  a lateral-position measurement, steering tracks lane centre continuously. Then daylight runs 50 % -> 100 %.
+- Logs: `johnny/test_logs/2026-12-08_event2_night/`, frames `johnny/race/frames/20261208/`.
