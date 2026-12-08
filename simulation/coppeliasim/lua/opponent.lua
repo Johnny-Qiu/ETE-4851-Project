@@ -32,12 +32,15 @@ local function driveClear(a,b)
     return true
 end
 
-local function sense(a,b)
-    if distance(a,b)>cfg.sensing_range_m then return false end
+local function clearSight(a,b,sensorHeight)
     for _,box in ipairs(cfg.sensor_obstacles) do
-        if cfg.sensing_height_m<box[6] and crosses(a,b,box,0) then return false end
+        if sensorHeight<box[6] and crosses(a,b,box,0) then return false end
     end
     return true
+end
+
+local function sense(a,b)
+    return distance(a,b)<=cfg.sensing_range_m and clearSight(a,b,cfg.sensing_height_m)
 end
 
 local function startActor()
@@ -135,6 +138,20 @@ local function bound(value)
     return math.max(-cfg.field_limit_m,math.min(cfg.field_limit_m,value))
 end
 
+local function approach(own)
+    local position=actor.position
+    if distance(position,own)<=.55 and clearSight(position,own,0) then return nil end
+    local bearing=math.atan(position[2]-own[2],position[1]-own[1])
+    -- Try the near side first. A tall opponent can sense over cover, but
+    -- it still has to go around it to arrive at a clear shot position.
+    for _,step in ipairs({0,1,-1,2,-2,3,-3,4}) do
+        local heading=bearing+step*math.pi/4
+        local goal={bound(own[1]+.53*math.cos(heading)),bound(own[2]+.53*math.sin(heading))}
+        if driveClear(goal,goal) and clearSight(goal,own,0) then return goal end
+    end
+    return nil
+end
+
 local function typical(referee,elapsed,active)
     local dt=sim.getSimulationTimeStep()
     local now=sim.getSimulationTime()
@@ -153,12 +170,7 @@ local function typical(referee,elapsed,active)
             if elapsed>=cfg.move_at_s then
                 if actor.sees_our_robot then
                     actor.state='CHASE'
-                    local d=distance(actor.position,own)
-                    if d>.55 then
-                        local ratio=(d-.53)/d
-                        goal={bound(actor.position[1]+(own[1]-actor.position[1])*ratio),
-                              bound(actor.position[2]+(own[2]-actor.position[2])*ratio)}
-                    end
+                    goal=approach(own)
                 else
                     local patrol=cfg.patrol[actor.patrol_index]
                     if distance(actor.position,patrol)<.08 then
