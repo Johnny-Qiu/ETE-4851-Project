@@ -11,9 +11,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tug  # noqa: E402
+import high_school_demo  # noqa: E402
 
 FRAME = struct.Struct('<2sBBIIhhHHH')
 REAR_CENTER = int(json.loads((tug.CONFIG / 'drive_setup.json').read_text())['rear_center_us'])
+FRONT_CENTER = int(json.loads((tug.CONFIG / 'drive_setup.json').read_text())['front_center_us'])
 
 
 class FakeBoard:
@@ -141,6 +143,70 @@ class Tug(unittest.TestCase):
         self.assertIn(',rearm,', '\n'.join(rows))
         late = [t for t, _, _ in board.steer_log if t > 2.0]
         self.assertTrue(late, 'kept pulling after the re-arm')
+
+
+class DemoDefaults(unittest.TestCase):
+    def test_demo_locks_rear_servo_by_default(self):
+        a = high_school_demo.build_parser().parse_args([])
+        self.assertEqual(a.steer_mode, 'rear')  # board S1 = PHYSICAL rear axle (rope end) held at front_center_us
+        a.__dict__.update(duration=3.0)
+        clock = Clock()
+        board = FakeBoard(clock, lambda t: 90.0 + min(10.0, max(0.0, (t - 0.5) * 20)), fault_at=1.5)
+        with tempfile.TemporaryDirectory() as d:
+            high_school_demo.run(a, board, clock=clock, sleep=clock.sleep, log_dir=d, status_path=None)
+        self.assertTrue(board.steer_log)
+        self.assertTrue(all(p1 == FRONT_CENTER for _, p1, _ in board.steer_log))  # S1 = physical rear, locked
+        self.assertTrue(any(p2 != REAR_CENTER for _, _, p2 in board.steer_log))   # S2 = physical front corrects
+
+
+class DemoTrim(unittest.TestCase):
+    def test_trim_moves_physical_rear_on_s1_and_saves_only_centres(self):
+        clock = Clock()
+        board = FakeBoard(clock, lambda t: 90.0)
+        typed = iter([None] * 20 + ['aaa\n', None, 'l\n', None, 's\n'])
+        with tempfile.TemporaryDirectory() as d:
+            cfg = Path(d) / 'drive_setup.json'
+            orig = (tug.CONFIG / 'drive_setup.json').read_text()
+            cfg.write_text(orig)
+            saved = high_school_demo.trim(board, clock=clock, sleep=clock.sleep,
+                                          read_line=lambda: next(typed, None), config_path=cfg,
+                                          out=lambda *a, **k: None)
+            new = json.loads(cfg.read_text())
+            changed = [a for a, b in zip(orig.splitlines(), cfg.read_text().splitlines()) if a != b]
+        self.assertEqual(saved, (FRONT_CENTER - 15, REAR_CENTER + 5))   # s1_axle rear: S1 = physical rear
+        self.assertEqual((new['front_center_us'], new['rear_center_us']), saved)
+        self.assertLessEqual(len(changed), 2)                            # notes and order untouched
+        self.assertEqual(board.max_duty, 0.0)                            # motors never driven
+        self.assertFalse(board.armed)                                    # disarmed at the end
+
+
+class DemoStatusFile(unittest.TestCase):
+    """high_school_demo.py writes ~/tug_status.json for the dashboard (--tug)."""
+
+    def test_status_has_target_heading_and_ends_stopped(self):
+        clock, seen = Clock(), []
+        board = FakeBoard(clock, lambda t: 90.0 + min(10.0, max(0.0, (t - 0.5) * 20)))
+        with tempfile.TemporaryDirectory() as d:
+            status = Path(d) / 'tug_status.json'
+            orig = high_school_demo.write_status
+
+            def spy(path, st):
+                seen.append(st)
+                orig(path, st)
+            high_school_demo.write_status = spy
+            try:
+                why, _ = high_school_demo.run(args(duration=2.0), board, clock=clock, sleep=clock.sleep,
+                                              log_dir=d, status_path=status)
+            finally:
+                high_school_demo.write_status = orig
+            final = json.loads(status.read_text())
+        self.assertEqual(why, 'duration reached')
+        pulls = [s for s in seen if s['phase'] == 'pull']
+        self.assertGreater(len(pulls), 10)                       # ~10 Hz over 2 s
+        self.assertAlmostEqual(pulls[0]['target_h'], 90.0, places=1)
+        self.assertGreater(pulls[-1]['err_deg'], 5.0)            # turned right of target
+        self.assertEqual(final['phase'], 'stopped')
+        self.assertEqual(final['throttle'], 0.0)
 
 
 if __name__ == '__main__':

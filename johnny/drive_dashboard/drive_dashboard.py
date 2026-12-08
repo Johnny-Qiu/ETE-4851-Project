@@ -7,6 +7,10 @@ page and adds the 'steer' action (Center steering) to the allowed commands.
 
 Default is receive-only. --enable-drive starts the WASD controller DISARMED.
 --demo uses the Bridge's simulated board and never opens the Nucleo port.
+Event card (with --enable-drive): pick Teleop, Tug of war or Speed race and Start / GO / Stop from the page. The
+dashboard hands the Nucleo port to the event program and takes it back afterwards (event_runner.py).
+--tug-status FILE (older view-only mode) never opens the Nucleo port either: board fields come from the file the tug-of-war demo
+writes (johnny/tug_of_war/high_school_demo.py, ~/tug_status.json), plus a Tug card with target heading and error.
 """
 import argparse
 import json
@@ -42,6 +46,24 @@ def apply_drive_setup(control, path=DRIVE_SETUP):
         print(f'drive setup from {path}: ' + json.dumps(control.settings), flush=True)
     except (OSError, ValueError, KeyError) as exc:
         print(f'WARNING: {path} not applied ({exc}); using the dashboard defaults', flush=True)
+TUG_STALE_S = 1.5
+
+
+def read_tug_status(path, now_wall):
+    """(fields, fresh, tug) from the demo's status file. fresh = written in the last TUG_STALE_S and still pulling."""
+    try:
+        st = json.loads(Path(path).read_text())
+    except (OSError, ValueError):
+        return {}, False, None
+    age = now_wall - float(st.get('wall', 0))
+    tug = {k: st.get(k) for k in ('phase', 'target_h', 'err_deg', 'throttle', 'steering', 'duty', 'steer_mode',
+                                  'hold', 'rearms', 'stopped', 'log')}
+    tug['age_s'] = round(age, 1)
+    fields = st.get('fields') or {}
+    return fields, age < TUG_STALE_S and st.get('phase') != 'stopped', tug
+
+
+EVENT_ACTIONS = ('start', 'go', 'stop')
 DRIVE_ACTIONS = ('arm', 'stop', 'keys', 'heartbeat', 'configure', 'steer', 'hold')
 
 # Same devices as johnny/cameras/start_cameras_wide.sh / start_cameras_fast.sh. Controls are changed live with
@@ -138,10 +160,14 @@ def main():
     parser.add_argument('--http-port', type=int, default=8006)
     parser.add_argument('--enable-drive', action='store_true', help='Enable the WASD controller; starts disarmed')
     parser.add_argument('--demo', action='store_true', help='Simulated board (implies --enable-drive); never opens the Nucleo port')
+    parser.add_argument('--tug-status', metavar='FILE',
+                        help='Show the tug demo from its status file (~/tug_status.json); never opens the Nucleo port')
     parser.add_argument('--drive-dir', default=str(PACKAGE / 'wasd_demo'))
     args = parser.parse_args()
     if args.demo:
         args.enable_drive = True
+    if args.tug_status:
+        args.enable_drive = False
     cfg = {}
     try:
         cfg = json.loads((Path.home()/'robot_nav_calibration.json').read_text())
@@ -150,7 +176,7 @@ def main():
     lock = threading.Lock()
     stop = threading.Event()
     shared = dict(fields={}, board_at=0., serial_error='Waiting for board', scan=None, cameras={}, camctl={}, wide_at={}, viewed={},
-                  ups=None, ups_at=0., ups_error='Waiting for UPS HAT')
+                  ups=None, ups_at=0., ups_error='Waiting for UPS HAT', tug=None)
     token = secrets.token_urlsafe(32)
     drive = None
     drive_worker = None
@@ -253,6 +279,17 @@ def main():
                     shared['serial_error'] = 'Board connection: '+str(exc)+'. Stop WASD/navigation before opening this viewer.'
                 stop.wait(2.)
 
+    def receive_tug():
+        while not stop.is_set():
+            fields, fresh, tug = read_tug_status(Path(args.tug_status).expanduser(), time.time())
+            with lock:
+                shared.update(fields=fields, tug=tug, serial_error='' if fresh else
+                              'Tug demo not running (no fresh ' + args.tug_status + ')' if tug is None or
+                              tug.get('phase') != 'stopped' else 'Tug demo stopped: ' + str(tug.get('stopped')))
+                if fresh:
+                    shared['board_at'] = time.monotonic()
+            stop.wait(.1)
+
     def poll_camera_controls():
         while not stop.is_set():
             values = {}
@@ -311,6 +348,8 @@ def main():
             data = None
             if self.path == '/camera':
                 return self.camera_post()
+            if self.path == '/event':
+                return self.event_post()
             if self.path != '/drive' or drive is None or not self.drive_access():
                 code, value = 403, {'error': 'Drive access denied'}
             else:
@@ -332,6 +371,34 @@ def main():
                 detail = {k: v for k, v in data.items() if k not in ('client', 'sequence')} if isinstance(data, dict) else {}
                 print(time.strftime('%H:%M:%S'), 'POST /drive', code, json.dumps(detail),
                       value.get('error', '') if code != 200 else 'settings=' + json.dumps(value.get('settings')), flush=True)
+            self.send(code, 'application/json', json.dumps(value).encode())
+
+        def event_post(self):
+            data = None
+            if runner is None or not self.drive_access():
+                code, value = 403, {'error': 'Event access denied'}
+            else:
+                try:
+                    self.connection.settimeout(1.)
+                    length = int(self.headers.get('Content-Length', '0'))
+                    if not 0 < length <= 1024:
+                        raise ValueError('Invalid request size')
+                    data = json.loads(self.rfile.read(length))
+                    if not isinstance(data, dict) or data.get('action') not in EVENT_ACTIONS:
+                        raise ValueError('Invalid event command')
+                    if data['action'] == 'start':
+                        runner.start(data.get('event'), data.get('settings') or {})
+                    elif data['action'] == 'go':
+                        runner.go()
+                    else:   # stop can take seconds (programs disarm on Ctrl+C): do it off the request thread
+                        threading.Thread(target=runner.stop, args=(str(data.get('reason') or 'Stop pressed')[:80],),
+                                         daemon=True).start()
+                    code, value = 200, runner.snapshot()
+                except (ValueError, TypeError, OSError) as exc:
+                    code, value = 400, {'error': str(exc)}
+            print(time.strftime('%H:%M:%S'), 'POST /event', code,
+                  json.dumps({k: v for k, v in data.items()}) if isinstance(data, dict) else '',
+                  value.get('error', ''), flush=True)
             self.send(code, 'application/json', json.dumps(value).encode())
 
         def camera_post(self):
@@ -369,6 +436,17 @@ def main():
             now = time.monotonic()
             with lock:
                 if path == '/state':
+                    event = None
+                    if runner is not None:
+                        runner.touch()          # the page's poll is the event lease
+                        event = runner.snapshot()
+                    if event and event['event'] == 'tug':
+                        f, tug_fresh, tug = read_tug_status(Path.home() / 'tug_status.json', time.time())
+                        shared.update(fields=f, tug=tug)
+                        if tug_fresh:
+                            shared['board_at'] = now
+                    elif event:
+                        shared['tug'] = None
                     fields = shared['fields'].copy()
                     fresh = bool(shared['board_at'] and now-shared['board_at'] < 1.5)
                     drive_status = drive.snapshot() if drive is not None else None
@@ -376,12 +454,13 @@ def main():
                         fields = drive_status['fields']
                         fresh = drive_status['fresh']
                     payload = json.dumps(dict(
-                        drive=drive_status, fields=fields, board_fresh=fresh,
+                        drive=drive_status, fields=fields, board_fresh=fresh, tug=shared['tug'], event=event,
                         imu_valid=fresh and fields.get('VALID') == '1',
                         camctl=shared['camctl'], camera_limits=CAMERA_LIMITS,
                         pi_battery=shared['ups'] if now-shared['ups_at'] < 3*UPS_POLL_S else None,
                         pi_battery_error=shared['ups_error'],
-                        serial_error=drive_status['error'] if drive_status else shared['serial_error'])).encode()
+                        serial_error=drive_status['error'] if drive_status else
+                        ('' if event and event['phase'] != 'idle' else shared['serial_error']))).encode()
                     code, mime = 200, 'application/json'
                 elif path == '/scan':  # polled on its own by the page (~10 Hz)
                     scan = shared['scan']
@@ -399,28 +478,72 @@ def main():
             self.send(code, mime, payload)
 
     server = ThreadingHTTPServer(('127.0.0.1', args.http_port), Handler)
+    runner = None
     if args.enable_drive:
         sys.path.insert(0, str(Path(args.drive_dir).resolve()))
         from dashboard import Bridge
         from heading_hold_bridge import make_hold_bridge  # adds the page's heading-hold toggle (off by default)
+        from event_runner import EventRunner
+        HoldBridge = make_hold_bridge(Bridge)
+
+        def open_drive(tries=1):
+            nonlocal drive, drive_worker
+            for k in range(tries):
+                try:
+                    d = HoldBridge(port=None if args.demo else args.port, demo=args.demo,
+                                   command_interval=.04, steering_response_s=.06)  # FW9 drops bytes at 50 Hz; 25 Hz clean (2026-11-30)
+                    break
+                except Exception as exc:
+                    if k == tries - 1:
+                        raise
+                    print('drive bridge: port not free yet (' + str(exc) + '), retrying', flush=True)
+                    time.sleep(1.)
+            apply_drive_setup(d.control)
+            drive_sequences.clear()
+            drive_worker = threading.Thread(target=d.run, daemon=True)
+            drive_worker.start()
+            drive = d
+
+        def release_drive():
+            # The Bridge's run() disarms (3 stop frames) and closes the port when 'closed' is set.
+            nonlocal drive, drive_worker
+            d, w = drive, drive_worker
+            drive = None
+            if d is not None:
+                with d.lock:
+                    d.stop('Handed to an event program')
+                d.closed.set()
+                if w is not None:
+                    w.join(timeout=3.)
+            print('drive bridge: serial port released for an event', flush=True)
+
+        def reopen_drive():
+            try:
+                open_drive(tries=10)
+                print('drive bridge: serial port back (teleop)', flush=True)
+            except Exception as exc:
+                with lock:
+                    shared['serial_error'] = 'Teleop could not reopen the board port: ' + str(exc) + \
+                        '. Restart the dashboard (stop_all.sh, start_all.sh).'
         try:
-            drive = make_hold_bridge(Bridge)(port=None if args.demo else args.port, demo=args.demo,
-                           command_interval=.04, steering_response_s=.06)  # FW9 drops bytes at 50 Hz; 25 Hz clean (2026-11-30)
+            open_drive()
         except Exception:
             server.server_close()
             node.destroy_node()
             rclpy.try_shutdown()
             raise
-        apply_drive_setup(drive.control)
-        drive_worker = threading.Thread(target=drive.run, daemon=True)
-        drive_worker.start()
+        runner = EventRunner(release_drive, reopen_drive, demo=args.demo)
+    elif args.tug_status:
+        threading.Thread(target=receive_tug, daemon=True).start()
     else:
         threading.Thread(target=receive_board, daemon=True).start()
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    mode = 'DEMO (simulated motors)' if args.demo else 'DRIVE (starts disarmed)' if drive else 'SENSORS ONLY'
+    mode = 'TUG VIEW (reads ' + args.tug_status + ')' if args.tug_status else \
+        'DEMO (simulated motors)' if args.demo else 'DRIVE (starts disarmed)' if drive else 'SENSORS ONLY'
     print(f'{mode} http://127.0.0.1:{args.http_port}/#token={token}', flush=True)
     print('WASD enabled; starts disarmed. Key release stops movement while armed; leaving page stops and disarms. '
           'No automatic obstacle stopping.' if drive else
+          'Nucleo port left free for the tug demo.' if args.tug_status else
           'Receive-only Nucleo connection. Start camera and LiDAR drivers separately.', flush=True)
     try:
         rclpy.spin(node)
@@ -428,6 +551,8 @@ def main():
         pass
     finally:
         stop.set()
+        if runner is not None:
+            runner.stop('dashboard shutting down')
         if drive is not None:
             drive.closed.set()
             drive_worker.join(timeout=3.)

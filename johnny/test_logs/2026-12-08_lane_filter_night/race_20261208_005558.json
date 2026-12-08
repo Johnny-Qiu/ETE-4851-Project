@@ -1,0 +1,42 @@
+{
+ "file": "/home/swerve/test_logs/race_20261208_005558.csv",
+ "result": "DONE",
+ "finish_s": 39.58499193191528,
+ "turn_crossed": true,
+ "rejected_tapes": 0,
+ "max_lane_offset_m": 0.988,
+ "max_speed_mps": 1.96,
+ "odom_end_m": 0.01,
+ "states": [
+  [
+   0.001,
+   "IDLE",
+   ""
+  ],
+  [
+   0.041,
+   "UPHILL",
+   "lane centre"
+  ],
+  [
+   19.916,
+   "TURN",
+   "release throttle and coast"
+  ],
+  [
+   21.084,
+   "RETURN",
+   "turn crossed and stopped"
+  ],
+  [
+   38.364,
+   "FINISH",
+   "release throttle and coast"
+  ],
+  [
+   40.593,
+   "DONE",
+   "finish crossed and stopped"
+  ]
+ ]
+}

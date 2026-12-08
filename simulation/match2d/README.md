@@ -71,6 +71,14 @@ labelled car / block / post by the object most points hit (stands in for the cam
 tracker's one-face lower bounds. `render.py --variant ... --opponent ...` draws the Hunter's returns and its unseen
 cells.
 
+Our Evader's rear camera (v9 step 1, 2026-12-06; off by default because the car has no chaser detector yet):
+`MatchConfig(rear_cam=RearCamConfig())` adds a 'rearcam' track when the other car is within the camera's 72 deg
+behind us, 5 m, not hidden by a block or post. Range comes from the ground row (lens 0.205 m high, focal 499 px,
+camera_geometry.json), so its error grows with range squared: 1.5 px row noise, 0.3 deg own-car pitch (0.5 s
+correlation), 2 cm opponent body clearance (reads ~10 % long), 15 Hz, 0.1 s latency, 90 % per-frame detection,
+2 frames to confirm, velocity = least-squares slope over 0.5 s. Detector numbers are guesses until the bench test
+(EVADER_TUNING_LOG.md v9 step 1).
+
 ## Tuning knobs
 
 - `MatchConfig`: seed, `n_blocks`, `lidar_range`, `track_noise`, car sizes/speeds, `evader_kwargs`.

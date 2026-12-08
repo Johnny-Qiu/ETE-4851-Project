@@ -14,7 +14,7 @@ sys.path.insert(0, str(HERE))
 from dashboard import Bridge  # noqa: E402
 import json  # noqa: E402
 from drive_dashboard import (DRIVE_ACTIONS, DRIVE_SETUP, apply_drive_command, apply_drive_setup,  # noqa: E402
-                             set_camera, ups_status)
+                             read_tug_status, set_camera, ups_status)
 
 
 class CameraControlValidationTests(unittest.TestCase):
@@ -31,6 +31,27 @@ class CameraControlValidationTests(unittest.TestCase):
                     self.good(brightness=-1), self.good(exposure=12.5)):
             with self.assertRaises(ValueError):
                 set_camera(bad)
+
+
+class TugStatusTests(unittest.TestCase):
+    """--tug view reads the demo's status file; never opens the serial port."""
+    def write(self, d, **st):
+        p = Path(d) / 'tug_status.json'
+        p.write_text(json.dumps(dict(dict(wall=100.0, phase='pull', fields={'H': '+090.0'}, target_h=88.0,
+                                          err_deg=2.0, throttle=1.0, steering=-0.1), **st)))
+        return p
+
+    def test_fresh_pull_and_stale_and_stopped(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = self.write(d)
+            fields, fresh, tug = read_tug_status(p, 100.5)
+            self.assertTrue(fresh)
+            self.assertEqual(fields['H'], '+090.0')
+            self.assertEqual(tug['target_h'], 88.0)
+            self.assertFalse(read_tug_status(p, 102.0)[1])         # 2 s old
+            self.assertFalse(read_tug_status(self.write(d, phase='stopped'), 100.1)[1])
+            self.assertEqual(read_tug_status(Path(d) / 'missing.json', 0), ({}, False, None))
 
 
 class UpsDecodeTests(unittest.TestCase):

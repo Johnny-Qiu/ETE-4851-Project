@@ -25,6 +25,29 @@ import sys
 import time
 
 
+class YawRate:
+    """Yaw rate from successive IMU orientations. base_node publishes only the heading (angular_velocity is marked
+    unavailable, covariance -1), so the rate is the wrapped heading change over the message stamp difference."""
+
+    def __init__(self, max_dt=0.5):
+        self.prev = None
+        self.max_dt = max_dt
+        self.rate = None
+
+    def update(self, t, qz, qw):
+        yaw = 2.0 * math.atan2(qz, qw)
+        if self.prev is not None:
+            dt = t - self.prev[0]
+            if 0 < dt <= self.max_dt:
+                d = math.atan2(math.sin(yaw - self.prev[1]), math.cos(yaw - self.prev[1]))
+                self.rate = d / dt
+            elif dt > self.max_dt:
+                self.rate = None
+        if self.prev is None or t > self.prev[0]:
+            self.prev = (t, yaw)
+        return self.rate
+
+
 def summarize(samples, radius, settle_s=1.5):
     """samples: [(t, wheel_speed_mps, imu_yaw_rate_rps)] from the run. Returns a dict, or None if too short."""
     if not samples:
@@ -70,7 +93,14 @@ def main():
     data = dict(v=None, wz=None, samples=[])
     status = {}
     n.create_subscription(Odometry, 'wheel/odometry', lambda m: data.update(v=m.twist.twist.linear.x), 10)
-    n.create_subscription(Imu, 'imu/data', lambda m: data.update(wz=m.angular_velocity.z), 50)
+    yaw_rate = YawRate()
+
+    def on_imu(m):
+        t = m.header.stamp.sec + m.header.stamp.nanosec * 1e-9
+        r = yaw_rate.update(t, m.orientation.z, m.orientation.w)
+        if r is not None:
+            data['wz'] = r
+    n.create_subscription(Imu, 'imu/data', on_imu, 50)
     n.create_subscription(String, 'drive/status', lambda m: status.update(json.loads(m.data)), 10)
     pub = n.create_publisher(TwistStamped, 'cmd_vel', 10)
     cli = n.create_client(SetBool, 'drive/enable')
@@ -91,11 +121,12 @@ def main():
 
     result = None
     try:
-        end = time.monotonic() + 3
+        end = time.monotonic() + 10      # ROS discovery on the busy Pi takes 0.5-2+ s; the turn rate needs 2 IMU msgs
         while (data['v'] is None or data['wz'] is None) and time.monotonic() < end:
             rclpy.spin_once(n, timeout_sec=0.1)
         if data['v'] is None or data['wz'] is None:
-            print('No /wheel/odometry or /imu/data - start car.launch.py first.')
+            missing = [name for name, k in (('/wheel/odometry', 'v'), ('/imu/data', 'wz')) if data[k] is None]
+            print('No data from', ' and '.join(missing), 'in 10 s - is car.launch.py running?')
             return 1
         if not enable(True):
             print('Could not arm:', status)

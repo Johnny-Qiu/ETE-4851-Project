@@ -2148,3 +2148,150 @@ Details: docs/EVADER_TUNING_LOG.md "v10", data `johnny/test_logs/2026-12-07_evad
 - Still below the 8 in block tops, so the LiDAR still cannot see over cover (the cameras at 8.07 in can).
 - CoppeliaSim scenes record the LiDAR file's hash: the bridge refuses to start until the scenes are rebuilt with
   `build_scene.py`. match2d is unaffected (it already assumed every opponent hits the scan plane).
+## 2026-12-06 — Claude (laptop): Evader v9 step 1 — rear camera in match2d; losses are head-on, not from behind
+Details: docs/EVADER_TUNING_LOG.md "v9 plan", Step 1. Data `johnny/test_logs/2026-12-06_v9_rear_camera/`.
+- Merged origin/sim/event3 (desktop pinwheel Hunter work) into johnny/dev (9bd570f).
+- match2d: `MatchConfig(rear_cam=RearCamConfig())` gives our Evader a rear-camera chaser track. It uses the measured
+  camera geometry (camera_geometry.json); range error grows with range squared (0.15 m at 2 m, 0.35-0.4 m at
+  3-4 m). Off by default, so Hunter benches keep their numbers. `scorecard.py --rear-cam` / `--compare-rear-cam`.
+- New Evader baseline (v8.2 pinwheel setup, desktop's late centre guard merged): 66 / 35 % (typical / strong,
+  126 layouts). Was 69 / 43 % before the guard.
+- The camera changes nothing: on 65 / 36 %, ideal camera 66 / 36 %, p = 1.0.
+- Reason: all 124 hits happen while fleeing. In the last 3 s the Hunter is ahead of us 91 % of the time, beside
+  8 %, behind 1 %; only 3 / 124 are chases from behind.
+- Desktop: hunter.py's cut-off intercept is what wins. Johnny: the corner break should arm on a Hunter closing
+  from ahead or the side (front LiDAR), not only behind (question in the tuning log).
+
+## 2026-12-07 — Claude (laptop): tug demo heading on the dashboard
+- high_school_demo.py writes ~/tug_status.json (~10 Hz: H, target, error, throttle, steering, phase).
+- `start_all.sh --tug` (or start_drive_dashboard.sh --tug) starts the dashboard WITHOUT opening the Nucleo port and
+  shows a Tug card (heading dial, error). No drive card in that mode. Commit bb13ab0.
+- high_school_demo.py default is now `--steer-mode front` (rear servo LOCKED at rear_center_us, front corrects), same
+  as tug.py: Johnny 2026-12-07, the tug rope interferes with the rear steering. It was `rear` since 94b9988.
+  Caution: the board names are the OLD orientation (drive_setup.json `_s1_notes`); check with wheels up which
+  physical axle stays still before a pull.
+- CORRECTION (same day, on the car): board names are swapped vs the car. In `front` mode S1 moved and the physical
+  front (LiDAR end) did not turn; S1 = physical rear. Demo default is back to `--steer-mode rear` = physical front
+  steers, physical rear (rope end) locked at **front_center_us**. tug.py still defaults to `front` (= physical front
+  locked); not changed.
+
+## 2026-12-07 — Johnny/Claude (laptop): Event 1 tug result, heavy configuration
+- Swerve heavy configuration: car **20.4 lb**, pulled **515 lb** (Johnny): 5 cinder blocks + a teammate + an iHerb green automation robot. high_school_demo.py at 100 %, physical
+  rear axle locked, front steers on heading. Logs + notes: `johnny/test_logs/2026-12-07_tug_heavy/`.
+- Earlier "front not turning / rear slanted" problems were hardware: the servo signal cables were plugged in wrong.
+- New: `high_school_demo.py --trim` (centre the servos, motors off; not used for this result).
+
+## 2026-12-07 — Claude (laptop): dashboard Event card (all events from one page)
+- `start_all.sh` (normal mode) now has an Event card: Teleop (WASD, as before) / 1. Tug of war / 2. Speed race /
+  3. Evader-Hunter / 4. Trader. Start releases the Nucleo port from the WASD bridge, runs the event program, and
+  Stop (or STOP bar, Space, Esc, closing the page, 3 s without a page poll) Ctrl+C's it and reopens teleop.
+  Code: johnny/drive_dashboard/event_runner.py. Logs: ~/logs/event_<name>.log.
+- Speed race = James's 2026-12-03 runs (race_20261203_14*.json: DONE at 1.0 in 35.5 s): Start =
+  `race_car.launch.py course_length_m:=28.96 speed_fraction:=F` (disarmed), GO = `race_go.py --timeout 90`
+  (answers its staged? question yes). Defaults 28.96 m / 0.5.
+- Events 3/4 are listed but refuse to start: there is no real-car launch (game_car.launch.py: Nav2 + event_runner
+  need a wall-clock mode). Desktop/laptop Event 3 sessions: when one exists, add it to EVENTS in event_runner.py.
+  Commit 98c8560.
+
+## 2026-12-07 — James/Claude: J8 watchdog on the ground PASS
+- `johnny/diagnostics/watchdog_ground_check.py` on grass, launch with `safety:=false`: straight at 0.30 m/s, then
+  /cmd_vel stops (no zero command). The car stood still **0.79 s** after the last command, **0.19 m** coast.
+  Pass limits: throttle 0 within 1.1 s (0.5 s watchdog + 2 Hz status), stopped within 3 s.
+- Log: `johnny/test_logs/2026-12-07_j8_watchdog/watchdog_ground_20261207_212409.csv`. The 20:54 / 20:56 tries did
+  not count (car never started moving on the grass). Commit 843b08c.
+- Clears the "no autonomous drives until J8" rule. Firmware since then: FW10 (gyro-only IMU) changes only the
+  BNO055 mode, not the watchdog.
+
+## 2026-12-07 — James/Claude: J10 EKF square PASS on grass, FW10 gyro-only IMU
+- **Result** (grass_7_fw10): `square_drive.py --speed 0.72` (2 m straights + 0.6 m arcs, about 3x3 m). Tape: 4 in left,
+  4 in past the start line. EKF thought +4.0 in left / +0.4 in forward -> **EKF error 3.6 in** (grass limit 0.6 m).
+  IMU and wheel yaw both turned left; the IMU counted 363 deg for the lap (wheels only 174 deg: grass slip).
+  Pavement run skipped on purpose: only the grass events need localization (James).
+- **FW10** (3a7854f, `Updated Files/firmware/fw10_imuplus`): BNO055 IMUPLUS instead of NDOF. grass_4 on NDOF had the heading
+  snap +90..165 deg every ~2 s once the compass calibrated. H is now relative (about 0 at power-on), same clockwise-
+  positive direction as FW9, telemetry still says FW=9. Pi: `~/firmware/Vehicle_FW10.bin` (SHA 274216f9...).
+- **Mistake to avoid:** a hand-turn test suggested the IMUPLUS heading was reversed, so a mirrored FW10 was flashed.
+  It was wrong (grass_6_fw10: IMU -94 deg vs wheels +88 deg at the first corner, oscillation for 11 m). It is on the
+  Pi only as `Vehicle_FW10_mirrored_DO_NOT_USE.bin`. Check heading sign against wheel odometry while driving.
+- base_node IMU jump filter (aa899c2): `imu_max_yaw_rate` 6 rad/s, `imu_jumps` in /drive/status. square_drive.py (e7fe357): arc
+  speed 1.0, 0.35 s corner lead, stall boost, aborts on a wrong-way corner or >75 deg heading error.
+- Car pulls left on straights (about 0.2 steering held right all run); a steering trim would tighten the straights.
+- Logs: `johnny/test_logs/2026-12-07_j10_grass/` (5412c3b).
+
+## 2026-12-07 — James/Claude: cornering speed test (circle_slip.py) on grass, full lock
+- Left circles, commanded radius 0.45 m, 2 laps, cmd 0.4 / 0.6 / 0.8 / 1.0 / 1.2 m/s (a7e4213,
+  `johnny/test_logs/2026-12-07_circle_slip/`). IMU yaw rate 0.33 / 0.77 / 1.30 / 1.75 / **2.32 rad/s**; wheel speed
+  0.10 / 0.21 / 0.38 / 0.56 / 0.76 m/s.
+- **No slide at any speed**: IMU yaw rate stayed above v/R every run. Full-lock speed on grass is limited by scrub,
+  not grip: 1.2 m/s commanded gave ~0.76 m/s by the wheels; 0.4 m/s stalled and lurched (same as the J10 corners).
+- Wheel speed reads low at full lock: v/wz = 0.27-0.33 m, under the 0.40 m minimum radius. If the car drove the
+  0.40 m circle, true speed was ~0.93 m/s (wheels 0.82x; compare the unexplained 0.82x in the J15 turn count).
+  So the script's "grip" column (1.38-1.67) is inflated; trust the IMU rate.
+- For match2d (`CarConfig.grip_accel`, Evader owner's call): demonstrated **>= 2.1 m/s^2 (0.22 g)** without sliding
+  (2.32^2 x 0.40). The real slide limit is higher and still unmeasured. The v9 corner break assumed 0.37 g at
+  1.2 m/s; not shown, and full lock on grass cannot reach 1.2 m/s. To measure it: larger radius (`--radius 0.8`)
+  at 1.0-1.5 m/s.
+- Script fixes in a7e4213: base_node publishes no gyro rate (angular_velocity unavailable), so the old script would
+  have read grip 0; it now differentiates the IMU heading. Data wait 3 s -> 10 s (discovery took 0.5-2.1 s).
+
+## 2026-12-08 — James/Claude: J23 at night (Event 2, 50 %): lane detector blind while moving
+- Main Pi workspace rebuilt (was Dec 2, before the race fixes): robot_description/hardware/perception/navigation/
+  bringup; stale robot_navigation install removed (broken event_blocks.json symlink). Launch = the J23 command
+  (heading_fallback, tile_seams, finish_odom_extension_m 0.10, filter_rear_lane_jumps), FW10.
+- Run 1 (cameras exposure 10 ms / gain 30, daylight setting): DONE 71.1 s, veered off centre to the LEFT.
+  Run 2 (25 ms / gain 80): DONE 72.2 s, more centred, still drifted left on the descent.
+- Cause: camera confidence >= 0.5 on only 15-39 % of moving frames (frames arrive, detector reports 0); camera
+  steering 13-26 % of the run vs 90-99 % in the Dec 3 daylight runs. Parked under the same lights: 100 % of frames
+  at 25 ms / gain 80 (10 ms / gain 30 lost the front). Low along the whole ramp incl. the lit first 3 m -> motion at
+  night (long exposure + vibration blurs the faint seams), not one dark patch. Exposure cannot fix it at night.
+- Even when seen, offsets jumped +-0.7 m. Heading hold covers the gaps but cannot see lateral drift, and the camera
+  trim is capped at +-2 deg (Dec 3 daylight still crossed the right line on the descent).
+- Fix in a41bec9: race_go.py waited a fixed 1.5 s and then refused to start on the loaded Pi ("No FW9
+  /drive/status"); now waits up to 10 s for drive/race status and both cameras.
+- Next (Claude): EKF lane-centering race mode: EKF (wheels + IMU) runs in the race, camera lane offset is fused as
+  a lateral-position measurement, steering tracks lane centre continuously. Then daylight runs 50 % -> 100 %.
+- Logs: `johnny/test_logs/2026-12-08_event2_night/`, frames `johnny/race/frames/20261208/`.
+
+## 2026-12-08 — Event 2 lane-filter race mode built, not driven yet (Claude Code)
+
+- New opt-in mode `lane_filter:=true` (race_car.launch.py; Pi: `LANE=true bash ~/start_race.sh`). Default mode
+  unchanged (checked on the Pi: base heading_hold True / blend True, lane_filter False).
+- What it does: a 2-state lane filter (robot_navigation/lane_filter.py) estimates the car's offset from the lane
+  centre and its angle to the lane. Wheels + IMU yaw carry it between frames; every valid frame from EITHER camera,
+  on both legs, corrects it. Frames inconsistent with the estimate (the +-0.7 m jumps, a neighbouring lane) are
+  rejected; it re-locks only when both cameras agree on a new position (5 frames in 1 s). Steering always targets
+  the lane centre from the estimate (lookahead 0.9|v|, integral removes the left pull, cap 6 deg axle), including
+  when no camera sees the lane (James: keep racing on wheels + IMU). Base heading hold is OFF in this mode.
+  LaneRace (lane_race.py) keeps HeadingRace's distance / turnaround / finish / creep / tape logic unchanged.
+- Closed-loop sim (test_lane_steer_sim.py; 0.3 s steering lag, 2 deg left pull, 1 cm/s crab, 15 Hz cameras): worst
+  over 20 noise seeds |y| 0.07 m at 50 %, 0.25 m at 100 % (both legs, daylight dropout 10 %); night-like (70 %
+  dropout, 20 % jumps) 0.15 m. The old lookahead 0.6|v| limit-cycled to 0.48 m at full speed.
+- Log replay of the gating (johnny/race/replay_lane_gating.py, no yaw in old logs): Dec 3 daylight rejected 0.9 % and
+  9.6 % of frames (front/rear agree 0.08 / 0.17 m); Dec 3 14:37 36 % - that run drifted to -0.5 m under heading
+  hold and both cameras then centred on the NEIGHBOURING lane (+0.4..+0.75), which the gate rejected. Night J23
+  61-63 % rejected (front/rear disagree 0.37-0.46 m): night stays unusable.
+- Parked on the Pi (lights): front +0.08..+0.13 m, rear -0.06 m -> +0.06 m in the lane frame: the rear sign flip is
+  right. race_go.py now logs yaw + lane_y / lane_psi / lane_sigma_y / accepted / rejected; `--check` shows
+  `lane y +-sigma` once a race is running (the filter starts at /race/start).
+- Pi tests (robot_navigation, ROS sourced): before 191 passed / 3 skipped, after 221 passed / 3 skipped, 0 failed.
+- Next (Johnny, DAYLIGHT only): `LANE=true bash ~/start_race.sh`, `race_go.py --check` (cameras ~0.6+ conf), then
+  supervised 50 % run, then 100 %. Watch: lane-line crossings, reason column (`lane centre` vs
+  `lane centre (coasting)`), lane_rejected. Abort if it weaves: that is the steering cap / lookahead to retune.
+- Watch item: if the car ever ends near a line, both cameras can agree on the neighbouring lane and the filter
+  re-locks onto it (seen once in the Dec 3 14:37 replay). Lane steering should keep the car away from the lines.
+
+## 2026-12-08 — Lane-filter mode first runs (night, streetlights + flashlight) and steering retune (Claude Code)
+
+- Runs (James): 50 % race_20261208_005300 DONE 74.0 s, 100 % race_20261208_005558 DONE 39.6 s (logs in
+  `johnny/test_logs/2026-12-08_lane_filter_night/`). Both weaved: IMU yaw +-9 deg uphill / +-17 deg return at 50 %,
+  +-40 deg both legs at 100 %, period 2.2-2.6 s, steering hitting the 6 deg cap at 100 %.
+- Cause: real IMU -> wheels loop delay ~0.4-0.6 s (servo alone responds in 80-160 ms). In the sim the old gains
+  (lookahead 0.9|v|) are stable at 0.3 s delay but weave +-35 deg at 0.45 s. Measured steering pull is small:
+  mean steering +0.03 of travel on both legs (~0.5 deg), not the 2 deg the sim assumed.
+- Retune (lane_filter.py): lookahead 1.4|v| (heading gain 1.4/s, was 2.2/s), integral moved to curvature with rate
+  scaled 1/v^2 (same time response at every speed; the per-metre integral blew up at full speed with delay),
+  clamped to 2 deg axle. Sim at 0.45-0.6 s delay with night-like cameras: +-6 deg; daylight with 0.5 deg pull:
+  worst 0.22 m. New tests: test_stable_with_long_loop_delay (fails on the old gains), test_full_speed_pull_removed.
+- Night camera data still poor at 100 % (74 accepted frames in 40 s); daylight remains the real test.
+- Next (Johnny): same commands (`LANE=true bash ~/start_race.sh`, race_go.py), 50 % first. Expect a slower, smoother
+  return to centre than before; send the SUMMARY line + whether it still weaves.

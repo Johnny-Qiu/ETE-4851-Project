@@ -28,7 +28,7 @@ from std_srvs.srv import SetBool
 
 from .drive_model import DriveModel
 from .heading_hold import HeadingHold
-from .odometry import WheelOdometry, compass_to_yaw, steering_from_pulses
+from .odometry import HeadingJumpFilter, WheelOdometry, compass_to_yaw, steering_from_pulses
 from .protocol import Control, servo_mode
 from .safety import SafetyReflex
 
@@ -63,6 +63,7 @@ class BaseNode(Node):
         p('imu_yaw_variance', 0.001)     # rad^2; EKF fuses it differentially (turn rate). Replay of J1/J2: 0.001 makes
         #                                  the EKF follow the IMU turning (J1 circles +-5-10 %), not the wheel kinematics.
         p('imu_yaw_offset_rad', 0.0)
+        p('imu_max_yaw_rate', 6.0)       # rad/s; faster IMU heading steps are NDOF compass snaps (J10 grass_4). 0 = off
         p('max_speed', 0.0)              # 0 = measured top speed for the surface
         cfg = Path(self.get_parameter('config_dir').value).expanduser()
         self.geometry = json.loads((cfg / 'robot_geometry.json').read_text())
@@ -92,6 +93,8 @@ class BaseNode(Node):
         self.throttle = 0.0
         self.delta = 0.0
         self.yaw = None
+        rate = self.get_parameter('imu_max_yaw_rate').value
+        self.yaw_filter = HeadingJumpFilter(max_rate=rate) if rate > 0 else None
         self.fields = {}
         self.reason = 'Disarmed'
         self.last_tick = time.monotonic()
@@ -222,7 +225,14 @@ class BaseNode(Node):
         if self.odom.update(now, int(f['E1']), int(f['E2']), delta, self.model):
             self.publish_odom(stamp)
         if f.get('VALID') == '1' and f.get('ERR') == '000':
-            self.yaw = compass_to_yaw(float(f['H']), self.get_parameter('imu_yaw_offset_rad').value)
+            raw = compass_to_yaw(float(f['H']), self.get_parameter('imu_yaw_offset_rad').value)
+            if self.yaw_filter:
+                jumps = self.yaw_filter.jumps
+                raw = self.yaw_filter.update(now, raw)
+                if self.yaw_filter.jumps > jumps:
+                    self.get_logger().warn(f'IMU heading jump removed (total {self.yaw_filter.jumps})',
+                                           throttle_duration_sec=1.0)
+            self.yaw = raw
             self.publish_imu(stamp)
 
     # --- outputs --------------------------------------------------------------------------------
@@ -263,7 +273,8 @@ class BaseNode(Node):
                       clear_ahead=round(self.safety.clear_distance, 2) if self.safety and
                       math.isfinite(self.safety.clear_distance) else None,
                       cal=f.get('CAL'), cmderr=f.get('CMDERR'), fw=f.get('FW'),
-                      pulses=[f.get('S1'), f.get('S2')])  # servo readback S1, S2 (us); see drive_setup s1_axle
+                      pulses=[f.get('S1'), f.get('S2')],
+                      imu_jumps=self.yaw_filter.jumps if self.yaw_filter else None)  # servo readback S1, S2 (us); see drive_setup s1_axle
         self.status_pub.publish(String(data=json.dumps(status)))
 
     def shutdown(self):

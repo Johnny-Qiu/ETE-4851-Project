@@ -28,3 +28,11 @@ and STM32 support environment. No flashing was performed for this GitHub update.
 See [fw9_25hz_imu](fw9_25hz_imu/README.md) for the complete new firmware, editable model, MATLAB/C sources, build/uploader scripts, original full flash backup and measured validation records. Telemetry was verified at **25.00 Hz**, and the upside-down IMU correction and FW7 encoder diagnostics are included.
 
 Absolute compass alignment remains unresolved (nose north read about 179 degrees with magnetometer calibration 0/3), and rare recovered BNO055 UART overruns were recorded. Read its validation report before navigation. The older images above remain historical references; FW9 is the image flashed in the November 30 laptop session.
+
+## FW10 - flashed December 7, 2026 (current)
+
+See [fw10_imuplus](fw10_imuplus/README.txt). FW9 with one byte changed: the BNO055 runs IMUPLUS
+(gyro + accelerometer) instead of NDOF, so there are no compass snaps or compass pull. H is relative
+(about 0 at power-on), clockwise-positive like FW9, and telemetry still reports FW=9 on purpose.
+Vehicle_FW10.bin SHA256 274216f9...; rebuilt from the folder's sources byte-identical; MATLAB tests pass.
+A heading-mirror variant was tried the same night and reverted (see its README). Validated by J10 grass_7_fw10.

@@ -36,7 +36,7 @@ import multiprocessing as mp
 import random
 import time
 
-from match2d import HUNTER_STYLES, OPPONENTS, Match, MatchConfig, opponent_config
+from match2d import HUNTER_STYLES, OPPONENTS, Match, MatchConfig, RearCamConfig, opponent_config
 
 LIDARS = (6., 10.)
 BLOCKS = (1, 3, 5)
@@ -88,7 +88,7 @@ def one_v6(args):
     style, blocks = v6_layout(seed, sim.get('styles', 'v9'))
     style = force_style or style
     m = Match(opponent_config(opp, seed=seed, hunter_style=style, n_blocks=blocks, evader_kwargs=kw,
-                              sensing=sim.get('sensing', 'scan')))
+                              sensing=sim.get('sensing', 'scan'), rear_cam=RearCamConfig() if sim.get('rear_cam') else None))
     h = getattr(m.hunter_sm, 'inner', m.hunter_sm)
     for k, v in sim.get('hunter_set', {}).items():
         assert hasattr(h, k), k
@@ -191,6 +191,8 @@ def main():
     ap.add_argument('--styles', choices=tuple(STYLE_SETS), default='v9', help="v6: Hunter style mix (v9 adds 'spiral')")
     ap.add_argument('--sensing', choices=('scan', 'points'), default='scan', help='match2d sensing model')
     ap.add_argument('--hunter-set', action='append', default=[], metavar='ATTR=VALUE', help='Hunter attribute override')
+    ap.add_argument('--rear-cam', action='store_true', help="v6: our Evader's rear-camera chaser detector (v9 step 1)")
+    ap.add_argument('--compare-rear-cam', action='store_true', help='v6: compare without (baseline) and with the rear camera')
     ap.add_argument('--compare', action='append', default=[], metavar='KEY=VALUE',
                     help='also run baseline + these tunables on the same matches and compare (v6 suite)')
     a = ap.parse_args()
@@ -203,17 +205,19 @@ def main():
         return
     per_opp = {opp: {**(MATCH_DAY[opp] if a.match_day else {}), **parse_kw(getattr(a, f'evader_{opp}'))}
                for opp in V6_OPPONENTS}
-    sim = dict(styles=a.styles, sensing=a.sensing, hunter_set=parse_kw(a.hunter_set))
+    sim = dict(styles=a.styles, sensing=a.sensing, hunter_set=parse_kw(a.hunter_set), rear_cam=a.rear_cam)
     seeds, first = a.seeds or 120, a.first_seed or 5000
     opps = tuple(a.opponents.split(','))
     base = scorecard_v6(seeds, kw, first, per_opp, opps, hunter_style=a.hunter_style, sim=sim)
     report(base, ('opponent', 'hunter', 'blocks'))
-    if a.compare:
+    if a.compare or a.compare_rear_cam:
         ckw = parse_kw(a.compare)
-        variant = scorecard_v6(seeds, {**kw, **ckw}, first, per_opp, opps, hunter_style=a.hunter_style, sim=sim)
-        print(f'\nVariant {ckw}:')
+        vsim = dict(sim, rear_cam=True) if a.compare_rear_cam else sim
+        variant = scorecard_v6(seeds, {**kw, **ckw}, first, per_opp, opps, hunter_style=a.hunter_style, sim=vsim)
+        label = {**ckw, **({'rear_cam': True} if a.compare_rear_cam else {})}
+        print(f'\nVariant {label}:')
         report(variant, ('opponent', 'hunter', 'blocks'))
-        compare(base, variant, ckw)
+        compare(base, variant, label)
     print(f'  {time.time() - t0:.0f} s wall, seeds {first}..{first + seeds - 1}, evader kwargs {kw}, '
           f'per opponent {per_opp}, sim {sim}')
 

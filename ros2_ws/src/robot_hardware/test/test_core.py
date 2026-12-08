@@ -12,7 +12,8 @@ sys.path.insert(0, str(PKG))
 from robot_hardware import protocol  # noqa: E402
 from robot_hardware.drive_model import DriveModel, interp  # noqa: E402
 from robot_hardware.heading_hold import HeadingHold, angle_diff  # noqa: E402
-from robot_hardware.odometry import WheelOdometry, compass_to_yaw, steering_from_pulses, wrap16  # noqa: E402
+from robot_hardware.odometry import (HeadingJumpFilter, WheelOdometry, compass_to_yaw,  # noqa: E402
+                                     steering_from_pulses, wrap16)
 from robot_hardware.safety import SafetyReflex  # noqa: E402
 
 GEOMETRY = json.loads((REPO / 'johnny/config/robot_geometry.json').read_text())
@@ -180,6 +181,36 @@ class Odometry(unittest.TestCase):
         self.assertAlmostEqual(s, 0.5)
         self.assertIsNone(steering_from_pulses(0, 0, SETUP))
         self.assertAlmostEqual(compass_to_yaw(90.0), -math.pi / 2)  # clockwise heading -> negative yaw
+
+
+class HeadingJumps(unittest.TestCase):
+    def test_real_turn_passes(self):
+        f = HeadingJumpFilter()
+        out = [f.update(i * 0.04, 4.2 * i * 0.04) for i in range(50)]   # full-lock turn at top speed
+        self.assertAlmostEqual(out[-1], math.atan2(math.sin(4.2 * 49 * 0.04), math.cos(4.2 * 49 * 0.04)))
+        self.assertEqual(f.jumps, 0)
+
+    def test_snap_removed_like_grass_4(self):
+        f = HeadingJumpFilter()
+        yaw = 0.0
+        for i in range(25):
+            yaw = f.update(i * 0.04, 0.5 * i * 0.04)
+        snapped = f.update(1.0, 0.5 * 1.0 + math.radians(115.6))    # one frame, +115.6 deg (grass_4)
+        self.assertAlmostEqual(snapped, yaw, places=6)                # held; that frame's 0.02 rad of turn is lost
+        self.assertEqual(f.jumps, 1)
+        self.assertAlmostEqual(f.update(1.04, 0.5 * 1.04 + math.radians(115.6)), 0.5 * 1.04 - 0.02, places=6)
+
+    def test_wrap_is_not_a_jump(self):
+        f = HeadingJumpFilter()
+        f.update(0.0, math.pi - 0.01)
+        self.assertAlmostEqual(f.update(0.04, -math.pi + 0.01), -math.pi + 0.01)
+        self.assertEqual(f.jumps, 0)
+
+    def test_after_outage_accepts_new_heading(self):
+        f = HeadingJumpFilter()
+        f.update(0.0, 0.0)
+        self.assertAlmostEqual(f.update(1.0, 2.0), 2.0)
+        self.assertEqual(f.jumps, 0)
 
 
 class Safety(unittest.TestCase):

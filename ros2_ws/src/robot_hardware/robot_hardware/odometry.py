@@ -73,6 +73,33 @@ def steering_from_pulses(s1, s2, setup, mode='4ws'):
     return max(-1.0, min(1.0, s))
 
 
+class HeadingJumpFilter:
+    """Removes IMU heading steps faster than the car can turn, keeping the published yaw continuous.
+
+    J10 grass_4 (2026-12-07): once the BNO055 reported CAL 3/3/3/1, its NDOF heading snapped +90..+165 deg in one
+    40-80 ms frame every ~2 s while driving (wheel odometry smooth, none while standing still). The EKF fuses IMU yaw
+    differentially, so each snap became a real turn and the car steered off the square. Fastest real turn: 1.67 m/s
+    at the 0.40 m minimum radius = 4.2 rad/s; max_rate 6 rad/s leaves margin. Slow compass drag still passes.
+    After a gap longer than max_gap (telemetry outage) the next sample is accepted as is."""
+
+    def __init__(self, max_rate=6.0, margin=0.05, max_gap=0.5):
+        self.max_rate, self.margin, self.max_gap = max_rate, margin, max_gap
+        self.prev = None      # (t, raw yaw)
+        self.offset = 0.0
+        self.jumps = 0
+
+    def update(self, t, raw_yaw):
+        if self.prev is not None:
+            dt = t - self.prev[0]
+            d = math.atan2(math.sin(raw_yaw - self.prev[1]), math.cos(raw_yaw - self.prev[1]))
+            if 0 <= dt <= self.max_gap and abs(d) > self.max_rate * dt + self.margin:
+                self.offset -= d
+                self.jumps += 1
+        self.prev = (t, raw_yaw)
+        y = raw_yaw + self.offset
+        return math.atan2(math.sin(y), math.cos(y))
+
+
 def compass_to_yaw(h_deg, offset_rad=0.0):
     """BNO055 heading (deg, clockwise +) -> ROS yaw (rad, counter-clockwise +). Sign -1 per FW9 notes."""
     yaw = -math.radians(h_deg) + offset_rad
