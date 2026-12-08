@@ -10,5 +10,6 @@ setup(name='robot_navigation',version='0.1.0',packages=find_packages(),
       entry_points={'console_scripts':['coppelia_bridge = robot_navigation.bridge:main',
                                       'render_nav2 = robot_navigation.parameters:main',
                                       'event_runner = robot_navigation.event_node:main',
+                                      'goal_follower = robot_navigation.goal_follower:main',
                                       'race_runner = robot_navigation.race_node:main',
                                       'simulation_game_inputs = robot_navigation.sim_game_inputs:main']})

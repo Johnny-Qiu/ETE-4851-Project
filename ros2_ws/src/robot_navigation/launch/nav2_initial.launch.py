@@ -33,15 +33,27 @@ def start(context):
     import tempfile,yaml
     output=Path(tempfile.gettempdir())/('agv_nav2_'+str(os.getpid())+'.yaml')
     output.write_text(yaml.safe_dump(params,sort_keys=False))
-    for name,package in NAVIGATION_NODES:
+    # controller:=simple (2026-12-08, real car): keep map_server (geofence LoadMap) and planner_server (its global
+    # costmap gives event_runner line of sight); goal_follower serves navigate_to_pose instead of the MPPI
+    # controller + behavior tree. Same topics for event_runner either way.
+    simple=get('controller')=='simple'
+    if get('controller') not in ('mppi','simple'):raise RuntimeError('controller must be mppi or simple')
+    navigation=[(n,p) for n,p in NAVIGATION_NODES if not simple or n in ('map_server','planner_server')]
+    if simple:
+        remaps=[('cmd_vel','/nav2/cmd_vel')] if game else []
+        nodes.append(Node(package='robot_navigation',executable='goal_follower',name='goal_follower',output='screen',
+                          remappings=remaps,parameters=[{'posts_file':str(share/'config/event_posts.json'),
+                                                         'block_layout':get('block_layout'),
+                                                         'max_speed':float(get('max_speed'))}]))
+    for name,package in navigation:
         extra={'yaml_filename':str(Path(get('map_file')).resolve(strict=True))} if name=='map_server' else {}
         if name=='bt_navigator':extra={'default_nav_to_pose_bt_xml':bt_xml}
         remaps=[('/cmd_vel','/nav2/cmd_vel')] if get('game_control').lower()=='true' else []
         nodes.append(Node(package=package,executable=name,name=name,output='screen',parameters=[str(output),extra],remappings=remaps))
-    nodes.append(Node(package='nav2_lifecycle_manager',executable='lifecycle_manager',name='navigation_lifecycle',output='screen',parameters=[{'use_sim_time':sim_time,'autostart':True,'node_names':[name for name,_ in NAVIGATION_NODES]}]))
+    nodes.append(Node(package='nav2_lifecycle_manager',executable='lifecycle_manager',name='navigation_lifecycle',output='screen',parameters=[{'use_sim_time':sim_time,'autostart':True,'node_names':[name for name,_ in navigation]}]))
     return nodes
 
 
 def generate_launch_description():
     profile=str(Path(get_package_share_directory('robot_navigation'))/'config/mppi_tuned.json')
-    return LaunchDescription([DeclareLaunchArgument('geometry_file'),DeclareLaunchArgument('surface',default_value='grass'),DeclareLaunchArgument('tuning_file',default_value=profile),DeclareLaunchArgument('map_file'),DeclareLaunchArgument('game_control',default_value='false'),DeclareLaunchArgument('event_role',default_value=''),DeclareLaunchArgument('use_sim_time',default_value='true'),DeclareLaunchArgument('forward_only',default_value='false'),OpaqueFunction(function=start)])
+    return LaunchDescription([DeclareLaunchArgument('geometry_file'),DeclareLaunchArgument('surface',default_value='grass'),DeclareLaunchArgument('tuning_file',default_value=profile),DeclareLaunchArgument('map_file'),DeclareLaunchArgument('game_control',default_value='false'),DeclareLaunchArgument('event_role',default_value=''),DeclareLaunchArgument('use_sim_time',default_value='true'),DeclareLaunchArgument('forward_only',default_value='false'),DeclareLaunchArgument('controller',default_value='mppi'),DeclareLaunchArgument('block_layout',default_value=''),DeclareLaunchArgument('max_speed',default_value='1.0'),OpaqueFunction(function=start)])

@@ -2,15 +2,35 @@
 
 The map paths are deliberately required: the exit map must omit the geofence.
 No referee start is synthesized by this launch.
+
+controller:=mppi (default, Nav2 controller + BT) or simple (robot_navigation goal_follower: match2d's Dubins +
+pure-pursuit follower; map_server and planner_server's global costmap still run). block_layout:=ccw|cw gives the
+announced Event 3 blocks to the follower and the Evader. event_params_file:=<yaml> adds event_runner parameters
+(e.g. the Evader v10 match-day settings, EVADER_TUNING_LOG.md).
 """
 from pathlib import Path
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument,IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument,IncludeLaunchDescription,OpaqueFunction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
-from launch_ros.parameter_descriptions import ParameterValue
+
+
+def runner(context):
+    share=Path(get_package_share_directory('robot_navigation'))
+    get=lambda name:LaunchConfiguration(name).perform(context)
+    flag=lambda name:get(name).lower() in ('true','1')
+    params=[{'use_sim_time':flag('use_sim_time'),'role':get('role'),
+             'geometry_file':get('geometry_file'),
+             'forward_only':flag('forward_only'),
+             'align_deployment':flag('align_deployment'),
+             'posts_file':str(share/'config/event_posts.json'),
+             'geofence_map_file':get('geofence_map_file'),
+             'exit_map_file':get('exit_map_file')}]
+    if get('block_layout'):params[0]['evader_block_layout']=get('block_layout')
+    if get('event_params_file'):params.append(get('event_params_file'))
+    return [Node(package='robot_navigation',executable='event_runner',output='screen',parameters=params)]
 
 
 def generate_launch_description():
@@ -19,7 +39,9 @@ def generate_launch_description():
           DeclareLaunchArgument('exit_map_file'),DeclareLaunchArgument('role',default_value='evader'),
           DeclareLaunchArgument('surface',default_value='grass'),DeclareLaunchArgument('tuning_file',default_value=str(share/'config/mppi_tuned.json')),
           DeclareLaunchArgument('use_sim_time',default_value='true'),DeclareLaunchArgument('forward_only',default_value='false'),
-          DeclareLaunchArgument('align_deployment',default_value='true')]
+          DeclareLaunchArgument('align_deployment',default_value='true'),
+          DeclareLaunchArgument('controller',default_value='mppi'),DeclareLaunchArgument('block_layout',default_value=''),
+          DeclareLaunchArgument('max_speed',default_value='1.0'),DeclareLaunchArgument('event_params_file',default_value='')]
     return LaunchDescription(args+[
         IncludeLaunchDescription(PythonLaunchDescriptionSource(str(share/'launch/nav2_initial.launch.py')),
                                  launch_arguments={'geometry_file':LaunchConfiguration('geometry_file'),
@@ -27,12 +49,8 @@ def generate_launch_description():
                                                    'surface':LaunchConfiguration('surface'),
                                                    'tuning_file':LaunchConfiguration('tuning_file'),
                                                    'game_control':'true','event_role':LaunchConfiguration('role'),'use_sim_time':LaunchConfiguration('use_sim_time'),
-                                                   'forward_only':LaunchConfiguration('forward_only')}.items()),
-        Node(package='robot_navigation',executable='event_runner',output='screen',parameters=[{
-            'use_sim_time':ParameterValue(LaunchConfiguration('use_sim_time'),value_type=bool),'role':LaunchConfiguration('role'),
-            'geometry_file':LaunchConfiguration('geometry_file'),
-            'forward_only':ParameterValue(LaunchConfiguration('forward_only'),value_type=bool),
-            'align_deployment':ParameterValue(LaunchConfiguration('align_deployment'),value_type=bool),
-            'posts_file':str(share/'config/event_posts.json'),
-            'geofence_map_file':LaunchConfiguration('geofence_map_file'),
-            'exit_map_file':LaunchConfiguration('exit_map_file')}])])
+                                                   'forward_only':LaunchConfiguration('forward_only'),
+                                                   'controller':LaunchConfiguration('controller'),
+                                                   'block_layout':LaunchConfiguration('block_layout'),
+                                                   'max_speed':LaunchConfiguration('max_speed')}.items()),
+        OpaqueFunction(function=runner)])

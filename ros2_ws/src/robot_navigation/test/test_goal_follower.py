@@ -1,0 +1,157 @@
+"""Closed-loop checks of the real-car goal follower (pure logic, no ROS).
+
+Plant: bicycle-like car, curvature follows the command through a 0.5 s delay plus 0.15 s lag (Event 2 measured
+0.4-0.6 s IMU -> wheels), speed through a 0.3 s lag, curvature capped at 1/0.40 m (lock).
+"""
+import math
+
+import pytest
+
+from robot_navigation.goal_follower import (Follower, FollowerConfig, StallBoost, dubins_paths, field_obstacles,
+                                            point_in_box, sample_path, wrap)
+
+DT = 0.05
+
+
+def drive(follower, pose, goal, seconds=40., delay_s=0.5, stall_until=0., boost=None):
+    follower.set_goal(goal)
+    x, y, yaw = pose
+    v = k = 0.
+    queue = [0.] * int(delay_s / DT)
+    trace = []
+    state = 'DRIVING'
+    for n in range(int(seconds / DT)):
+        t = n * DT
+        vc, kc, state = follower.command((x, y, yaw), v, None, t)
+        if boost is not None and state == 'DRIVING':
+            vc = boost.update(t, x, y, vc)
+        if state != 'DRIVING' and state != 'REVERSING':
+            break
+        queue.append(kc)
+        k += (max(-2.5, min(2.5, queue.pop(0))) - k) * DT / 0.15
+        v += (vc - v) * DT / 0.3
+        if t < stall_until and vc < 0.6:   # grass: low command does not move the car
+            v = 0.
+        x += v * math.cos(yaw) * DT
+        y += v * math.sin(yaw) * DT
+        yaw = wrap(yaw + v * k * DT)
+        trace.append((x, y, yaw))
+    return state, (x, y, yaw), trace
+
+
+def test_dubins_paths_reach_goal():
+    for goal in ((3., 0., 0.), (0., 3., math.pi), (-2., -1., 1.)):
+        words = list(dubins_paths((0., 0., 0.), goal, 0.7))
+        assert words
+        end = sample_path((0., 0., 0.), min(words)[1], 0.7)[-1]
+        assert math.hypot(end[0] - goal[0], end[1] - goal[1]) < 0.03
+
+
+def test_j9_straight_3m():
+    state, (x, y, _), _ = drive(Follower(), (0., 0., 0.), (3., 0., 0.))
+    assert state == 'SUCCEEDED'
+    assert math.hypot(x - 3., y) < 0.3
+
+
+def test_goal_behind_turns_around_without_reverse_and_arrives():
+    state, (x, y, _), trace = drive(Follower(), (0., 0., 0.), (-3., 1., math.pi))
+    assert state == 'SUCCEEDED' and math.hypot(x + 3., y - 1.) < 0.3
+
+
+@pytest.mark.parametrize('delay', [0.3, 0.6])
+def test_no_weave_on_a_long_straight(delay):
+    _, _, trace = drive(Follower(FollowerConfig(max_speed=1.2)), (0., 0., 0.), (8., 0., 0.), delay_s=delay)
+    # after settling, the car stays within 0.15 m of the line
+    assert max(abs(p[1]) for p in trace[60:]) < 0.15
+
+
+def test_plans_around_a_cinder_block():
+    block = (3., 0., math.pi / 2, .4064, .2032)    # long face across the line
+    f = Follower(obstacles=[block])
+    state, _, trace = drive(f, (0., 0., 0.), (6., 0., 0.))
+    assert state == 'SUCCEEDED'
+    assert not any(point_in_box(p, block, 0.15) for p in trace)
+
+
+def test_hide_next_to_a_block_is_reachable():
+    block = (6.096, .6096, math.pi / 2, .4064, .2032)
+    hide = (6.096 + .1 + .25 + .3, .6096, math.pi)   # parked 0.25 m behind the block, facing the origin
+    state, (x, y, _), trace = drive(Follower(obstacles=[block]), (0., 0., 0.), hide, seconds=60)
+    assert state == 'SUCCEEDED' and math.hypot(x - hide[0], y - hide[1]) < 0.3
+    assert not any(point_in_box(p, block, 0.1) for p in trace)
+
+
+def test_preempt_restarts_toward_the_new_goal():
+    f = Follower()
+    drive(f, (0., 0., 0.), (5., 0., 0.), seconds=2.)
+    state, (x, y, _), _ = drive(f, (1., 0., 0.), (1., 3., math.pi / 2))
+    assert state == 'SUCCEEDED' and math.hypot(x - 1., y - 3.) < 0.3
+
+
+def test_stall_boost_gets_a_stalled_car_moving():
+    f = Follower(FollowerConfig(max_speed=0.4))
+    state, (x, y, _), _ = drive(f, (0., 0., 0.), (3., 0., 0.), stall_until=8., boost=StallBoost())
+    assert state == 'SUCCEEDED'
+
+
+def test_aborts_when_stuck():
+    f = Follower(FollowerConfig(progress_s=3.))
+    f.set_goal((5., 0., 0.))
+    for n in range(100):
+        v, k, state = f.command((0., 0., 0.), 0., None, n * DT)
+    assert state.startswith('ABORTED') and (v, k) == (0., 0.)
+
+
+def test_speed_limit_respected():
+    f = Follower(FollowerConfig(max_speed=1.5))
+    f.set_goal((10., 0., 0.))
+    v, _, _ = f.command((0., 0., 0.), 0., 0.5, 0.)
+    assert v <= 0.5 + 1e-9
+
+
+def test_field_obstacles_from_config_files():
+    import json
+    from pathlib import Path
+    cfg = Path(__file__).resolve().parents[1] / 'config'
+    boxes = field_obstacles(json.loads((cfg / 'event_posts.json').read_text()),
+                            json.loads((cfg / 'event_blocks.json').read_text()), 'ccw')
+    assert len(boxes) == 8
+    assert any(abs(b[0] - 6.096) < 1e-6 and abs(b[1] - .6096) < 1e-6 for b in boxes)
+
+
+def _pull_run(vmax, delay, pull=0.15, start=(0., .6, math.radians(25)), goal=(12., 0., 0.)):
+    """Car pulls left by `pull` 1/m of curvature (J10: ~0.2 steering held right all run)."""
+    f = Follower(FollowerConfig(max_speed=vmax))
+    f.set_goal(goal)
+    x, y, yaw = start
+    v = k = 0.
+    q = [0.] * int(delay / DT)
+    ys = []
+    state = 'DRIVING'
+    for n in range(int(40 / DT)):
+        vc, kc, state = f.command((x, y, yaw), v, None, n * DT)
+        if state != 'DRIVING':
+            break
+        q.append(kc)
+        k += (max(-2.5, min(2.5, q.pop(0) + pull)) - k) * DT / .15
+        v += (vc - v) * DT / .3
+        x += v * math.cos(yaw) * DT
+        y += v * math.sin(yaw) * DT
+        yaw = wrap(yaw + v * k * DT)
+        ys.append((x, y))
+    return state, (x, y), ys
+
+
+@pytest.mark.parametrize('delay', [0.4, 0.6])
+def test_steering_pull_is_trimmed_out(delay):
+    state, _, ys = _pull_run(0.8, delay, start=(0., 0., 0.))
+    assert state == 'SUCCEEDED'
+    assert max(abs(y) for x, y in ys if 4 < x < 10) < 0.15
+
+
+@pytest.mark.parametrize('vmax', [0.8, 1.2, 1.5])
+def test_arrives_off_line_without_looping_round_the_goal(vmax):
+    # 2026-12-08: arriving 0.35 m beside the goal at 1.5 m/s used to replan a full circle
+    state, (x, y), ys = _pull_run(vmax, 0.6)
+    assert state == 'SUCCEEDED' and math.hypot(x - 12., y) < 0.5
+    assert max(x for x, _ in ys) < 12.8

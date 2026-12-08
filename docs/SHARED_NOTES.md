@@ -2295,3 +2295,19 @@ Details: docs/EVADER_TUNING_LOG.md "v9 plan", Step 1. Data `johnny/test_logs/202
 - Night camera data still poor at 100 % (74 accepted frames in 40 s); daylight remains the real test.
 - Next (Johnny): same commands (`LANE=true bash ~/start_race.sh`, race_go.py), 50 % first. Expect a slower, smoother
   return to centre than before; send the SUMMARY line + whether it still weaves.
+
+## 2026-12-08 — Claude (desktop): real-car simple goal follower (`controller:=simple`), J9 tooling
+- `robot_navigation/goal_follower.py`: NavigateToPose action server = match2d's GoalFollower (shortest collision-free
+  Dubins path, R 0.7 m, around the U posts + announced blocks) + pure pursuit with lookahead max(0.7, 1.4|v|) (loop
+  delay), curvature integral 0.3 (car pulls left), "passed within 0.5 m = arrived" (no loop round a missed goal),
+  StallBoost from square_drive, 10 s no-progress abort, one 0.8 m reverse to fix a bad final heading. Unknown
+  obstacles (robots) = base-node LiDAR safety. Logs ~/test_logs/goal_follower_*.csv. 17 closed-loop tests
+  (0.4-0.6 s steering delay): within 0.06 m of a straight at 0.8 m/s with pull, no weave up to 1.5 m/s.
+- **Select it:** `controller:=simple` on nav2_initial / events.launch.py (runs map_server + planner_server only, for
+  geofence LoadMap and the global costmap that event_runner's line of sight reads; no controller_server/BT).
+  Default stays `mppi` in events.launch.py (sim); `events_car.launch.py` (real car) now defaults to `simple`,
+  with repo paths defaulted from ~/ETE-4851-Project. New args: `block_layout` (ccw|cw; follower + Evader),
+  `max_speed`, `event_params_file` (extra event_runner parameter YAML).
+- J9: `robot_bringup nav_car.launch.py [controller:=mppi]` (map->odom at the start pose + navigation, no game) and
+  `johnny/diagnostics/goal_test.py --forward 3` (arms, sends one goal, SUMMARY line, disarms). Not yet run under
+  ROS or on the car.
