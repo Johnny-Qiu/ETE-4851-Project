@@ -48,12 +48,12 @@ Rules
 | J11 | Beeper: buzzer on Pi GPIO17 (physical pin 11) through a transistor/logic MOSFET, 10 k pull-down; then `ros2 launch robot_bringup game_car.launch.py beeper_dry_run:=false` and `ros2 topic pub --once /beep std_msgs/msg/Float32 "{data: 0.5}"` | Required by rules for every shot (Event 3) and trade (Event 4) |
 | J14 | Field footage: front + rear camera video of the rope / black lines, posts and an opponent-sized robot, pavement + grass | Camera rope/line detection |
 | J9 | First Nav2 goals: 3 m straight, then with a box in the way | MPPI + global replanning on the real car |
-| J10 | EKF square drive back to start mark, pavement + grass (after EKF) | EKF validation |
 
 ## Done (last 10)
 
 | Owner | Task | Commit |
 |---|---|---|
+| James + Claude | J10 EKF square on grass PASS (2026-12-07, grass_7_fw10): 3x3 m rounded square, EKF error 3.6 in (tape 4 in left / 4 in fwd vs EKF 4.0 / 0.4 in; limit 0.6 m). Needed FW10 gyro-only IMU (3a7854f), IMU jump filter (aa899c2), square_drive grass tuning + abort guard (e7fe357). Pavement run skipped: only grass events need localization | 5412c3b |
 | James + Claude | J8 watchdog on the ground PASS (2026-12-07, grass): 0.30 m/s when commands stopped, stopped 0.79 s later after 0.19 m coast (limits 1.1 s / 3 s). watchdog_ground_check.py, log in `johnny/test_logs/2026-12-07_j8_watchdog/` | 843b08c |
 | Claude (laptop) | Dashboard Event card: Teleop / Tug / Speed race start-stop from the page (Event 3 / Trader listed, not on the car yet) | 98c8560 |
 | Claude (laptop) | Tug demo heading on the dashboard (`start_all.sh --tug` + high_school_demo.py) | bb13ab0 |
@@ -63,4 +63,3 @@ Rules
 | Claude (laptop) | Evader v7 part 1: deployment fallback (seed 5080 rule loss fixed), U posts modelled correctly (were turned 90 deg), pocket hide trial + `posts` Hunter style; pocket off by default (strong: 1/120, typical vs post-checking Hunter 57 vs 26/120) | 4564e94 |
 | Claude (laptop) | Evader v6: diff-drive opponent models + v6 scorecard (120 layouts, paired sign test); leave_mode early/patient + hunter_fov_deg + event_node params; vs strong leave early (p = 0.02), vs typical even | 43f5c24 |
 | Claude (laptop) | Evader v5 stall mode built and measured, not adopted (stall=False default = v4, 26.7 %); memory Hunter + "Hunter ahead" subset in match2d scorecard; tuning log v5 | b9fc952 |
-| Claude (laptop) | Evader v4: 0.3 s discovery, steering backout toward the route, obstacle-aware grid escape planner (keeps cover between us and the Hunter); scorecard 18.3 → 26.7 %; progression in docs/EVADER_TUNING_LOG.md | this commit |

@@ -2135,3 +2135,19 @@ Details: docs/EVADER_TUNING_LOG.md "v9 plan", Step 1. Data `johnny/test_logs/202
   not count (car never started moving on the grass). Commit 843b08c.
 - Clears the "no autonomous drives until J8" rule. Firmware since then: FW10 (gyro-only IMU) changes only the
   BNO055 mode, not the watchdog.
+
+## 2026-12-07 — James/Claude: J10 EKF square PASS on grass, FW10 gyro-only IMU
+- **Result** (grass_7_fw10): `square_drive.py --speed 0.72` (2 m straights + 0.6 m arcs, about 3x3 m). Tape: 4 in left,
+  4 in past the start line. EKF thought +4.0 in left / +0.4 in forward -> **EKF error 3.6 in** (grass limit 0.6 m).
+  IMU and wheel yaw both turned left; the IMU counted 363 deg for the lap (wheels only 174 deg: grass slip).
+  Pavement run skipped on purpose: only the grass events need localization (James).
+- **FW10** (3a7854f, `Updated Files/firmware/fw10_imuplus`): BNO055 IMUPLUS instead of NDOF. grass_4 on NDOF had the heading
+  snap +90..165 deg every ~2 s once the compass calibrated. H is now relative (about 0 at power-on), same clockwise-
+  positive direction as FW9, telemetry still says FW=9. Pi: `~/firmware/Vehicle_FW10.bin` (SHA 274216f9...).
+- **Mistake to avoid:** a hand-turn test suggested the IMUPLUS heading was reversed, so a mirrored FW10 was flashed.
+  It was wrong (grass_6_fw10: IMU -94 deg vs wheels +88 deg at the first corner, oscillation for 11 m). It is on the
+  Pi only as `Vehicle_FW10_mirrored_DO_NOT_USE.bin`. Check heading sign against wheel odometry while driving.
+- base_node IMU jump filter (aa899c2): `imu_max_yaw_rate` 6 rad/s, `imu_jumps` in /drive/status. square_drive.py (e7fe357): arc
+  speed 1.0, 0.35 s corner lead, stall boost, aborts on a wrong-way corner or >75 deg heading error.
+- Car pulls left on straights (about 0.2 steering held right all run); a steering trim would tighten the straights.
+- Logs: `johnny/test_logs/2026-12-07_j10_grass/` (5412c3b).
