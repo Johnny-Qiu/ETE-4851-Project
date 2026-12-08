@@ -61,6 +61,10 @@ details{margin-top:4px}summary{cursor:pointer;color:var(--dim);font-weight:600}.
 <section class="card span2"><div class="cardhead"><h2>Rear camera</h2><button class="small" data-rot="rear">Rotate</button></div><div class="screen"><img id="rear" alt="Rear camera" hidden></div><p class="hint" id="rearStatus">Waiting</p></section>
 <section class="card span2"><div class="cardhead"><h2>LiDAR</h2><span><button class="small" id="lidarMirror" title="LiDAR mounted upside down: mirror left/right">Mirror: on</button> <button class="small" id="lidarRotate">Rotate</button> <button class="small" id="lidarZoom" title="View radius">Range</button></span></div><div class="screen"><canvas id="scan" width="600" height="450"></canvas></div><p class="hint"><span id="lidarStatus">Waiting</span> · <span id="frame">Rings every metre · missing returns are unknown space</span></p></section>
 <section class="card span2"><h2>Pi battery (UPS HAT)</h2><p class="hint" id="piStatus">Waiting</p><div class="kv" id="piBattery"></div><p class="hint">4× 21700 in series: full ≈ 16.8 V (4.2 V/cell), empty ≈ 12 V (3.0 V/cell). Switch the HAT off when the Pi is shut down — it keeps draining.</p></section>
+<section class="card span6" id="tugCard" hidden><h2>Tug of war — heading</h2><p class="hint" id="tugStatus">Waiting</p>
+ <div style="display:flex;gap:28px;align-items:center;flex-wrap:wrap"><canvas id="tugDial" width="220" height="220"></canvas>
+ <div><div style="font-size:44px;font-weight:700" id="tugErr">—</div><div class="hint">heading error (+ = turned right of target)</div>
+ <div class="kv" id="tugKv" style="margin-top:10px"></div></div></div></section>
 <section class="card span2"><h2>IMU</h2><p class="hint" id="imuStatus">Waiting</p><div class="kv" id="imu"></div><p class="hint">Calibration System / Gyro / Accel / Mag, 0–3. Lost when the Nucleo loses power.</p><p class="hint" id="serialStatus" style="color:var(--warn)"></p></section>
 
 </main>
@@ -220,12 +224,27 @@ function renderPiBattery(u,err){const p=$('piBatt');
  $('piStatus').textContent='Live · '+u.mode+(u.comms_ok?'':' · HAT comms error, values may be stale');
  rows('piBattery',[['Charge',`${u.percent} % · ${u.mah_left} mAh`],['Pack voltage (V)',fmt(u.volts,2)],['Current (mA)',(u.milliamps>0?'+':'')+u.milliamps+(u.milliamps<0?' (draining)':u.milliamps>0?' (charging)':'')],
   ['Time left',left],['Cells (V)',u.cells.map(c=>c.toFixed(2)).join(' / ')],['USB-C input',u.usb_powered?`${fmt(u.usb_volts,1)} V · ${fmt(u.usb_watts,1)} W`:'not connected'],['Charger state',u.charge_state]]);}
+// Tug view (dashboard --tug): heading from the demo's status file. Dial: grey line = target, green/red = now.
+function renderTug(t,f,fresh){const card=$('tugCard');if(!t){card.hidden=true;return;}card.hidden=false;
+ const h=parseFloat(f.H),tg=t.target_h,e=t.err_deg;
+ $('tugStatus').textContent=fresh?`Live · ${t.phase}`:t.phase==='stopped'?`Stopped (${t.stopped}) · log ${t.log}`:`No fresh data (${t.age_s} s old)`;
+ $('tugErr').textContent=fresh&&t.phase==='pull'&&tg!=null?(e>0?'+':'')+e.toFixed(1)+'°':'—';
+ $('tugErr').style.color=Math.abs(e)>5?'var(--bad)':Math.abs(e)>2?'var(--warn)':'';
+ rows('tugKv',[['Heading now (°)',fresh&&isFinite(h)?h.toFixed(1):'—'],['Target (°)',tg!=null?tg.toFixed(1):'—'],
+  ['Throttle',Math.round(t.throttle*100)+' %'],['Steering',Math.round(t.steering*100)+' %'],
+  ['Mode',`${t.steer_mode} axle · hold ${t.hold?'on':'off'} · duty ${t.duty} %`],['Re-arms',t.rearms]]);
+ const c=$('tugDial'),x=c.getContext('2d'),r=95,cx=110,cy=110;x.clearRect(0,0,220,220);
+ x.strokeStyle='#3a556c';x.lineWidth=2;x.beginPath();x.arc(cx,cy,r,0,2*Math.PI);x.stroke();
+ x.fillStyle='#9db0c1';x.font='13px system-ui';x.textAlign='center';x.textBaseline='middle';
+ [['N',0],['E',90],['S',180],['W',270]].forEach(([n,a])=>{const q=a*Math.PI/180;x.fillText(n,cx+(r-14)*Math.sin(q),cy-(r-14)*Math.cos(q));});
+ const ray=(deg,col,w)=>{const q=deg*Math.PI/180;x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+r*Math.sin(q),cy-r*Math.cos(q));x.stroke();};
+ if(tg!=null)ray(tg,'#9db0c1',3);if(fresh&&isFinite(h))ray(h,Math.abs(e)>5?'#e06060':'#4fd18b',5);}
 function offline(m){stopNow();$('conn').textContent=m;$('conn').className='pill bad';if(drive){drive={...drive,fresh:false,ready:false};renderDrive(drive);}rows('imu',[]);renderPiBattery(null,m);draw({fresh:false,frame_label:'No scan'});}
 async function state(){try{const s=await(await get('/state')).json();$('conn').textContent='Connected';$('conn').className='pill ok';if(s.drive)renderDrive(s.drive);renderCamctl(s.camctl);
  const f=s.fields;$('imuStatus').textContent=s.board_fresh?(f.VALID==='1'?'Live · valid':'Live · IMU invalid'):'No fresh board data';
  rows('imu',[['Heading (°)',s.imu_valid?f.H:'—'],['Roll (°)',s.imu_valid?f.R:'—'],['Pitch (°)',s.imu_valid?f.P:'—'],['Calibration S/G/A/M',s.board_fresh?f.CAL:'—'],['Communication error',s.board_fresh?f.ERR:'—']]);
  $('imuPill').textContent='IMU CAL '+(s.board_fresh?f.CAL:'—');$('imuPill').className='pill '+(s.board_fresh&&f.CAL==='3/3/3/3'?'ok':'warn');
- renderPiBattery(s.pi_battery,s.pi_battery_error);
+ renderPiBattery(s.pi_battery,s.pi_battery_error);renderTug(s.tug,f,s.board_fresh);
  $('serialStatus').textContent=s.serial_error||'';}
  catch(e){offline(e.message);}}
 // Each camera polls on its own fixed cadence (the wait is shortened by the fetch time), so a slow rear fetch no

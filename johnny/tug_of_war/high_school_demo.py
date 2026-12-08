@@ -11,6 +11,10 @@ Same program as tug.py otherwise; every option can still be overridden.
     python3 high_school_demo.py --duty 50                       # gentler demo; --help for all options
     python3 high_school_demo.py --check                         # board + IMU status only, never arms
 
+Dashboard: the demo writes ~/tug_status.json ~10x a second (heading, target, error, throttle, steering). Start the
+dashboard with `bash ~/ETE-4851-Project/johnny/start_all.sh --tug` and it shows them WITHOUT opening the serial port
+(no drive card in that mode).
+
 Original tug.py description:
     touch ~/tug_stop                                            # stop from another SSH session (or Ctrl+C)
 
@@ -43,6 +47,8 @@ from robot_hardware.protocol import Control  # noqa: E402
 
 CONFIG = REPO / 'johnny/config'
 STOP_FILE = Path.home() / 'tug_stop'
+STATUS_FILE = Path.home() / 'tug_status.json'   # read by drive_dashboard.py --tug
+STATUS_PERIOD_S = 0.1
 STEER_TEXT = {'front': 'front axle only, rear servo centred', 'rear': 'rear axle only, front servo centred',
               '4ws': 'both axles'}
 
@@ -85,7 +91,17 @@ def parse(line):
         return {}
 
 
-def run(args, port, clock=time.monotonic, sleep=time.sleep, wait_for_go=None, log_dir=None):
+def write_status(path, status):
+    """Atomic replace so the dashboard never reads half a file. Best effort: a full disk never stops the pull."""
+    try:
+        tmp = path.with_name(path.name + '.tmp')
+        tmp.write_text(json.dumps(status))
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+def run(args, port, clock=time.monotonic, sleep=time.sleep, wait_for_go=None, log_dir=None, status_path=STATUS_FILE):
     geometry = json.loads((CONFIG / 'robot_geometry.json').read_text())
     setup = json.loads((CONFIG / 'drive_setup.json').read_text())
     model = DriveModel(geometry, setup)
@@ -108,6 +124,9 @@ def run(args, port, clock=time.monotonic, sleep=time.sleep, wait_for_go=None, lo
     period = 1.0 / float(geometry['command_rate_hz'])
     next_tx = clock()
     pull_end = None
+    target_h = None          # compass heading (deg) held during the pull
+    next_status = clock()
+    status_path = Path(status_path) if status_path else None
     if STOP_FILE.exists():
         STOP_FILE.unlink()
     try:
@@ -162,6 +181,10 @@ def run(args, port, clock=time.monotonic, sleep=time.sleep, wait_for_go=None, lo
                 # countdown 0 (demo default): pull straight away
                 now = clock()
                 tug.begin(now, yaw)
+                try:
+                    target_h = float(fields['H']) if yaw is not None else None
+                except (KeyError, ValueError):
+                    target_h = None
                 pull_end = now + args.duration if args.duration > 0 else None   # 0 = until Ctrl+C
                 phase = 'pull'
                 how_long = f'for up to {args.duration:.0f} s' if args.duration > 0 else 'until Ctrl+C'
@@ -193,6 +216,13 @@ def run(args, port, clock=time.monotonic, sleep=time.sleep, wait_for_go=None, lo
                             round(math.degrees(err), 2), fields.get('H'), fields.get('CAL'), fields.get('ARM'),
                             fields.get('S1'), fields.get('S2'), fields.get('CMDERR'), rearms])
                 n += 1
+                if status_path is not None and now >= next_status:
+                    next_status = now + STATUS_PERIOD_S
+                    write_status(status_path, dict(
+                        wall=time.time(), phase=phase, fields=fields, target_h=target_h,
+                        err_deg=round(math.degrees(err), 2), throttle=round(throttle, 3),
+                        steering=round(steering, 3), duty=args.duty, steer_mode=args.steer_mode,
+                        hold=not args.no_hold, rearms=rearms, log=str(path)))
                 if n % 25 == 0:
                     f.flush()
                     os.fsync(f.fileno())
@@ -210,6 +240,11 @@ def run(args, port, clock=time.monotonic, sleep=time.sleep, wait_for_go=None, lo
         f.flush()
         os.fsync(f.fileno())
         f.close()
+        if status_path is not None:
+            write_status(status_path, dict(wall=time.time(), phase='stopped', stopped=stop['why'], fields=fields,
+                                           target_h=target_h, err_deg=0.0, throttle=0.0, steering=0.0,
+                                           duty=args.duty, steer_mode=args.steer_mode, hold=not args.no_hold,
+                                           rearms=rearms, log=str(path)))
         print(f'STOPPED ({stop["why"]}). Disarmed. Log: {path}', flush=True)
     return stop['why'], path
 

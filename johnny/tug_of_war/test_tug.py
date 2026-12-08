@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tug  # noqa: E402
+import high_school_demo  # noqa: E402
 
 FRAME = struct.Struct('<2sBBIIhhHHH')
 REAR_CENTER = int(json.loads((tug.CONFIG / 'drive_setup.json').read_text())['rear_center_us'])
@@ -141,6 +142,35 @@ class Tug(unittest.TestCase):
         self.assertIn(',rearm,', '\n'.join(rows))
         late = [t for t, _, _ in board.steer_log if t > 2.0]
         self.assertTrue(late, 'kept pulling after the re-arm')
+
+
+class DemoStatusFile(unittest.TestCase):
+    """high_school_demo.py writes ~/tug_status.json for the dashboard (--tug)."""
+
+    def test_status_has_target_heading_and_ends_stopped(self):
+        clock, seen = Clock(), []
+        board = FakeBoard(clock, lambda t: 90.0 + min(10.0, max(0.0, (t - 0.5) * 20)))
+        with tempfile.TemporaryDirectory() as d:
+            status = Path(d) / 'tug_status.json'
+            orig = high_school_demo.write_status
+
+            def spy(path, st):
+                seen.append(st)
+                orig(path, st)
+            high_school_demo.write_status = spy
+            try:
+                why, _ = high_school_demo.run(args(duration=2.0), board, clock=clock, sleep=clock.sleep,
+                                              log_dir=d, status_path=status)
+            finally:
+                high_school_demo.write_status = orig
+            final = json.loads(status.read_text())
+        self.assertEqual(why, 'duration reached')
+        pulls = [s for s in seen if s['phase'] == 'pull']
+        self.assertGreater(len(pulls), 10)                       # ~10 Hz over 2 s
+        self.assertAlmostEqual(pulls[0]['target_h'], 90.0, places=1)
+        self.assertGreater(pulls[-1]['err_deg'], 5.0)            # turned right of target
+        self.assertEqual(final['phase'], 'stopped')
+        self.assertEqual(final['throttle'], 0.0)
 
 
 if __name__ == '__main__':

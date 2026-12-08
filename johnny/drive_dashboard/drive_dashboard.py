@@ -7,6 +7,8 @@ page and adds the 'steer' action (Center steering) to the allowed commands.
 
 Default is receive-only. --enable-drive starts the WASD controller DISARMED.
 --demo uses the Bridge's simulated board and never opens the Nucleo port.
+--tug-status FILE never opens the Nucleo port either: board fields come from the file the tug-of-war demo
+writes (johnny/tug_of_war/high_school_demo.py, ~/tug_status.json), plus a Tug card with target heading and error.
 """
 import argparse
 import json
@@ -42,6 +44,23 @@ def apply_drive_setup(control, path=DRIVE_SETUP):
         print(f'drive setup from {path}: ' + json.dumps(control.settings), flush=True)
     except (OSError, ValueError, KeyError) as exc:
         print(f'WARNING: {path} not applied ({exc}); using the dashboard defaults', flush=True)
+TUG_STALE_S = 1.5
+
+
+def read_tug_status(path, now_wall):
+    """(fields, fresh, tug) from the demo's status file. fresh = written in the last TUG_STALE_S and still pulling."""
+    try:
+        st = json.loads(Path(path).read_text())
+    except (OSError, ValueError):
+        return {}, False, None
+    age = now_wall - float(st.get('wall', 0))
+    tug = {k: st.get(k) for k in ('phase', 'target_h', 'err_deg', 'throttle', 'steering', 'duty', 'steer_mode',
+                                  'hold', 'rearms', 'stopped', 'log')}
+    tug['age_s'] = round(age, 1)
+    fields = st.get('fields') or {}
+    return fields, age < TUG_STALE_S and st.get('phase') != 'stopped', tug
+
+
 DRIVE_ACTIONS = ('arm', 'stop', 'keys', 'heartbeat', 'configure', 'steer', 'hold')
 
 # Same devices as johnny/cameras/start_cameras_wide.sh / start_cameras_fast.sh. Controls are changed live with
@@ -138,10 +157,14 @@ def main():
     parser.add_argument('--http-port', type=int, default=8006)
     parser.add_argument('--enable-drive', action='store_true', help='Enable the WASD controller; starts disarmed')
     parser.add_argument('--demo', action='store_true', help='Simulated board (implies --enable-drive); never opens the Nucleo port')
+    parser.add_argument('--tug-status', metavar='FILE',
+                        help='Show the tug demo from its status file (~/tug_status.json); never opens the Nucleo port')
     parser.add_argument('--drive-dir', default=str(PACKAGE / 'wasd_demo'))
     args = parser.parse_args()
     if args.demo:
         args.enable_drive = True
+    if args.tug_status:
+        args.enable_drive = False
     cfg = {}
     try:
         cfg = json.loads((Path.home()/'robot_nav_calibration.json').read_text())
@@ -150,7 +173,7 @@ def main():
     lock = threading.Lock()
     stop = threading.Event()
     shared = dict(fields={}, board_at=0., serial_error='Waiting for board', scan=None, cameras={}, camctl={}, wide_at={}, viewed={},
-                  ups=None, ups_at=0., ups_error='Waiting for UPS HAT')
+                  ups=None, ups_at=0., ups_error='Waiting for UPS HAT', tug=None)
     token = secrets.token_urlsafe(32)
     drive = None
     drive_worker = None
@@ -252,6 +275,17 @@ def main():
                 with lock:
                     shared['serial_error'] = 'Board connection: '+str(exc)+'. Stop WASD/navigation before opening this viewer.'
                 stop.wait(2.)
+
+    def receive_tug():
+        while not stop.is_set():
+            fields, fresh, tug = read_tug_status(Path(args.tug_status).expanduser(), time.time())
+            with lock:
+                shared.update(fields=fields, tug=tug, serial_error='' if fresh else
+                              'Tug demo not running (no fresh ' + args.tug_status + ')' if tug is None or
+                              tug.get('phase') != 'stopped' else 'Tug demo stopped: ' + str(tug.get('stopped')))
+                if fresh:
+                    shared['board_at'] = time.monotonic()
+            stop.wait(.1)
 
     def poll_camera_controls():
         while not stop.is_set():
@@ -376,7 +410,7 @@ def main():
                         fields = drive_status['fields']
                         fresh = drive_status['fresh']
                     payload = json.dumps(dict(
-                        drive=drive_status, fields=fields, board_fresh=fresh,
+                        drive=drive_status, fields=fields, board_fresh=fresh, tug=shared['tug'],
                         imu_valid=fresh and fields.get('VALID') == '1',
                         camctl=shared['camctl'], camera_limits=CAMERA_LIMITS,
                         pi_battery=shared['ups'] if now-shared['ups_at'] < 3*UPS_POLL_S else None,
@@ -414,13 +448,17 @@ def main():
         apply_drive_setup(drive.control)
         drive_worker = threading.Thread(target=drive.run, daemon=True)
         drive_worker.start()
+    elif args.tug_status:
+        threading.Thread(target=receive_tug, daemon=True).start()
     else:
         threading.Thread(target=receive_board, daemon=True).start()
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    mode = 'DEMO (simulated motors)' if args.demo else 'DRIVE (starts disarmed)' if drive else 'SENSORS ONLY'
+    mode = 'TUG VIEW (reads ' + args.tug_status + ')' if args.tug_status else \
+        'DEMO (simulated motors)' if args.demo else 'DRIVE (starts disarmed)' if drive else 'SENSORS ONLY'
     print(f'{mode} http://127.0.0.1:{args.http_port}/#token={token}', flush=True)
     print('WASD enabled; starts disarmed. Key release stops movement while armed; leaving page stops and disarms. '
           'No automatic obstacle stopping.' if drive else
+          'Nucleo port left free for the tug demo.' if args.tug_status else
           'Receive-only Nucleo connection. Start camera and LiDAR drivers separately.', flush=True)
     try:
         rclpy.spin(node)

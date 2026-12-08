@@ -3,6 +3,7 @@
 #   bash ~/ETE-4851-Project/johnny/start_all.sh             live motors (arm from the page)
 #   bash ~/ETE-4851-Project/johnny/start_all.sh --demo      simulated board
 #   bash ~/ETE-4851-Project/johnny/start_all.sh --sensors   receive-only, no drive card
+#   bash ~/ETE-4851-Project/johnny/start_all.sh --tug       tug demo heading view; Nucleo port left free
 # Extra options go to the dashboard, e.g. --http-port 8010.
 # Cameras: wide 1280x720 MJPEG (start_cameras_wide.sh); OLD_CAMERAS=1 for the old 640x480 usb_cam script.
 # Skip parts with NO_CAMERAS=1 or NO_LIDAR=1. NO_DASHBOARD=1 leaves the Nucleo serial port free for the ROS
