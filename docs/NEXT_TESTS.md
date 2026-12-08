@@ -38,13 +38,23 @@ Each prints `SUMMARY ... error X m`; also tape-measure the real stop vs the goal
 no weaving (>2 side-to-side swings = fail, tell Claude), never touches the box. Default max speed 0.8 m/s; faster:
 `nav_car.launch.py max_speed:=1.2`.
 
-### C. Same goals with MPPI (15 min) — the A/B
-    T2: Ctrl+C, then  ros2 launch robot_bringup nav_car.launch.py controller:=mppi
-        note the seconds until "Managed nodes are active" (desktop: ~20 s; the Pi may be much slower)
-    T4: top -d 1     # watch controller_server %CPU and the load while driving
-Repeat the three goal_test.py runs. **Pick MPPI only if** it activates in < 60 s, controller_server stays below
-~70 % of a core, it does not stall/shunt back and forth, and it stops at least as close as simple. Otherwise
-simple is the Friday controller (it is what the Hunter/Evader were tuned against in match2d).
+### C. MPPI on the Pi: speed test first (car DISARMED, 5 min), then the same goals (15 min)
+What decides MPPI is not CPU %: it must finish every control cycle in 40 ms (25 Hz). Each cycle simulates 1500
+candidate paths x 60 steps (mppi_tuned.json) on ONE core; the Pi 5's other 3 cores run cameras, LiDAR, EKF, tracker.
+A late cycle = late steering = weaving. Run this with the cameras on too (start_all.sh starts them), like a match.
+
+    T2: Ctrl+C, then  ros2 launch robot_bringup nav_car.launch.py controller:=mppi 2>&1 | tee ~/test_logs/mppi_launch.log
+        note the seconds until "Managed nodes are active" (desktop ~20 s)
+    T3: python3 goal_test.py --forward 10 --no-arm --timeout 20     # car NOT armed: MPPI computes, wheels stay still
+    T4 (same time): ros2 topic hz /cmd_vel           # read the average rate while T3 runs
+    T5 (same time): top -d 1 -H                      # controller_server threads; also the total idle %
+    afterwards:     grep -c "missed its desired rate" ~/test_logs/mppi_launch.log
+
+Read it as: **/cmd_vel >= 24 Hz and no "missed" lines -> MPPI keeps up**; then drive the three goal_test.py runs from B
+with it. 20-24 Hz or a few misses -> marginal, tell Claude (fewer samples/shorter horizon fixes it). Under 20 Hz ->
+simple for Friday. If it keeps up with spare time (top shows controller_server well under one core), tell Claude:
+the sample count can go UP to use that core fully. Also pick MPPI only if it activates in < 60 s and, when driving,
+does not stall or shunt back and forth, and stops at least as close as simple.
 
 ### D. Event 3 from the dashboard (30 min, needs ~13 m of open grass around the start)
 Stop T1-T3 (Ctrl+C), `bash ~/ETE-4851-Project/johnny/stop_all.sh`, then normal `start_all.sh`, open the page.
