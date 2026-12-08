@@ -159,6 +159,27 @@ class DemoDefaults(unittest.TestCase):
         self.assertTrue(any(p2 != REAR_CENTER for _, _, p2 in board.steer_log))   # S2 = physical front corrects
 
 
+class DemoTrim(unittest.TestCase):
+    def test_trim_moves_physical_rear_on_s1_and_saves_only_centres(self):
+        clock = Clock()
+        board = FakeBoard(clock, lambda t: 90.0)
+        typed = iter([None] * 20 + ['aaa\n', None, 'l\n', None, 's\n'])
+        with tempfile.TemporaryDirectory() as d:
+            cfg = Path(d) / 'drive_setup.json'
+            orig = (tug.CONFIG / 'drive_setup.json').read_text()
+            cfg.write_text(orig)
+            saved = high_school_demo.trim(board, clock=clock, sleep=clock.sleep,
+                                          read_line=lambda: next(typed, None), config_path=cfg,
+                                          out=lambda *a, **k: None)
+            new = json.loads(cfg.read_text())
+            changed = [a for a, b in zip(orig.splitlines(), cfg.read_text().splitlines()) if a != b]
+        self.assertEqual(saved, (FRONT_CENTER - 15, REAR_CENTER + 5))   # s1_axle rear: S1 = physical rear
+        self.assertEqual((new['front_center_us'], new['rear_center_us']), saved)
+        self.assertLessEqual(len(changed), 2)                            # notes and order untouched
+        self.assertEqual(board.max_duty, 0.0)                            # motors never driven
+        self.assertFalse(board.armed)                                    # disarmed at the end
+
+
 class DemoStatusFile(unittest.TestCase):
     """high_school_demo.py writes ~/tug_status.json for the dashboard (--tug)."""
 

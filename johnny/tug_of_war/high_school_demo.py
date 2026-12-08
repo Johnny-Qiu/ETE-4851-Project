@@ -14,6 +14,12 @@ Same program as tug.py otherwise; every option can still be overridden.
     python3 ~/ETE-4851-Project/johnny/tug_of_war/high_school_demo.py   # arms and pulls straight away until Ctrl+C
     python3 high_school_demo.py --duty 50                       # gentler demo; --help for all options
     python3 high_school_demo.py --check                         # board + IMU status only, never arms
+    python3 high_school_demo.py --trim                          # centre the servos (motors off), saves to config
+
+Trim (wheels up is easiest): arms with the motors at 0 and holds both servos at their centre values. Type letters
+then Enter: a / d = PHYSICAL REAR (locked, rope end) -5 / +5 us, j / l = physical front -5 / +5 us (repeat, e.g. 'aaa'
+= -15). s = save to johnny/config/drive_setup.json and quit, q = quit without saving. The pull then locks the rear
+at the saved value every run.
 
 Dashboard: the demo writes ~/tug_status.json ~10x a second (heading, target, error, throttle, steering). Start the
 dashboard with `bash ~/ETE-4851-Project/johnny/start_all.sh --tug` and it shows them WITHOUT opening the serial port
@@ -53,8 +59,10 @@ CONFIG = REPO / 'johnny/config'
 STOP_FILE = Path.home() / 'tug_stop'
 STATUS_FILE = Path.home() / 'tug_status.json'   # read by drive_dashboard.py --tug
 STATUS_PERIOD_S = 0.1
-STEER_TEXT = {'front': 'front axle only, rear servo centred', 'rear': 'rear axle only, front servo centred',
+STEER_TEXT = {'front': "board 'front' mode: physical REAR steers, physical FRONT locked",
+              'rear': 'physical FRONT (LiDAR end) steers, physical REAR (rope end) LOCKED',
               '4ws': 'both axles'}
+TRIM_KEYS = {'a': ('rear', -5), 'd': ('rear', 5), 'j': ('front', -5), 'l': ('front', 5)}  # physical axles
 
 
 class TugController:
@@ -194,7 +202,8 @@ def run(args, port, clock=time.monotonic, sleep=time.sleep, wait_for_go=None, lo
                 how_long = f'for up to {args.duration:.0f} s' if args.duration > 0 else 'until Ctrl+C'
                 print(f'PULL {args.duty:.0f} % {how_long}; hold heading '
                       f'{"off" if args.no_hold else "on"}; steering '
-                      f'{STEER_TEXT[args.steer_mode]}. '
+                      f'{STEER_TEXT[args.steer_mode]} (centres S1 {c.settings["front_center"]} / '
+                      f'S2 {c.settings["rear_center"]} us). '
                       f'Stop: Ctrl+C or touch ~/tug_stop', flush=True)
             elif phase == 'rearm':
                 if c.state == 'armed':
@@ -253,6 +262,110 @@ def run(args, port, clock=time.monotonic, sleep=time.sleep, wait_for_go=None, lo
     return stop['why'], path
 
 
+def center_keys(setup):
+    """Physical axle -> Control settings key. s1_axle tells which physical axle board servo S1 ('front') turns."""
+    if setup.get('s1_axle', 'front') == 'rear':
+        return {'rear': 'front_center', 'front': 'rear_center'}
+    return {'front': 'front_center', 'rear': 'rear_center'}
+
+
+def save_centers(config_path, front_center, rear_center):
+    """Change only the two numbers so the rest of drive_setup.json (notes, order) stays as it is."""
+    import re
+    text = Path(config_path).read_text()
+    text = re.sub(r'"front_center_us": *\d+', f'"front_center_us": {int(front_center)}', text)
+    text = re.sub(r'"rear_center_us": *\d+', f'"rear_center_us": {int(rear_center)}', text)
+    json.loads(text)
+    Path(config_path).write_text(text)
+
+
+def stdin_line():
+    """Non-blocking: a typed line, or None. Frames must keep flowing (250 ms board timeout) while we wait."""
+    import select
+    if select.select([sys.stdin], [], [], 0)[0]:
+        line = sys.stdin.readline()
+        return line if line else 'q'
+    return None
+
+
+def trim(port, clock=time.monotonic, sleep=time.sleep, read_line=stdin_line, config_path=None, out=print):
+    """Hold both servos at centre (motors 0) and nudge the centres. Returns the saved (front_us, rear_us) or None."""
+    config_path = Path(config_path or CONFIG / 'drive_setup.json')
+    setup = json.loads(config_path.read_text())
+    geometry = json.loads((CONFIG / 'robot_geometry.json').read_text())
+    keys = center_keys(setup)
+    c = Control()
+    c.settings.update(motor1=setup['motor1'], motor2=setup['motor2'], front=setup['front'], rear=setup['rear'],
+                      travel=int(setup['travel_us']), front_center=int(setup['front_center_us']),
+                      rear_center=int(setup['rear_center_us']))
+    period = 1.0 / float(geometry['command_rate_hz'])
+    buf, next_tx, phase, saved, done = bytearray(), clock(), 'wait_disarmed', None, False
+
+    def show():
+        out(f"rear (rope end, locked in the pull) {c.settings[keys['rear']]} us   "
+            f"front (LiDAR end) {c.settings[keys['front']]} us   "
+            f"[a/d rear -/+5, j/l front -/+5, s save, q quit]", flush=True)
+    out('TRIM: motors stay at 0. Arming to hold the servos...', flush=True)
+    try:
+        while not done:
+            now = clock()
+            buf += port.read(4096)
+            *lines, rest = bytes(buf).split(b'\n')
+            buf = bytearray(rest)
+            for raw in lines:
+                try:
+                    c.receive(raw.decode('ascii', 'ignore').strip(), now)
+                except RuntimeError:
+                    pass
+            c.check_link(now)
+            if c.state == 'disarmed' and c.confirmed_disarmed and c.last_telemetry is not None:
+                try:
+                    c.request_arm(now)
+                    phase = 'arming'
+                except ValueError:
+                    pass
+            elif c.state == 'armed':
+                if phase != 'armed':
+                    phase = 'armed'
+                    show()
+                c.drive(0)
+                c.set_steer_mode('4ws')
+                c.steer(0)
+                line = read_line()
+                if line is not None:
+                    for ch in line.strip().lower():
+                        if ch in TRIM_KEYS:
+                            axle, du = TRIM_KEYS[ch]
+                            k = keys[axle]
+                            c.settings[k] = max(1000, min(2000, c.settings[k] + du))
+                        elif ch == 's':
+                            saved = (c.settings['front_center'], c.settings['rear_center'])
+                            save_centers(config_path, *saved)
+                            out(f'SAVED to {config_path}: front_center_us {saved[0]}, rear_center_us {saved[1]}',
+                                flush=True)
+                            done = True
+                        elif ch == 'q':
+                            done = True
+                    if not done:
+                        show()
+            if now >= next_tx:
+                port.write(c.next_frame())
+                next_tx = max(next_tx + period, now)
+            sleep(0.002)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        c.stop()
+        for _ in range(3):
+            try:
+                port.write(c.next_frame())
+            except Exception:
+                break
+            sleep(period)
+        out('Trim ' + ('saved' if saved else 'NOT saved') + '. Disarmed.', flush=True)
+    return saved
+
+
 def build_parser():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--duty', type=float, default=100.0, help='pull throttle %% (default 100)')
@@ -272,6 +385,8 @@ def build_parser():
     ap.add_argument('--max-steer-deg', type=float, default=8.0, help='max axle angle for corrections (lock 15.84)')
     ap.add_argument('--rearm', type=int, default=5, help='automatic re-arms allowed if the board disarms')
     ap.add_argument('--check', action='store_true', help='connect, print 3 s of board/IMU status, never arm')
+    ap.add_argument('--trim', action='store_true',
+                    help='centre the servos with the motors at 0 (a/d rear, j/l front, s save); never pulls')
     return ap
 
 
@@ -296,6 +411,8 @@ def main(argv=None):
         print('board:', {k: f.get(k) for k in ('FW', 'DRIVE', 'ARM', 'CMDERR', 'H', 'CAL', 'VALID', 'ERR')} if f else
               'NO TELEMETRY (Nucleo USB? dashboard still running?)')
         return 0 if f.get('FW') == '9' and f.get('CMDERR') == '000' else 1
+    if args.trim:
+        return 0 if trim(port) else 1
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
     why, _ = run(args, port)
     return 0 if why in ('duration reached', 'stop file', 'Ctrl+C') else 1
