@@ -1293,6 +1293,18 @@ python3 simulation/coppeliasim/runtime/event_benchmark.py --sim-host 192.168.86.
   evader_02 PASS (extracted 105.1 s), hunter_01 FAIL (valid hit, 18 collision steps), hunter_02 PASS.
 - Uncommitted files: none.
 
+## 2026-12-03 — Trader handoff (S0)
+- Done: created `sim/trader` from `origin/sim/dev` e2f5b16 (no code changes); claimed the Trader row in TASKS.md (In progress).
+- Measured: nothing yet. The machine used for this session is a Mac (Apple silicon, arm64, macOS) with no WSL, ROS 2, Docker or
+  Nav2, so `install_lyrical.sh` (requires WSL2 AGV-Lyrical, Ubuntu 26.04 amd64) cannot run there. S0 moves to a Windows PC with WSL2.
+- Half-done / next step: on the Windows PC, roadmap section 4 steps 1–6 (clone, `git switch sim/trader`, AGV-Lyrical install,
+  build, full `robot_navigation` tests, CoppeliaSim on port 23010 + `native_pacer.py`, two-seed benchmark `--seed 20261201 --n 2`),
+  then compare with the S1 table (seed 1: 308.14 s, post_4 route reverse 1.605 m; seed 2: 271.16 s PASS).
+- Commands: none run against the simulator yet.
+- Known failures + run dirs: none.
+- Uncommitted files: none.
+- Needs Johnny: none (environment move only).
+
 ## 2026-12-03 — Codex handoff for Event 2 real-car race with camera correction
 
 - Claimed and pushed the requested row on sim/dev after pulling and merging origin/johnny/dev. The real-car launch accepts opt-in `heading_fallback:=true` and `tile_seams:=true`. Existing `race_go.py --check` and interactive arm/start/logger entry points still work. A healthy armed FW9 base reporting blended heading hold in 4WS is required to start the new policy. Lost wheel/IMU feedback or a lost/disarmed base latches a zero-command fault.
@@ -1658,6 +1670,54 @@ run `python3 johnny/race/race_go.py --check`. For the supervised run,
 close the check and use `python3 johnny/race/race_go.py --timeout 90`.
 Record the stopped rear tire's distance from the actual tape and note
 whether the car crossed a lane seam on the descent.
+
+## 2026-12-03 — Trader handoff (S1)
+- Done: merged origin/sim/dev (2ecb784). S0 offline parts: suite green, four leg bundles replay to the S1 table, core files read. S1 step 1: `simulation/coppeliasim/runtime/trader_leg_analysis.py` (summary tables, reverse-run starts; output in `reports/trader_legs/s1_leg_analysis_20261203.txt`). Finding: seed 1 post_4 arrives heading-aligned (|err| < 0.05 rad from 222 s) but 0.27 m off staging and shunts ±0.2 m/s for ~30 s (18 reverse runs) before capture; other legs reverse 2–4 times within 0.12 m. S1 step 2, candidate A (dc0ea24): `trader.py` sends a waypoint 2.0 m out on the staging axis facing the post, switches to staging inside 0.6 m and 0.35 rad, 30 s timeout fallback, skipped within 1 m of staging, run-in capped at 0.5 m/s; decision state stays GO_TO_POST (result `prestage`). `TRADER_PRESTAGE=off` selects the old behaviour. 8 new tests in `test/test_trader_prestage.py`.
+- Measured: machine Apple M1 Pro, 16 GB, own Mac, CoppeliaSim 4.10.0 rev0 on macOS. No sim runs on this Mac (no valid runs; nothing judged). Offline: 132 passed, 16 skipped, 47 subtests.
+- Sim setup state: 4A fine (CoppeliaSim installed; UTM installed). 4B blocked: no Ubuntu 26.04 ARM64 VM; the ISO download (2–3 GB) was not yet approved by the Mac's owner, so ROS 2 / Nav2 cannot run here.
+- Half-done / next step: wait for Johnny's "Sim result" on SIM REQUEST "prestage-A"; analyse the exported post_4 leg with `trader_leg_analysis.py`. If route reverse still > 1.60 m, try candidate B (`config/mppi_trader.json`, forward preference; check `parameters.apply_tuning` accepts an added critic). Once the ISO download is approved, set up 4B and do the S0 two-seed baseline.
+- Commands: `source .venv/bin/activate; export PYTHONPATH="$PWD/ros2_ws/src/robot_navigation:$PWD/ros2_ws/src/robot_description"; python3 -m pytest -q ros2_ws/src/robot_navigation/test`; `python3 simulation/coppeliasim/runtime/trader_leg_analysis.py simulation/coppeliasim/reports/trader_legs/*`
+- Uncommitted files: none   Unpushed commits: none
+- Needs Johnny: SIM REQUEST Trader prestage-A (section 5); no section 7 item yet.
+
+## 2026-12-04 — Codex handoff (Evader + Trader prestage-A)
+
+- Trader reference request complete on sim/trader. Candidate dc0ea24 was tested at 58b01a3 on the native Windows simulator with ROS 2 Lyrical in WSL2. Both cases had valid timing and delivery, four credited trades and exit, zero contacts and zero docking restarts. Case 1 passed in 290.40 s (baseline 308.14 s). Case 2 finished in 290.44 s (baseline 271.16 s) and failed the staging-zone gate.
+- On post_2 → post_4, case 1 route reverse went from 1.605 to 0.001 m and capture time went from 57.20 to 23.70 s. Case 2 route reverse went from 0.196 to 0.002 m and capture time went from 22.58 to 24.54 s. Case 2 reversed above 0.03 m/s at 1.785 m from staging, beyond the 1.099 m limit. The [report and replay-verified bundles](../simulation/coppeliasim/reports/trader_prestage_a_acceptance_20261204.md) contain the full leg comparison.
+- The benchmark output is at /opt/agv-lyrical/runs/trader_prestage_a.4HTYZH. Startup log retained under /opt/agv-lyrical/runs/trader_prestage_a.8dDICZ, where WSL Git failed to resolve the Windows worktree pointer before stepping. The environment exports below corrected that path for the successful attempt. Teammate3 can inspect the failed case 2 post_4 bundle before judging the candidate.
+
+On Windows, with port 23010 free, from the Trader worktree:
+
+~~~powershell
+$simExe = 'C:/Program Files/CoppeliaRobotics/CoppeliaSimEdu/coppeliaSim.exe'
+Start-Process -FilePath $simExe -WorkingDirectory (Split-Path -Parent $simExe) -ArgumentList '-h','-GzmqRemoteApi.rpcPort=23010','-GwsRemoteApi.port=23060' -WindowStyle Hidden
+Start-Process -FilePath "$env:USERPROFILE/.codex/tools/agv-python/python.exe" -WorkingDirectory (Get-Location).Path -ArgumentList 'simulation/coppeliasim/runtime/native_pacer.py','--port','23010' -WindowStyle Hidden
+~~~
+
+In AGV-Lyrical, build the isolated Trader packages:
+
+~~~bash
+source /opt/agv-lyrical/environment.bash
+cd /mnt/c/Users/johnn/Projects/ETE-4851-trader/ros2_ws
+colcon --log-base /opt/agv-lyrical/trader/colcon-log build \
+  --build-base /opt/agv-lyrical/trader/build \
+  --install-base /opt/agv-lyrical/trader/install \
+  --packages-up-to robot_navigation --symlink-install --event-handlers console_direct+
+~~~
+
+From the repo root in AGV-Lyrical, run both cases. At this revision the benchmark wrapper selects ros2_ws/src/robot_navigation/config/mppi_tuned.json for each match.
+
+~~~bash
+cd /mnt/c/Users/johnn/Projects/ETE-4851-trader
+source /opt/agv-lyrical/environment.bash
+source /opt/agv-lyrical/trader/install/setup.bash
+export GIT_DIR=/mnt/c/Users/johnn/Projects/ETE-4851-Project/.git/worktrees/ETE-4851-trader
+export GIT_WORK_TREE=/mnt/c/Users/johnn/Projects/ETE-4851-trader
+unset TRADER_PRESTAGE
+run_dir=$(mktemp -d /opt/agv-lyrical/runs/trader_prestage_a.XXXXXX)
+python3 simulation/coppeliasim/runtime/event_benchmark.py \
+  --roles trader --n 2 --seed 20261201 --sim-host 192.168.86.53 --output "$run_dir"
+~~~
 
 ## 2026-12-04 — Claude (laptop): Event 3 head-to-head 2D sim + Evader tuning; Hunter findings for the desktop
 
@@ -2315,3 +2375,59 @@ Details: docs/EVADER_TUNING_LOG.md "v9 plan", Step 1. Data `johnny/test_logs/202
 ## 2026-12-08 — Codex handoff (C1 in progress)
 
 Claimed C1 on sim/event3 in c00db12. Next verify the rebuilt scene, measured cameras and short-box scan before claiming C2. At pull, events.launch.py, events_car.launch.py and nav2_initial.launch.py had local changes from concurrent work. No benchmark runs yet.
+
+## 2026-12-07 — Trader handoff (K1, Johnny + Claude Code desktop): known blocks in the run path
+
+- Done: Johnny took up Trader development on `sim/trader` (teammate #3 status unknown; they pick up from here, see
+  TRADER_ROADMAP "K1"). Merged sim/event3 into sim/trader (9fe277a) for match2d. New 2D sim `simulation/trader2d/`
+  (real TradingPost, oracle tags, match2d Nav2 stand-in; README there). `config/event4_blocks.json` = the
+  RULES_CHANGES.md Event 4 block proposal (29.5 ft on each centerline). Trader `obstacles=`: prestage shortened to stay
+  0.30 m clear (else direct to staging), departure quarter-turn flips away from a block within 0.15 m of its sweep and
+  hands off to Nav2 after a straight pull, exit to the nearest boundary with a clear straight run. event_node
+  `trader_block_layout:=proposal` passes the layout (default '' = no blocks = unchanged behaviour).
+  Tests: `test/test_trader_obstacles.py` (10), `simulation/trader2d/test_trader2d.py` (4).
+- Measured (2D only, desktop): proposal layout 20/20 before and after, identical times (257.2 s median from the centre;
+  edge/corner starts 246–253 s), closest block gap 0.58 m; the proposal is never in the Trader's way. Random stress
+  layout `loop`: Trader-own contacts 3/60 runs -> 0/60 (seeds 0–59), held-out 100–199: before 99/100 (1 own contact run, 89/100 clean), after
+  100/100 pass, 94/100 also without stand-in planner contacts.
+- Sim setup state: CoppeliaSim not run. The Events 3/4 scene has no Event 4 blocks yet.
+- Half-done / next step: put the proposal blocks in the CoppeliaSim scene (or a scenario `covers` list) and run
+  `event_benchmark.py --roles trader --n 2` with `trader_block_layout:=proposal`; prestage-A seed 2 still fails the
+  staging-zone gate (S1), unrelated to blocks.
+- Commands: `python simulation/trader2d/trader2d.py --seeds 60 --blocks loop`; `python -m pytest -q simulation/trader2d
+  ros2_ws/src/robot_navigation/test/test_trader_obstacles.py`
+- Uncommitted files: none   Unpushed commits: none
+- Needs Johnny: whether the organizers adopt the Event 4 block proposal; the base location.
+
+## 2026-12-08 — Trader handoff (K2, Johnny + Claude Code desktop): other robots doing the same challenge
+
+- **Done:** two scripted "dumb" traders on the field with the proposal blocks (TRADER_ROADMAP K2):
+  - `simulation/coppeliasim/runtime/trader_traffic.py` builds and runs them;
+  - `lua/trader_opponent.lua` drives the moving boxes;
+  - `sim_game_inputs` publishes oracle tracks (12 m range, line of sight);
+  - `trader2d --traffic` uses the same keyframes.
+- **Trader changes:**
+  - Busy post: wait up to 25 s before REORDER, in place or stepped off the run-in, with a 1 s resume hysteresis.
+  - Yield for UNDOCK and the departure moves.
+  - Fixed the DEPART_WAIT_ROUTE deadlock when the next post is behind.
+  - Tests: `test/test_trader_traffic.py` (9). The Trader tests total 32, all passing; the offline suite is 211
+    passed, 17 skipped. `test_calibration_events` occupied-last-post now waits before the attempt.
+- **Teammate #3's work** (S0, S1 prestage-A, leg analysis; Dec 3) is all in sim/trader and unchanged. Candidate B
+  was not started.
+- **Measured, native** (desktop, CoppeliaSim on the Windows host, seed 20261201 `--n 2`): all valid matches 4/4
+  trades, 0 collisions, undock passed, RTF 0.99–1.00. Every match fails only the staging-zone gate: MPPI reverses
+  0.1–0.47 m about 2 m from staging, at the prestage point or when resuming after a wait.
+- **Measured, 2D traffic:** seeds 0–19 19/20; held-out 100–199 77/100, against 79/100 without the step-aside. Its
+  failures are mostly 1–2 "own" contact steps right after the counter strikes us (no physics in 2D). Without
+  traffic, nothing changed.
+- **Sim setup state:** an orphaned CoppeliaSim simulation had been running since 2026-12-04 with no client, which
+  blocked event_match ("must be stopped"). Stopped 2026-12-08.
+- **Half-done / next step:** S1 candidate B (forward-preference MPPI critic), then rerun
+  `trader_traffic.py --n 2` and `event_benchmark.py --roles trader --n 2`.
+- **Commands:**
+  - `python3 simulation/coppeliasim/runtime/trader_traffic.py --sim-host <host> --seed 20261201 --n 2 --output <new dir>`
+  - `python simulation/trader2d/trader2d.py --traffic --seeds 20`
+- **Uncommitted files:** none. **Unpushed commits:** none.
+- **Needs Johnny:**
+  - the organizers' base locations;
+  - whether a deliberate evasive back-off from an incoming robot should count against the staging-zone gate.

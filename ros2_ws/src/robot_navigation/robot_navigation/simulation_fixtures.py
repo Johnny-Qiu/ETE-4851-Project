@@ -43,6 +43,21 @@ def oracle_track(now,configuration):
                  moving_for=moving if vx or vy else 0.)
 
 
+def keyframe_track(now,configuration):
+    """Scripted Event 4 opponent (scenario 'traders'): piecewise-linear [t, x, y, yaw] keyframes in referee seconds.
+    Present from the first keyframe to the last (it has left the field by then). Not a model of a real car: it
+    follows its timetable and never reacts to us. trader_opponent.lua moves the CoppeliaSim body the same way."""
+    frames=configuration['keyframes']
+    if now<frames[0][0] or now>frames[-1][0]:return None
+    for a,b in zip(frames,frames[1:]):
+        if now<=b[0]:break
+    dt=b[0]-a[0];f=(now-a[0])/dt if dt>0 else 1.
+    x=a[1]+f*(b[1]-a[1]);y=a[2]+f*(b[2]-a[2]);yaw=a[3]+f*wrap(b[3]-a[3])
+    vx,vy=((b[1]-a[1])/dt,(b[2]-a[2])/dt) if dt>0 else (0.,0.)
+    return Track(configuration['id'],x,y,vx=vx,vy=vy,seen=now,yaw=wrap(yaw),
+                 length=configuration['length_m'],width=configuration['width_m'],moving_for=1. if vx or vy else 0.)
+
+
 def oracle_tags(pose,now,posts,*,nose_offset,lidar_x,hfov_rad,max_range_m,front_range):
     """Perfect tag pose fixture gated by field of view AND a real front scan.
 

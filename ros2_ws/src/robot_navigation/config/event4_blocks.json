@@ -1,0 +1,17 @@
+{
+  "_doc": "Event 4 (Trading Post) cinder-block layout: PROPOSAL from docs/RULES_CHANGES.md ('Event 4 obstacles'), not an organizer rule yet. Field frame: origin at course centre, +x east, +y north, metres. One block on each centerline just outside the middle of each inner-square side, 29.5 ft (8.9916 m) from the origin, centred on the line (no offset), long (16 in) side parallel to that side of the inner square. Same block size as event_blocks.json. yaw_rad = direction of the block's long side.",
+  "block_size_m": {
+    "length": 0.4064,
+    "width": 0.2032,
+    "height": 0.2032
+  },
+  "radius_m": 8.9916,
+  "layouts": {
+    "proposal": [
+      {"side": "east", "x": 8.9916, "y": 0.0, "yaw_rad": 1.5708},
+      {"side": "north", "x": 0.0, "y": 8.9916, "yaw_rad": 0.0},
+      {"side": "west", "x": -8.9916, "y": 0.0, "yaw_rad": 1.5708},
+      {"side": "south", "x": 0.0, "y": -8.9916, "yaw_rad": 0.0}
+    ]
+  }
+}

@@ -221,7 +221,10 @@ class EventRules(unittest.TestCase):
 
     def test_occupied_final_post_attempt_does_not_score(self):
         p=POSTS[0];t=TradingPost((0,0),[p]);pose=tuple(p['staging'])
-        out=t.tick(Observation(10,pose,occupied_posts={p['id']},tracks=[Track('robot',pose[0]+.5,pose[1],seen=10)]))
+        busy=lambda now:Observation(now,pose,occupied_posts={p['id']},tracks=[Track('robot',pose[0]+.5,pose[1],seen=now)])
+        # the Trader first waits OCCUPIED_WAIT_S for the robot to leave (TRADER_ROADMAP K2), then makes the attempt
+        self.assertEqual(t.tick(busy(10)).state,'WAIT_POST')
+        out=t.tick(busy(10+t.occupied_wait_s+.1))
         self.assertEqual(out.result,'blocked_attempt_not_trade');self.assertFalse(t.visited)
 
     def test_exit_goal_fits_map_and_geofence_is_closed(self):

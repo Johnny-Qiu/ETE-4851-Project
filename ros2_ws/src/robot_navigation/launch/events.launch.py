@@ -29,6 +29,7 @@ def runner(context):
              'geofence_map_file':get('geofence_map_file'),
              'exit_map_file':get('exit_map_file')}]
     if get('block_layout'):params[0]['evader_block_layout']=get('block_layout')
+    if get('trader_block_layout'):params[0]['trader_block_layout']=get('trader_block_layout')
     if get('event_params_file'):params.append(get('event_params_file'))
     return [Node(package='robot_navigation',executable='event_runner',output='screen',parameters=params)]
 
@@ -41,7 +42,8 @@ def generate_launch_description():
           DeclareLaunchArgument('use_sim_time',default_value='true'),DeclareLaunchArgument('forward_only',default_value='false'),
           DeclareLaunchArgument('align_deployment',default_value='true'),
           DeclareLaunchArgument('controller',default_value='mppi'),DeclareLaunchArgument('block_layout',default_value=''),
-          DeclareLaunchArgument('max_speed',default_value='1.0'),DeclareLaunchArgument('event_params_file',default_value='')]
+          DeclareLaunchArgument('max_speed',default_value='1.0'),DeclareLaunchArgument('event_params_file',default_value=''),
+          DeclareLaunchArgument('trader_block_layout',default_value='')]
     return LaunchDescription(args+[
         IncludeLaunchDescription(PythonLaunchDescriptionSource(str(share/'launch/nav2_initial.launch.py')),
                                  launch_arguments={'geometry_file':LaunchConfiguration('geometry_file'),
