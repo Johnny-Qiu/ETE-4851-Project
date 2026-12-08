@@ -112,3 +112,11 @@ work): write a "Codex handoff" in SHARED_NOTES (done / next / uncommitted), push
   (9 hits at 113-140 s, 2 timeouts, 1 stationary-minute move at 25 s; 3 stuck > 5 s at 26-32 s): summary in
   reports/event3_friday/planner_1208_evader_mppi_typical.json (rebuilt from the simq log: the batch overwrites its
   summary file per dir). Queued: ev_simple_typ_b (planner_1208b, follower fix 84dc6f4), hu_simple_c (planner_1208c).
+- 09:10 resume run (desktop): ev_simple_typ_b (follower fix 84dc6f4) 0/12 but **no stuck runs**: 5 stationary-minute
+  (4 = HIDE declared while the car still rocked from the stop pulse -> **fixed 2e45c51**, Evader waits 0.4 s at rest;
+  1 = inferred-discovery flee before the Hunter saw us -> laptop row), 5 hits, 2 timeouts. **New: with
+  controller:=simple the Evader's DEPLOY_ALIGN arcs orbit the start for 26-33 s** (MPPI ~4 s), so it parks wherever it
+  is at the 50 s DEPLOY_STOP. Tested patch (simple = no align phase; event_node `controller` param, events.launch.py
+  passes it; covers the car via events_car): `_scratch/overnight/simple_no_align.patch`, `git apply` it only after
+  claude-strong's ev_strong batch ends (symlink install). Queue: ev_strong (running, has the settle fix), C5 x2,
+  hu_simple_c (Hunter block fix), ev_simple_typ_d (planner_1208d: settle fix, + no-align if applied before it starts).
