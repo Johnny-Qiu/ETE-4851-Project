@@ -92,3 +92,10 @@ work): write a "Codex handoff" in SHARED_NOTES (done / next / uncommitted), push
   ffabb6e). Queued: evader/simple/typical, evader/mppi/typical, hunter/simple (6 seeds x 17/30 cm each).
 - 05:00 planner: Hunter vs open-hide Evaders (v10 / v10diff) 80 / 80 % over 20 pinwheel seeds, like the rest of the
   league (blind 95, edge 90, ours 70): no Hunter change.
+- 05:30 planner: **C2 Evader + simple follower: 0/12 wins, stuck 10/12** (no pose progress 25-48 s from 11-25 s;
+  first goal is 1.4 m BEHIND the car when the hide is behind it; follower re-sends it every second, car never moves;
+  0 contacts). Summary: simulation/coppeliasim/reports/event3_friday/planner_1208_evader_simple_typical.json; logs +
+  failure.gif in WSL /opt/agv-lyrical/runs/event3_friday_planner_1208/. Sent to the car terminal (goal_follower.py
+  owner) as URGENT: blocks the controller:=simple Friday default. MPPI batch on the same seeds running.
+- 05:30 planner: two background workers: C5 Event 2 lane filter in CoppeliaSim (Codex's row, taken while Codex is
+  at its limit; simq owner claude-c5) and a strong scripted Hunter for the Friday batch (owner claude-strong).
