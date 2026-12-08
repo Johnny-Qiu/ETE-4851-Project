@@ -51,10 +51,10 @@ A late cycle = late steering = weaving. Run this with the cameras on too (start_
     T5 (same time): top -d 1 -H                      # controller_server threads; also the total idle %
     afterwards:     grep -c "missed its desired rate" ~/test_logs/mppi_launch.log
 
-Read it as: **/cmd_vel >= 24 Hz and no "missed" lines -> MPPI keeps up**; then drive the three goal_test.py runs from B
-with it. 20-24 Hz or a few misses -> marginal, tell Claude (fewer samples/shorter horizon fixes it). Under 20 Hz ->
-simple for Friday. If it keeps up with spare time (top shows controller_server well under one core), tell Claude:
-the sample count can go UP to use that core fully. Also pick MPPI only if it activates in < 60 s and, when driving,
+Read it as: **/cmd_vel >= 24 Hz and no "missed" lines -> MPPI keeps up.** Then use the Pi fully: repeat T2-T4 with
+`nav_car.launch.py controller:=mppi mppi_profile:=heavy` (2500 samples instead of 1500). If the tuned profile FAILS,
+repeat with `mppi_profile:=light` (800 x 45). Keep the heaviest profile that still holds 24+ Hz with no misses, and
+drive the three goal_test.py runs from B with it. Nothing passes -> simple for Friday. Also pick MPPI only if it activates in < 60 s and, when driving,
 does not stall or shunt back and forth, and stops at least as close as simple.
 
 ### D. Event 3 from the dashboard (30 min, needs ~13 m of open grass around the start)

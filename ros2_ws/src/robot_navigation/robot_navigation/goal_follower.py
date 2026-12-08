@@ -394,14 +394,15 @@ def main():
 
         def accepted(self, handle):
             with self.lock:
-                if self.active is not None and self.active.is_active:
+                preempt = self.active is not None and self.active.is_active
+                if preempt:
                     self.outcome[id(self.active)] = 'PREEMPTED'
                 self.active = handle
                 p = handle.request.pose.pose
                 yaw = math.atan2(2 * (p.orientation.w * p.orientation.z + p.orientation.x * p.orientation.y),
                                  1 - 2 * (p.orientation.y ** 2 + p.orientation.z ** 2))
                 self.follower.set_goal((p.position.x, p.position.y, yaw))
-                if self.boost:
+                if self.boost and not preempt:   # the Hunter replaces goals ~1/s: keep a grass stall boost
                     self.boost.reset()
                 self.get_logger().info(f'goal ({p.position.x:.2f}, {p.position.y:.2f}, {math.degrees(yaw):.0f} deg)')
             handle.execute()
