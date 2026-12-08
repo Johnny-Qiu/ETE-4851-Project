@@ -40,7 +40,7 @@ Rules
 
 | # | Test | Unblocks |
 |---|---|---|
-| J23 | Supervised Event 2 50% repeat with the 10 cm wheel-finish extension and rear jump filter. Record physical tape gap and lane containment. | Acceptance of the field-log corrections staged on the Pi. 2026-12-08 night runs: not a pass, cameras blind while moving (SHARED_NOTES); redo in DAYLIGHT, ideally with the EKF lane-centering mode. |
+| J23 | Supervised Event 2 50% repeat with the 10 cm wheel-finish extension and rear jump filter. Record physical tape gap and lane containment. | Acceptance of the field-log corrections staged on the Pi. 2026-12-08 night runs: not a pass, cameras blind while moving (SHARED_NOTES); redo in DAYLIGHT with the lane-filter mode: `LANE=true bash ~/start_race.sh` (SHARED_NOTES 2026-12-08 lane filter), 50 % then 100 %. |
 | J22 | Codex seam acceptance: measured real black-tape example and verified effective exposure. Stationary ramp center/left/right checks collected; no more outdoor positioning requested until right-offset/dropout fix. | Real tape distance and final live delivery. New field failures retained; do not treat the old 50-frame pass as driving acceptance. |
 | J21 | Course frames: car on the race lane, cameras running, `python3 ~/ETE-4851-Project/johnny/race/capture_lane_frames.py --tag start_centre` (also start_left03, mid_ramp, before_tape, bottom_rear); commit + push johnny/race/frames | Lane detector tuning for tile seams (Codex prompt series) |
 | J20 | Lane footage: on the race tiles (or two black tape lines 1.524 m apart on a floor), `ros2 launch robot_perception lane.launch.py debug:=true`, push the car slowly centred, then 0.3 m off-centre, then angled ~10 deg; save a few front + rear frames | Lane detector tuning (dark threshold, false-lane rejection) |
@@ -53,6 +53,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Claude | Event 2 lane-filter race mode (`lane_filter:=true`): lane Kalman filter on wheels + IMU + both cameras, lane-centre steering both legs, base hold off; closed-loop sim + log replay + Pi disarmed check. Not driven yet (J23). | 20bb7b5..77deb4a + notes |
 | James + Claude | J10 EKF square on grass PASS (2026-12-07, grass_7_fw10): 3x3 m rounded square, EKF error 3.6 in (tape 4 in left / 4 in fwd vs EKF 4.0 / 0.4 in; limit 0.6 m). Needed FW10 gyro-only IMU (3a7854f), IMU jump filter (aa899c2), square_drive grass tuning + abort guard (e7fe357). Pavement run skipped: only grass events need localization | 5412c3b |
 | James + Claude | J8 watchdog on the ground PASS (2026-12-07, grass): 0.30 m/s when commands stopped, stopped 0.79 s later after 0.19 m coast (limits 1.1 s / 3 s). watchdog_ground_check.py, log in `johnny/test_logs/2026-12-07_j8_watchdog/` | 843b08c |
 | Claude (laptop) | Dashboard Event card: Teleop / Tug / Speed race start-stop from the page (Event 3 / Trader listed, not on the car yet) | 98c8560 |

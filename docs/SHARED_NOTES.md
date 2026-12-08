@@ -2185,3 +2185,31 @@ Details: docs/EVADER_TUNING_LOG.md "v9 plan", Step 1. Data `johnny/test_logs/202
 - Next (Claude): EKF lane-centering race mode: EKF (wheels + IMU) runs in the race, camera lane offset is fused as
   a lateral-position measurement, steering tracks lane centre continuously. Then daylight runs 50 % -> 100 %.
 - Logs: `johnny/test_logs/2026-12-08_event2_night/`, frames `johnny/race/frames/20261208/`.
+
+## 2026-12-08 — Event 2 lane-filter race mode built, not driven yet (Claude Code)
+
+- New opt-in mode `lane_filter:=true` (race_car.launch.py; Pi: `LANE=true bash ~/start_race.sh`). Default mode
+  unchanged (checked on the Pi: base heading_hold True / blend True, lane_filter False).
+- What it does: a 2-state lane filter (robot_navigation/lane_filter.py) estimates the car's offset from the lane
+  centre and its angle to the lane. Wheels + IMU yaw carry it between frames; every valid frame from EITHER camera,
+  on both legs, corrects it. Frames inconsistent with the estimate (the +-0.7 m jumps, a neighbouring lane) are
+  rejected; it re-locks only when both cameras agree on a new position (5 frames in 1 s). Steering always targets
+  the lane centre from the estimate (lookahead 0.9|v|, integral removes the left pull, cap 6 deg axle), including
+  when no camera sees the lane (James: keep racing on wheels + IMU). Base heading hold is OFF in this mode.
+  LaneRace (lane_race.py) keeps HeadingRace's distance / turnaround / finish / creep / tape logic unchanged.
+- Closed-loop sim (test_lane_steer_sim.py; 0.3 s steering lag, 2 deg left pull, 1 cm/s crab, 15 Hz cameras): worst
+  over 20 noise seeds |y| 0.07 m at 50 %, 0.25 m at 100 % (both legs, daylight dropout 10 %); night-like (70 %
+  dropout, 20 % jumps) 0.15 m. The old lookahead 0.6|v| limit-cycled to 0.48 m at full speed.
+- Log replay of the gating (johnny/race/replay_lane_gating.py, no yaw in old logs): Dec 3 daylight rejected 0.9 % and
+  9.6 % of frames (front/rear agree 0.08 / 0.17 m); Dec 3 14:37 36 % - that run drifted to -0.5 m under heading
+  hold and both cameras then centred on the NEIGHBOURING lane (+0.4..+0.75), which the gate rejected. Night J23
+  61-63 % rejected (front/rear disagree 0.37-0.46 m): night stays unusable.
+- Parked on the Pi (lights): front +0.08..+0.13 m, rear -0.06 m -> +0.06 m in the lane frame: the rear sign flip is
+  right. race_go.py now logs yaw + lane_y / lane_psi / lane_sigma_y / accepted / rejected; `--check` shows
+  `lane y +-sigma` once a race is running (the filter starts at /race/start).
+- Pi tests (robot_navigation, ROS sourced): before 191 passed / 3 skipped, after 221 passed / 3 skipped, 0 failed.
+- Next (Johnny, DAYLIGHT only): `LANE=true bash ~/start_race.sh`, `race_go.py --check` (cameras ~0.6+ conf), then
+  supervised 50 % run, then 100 %. Watch: lane-line crossings, reason column (`lane centre` vs
+  `lane centre (coasting)`), lane_rejected. Abort if it weaves: that is the steering cap / lookahead to retune.
+- Watch item: if the car ever ends near a line, both cameras can agree on the neighbouring lane and the filter
+  re-locks onto it (seen once in the Dec 3 14:37 replay). Lane steering should keep the car away from the lines.

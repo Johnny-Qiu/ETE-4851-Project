@@ -396,3 +396,17 @@ run. The base launch exposes the same option for `blind_race.py` when
 used with `heading_hold:=true`. Reverse gains are 1.25 proportional and
 0.55 integral. Forward gains remain 2.5 and 1.5. See the reverse plant
 comparison in `EKF_HEADING_BENCH.md` before transferring this tuning.
+
+## Lane-filter mode (2026-12-08)
+
+Opt-in on the real car: steer to the lane centre from wheels + IMU + both cameras instead of heading hold with a
++-2 deg camera trim. The base heading hold is turned off in this mode; race distance, turnaround, finish, creep
+and tape logic are HeadingRace's, unchanged.
+
+    ros2 launch robot_bringup race_car.launch.py course_length_m:=28.96 speed_fraction:=0.5 tile_seams:=true \
+        target_overshoot_m:=0.4 finish_odom_extension_m:=0.10 filter_rear_lane_jumps:=true lane_filter:=true
+    # Pi shortcut: LANE=true bash ~/start_race.sh
+
+Daylight only (cameras are blind while moving at night). Design:
+`docs/superpowers/specs/2026-12-08-race-lane-filter-design.md`; code `robot_navigation/lane_filter.py`,
+`lane_race.py`; sim `test/test_lane_steer_sim.py`; log replay `johnny/race/replay_lane_gating.py`.
