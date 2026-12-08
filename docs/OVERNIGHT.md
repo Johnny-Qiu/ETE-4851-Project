@@ -105,3 +105,10 @@ work): write a "Codex handoff" in SHARED_NOTES (done / next / uncommitted), push
   the car terminal's follower fix 84dc6f4: a reached-but-re-sent goal backs up and re-approaches tighter). The
   interactive planner resumed the C5 and strong-opponent workers and starts Codex at 09:30. Laptop: no push since 05:17
   (same Claude account, same limit).
+- 08:50 resume run (desktop): **C2 Hunter + simple 0/12 = our bug, fixed (c7e46d4)**: the car's LiDAR tracker never sets
+  grey_block, so the Hunter took the seed's own cover-block face for a parked Evader and fired all 3 shots at it
+  (opponent 4-17 m away, 11 three-miss + 1 extracted). hunter.py now drops tracks on known block footprints (+0.1 m;
+  event_node passes the drawn layout, or both coin-flip layouts if unset): **real-car fix too**. C2 Evader + MPPI 0/12
+  (9 hits at 113-140 s, 2 timeouts, 1 stationary-minute move at 25 s; 3 stuck > 5 s at 26-32 s): summary in
+  reports/event3_friday/planner_1208_evader_mppi_typical.json (rebuilt from the simq log: the batch overwrites its
+  summary file per dir). Queued: ev_simple_typ_b (planner_1208b, follower fix 84dc6f4), hu_simple_c (planner_1208c).
