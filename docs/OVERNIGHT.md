@@ -24,7 +24,7 @@ stops only for on-grass tests. Plan + log for each night. The morning list of gr
 - **Desktop** (planner, this file's owner): the CoppeliaSim + AGV-Lyrical ROS queue (`simq`), Event 3 fixes.
 - **Laptop Claude** (plugged in all night, branch johnny/dev): its own Event 4 real-car docking row first; the Laptop
   rows below in parallel. It talks to the desktop through git: every loop tick `git fetch` + merge
-  `origin/sim/event3` into johnny/dev, push; the desktop merges `origin/johnny/dev` into sim/event3 each tick.
+  `origin/sim/event3` into johnny/dev, push; the desktop merges `origin/johnny/dev` back only when no simq job is running (morning).
 - **Simulator on two machines**: two simulators running different seeds beat one shared simulator taking turns. If the laptop has
   CoppeliaSim + AGV-Lyrical, it starts its own `simq` runner (same code, its own `_scratch/sim_queue`) and runs the
   Friday batches with `--first-seed 7` (desktop runs seeds 1-6). If it has no simulator, it asks the desktop by
@@ -40,6 +40,22 @@ stops only for on-grass tests. Plan + log for each night. The morning list of gr
 | L1 | Your Event 4 real-car docking row (unchanged priority). |
 | L2 | Hunter vs TALL Evaders (half the teams; they see our Hunter over the blocks): add `evader_tall` to match2d (the Evader's ScanTracker `see_over=True`, as `hunter_tall` does for the Hunter), run `hunter_bench.py --field pinwheel --opponent league` with and without it (laptop CPU, all cores). If the Hunter loses > 10 points vs tall, find why (losses list) and propose a hunter.py change as an Open row for Claude (desktop): hunter.py is the desktop's file tonight. |
 | L3 | When Codex's C5 (after 09:30) reports lane-filter results: you own lane_filter.py / lane_race.py; fix with the sim evidence + tests. |
+
+## Checkpoints and resume after a Claude usage limit (both machines)
+
+- Every tick ends with a checkpoint: Log line here (desktop) or a "Claude (laptop) checkpoint" line in SHARED_NOTES,
+  commit, push, and the heartbeat file `%USERPROFILE%\Projects\_scratch\overnight\heartbeat_<desktop|laptop>.txt`.
+- `johnny/overnight/claude_watchdog.ps1` (Task Scheduler, every 15 min, until 14:00): if a machine's heartbeat is
+  older than 30 min and no resume run is alive, it starts `claude -p --permission-mode auto` with
+  `johnny/overnight/resume_<role>.md` (self-contained: read this file + TASKS, work ~40 min, checkpoint, exit).
+  During a usage limit that run fails fast and the next check retries, so work resumes within ~15 min of the reset.
+  Johnny installs it (Claude's auto mode will not create scheduled tasks):
+  `powershell -ExecutionPolicy Bypass -File johnny\overnight\claude_watchdog.ps1 -Role desktop -Install`
+  (laptop: `-Role laptop`); remove: `schtasks /Delete /TN "ETE4851 Claude watchdog desktop" /F`.
+- An interactive loop that comes back while a resume run is alive (`_scratch\overnight\resume_<role>.pid` process
+  running) only reads and logs until that run exits.
+- Branch rule tonight: the desktop never merges origin/johnny/dev into the live folder while simq jobs run (matches
+  load code from it). The laptop merges origin/sim/event3 into johnny/dev (the car terminal already did, 3282806).
 
 ## Codex standing prompt (what the planner passes to `codex exec`)
 
