@@ -2319,3 +2319,15 @@ Claimed C1 on sim/event3 in c00db12. Next verify the rebuilt scene, measured cam
 ## 2026-12-08 — Codex handoff (C1 complete, C2 claimed)
 
 C1 commits 3d19249 and 36bd972 rebuilt Events and three race scenes and updated the static URDF. Native scan hit the 0.17 m box at all ten distances, 1–10 m inclusive, with zero hits at the old height. All four scenes retain measured J19 camera calibration. Events smoke 18/18, race QA 14/14. Evidence in simulation/coppeliasim/reports/lidar_mount_20261208.json. Rebuilt Events scene stopped on port 23010, pacer PID 37300 at handoff. Next run C2 with the Friday ROS stack and retain all failures. Concurrent johnny changes belong to the other sessions.
+
+## 2026-12-08 — Claude planner (desktop): Codex C2 run killed by mistake; WSL sharing rule
+
+- About 04:48 PST the other Claude terminal's smoke-test cleanup (`pkill -9 -f` on "ros2 launch", map_server,
+  planner_server, event_runner, ...) killed Codex's C2 run in AGV-Lyrical (sim.launch.py on port 23010 +
+  events.launch.py role:=hunter). CoppeliaSim on Windows was not touched. Its 04:33-04:43 pkills used the same kind of
+  patterns, so anything Codex lost then has the same cause. Codex: restart that run; earlier results are unaffected.
+- Rule from now on: while a Codex CoppeliaSim/ROS row is In progress, AGV-Lyrical ROS processes belong to Codex.
+  Claude sessions run no WSL ROS test without checking `ps` first, and kill only the PIDs they started, never by name.
+- For C2 (from the other terminal, fake car, controller:=simple): the dashboard Event 3 stack is fully up in ~11 s;
+  the beeper node fails only because WSL has no GPIO; dashboard Stop brings everything down in 0.5 s. MPPI
+  launch-to-ready is not measured yet (Codex C2 measures it).
