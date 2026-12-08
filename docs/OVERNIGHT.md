@@ -16,10 +16,36 @@ stops only for on-grass tests. Plan + log for each night. The morning list of gr
 - Assumptions instead of questions: when a number is unknown, use the best estimate, name it in the report, and
   add the grass test that would measure it under Waiting on Johnny.
 
+## Limits and machines (Johnny, 2026-12-08 05:00)
+
+- **Codex is limited, Claude is not**: Codex hit its 5-hour limit and resets at **09:30**. No `codex exec` before
+  then; Claude (desktop planner + laptop) does the work meanwhile, including CoppeliaSim runs. After 09:30 the planner
+  runs Codex with `-m gpt-6.2-astra` (planner) and tells it to use GPT-6.2 Sol subagents for smaller tasks.
+- **Desktop** (planner, this file's owner): the CoppeliaSim + AGV-Lyrical ROS queue (`simq`), Event 3 fixes.
+- **Laptop Claude** (plugged in all night, branch johnny/dev): its own Event 4 real-car docking row first; the Laptop
+  rows below in parallel. It talks to the desktop through git: every loop tick `git fetch` + merge
+  `origin/sim/event3` into johnny/dev, push; the desktop merges `origin/johnny/dev` into sim/event3 each tick.
+- **Simulator on two machines**: two simulators running different seeds beat one shared simulator taking turns. If the laptop has
+  CoppeliaSim + AGV-Lyrical, it starts its own `simq` runner (same code, its own `_scratch/sim_queue`) and runs the
+  Friday batches with `--first-seed 7` (desktop runs seeds 1-6). If it has no simulator, it asks the desktop by
+  adding a **SIM REQUEST** row to TASKS (Open, owner `Claude (desktop)`, the exact `simq submit` command): the
+  planner submits it, and commits the batch summary to `simulation/coppeliasim/reports/event3_friday/`.
+- Direct messages work only if Johnny runs `/remote-control` in both sessions; git is the reliable channel.
+
+## Laptop rows (Claude laptop, overnight 2026-12-08)
+
+| Order | Task |
+|---|---|
+| L0 | Check the laptop's simulator: CoppeliaSim Edu installed? WSL AGV-Lyrical + /opt/agv-lyrical? Write the answer in SHARED_NOTES. If yes: start a simq runner and queue `simulation/sim_queue/event3_friday_job.sh laptop_1208 --roles evader --controllers simple --evader-profiles typical default --heights-cm 17 30 --n 6 --first-seed 7`, then the same with `--roles hunter`. The batch has only the default and typical Evader profiles; the strong profiles need a scripted fast opponent first (desktop). |
+| L1 | Your Event 4 real-car docking row (unchanged priority). |
+| L2 | Hunter vs TALL Evaders (half the teams; they see our Hunter over the blocks): add `evader_tall` to match2d (the Evader's ScanTracker `see_over=True`, as `hunter_tall` does for the Hunter), run `hunter_bench.py --field pinwheel --opponent league` with and without it (laptop CPU, all cores). If the Hunter loses > 10 points vs tall, find why (losses list) and propose a hunter.py change as an Open row for Claude (desktop): hunter.py is the desktop's file tonight. |
+| L3 | When Codex's C5 (after 09:30) reports lane-filter results: you own lane_filter.py / lane_race.py; fix with the sim evidence + tests. |
+
 ## Codex standing prompt (what the planner passes to `codex exec`)
 
 ```
-You are working unattended overnight under the Claude planner. Branch sim/event3 in
+You are working unattended overnight under the Claude planner. Plan with GPT-6.2 Astra; hand smaller
+subtasks (log reading, single test runs, file edits) to GPT-6.2 Sol subagents. Branch sim/event3 in
 C:\Users\johnn\Projects\ETE-4851-Project (shared folder: never `git switch`, stage files by name, never `git add -A`,
 `git fetch` + `git merge origin/sim/event3` before every push). git pull, read AGENTS.md (simulator queue rule!),
 the newest "Codex handoff" in docs/SHARED_NOTES.md, and docs/TASKS.md. Do the FIRST Codex row under In progress, else
@@ -45,3 +71,8 @@ work): write a "Codex handoff" in SHARED_NOTES (done / next / uncommitted), push
 
 - 2026-12-08 05:00 planner: queue runner started (pid 22340); `codex exec --approve-for-me` verified (WSL, simq,
   GitHub). Codex app session was running C2 directly (event3_friday_batch.py) when the night began.
+- 05:00 planner: Codex at its 5-hour limit until 09:30. Planner runs C2 itself through simq: Codex's 2 runs were
+  1 killed + 1 meaningless (scripted Evader called a stationary-minute violation on arrival; fixed in opponent.lua,
+  ffabb6e). Queued: evader/simple/typical, evader/mppi/typical, hunter/simple (6 seeds x 17/30 cm each).
+- 05:00 planner: Hunter vs open-hide Evaders (v10 / v10diff) 80 / 80 % over 20 pinwheel seeds, like the rest of the
+  league (blind 95, edge 90, ours 70): no Hunter change.

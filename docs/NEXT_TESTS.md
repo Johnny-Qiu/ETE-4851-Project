@@ -12,16 +12,15 @@ Need: the car, a tape measure, tape for a start mark, a cardboard box (~robot si
 Everything below already ran in ROS on the desktop with a fake car; nothing has moved the real car yet.
 
 ### A. Code onto the Pi (5 min)
-The new code is on `sim/event3`. If Claude has merged it into `johnny/dev` (ask), just `git pull`; otherwise:
+Merged into `johnny/dev` (3282806), so the Pi stays on its usual branch:
 
     cd ~/ETE-4851-Project && git status            # must be clean apart from logs
-    git fetch && git checkout sim/event3 && git pull
+    git checkout johnny/dev && git pull
     cd ros2_ws && source /opt/ros/lyrical/setup.bash
     colcon build --packages-select robot_description robot_navigation robot_hardware robot_perception robot_bringup
     source install/setup.bash
     python3 -c "import robot_navigation.goal_follower; print('ok')"
 
-(Afterwards `git checkout johnny/dev` gives James his race branch back; sim/event3 already contains it as of 04:30.)
 
 ### B. J9 with the simple follower (20 min)
 Car on a taped start mark, nose along an open 6 m line. Three SSH terminals, all `source`d as above.

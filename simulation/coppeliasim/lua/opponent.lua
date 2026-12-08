@@ -185,7 +185,9 @@ local function typical(referee,elapsed,active)
             if not actor.hide_s then
                 actor.state='DEPLOY'
                 goal=cfg.hide
-                if distance(actor.position,goal)<.025 then actor.hide_s=elapsed end
+                -- Arrived: stop on this tick. Reporting the last approach speed with hide_s set made
+                -- FridayReferee call a stationary-minute violation at arrival (Claude planner 2026-12-08).
+                if distance(actor.position,goal)<.025 then actor.hide_s=elapsed;goal=nil end
             else
                 actor.state=actor.fleeing and 'FLEE' or 'HIDE'
                 if not actor.fleeing and actor.sees_our_robot and actor.previous_own then
