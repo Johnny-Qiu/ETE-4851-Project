@@ -74,8 +74,13 @@ class LaneRace(HeadingRace):
         ok, why = super().start(now, wall)
         if not ok:
             return ok, why
-        # No fresh frame: the car is staged at the lane centre by hand (race procedure).
-        self.filter.start(yaw, sum(ys) / len(ys) if ys else 0., sum(psis) / len(psis) if psis else None)
+        # Seed from the cameras only when BOTH are fresh and agree; otherwise trust the hand staging at the centre.
+        # A lone or disagreeing camera may sit on a seam, and seeding from it would gate the good camera out for
+        # the whole run (final review 2026-12-08).
+        if len(ys) == 2 and max(ys) - min(ys) <= self.filter.reacquire_spread_m:
+            self.filter.start(yaw, sum(ys) / 2, sum(psis) / 2)
+        else:
+            self.filter.start(yaw, 0.)
         return True, 'race started with lane filter'
 
     def lane_input(self, value, now, received):

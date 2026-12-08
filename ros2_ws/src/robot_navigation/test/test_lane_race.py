@@ -135,3 +135,30 @@ def test_drive_ready_rule():
     assert not drive_ready(dict(free, heading_hold=True), lane_filter=True)     # unblended hold also fights
     assert not drive_ready(dict(free, state='disarmed'), lane_filter=True)
     assert not drive_ready({}, lane_filter=True)
+
+
+@pytest.mark.parametrize('both_fresh', [True, False])
+def test_start_ignores_disagreeing_or_lone_camera(both_fresh):
+    # Car staged at the centre; the rear camera sits on a seam and reads the car 0.6 m left (rear offset -0.6).
+    race = make_race()
+    feedback(race, 0.)
+    if both_fresh:
+        race.lane_input(lane(0., 'front', lateral_offset_m=0.), 0., 0.)
+    race.lane_input(lane(0., 'rear', lateral_offset_m=-.6), 0., 0.)
+    assert race.start(0., 0.)[0]
+    for step in range(1, 200):
+        now = step / 25
+        feedback(race, now, .7)
+        race.lane_input(lane(now, 'rear', lateral_offset_m=-.6), now, now)    # seam camera first every time
+        race.lane_input(lane(now, 'front', lateral_offset_m=0.), now, now)
+        race.tick(now, now)
+    assert abs(race.filter.y) < .1
+
+
+def test_start_uses_agreeing_cameras():
+    race = make_race()
+    feedback(race, 0.)
+    race.lane_input(lane(0., 'front', lateral_offset_m=.2), 0., 0.)
+    race.lane_input(lane(0., 'rear', lateral_offset_m=-.2), 0., 0.)          # both: car 0.2 m left
+    assert race.start(0., 0.)[0]
+    assert race.filter.y == pytest.approx(.2, abs=.01)
