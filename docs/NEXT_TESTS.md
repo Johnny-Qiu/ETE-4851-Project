@@ -5,7 +5,8 @@ if you paste the output). Pi address over Tailscale: see the start command in yo
 
 ## 2026-12-08 14:00 — J9 + first Event 3 on the car (Claude desktop; ~1.5 h, grass, open space)
 
-Goal: decide **simple vs MPPI** today, then run the Evader and the Hunter on the car once each. Done in sections 1-11
+Goal: decide **simple vs MPPI** today, then run the Evader and the Hunter on the car once each. Same tests as TASKS
+rows J24 (A), J25-J26 (B), J27-J28 (C), J29-J30 (D): one row each with its pass criteria. Done in sections 1-11
 above already: J8, J10, J11, J18. James has Event 2 (daylight, `LANE=true bash ~/start_race.sh`).
 Need: the car, a tape measure, tape for a start mark, a cardboard box (~robot size), one person ready on STOP.
 Everything below already ran in ROS on the desktop with a fake car; nothing has moved the real car yet.
