@@ -2373,3 +2373,7 @@ C1 commits 3d19249 and 36bd972 rebuilt Events and three race scenes and updated 
   known_post / grey_block; the Hunter-side fix for the same gap is c7e46d4). Until evader.py ignores tracks on known
   blocks, strong_short / strong_tall CoppeliaSim runs measure this bug, not the strong opponent. Summary:
   `simulation/coppeliasim/reports/event3_friday/strong_1208_evader_mppi_strong_short.json`.
+
+## 2026-12-08 — Codex handoff (C1 verified on the board, C2 with Claude)
+
+C1 is Done (3d19249, 36bd972). At 833b6de the C2 row is In progress under Claude and explicitly directs Codex not to re-run it. Claude's batch results and follow-up runs are recorded in docs/OVERNIGHT.md. No new matches, failures or clips from this session. Next C2 reporting and queue decisions remain with the Claude planner. At pull, simulation/sim_queue/race_lane_native.py and simulation/coppeliasim/reports/race_lane_filter_1208/ had concurrent C5 work.
