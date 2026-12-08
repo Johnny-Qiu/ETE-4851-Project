@@ -15,6 +15,7 @@ import high_school_demo  # noqa: E402
 
 FRAME = struct.Struct('<2sBBIIhhHHH')
 REAR_CENTER = int(json.loads((tug.CONFIG / 'drive_setup.json').read_text())['rear_center_us'])
+FRONT_CENTER = int(json.loads((tug.CONFIG / 'drive_setup.json').read_text())['front_center_us'])
 
 
 class FakeBoard:
@@ -147,15 +148,15 @@ class Tug(unittest.TestCase):
 class DemoDefaults(unittest.TestCase):
     def test_demo_locks_rear_servo_by_default(self):
         a = high_school_demo.build_parser().parse_args([])
-        self.assertEqual(a.steer_mode, 'front')  # rear servo held at rear_center_us (tug rope hits the rear axle)
+        self.assertEqual(a.steer_mode, 'rear')  # board S1 = PHYSICAL rear axle (rope end) held at front_center_us
         a.__dict__.update(duration=3.0)
         clock = Clock()
         board = FakeBoard(clock, lambda t: 90.0 + min(10.0, max(0.0, (t - 0.5) * 20)), fault_at=1.5)
         with tempfile.TemporaryDirectory() as d:
             high_school_demo.run(a, board, clock=clock, sleep=clock.sleep, log_dir=d, status_path=None)
         self.assertTrue(board.steer_log)
-        self.assertTrue(all(p2 == REAR_CENTER for _, _, p2 in board.steer_log))   # rear never moves
-        self.assertTrue(any(p1 != 1500 for _, p1, _ in board.steer_log))         # front corrects
+        self.assertTrue(all(p1 == FRONT_CENTER for _, p1, _ in board.steer_log))  # S1 = physical rear, locked
+        self.assertTrue(any(p2 != REAR_CENTER for _, _, p2 in board.steer_log))   # S2 = physical front corrects
 
 
 class DemoStatusFile(unittest.TestCase):

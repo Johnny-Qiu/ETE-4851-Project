@@ -2,8 +2,11 @@
 """HIGH SCHOOL DEMO: tug.py with the settings used in the 2026-12-03 practice runs as defaults.
 
 Defaults: starts pulling at 100 % as soon as the board arms (no countdown, no Enter) and keeps pulling until
-Ctrl+C, heading hold on, FRONT axle steers, REAR servo LOCKED at rear_center_us (the tug rope interferes
-with the rear steering; team decision 2026-12-03, re-confirmed by Johnny 2026-12-07). --duration N stops after N s;
+Ctrl+C, heading hold on, the PHYSICAL FRONT (LiDAR end) steers and the PHYSICAL REAR (non-LiDAR end, where the rope
+is) is LOCKED: the rope interferes with the rear steering (Johnny 2026-12-07). Board names are the OLD orientation
+(drive_setup.json _s1_notes): board 'front' servo S1 / front_center_us = physical REAR axle, board 'rear' S2 /
+rear_center_us = physical FRONT. So --steer-mode rear (board name) = physical front steers, physical rear locked.
+Confirmed on the car 2026-12-07: in board 'front' mode S1 moved and the physical front did not turn. --duration N stops after N s;
 --countdown N waits N s first (the board disarms during a countdown and is re-armed at the pull; harmless).
 Same program as tug.py otherwise; every option can still be overridden.
 
@@ -260,9 +263,10 @@ def build_parser():
                     help='start N s after arming (demo default 0 = start immediately; -1 = wait for Enter)')
     ap.add_argument('--reverse', action='store_true', help='pull by driving backwards (rope on the front)')
     ap.add_argument('--no-hold', action='store_true', help='steering stays centred')
-    ap.add_argument('--steer-mode', choices=('front', 'rear', '4ws'), default='front',
-                    help='front (demo default): only the front axle steers, rear servo LOCKED at rear_center_us; '
-                         'rear: only the rear axle steers, front servo held centred; 4ws: both axles')
+    ap.add_argument('--steer-mode', choices=('front', 'rear', '4ws'), default='rear',
+                    help='BOARD names (old orientation). rear (demo default): board S2 steers = PHYSICAL FRONT (LiDAR '
+                         'end); board S1 = PHYSICAL REAR held at front_center_us (locked for the rope). front: the '
+                         'opposite. 4ws: both axles')
     ap.add_argument('--kp', type=float, default=0.8, help='steering rad per rad of heading error')
     ap.add_argument('--ki', type=float, default=0.3)
     ap.add_argument('--max-steer-deg', type=float, default=8.0, help='max axle angle for corrections (lock 15.84)')

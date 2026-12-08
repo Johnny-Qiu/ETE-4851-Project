@@ -2104,3 +2104,7 @@ Details: docs/EVADER_TUNING_LOG.md "v9 plan", Step 1. Data `johnny/test_logs/202
   as tug.py: Johnny 2026-12-07, the tug rope interferes with the rear steering. It was `rear` since 94b9988.
   Caution: the board names are the OLD orientation (drive_setup.json `_s1_notes`); check with wheels up which
   physical axle stays still before a pull.
+- CORRECTION (same day, on the car): board names are swapped vs the car. In `front` mode S1 moved and the physical
+  front (LiDAR end) did not turn; S1 = physical rear. Demo default is back to `--steer-mode rear` = physical front
+  steers, physical rear (rope end) locked at **front_center_us**. tug.py still defaults to `front` (= physical front
+  locked); not changed.
