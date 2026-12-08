@@ -2,7 +2,7 @@
 
 Run: PYTHONPATH=../robot_description python -m pytest -q test/test_lane_steer_sim.py
 The car is simulated in the lane frame (lane direction 0). Steering reaches the wheels after `lag_s`; a constant
-steering bias (the car pulls left) and a sideways crab that wheels/IMU cannot see act on the TRUE pose only. Both
+steering bias (the car pulls left; 0.5 deg measured from the 2026-12-08 lane runs) and a sideways crab that wheels/IMU cannot see act on the TRUE pose only. Both
 cameras report the true pose with noise, dropouts and occasional jumps; the controller sees only the filter.
 """
 
@@ -18,8 +18,8 @@ X_CAM = {'front': .17, 'rear': -.11}
 CAP = 2 * math.tan(math.radians(6.)) / WHEELBASE   # |wz| / |v| at the 6 deg cap
 
 
-def run_leg(v, seconds, lag_s=.3, bias_deg=2., crab_mps=.01, cam_hz=15., dropout=.1, jump_p=.05, seed=0,
-            y0=0., yaw_drift_rad_s=math.radians(.5) / 60):
+def run_leg(v, seconds, lag_s=.3, bias_deg=.5, crab_mps=.01, cam_hz=15., dropout=.1, jump_p=.05, seed=0,
+            y0=0., yaw_drift_rad_s=math.radians(.5) / 60, psis=None):
     rng = random.Random(seed)
     dt = .04
     y, psi = y0, 0.
@@ -50,6 +50,8 @@ def run_leg(v, seconds, lag_s=.3, bias_deg=2., crab_mps=.01, cam_hz=15., dropout
         y += (v * math.sin(psi) + crab_mps) * dt
         lane.predict(v, psi + yaw_drift_rad_s * (t + dt), dt)
         out.append(y)
+        if psis is not None:
+            psis.append(psi)
     return out, lane
 
 
@@ -89,7 +91,7 @@ def test_no_oscillation_growth(v):
 
 
 def test_pull_offset_removed():
-    # The car pulls left (2 deg) and crabs 1 cm/s: the integral must work the offset out, not just hold it.
+    # The car pulls left (measured ~0.5 deg, 2026-12-08) and crabs 1 cm/s: the integral must work the offset out.
     ys, _ = run_leg(.84, 35., dropout=0., jump_p=0.)
     tail = ys[-250:]
     assert sum(abs(y) for y in tail) / len(tail) < .03
@@ -108,3 +110,22 @@ def test_cap_and_stop():
     # Reversing with the car left of centre: yaw must INCREASE so v*sin(psi) < 0 carries it back right.
     assert lane_steer(1., 0., -1., WHEELBASE) == pytest.approx(CAP)
     assert lane_steer(.3, .1, 0., WHEELBASE) == 0.
+
+
+@pytest.mark.parametrize('v', [.75, -.9, 1.5, -1.7])
+def test_stable_with_long_loop_delay(v):
+    # Night 2026-12-08 lane runs weaved +-17 deg (50 %) and +-40 deg (100 %), period ~2.4 s: the real IMU ->
+    # wheels delay is longer than the 0.3 s modelled first. Must stay calm at 0.6 s with night-like cameras.
+    psis = []
+    ys, _ = run_leg(v, 30., lag_s=.6, bias_deg=.5, dropout=.7, jump_p=.2, seed=1, psis=psis)
+    tail = psis[100:]
+    assert math.degrees(max(tail) - min(tail)) / 2 < 10.
+    assert max(abs(y) for y in ys) < .5
+
+
+@pytest.mark.parametrize('v', [1.5, -1.7])
+def test_full_speed_pull_removed(v):
+    # Measured pull 2026-12-08: steering +0.03 of travel on both legs (~0.5 deg); 1 deg here for margin.
+    ys, _ = run_leg(v, 30., bias_deg=1., dropout=0., jump_p=0.)
+    tail = ys[-250:]
+    assert abs(sum(tail) / len(tail)) < .05

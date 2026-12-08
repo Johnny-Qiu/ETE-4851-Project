@@ -2213,3 +2213,19 @@ Details: docs/EVADER_TUNING_LOG.md "v9 plan", Step 1. Data `johnny/test_logs/202
   `lane centre (coasting)`), lane_rejected. Abort if it weaves: that is the steering cap / lookahead to retune.
 - Watch item: if the car ever ends near a line, both cameras can agree on the neighbouring lane and the filter
   re-locks onto it (seen once in the Dec 3 14:37 replay). Lane steering should keep the car away from the lines.
+
+## 2026-12-08 — Lane-filter mode first runs (night, streetlights + flashlight) and steering retune (Claude Code)
+
+- Runs (James): 50 % race_20261208_005300 DONE 74.0 s, 100 % race_20261208_005558 DONE 39.6 s (logs in
+  `johnny/test_logs/2026-12-08_lane_filter_night/`). Both weaved: IMU yaw +-9 deg uphill / +-17 deg return at 50 %,
+  +-40 deg both legs at 100 %, period 2.2-2.6 s, steering hitting the 6 deg cap at 100 %.
+- Cause: real IMU -> wheels loop delay ~0.4-0.6 s (servo alone responds in 80-160 ms). In the sim the old gains
+  (lookahead 0.9|v|) are stable at 0.3 s delay but weave +-35 deg at 0.45 s. Measured steering pull is small:
+  mean steering +0.03 of travel on both legs (~0.5 deg), not the 2 deg the sim assumed.
+- Retune (lane_filter.py): lookahead 1.4|v| (heading gain 1.4/s, was 2.2/s), integral moved to curvature with rate
+  scaled 1/v^2 (same time response at every speed; the per-metre integral blew up at full speed with delay),
+  clamped to 2 deg axle. Sim at 0.45-0.6 s delay with night-like cameras: +-6 deg; daylight with 0.5 deg pull:
+  worst 0.22 m. New tests: test_stable_with_long_loop_delay (fails on the old gains), test_full_speed_pull_removed.
+- Night camera data still poor at 100 % (74 accepted frames in 40 s); daylight remains the real test.
+- Next (Johnny): same commands (`LANE=true bash ~/start_race.sh`, race_go.py), 50 % first. Expect a slower, smoother
+  return to centre than before; send the SUMMARY line + whether it still weaves.

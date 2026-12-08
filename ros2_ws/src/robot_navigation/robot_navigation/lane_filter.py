@@ -104,37 +104,44 @@ class LaneFilter:
 
 
 
-LOOKAHEAD_PER_MPS = .9     # sim 2026-12-08: 0.6 limit-cycled at 1.5-1.8 m/s with 0.3 s steering lag
-KI = .45                   # integral on the lead-point error per metre travelled: removes the left pull + crab
+LOOKAHEAD_PER_MPS = 1.4    # 2026-12-08 night lane runs weaved at 0.9 (real IMU->wheels delay ~0.4-0.6 s); 1.4 stays
+                           # calm to 0.6 s in the sim (test_stable_with_long_loop_delay)
+KI_CURVATURE = .2          # integral curvature rate per metre of lead-point error, scaled by 1/v^2 so the loop
+                           # behaves the same in time at every speed (the pull reaches y through v^2)
+MAX_INTEGRAL_AXLE_RAD = math.radians(2.)   # integral may trim at most 2 deg of virtual axle (measured pull ~0.5 deg)
 
 
 def lookahead(v):
     return max(.65, LOOKAHEAD_PER_MPS * abs(v))
 
 
-def lane_steer(y, psi, v, wheelbase, integral=0., max_axle_rad=math.radians(6.)):
+def lane_steer(y, psi, v, wheelbase, integral_k=0., max_axle_rad=math.radians(6.)):
     """Yaw-rate command toward the lane centre, both directions of travel (v signed, - = reversing downhill).
 
-    Error on a lead point L ahead in the direction of travel: e = y + sign(v) L sin(psi), plus KI * integral;
-    curvature k = -2 e / L^2 (HeadingRace.steering_trim's law), wz = v k. Reversing, the car's left is the travel
-    direction's right; the signed v in wz = v k turns the reversing car back toward the centre. Capped at
-    max_axle_rad of virtual 4WS axle angle (|wz| <= |v| 2 tan(cap) / wheelbase); 0 below 0.05 m/s."""
+    Error on a lead point L ahead in the direction of travel: e = y + sign(v) L sin(psi); curvature
+    k = -2 e / L^2 + integral_k (pure-pursuit form; HeadingRace.steering_trim uses -e/L^2), wz = v k. Reversing,
+    the car's left is the travel direction's right; the signed v in wz = v k turns the reversing car back toward
+    the centre. Capped at max_axle_rad of virtual 4WS axle angle (|wz| <= |v| 2 tan(cap) / wheelbase); 0 below
+    0.05 m/s."""
     if abs(v) < .05:
         return 0.
     look = lookahead(v)
-    e = y + math.copysign(look, v) * math.sin(psi) + KI * integral
-    wz = -2. * v * e / look ** 2
+    e = y + math.copysign(look, v) * math.sin(psi)
+    wz = v * (-2. * e / look ** 2 + integral_k)
     limit = abs(v) * 2 * math.tan(max_axle_rad) / wheelbase
     return max(-limit, min(limit, wz))
 
 
 class LaneSteer:
-    """lane_steer with the integral state. The integral accumulates the lead-point error per metre travelled
-    (so it does not wind up while stopped at the turnaround) and is clamped to +-0.5 m*m."""
+    """lane_steer with an integral on CURVATURE, which cancels a steady steering pull the same way at every speed
+    and on both legs (a wheel-angle pull is a curvature offset). Its rate is KI_CURVATURE * e / v^2: a curvature
+    reaches the lateral position through v^2, so this keeps the integral's time response independent of speed (a
+    per-metre rate destabilised it at full speed with the real loop delay). Frozen below 0.05 m/s (no wind-up at
+    the turnaround); clamped to MAX_INTEGRAL_AXLE_RAD of virtual axle angle."""
 
     def __init__(self, max_axle_rad=math.radians(6.)):
         self.max_axle_rad = max_axle_rad
-        self.integral = 0.
+        self.integral = 0.        # curvature, 1/m
 
     def reset(self):
         self.integral = 0.
@@ -142,5 +149,6 @@ class LaneSteer:
     def step(self, y, psi, v, wheelbase, dt):
         if abs(v) >= .05:
             e = y + math.copysign(lookahead(v), v) * math.sin(psi)
-            self.integral = max(-.5, min(.5, self.integral + e * abs(v) * dt))
+            limit = 2 * math.tan(MAX_INTEGRAL_AXLE_RAD) / wheelbase
+            self.integral = max(-limit, min(limit, self.integral - KI_CURVATURE * e * dt / max(v * v, .25)))
         return lane_steer(y, psi, v, wheelbase, self.integral, self.max_axle_rad)
