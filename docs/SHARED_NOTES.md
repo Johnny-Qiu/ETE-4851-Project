@@ -2331,3 +2331,9 @@ C1 commits 3d19249 and 36bd972 rebuilt Events and three race scenes and updated 
 - For C2 (from the other terminal, fake car, controller:=simple): the dashboard Event 3 stack is fully up in ~11 s;
   the beeper node fails only because WSL has no GPIO; dashboard Stop brings everything down in 0.5 s. MPPI
   launch-to-ready is not measured yet (Codex C2 measures it).
+- (later, same day) Dashboard Event 3 is startable (8bf97a7): role / blocks / Evader profile / start heading /
+  controller / max speed; Start = car + game_car (beeper live) + events_car, then `johnny/event3/game_go.py --check`
+  waits for READY (base, EKF, TF, LiDAR, tracker, adapter, navigate_to_pose, costmap, event_runner, beeper, CPU);
+  GO = `game_go.py --go` (arm + /game/start, prints the game; Ctrl+C = /game/reset + disarm). WSL fake-car run of the
+  exact dashboard command: all OK 11 s after launch except the beeper (no GPIO in WSL); Stop took the stack down in
+  0.5 s. Test sheet for Johnny: NEXT_TESTS.md "2026-12-08 14:00".
