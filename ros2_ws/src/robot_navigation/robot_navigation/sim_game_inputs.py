@@ -19,9 +19,10 @@ from nav_msgs.msg import Odometry
 from sensor_msgs.msg import LaserScan
 from ament_index_python.packages import get_package_share_directory
 from robot_description.geometry import load_geometry,load_mount
-from .events import TradingPost,corners,wrap,BOUND
+from .events import Track,TradingPost,corners,wrap,BOUND
 from .parameters import render
 from .game_inputs import tracker_tracks
+from .friday_referee import FridayReferee
 from .simulation_fixtures import oracle_track,oracle_tags,shot_geometry,oracle_detectable,post_rectangles
 
 
@@ -41,6 +42,8 @@ class SimulationGameInputs(Node):
         parameters=render((share/'config/nav2_initial.yaml').read_text(),self.geometry,json.loads(cad.read_text()))
         footprint=json.loads(parameters['local_costmap']['local_costmap']['ros__parameters']['footprint'])
         self.own_size=(2*max(abs(p[0]) for p in footprint),2*max(abs(p[1]) for p in footprint))
+        self.friday=self.new_friday_referee()
+        self.opponent_state=None;self.speed=0.
         self.trade_rule=TradingPost((0,0),self.posts,self.geometry['wheelbase_m'],self.geometry['track_width_m'])
         self.mode=get('perception_mode')
         if self.mode not in ('oracle','tracker'):raise ValueError('perception_mode must be oracle or tracker')
@@ -55,6 +58,7 @@ class SimulationGameInputs(Node):
         self.create_subscription(String,'/perception/tracks',self.tracks,10)
         self.create_subscription(String,'/simulation/game_status',self.game_status,10)
         self.create_subscription(String,'/simulation/beep',self.beep,10)
+        if self.friday:self.create_subscription(String,'/simulation/opponent_state',self.native_opponent,10)
         self.create_subscription(String,'/simulation/contacts',lambda m:setattr(self,'contacts',json.loads(m.data)['collision_steps']),10)
         self.create_service(Trigger,'/game/start',self.start)
         self.create_service(Trigger,'/game/reset',self.reset)
@@ -62,10 +66,16 @@ class SimulationGameInputs(Node):
 
     def now(self):return self.get_clock().now().nanoseconds*1e-9
 
+    def new_friday_referee(self):
+        if self.scenario.get('rules')=='event3_friday':
+            return FridayReferee(self.role,self.own_size,self.scenario['opponent'],self.posts,self.occluders)
+        return None
+
     def odom(self,msg):
         q=msg.pose.pose.orientation;p=msg.pose.pose.position
         self.pose=(p.x,p.y,math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z)))
         self.pose_time=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9;self.pose_wall=time.monotonic()
+        self.speed=math.hypot(msg.twist.twist.linear.x,msg.twist.twist.linear.y)
 
     def scan(self,msg):
         values=[]
@@ -77,6 +87,15 @@ class SimulationGameInputs(Node):
         self.scan_time=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9
 
     def tracks(self,msg):self.tracker=json.loads(msg.data);self.tracker_wall=time.monotonic()
+
+    def native_opponent(self,msg):
+        self.opponent_state=json.loads(msg.data)
+
+    def current_opponent_state(self):
+        state=self.opponent_state
+        if state and abs(state['time']-self.pose_time)<=.16:
+            return state
+        return None
 
     def game_status(self,msg):
         self.status=json.loads(msg.data)
@@ -90,11 +109,19 @@ class SimulationGameInputs(Node):
 
     def reset(self,request,response):
         self.ref_start=None;self.freeze_time=None;self.hit=False;self.pending=[];self.beep_records=[];self.visited=set();self.exit_authorized=False;self.out_of_bounds=False;self.opponent_shot=False;self.opponent_move_at=None
+        self.friday=self.new_friday_referee();self.opponent_state=None;self.status={}
         self.referee.publish(String(data=json.dumps(dict(active=False))))
         response.success=True;response.message='Simulation referee reset';return response
 
     def opponent(self):
         cfg=self.scenario.get('opponent')
+        if self.friday:
+            state=self.current_opponent_state()
+            if state and state['active'] and self.ref_start is not None:
+                return Track(cfg['id'],state['x'],state['y'],vx=state['vx'],vy=state['vy'],
+                             seen=state['time']-self.ref_start,yaw=state['yaw'],length=cfg['length_m'],
+                             width=cfg['width_m'],moving_for=state.get('moving_for',0.))
+            return None
         if cfg and self.opponent_move_at is not None:cfg=dict(cfg,move_at_s=self.opponent_move_at)
         stamp=min(self.pose_time,self.freeze_time) if self.freeze_time is not None else self.pose_time
         target=oracle_track(stamp-self.ref_start,cfg) if cfg and self.ref_start is not None else None
@@ -104,6 +131,10 @@ class SimulationGameInputs(Node):
     def beep(self,msg):
         if self.ref_start is None or self.pose is None or time.monotonic()-self.pose_wall>.3:return
         duration=float(json.loads(msg.data)['duration_s']);elapsed=self.now()-self.ref_start
+        if self.friday:
+            if self.role=='hunter' and math.isfinite(duration) and duration>0:
+                self.friday.beep(elapsed,duration,self.pose,self.current_opponent_state())
+            return
         record=dict(elapsed_s=elapsed,duration_s=duration,role=self.role,valid=False)
         if self.role=='hunter':
             target=self.opponent()
@@ -153,23 +184,37 @@ class SimulationGameInputs(Node):
                 # Reactive scripted Evader: it bolts once our Hunter is within its sensing
                 # range (opponent.lua gets the same time through the referee authority).
                 self.opponent_move_at=min(cfg['move_at_s'],elapsed+cfg.get('flee_reaction_s',.5))
-            self.resolve_beeps(now)
-            if self.role=='evader' and target and not self.opponent_shot and elapsed>=63:
-                geometry=shot_geometry(self.pose,(*target.xy,target.yaw),self.own_size,(target.length,target.width),self.posts,self.occluders)
-                if geometry['within_rule_range'] and geometry['line_of_sight']:
-                    self.pending.append(dict(kind='hit',until=now+.5));self.opponent_shot=True
-            wheel_centers=corners(self.pose,self.geometry['wheelbase_m'],self.geometry['track_width_m'])
-            crossed=any(max(abs(x),abs(y))>BOUND+self.geometry['wheel_radius_m'] for x,y in wheel_centers)
-            if crossed and not self.exit_authorized:self.out_of_bounds=True
+            if self.friday:
+                self.friday.tick(elapsed,self.pose,self.speed,self.status.get('state'),self.current_opponent_state())
+                self.hit=self.friday.valid_hit
+                self.out_of_bounds=self.friday.out_of_bounds
+            else:
+                self.resolve_beeps(now)
+                if self.role=='evader' and target and not self.opponent_shot and elapsed>=63:
+                    geometry=shot_geometry(self.pose,(*target.xy,target.yaw),self.own_size,(target.length,target.width),self.posts,self.occluders)
+                    if geometry['within_rule_range'] and geometry['line_of_sight']:
+                        self.pending.append(dict(kind='hit',until=now+.5));self.opponent_shot=True
+                wheel_centers=corners(self.pose,self.geometry['wheelbase_m'],self.geometry['track_width_m'])
+                crossed=any(max(abs(x),abs(y))>BOUND+self.geometry['wheel_radius_m'] for x,y in wheel_centers)
+                if crossed and not self.exit_authorized:self.out_of_bounds=True
             data['hit_confirmed']=self.hit
-        if started and (self.hit or self.status.get('state')=='DONE') and self.freeze_time is None:self.freeze_time=now
+        terminal=self.friday.result if self.friday else self.hit or self.status.get('state')=='DONE'
+        if started and terminal and self.freeze_time is None:self.freeze_time=now
         authority=dict(active=started,start_s=self.ref_start or 0.)
         if self.freeze_time is not None:authority['stop_s']=self.freeze_time
         if self.opponent_move_at is not None:authority['opponent_move_at_s']=self.opponent_move_at
         self.referee.publish(String(data=json.dumps(authority)))
         self.observations.publish(String(data=json.dumps(data)))
-        self.report.publish(String(data=json.dumps(dict(referee_start_s=self.ref_start,elapsed_s=now-self.ref_start if started else 0.,perception_mode=self.mode,tag_source='geometry fixture gated by front LiDAR, not image detection',
-                           valid_hit=self.hit,referee_visited=sorted(self.visited),beeps=self.beep_records,opponent_move_at_s=self.opponent_move_at,collision_steps=self.contacts,out_of_bounds=self.out_of_bounds,core=self.status))))
+        report=dict(referee_start_s=self.ref_start,elapsed_s=now-self.ref_start if started else 0.,perception_mode=self.mode,tag_source='geometry fixture gated by front LiDAR, not image detection',
+                    valid_hit=self.hit,referee_visited=sorted(self.visited),beeps=self.beep_records,opponent_move_at_s=self.opponent_move_at,collision_steps=self.contacts,out_of_bounds=self.out_of_bounds,core=self.status)
+        if self.friday:
+            violation=self.friday.stationary_minute_violation_at_s
+            report.update(opponent=self.current_opponent_state(),referee_result=self.friday.result,
+                          beeps=self.friday.beeps,time_to_hide_s=self.friday.hide_s,
+                          first_discovery_s=self.friday.first_discovery_s,
+                          stationary_minute_violation=violation is not None,
+                          stationary_minute_violation_at_s=violation)
+        self.report.publish(String(data=json.dumps(report)))
 
 
 def main():
