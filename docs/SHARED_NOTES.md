@@ -2126,3 +2126,12 @@ Details: docs/EVADER_TUNING_LOG.md "v9 plan", Step 1. Data `johnny/test_logs/202
 - Events 3/4 are listed but refuse to start: there is no real-car launch (game_car.launch.py: Nav2 + event_runner
   need a wall-clock mode). Desktop/laptop Event 3 sessions: when one exists, add it to EVENTS in event_runner.py.
   Commit 98c8560.
+
+## 2026-12-07 — James/Claude: J8 watchdog on the ground PASS
+- `johnny/diagnostics/watchdog_ground_check.py` on grass, launch with `safety:=false`: straight at 0.30 m/s, then
+  /cmd_vel stops (no zero command). The car stood still **0.79 s** after the last command, **0.19 m** coast.
+  Pass limits: throttle 0 within 1.1 s (0.5 s watchdog + 2 Hz status), stopped within 3 s.
+- Log: `johnny/test_logs/2026-12-07_j8_watchdog/watchdog_ground_20261207_212409.csv`. The 20:54 / 20:56 tries did
+  not count (car never started moving on the grass). Commit 843b08c.
+- Clears the "no autonomous drives until J8" rule. Firmware since then: FW10 (gyro-only IMU) changes only the
+  BNO055 mode, not the watchdog.
