@@ -22,6 +22,7 @@ import hashlib
 import io
 import json
 import math
+import random
 from pathlib import Path
 import sys
 import time
@@ -41,7 +42,8 @@ from robot_navigation.calibration import profile  # noqa: E402
 from robot_navigation.lane_filter import to_lane_frame  # noqa: E402
 from robot_navigation.lane_race import LaneRace  # noqa: E402
 from robot_navigation.parameters import render  # noqa: E402
-from robot_navigation.race_geometry import course_point, course_position, tire_reach_lower_bound  # noqa: E402
+from robot_navigation.race_geometry import (course_point, course_position, lane_from_truth,  # noqa: E402
+                                            tire_reach_lower_bound)
 from robot_perception.lane import CameraModel, LaneDetector, cv2  # noqa: E402
 
 SPEED_DELAY_S = .06       # race_heading_native.py COMMAND_DELAY_S
@@ -206,7 +208,9 @@ def run_case(sim, scene, fraction, case, args):
     misaim = sim.buildMatrix([0., 0., 0.], [0., 0., math.radians(yaw_deg)])
     sim.setObjectMatrix(body, -1, sim.multiplyMatrices(sim.multiplyMatrices(course_pose, misaim), base_to_body))
     sim.writeCustomDataBlock(body, 'SENSOR_OPTIONS', sim.packTable(
-        dict(images=True, visualize=False, bridgeStreaming=True, raceLaneTruth=False, cameraHz=args.camera_hz)))
+        dict(images=args.lane_source == 'rendered', visualize=False, bridgeStreaming=True,
+             raceLaneTruth=args.lane_source == 'truth', cameraHz=args.camera_hz)))
+    rng = random.Random(f'{args.seed}-{fraction}-{case}')
     detector = {n: LaneDetector(CameraModel.from_config(ROOT / 'johnny/config', n), tile_seams=True)
                 for n in ('front', 'rear')}
     core = LaneRace(geometry, cameras, course['length_m'], start_edge_gap_m=START_GAP_M, speed_fraction=fraction,
@@ -267,9 +271,25 @@ def run_case(sim, scene, fraction, case, args):
                 for name, data in frame.get('images', {}).items():
                     image_stats[name]['rendered'] += 1
                     camera_q.append((frame['time'] + args.camera_latency_s, name, frame['time'], data['jpeg']))
+                if args.lane_source == 'truth' and frame.get('race_truth'):
+                    # Geometric lane truth (same contract as the detector) + 2D-sim-like noise / dropout / jumps.
+                    for lane in lane_from_truth(course, cameras, frame['race_truth'], frame['time']):
+                        name = lane['camera']
+                        image_stats[name]['rendered'] += 1
+                        if rng.random() < args.truth_dropout:
+                            image_stats[name]['dropped'] += 1
+                            continue
+                        lane['lateral_offset_m'] += rng.gauss(0., args.truth_noise_m)
+                        if rng.random() < args.truth_jump_p:
+                            lane['lateral_offset_m'] += rng.choice((-.6, .6))
+                        lane['heading_err_rad'] += rng.gauss(0., math.radians(args.truth_noise_deg))
+                        camera_q.append((frame['time'] + args.camera_latency_s, name, frame['time'], lane))
             while camera_q and camera_q[0][0] <= sim_time + 1e-6:
-                _, name, stamp, jpeg = camera_q.popleft()
-                lane = dict(camera=name, stamp=stamp, **rendered_lane(jpeg, cameras[name], detector[name]))
+                _, name, stamp, payload = camera_q.popleft()
+                if isinstance(payload, dict):
+                    lane = payload
+                else:
+                    lane = dict(camera=name, stamp=stamp, **rendered_lane(payload, cameras[name], detector[name]))
                 image_stats[name]['processed'] += 1
                 f = core.filter
                 before = (f.accepted, f.rejected, f.reacquired)
@@ -419,6 +439,13 @@ def main():
     parser.add_argument('--camera-latency-s', type=float, default=0.)
     parser.add_argument('--race-timeout-s', type=float, default=120.)
     parser.add_argument('--skip-s', type=float, default=2., help='leg start excluded from the weave / settled max')
+    parser.add_argument('--lane-source', choices=('rendered', 'truth'), default='rendered',
+                        help='truth = geometric lane truth + noise (isolates the control loop from the detector)')
+    parser.add_argument('--truth-noise-m', type=float, default=.03)
+    parser.add_argument('--truth-noise-deg', type=float, default=1.)
+    parser.add_argument('--truth-dropout', type=float, default=.1)
+    parser.add_argument('--truth-jump-p', type=float, default=.05, help='+-0.6 m lens-offset jumps (2D sim default)')
+    parser.add_argument('--seed', type=int, default=0)
     args = parser.parse_args()
     cv2.setNumThreads(1)
     sim = RemoteAPIClient(host=args.sim_host, port=args.port).require('sim')
@@ -433,6 +460,9 @@ def main():
                                  for p in sources},
                   settings=dict(steer_delay_s=args.steer_delay_s, speed_delay_s=SPEED_DELAY_S, pull_deg=args.pull_deg,
                                 camera_hz=args.camera_hz, camera_latency_s=args.camera_latency_s,
+                                lane_source=args.lane_source,
+                                truth_noise=dict(m=args.truth_noise_m, deg=args.truth_noise_deg,
+                                                 dropout=args.truth_dropout, jump_p=args.truth_jump_p, seed=args.seed),
                                 detector='LaneDetector tile_seams=True, production calibration, rendered JPEG q90',
                                 race='LaneRace (lane_filter:=true), target_overshoot 0.4, finish_odom_extension 0.10, '
                                      'filter_rear_lane_jumps true, use_confirmed_tape false, base heading hold OFF',
