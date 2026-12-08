@@ -43,6 +43,13 @@ local function sense(a,b)
     return distance(a,b)<=cfg.sensing_range_m and clearSight(a,b,cfg.sensing_height_m)
 end
 
+-- Optional sensing_fov_deg (strong Hunter: front 180 deg LiDAR); absent = 360 deg, as before.
+local function inView(point)
+    if not cfg.sensing_fov_deg or cfg.sensing_fov_deg>=360 then return true end
+    local bearing=math.atan(point[2]-actor.position[2],point[1]-actor.position[1])
+    return math.abs(math.atan(math.sin(bearing-actor.yaw),math.cos(bearing-actor.yaw)))<=math.rad(cfg.sensing_fov_deg)/2
+end
+
 local function startActor()
     actor={position=cfg.points[1],yaw=cfg.parked_yaw,state='WAIT',patrol_index=1,
         clearance=math.sqrt(cfg.length_m^2+cfg.width_m^2)/2+.02,turn_ready=0,
@@ -125,6 +132,15 @@ local function go(goal,elapsed,dt)
     return dx/d*advance/dt,dy/d*advance/dt
 end
 
+local function face(point,dt)
+    local desired=math.atan(point[2]-actor.position[2],point[1]-actor.position[1])
+    local angle=math.atan(math.sin(desired-actor.yaw),math.cos(desired-actor.yaw))
+    local turn=cfg.yaw_rate_rps*dt
+    if math.abs(angle)<=turn then actor.yaw=desired;return true end
+    actor.yaw=actor.yaw+(angle>0 and turn or -turn)
+    return false
+end
+
 function sysCall_init()
     body=sim.getObject('..');vehicle=sim.getObject('/AGV')
     cfg=sim.unpackTable(sim.readCustomDataBlock(body,'SIM_SCENARIO'))
@@ -152,6 +168,16 @@ local function approach(own)
     return nil
 end
 
+-- Optional memory_s/memory_lead_s (strong Hunter, match2d MemoryHunter): the last seen position,
+-- pushed ahead along the last seen velocity for up to memory_lead_s, until memory_s has passed.
+local function lastSeen(elapsed)
+    local m=actor.memory
+    if not cfg.memory_s or not m then return nil end
+    if elapsed-m[1]>cfg.memory_s then actor.memory=nil;return nil end
+    local lead=math.min(cfg.memory_lead_s or 0,elapsed-m[1])
+    return {bound(m[2]+m[4]*lead),bound(m[3]+m[5]*lead)}
+end
+
 local function typical(referee,elapsed,active)
     local dt=sim.getSimulationTimeStep()
     local now=sim.getSimulationTime()
@@ -165,12 +191,22 @@ local function typical(referee,elapsed,active)
         actor.started=true
         local goal
         if cfg.role=='hunter' then
-            actor.sees_our_robot=sense(actor.position,own)
+            actor.sees_our_robot=sense(actor.position,own) and inView(own)
+            if cfg.memory_s and actor.sees_our_robot then
+                local last=actor.previous_own or own
+                actor.memory={elapsed,own[1],own[2],(own[1]-last[1])/dt,(own[2]-last[2])/dt}
+            end
             actor.state=elapsed<cfg.move_at_s and 'SCAN' or 'PATROL'
             if elapsed>=cfg.move_at_s then
+                local remembered=not actor.sees_our_robot and lastSeen(elapsed)
                 if actor.sees_our_robot then
                     actor.state='CHASE'
                     goal=approach(own)
+                elseif remembered then
+                    -- Lost sight: go where our robot was last seen; there, face it, then forget it.
+                    actor.state='SEARCH_LAST_SEEN'
+                    goal=approach(remembered)
+                    if not goal and face(remembered,dt) then actor.memory=nil end
                 else
                     local patrol=cfg.patrol[actor.patrol_index]
                     if distance(actor.position,patrol)<.08 then

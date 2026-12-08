@@ -7,14 +7,19 @@ import random
 
 ROOT = Path(__file__).resolve().parents[3]
 CONFIG = ROOT / 'ros2_ws/src/robot_navigation/config'
+# match2d OPPONENTS['strong'] Hunter: 1.35 m/s, 10 m front 180 deg LiDAR (its 8 m 90 deg camera lies inside it),
+# chases the last seen position (pushed 1.5 s along the last velocity) for 8 s (MemoryHunter). 'typical' adds nothing.
+STRONG_HUNTER = dict(speed_mps=1.35, sensing_range_m=10., sensing_fov_deg=180., memory_s=8., memory_lead_s=1.5)
 
 
-def friday_scenario(role: str, seed: int, opponent_height_m: float) -> dict:
+def friday_scenario(role: str, seed: int, opponent_height_m: float, opponent_kind: str = 'typical') -> dict:
     """Mirror match2d's layout draw and Hunter heading, independently of the opponent height."""
     if role not in ('evader', 'hunter'):
         raise ValueError(f'Invalid Friday Event 3 role: {role}')
     if opponent_height_m not in (.17, .30):
         raise ValueError('Friday opponent height must be 0.17 or 0.30 m')
+    if opponent_kind not in ('typical', 'strong') or (opponent_kind == 'strong' and role != 'evader'):
+        raise ValueError('Friday opponent must be typical, or strong (a scripted Hunter) for our Evader')
     blocks = json.loads((CONFIG / 'event_blocks.json').read_text())
     posts = json.loads((CONFIG / 'event_posts.json').read_text())
     layout = random.Random(f'coin/{seed}').choice(('ccw', 'cw'))
@@ -63,7 +68,10 @@ def friday_scenario(role: str, seed: int, opponent_height_m: float) -> dict:
         obstacles=obstacles, sensor_obstacles=sensor_obstacles, patrol=patrol, hide=hide,
         escape=[-4. * sx, -4. * sy], field_limit_m=14.74,
     )
-    return dict(name=f'friday_{role}_seed{seed}_opp{round(100 * opponent_height_m):02d}',
+    if opponent_kind == 'strong':
+        opponent.update(STRONG_HUNTER)
+    return dict(name=f'friday_{role}_seed{seed}_opp{round(100 * opponent_height_m):02d}'
+                     + ('_strong' if opponent_kind == 'strong' else ''),
                 role=role, seed=seed, block_layout=layout, friday=True, rules='event3_friday',
                 start_pose=[0., 0., evader_yaw if role == 'evader' else hunter_yaw],
                 maximum_wall_s=205., covers=covers, opponent=opponent)

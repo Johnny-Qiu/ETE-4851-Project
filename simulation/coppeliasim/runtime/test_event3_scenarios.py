@@ -1,4 +1,5 @@
 """Regressions for the Friday field and independent scoring."""
+import json
 import math
 import random
 import sys
@@ -94,3 +95,42 @@ def test_stationary_rule_and_extraction_use_evader_pose_for_either_role():
     report.tick(60., (0., 0., 0.), 0., 'START', opponent(4., 4., hide_s=15.))
     report.tick(80., (1., 0., 0.), 0., 'SEARCH', opponent(.1, .1, state='FLEE'))
     assert report.result == 'evader_wins_extracted'
+
+
+def test_strong_opponent_only_changes_the_scripted_hunter_speed_sensing_and_memory():
+    for seed, height in ((1, .17), (4, .30)):
+        typical = friday_scenario('evader', seed, height)
+        strong = friday_scenario('evader', seed, height, 'strong')
+        assert friday_scenario('evader', seed, height, 'typical') == typical
+        assert strong['name'] == typical['name'] + '_strong'
+        assert {k: v for k, v in strong.items() if k not in ('name', 'opponent')} == \
+            {k: v for k, v in typical.items() if k not in ('name', 'opponent')}
+        assert {k: v for k, v in strong['opponent'].items() if typical['opponent'].get(k) != v} == dict(
+            speed_mps=1.35, sensing_range_m=10., sensing_fov_deg=180., memory_s=8., memory_lead_s=1.5)
+    with pytest.raises(ValueError):
+        friday_scenario('hunter', 1, .17, 'strong')
+    with pytest.raises(ValueError):
+        friday_scenario('evader', 1, .17, 'fast')
+
+
+def test_batch_keeps_typical_run_names_and_marks_strong_runs(tmp_path):
+    from event3_friday_batch import friday_cases, parse_args, run_case
+
+    base = ['--sim-host', 'x', '--output', str(tmp_path), '--n', '1', '--controllers', 'mppi']
+    args = parse_args(base + ['--evader-profiles', 'strong_short', 'strong_tall', '--opponents', 'typical', 'strong',
+                              '--heights-cm', '17'])
+    assert friday_cases(args) == [('mppi', role, profile, kind, 1, 17) for role, profile, kind in (
+        ('hunter', 'default', 'typical'), ('evader', 'strong_short', 'typical'), ('evader', 'strong_short', 'strong'),
+        ('evader', 'strong_tall', 'typical'), ('evader', 'strong_tall', 'strong'))]
+    assert [c[3] for c in friday_cases(parse_args(base))] == ['typical'] * 6
+    with pytest.raises(SystemExit):
+        parse_args(base + ['--opponents', 'strong'])
+    for kind, name in (('typical', 'mppi_evader_strong_short_seed01_opp17'),
+                       ('strong', 'mppi_evader_strong_short_seed01_opp17_strong')):
+        scenario = friday_scenario('evader', 1, .17, kind)
+        (tmp_path / name).mkdir()
+        (tmp_path / name / 'result.json').write_text(json.dumps(dict(
+            scenario=scenario, controller='mppi', evader_profile='strong_short', success=True,
+            audit=dict(failures=[]))))
+        row = run_case(args, tmp_path, scenario, 'mppi', 'strong_short', 17, kind)
+        assert (row['run'], row['opponent_kind']) == (name, kind)
