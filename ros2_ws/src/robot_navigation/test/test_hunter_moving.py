@@ -135,6 +135,23 @@ def test_cinder_block_is_never_a_target():
         assert decision.state in ('SEARCH', 'GUARD') and not decision.beep_s
 
 
+def test_untagged_lidar_track_on_a_known_block_is_never_shot():
+    # CoppeliaSim C2 2026-12-08 hunter seeds 1-6: the LiDAR tracker never sets
+    # grey_block, so the Hunter shot three times at the zone III block face.
+    block = (-6.096, -.6096, 1.5708, .4064, .2032)
+    face = Track('t7', -5.99, -.55, seen=80., length=.3, width=.05)
+    hunter = Hunter(length=.34, width=.28, blocks=[block])
+    for step in range(30):
+        now = 80. + step / 25
+        face.seen = now
+        decision = hunter.tick(Observation(now, (-5.45, -.35, math.pi), tracks=[face], line_of_sight=lambda a, b: True))
+        assert decision.state in ('SEARCH', 'GUARD') and not decision.beep_s
+    # The same track off the block is still a target.
+    near = Track('t8', -5.5, .9, seen=81.3, length=.3, width=.2)
+    assert Hunter(length=.34, width=.28, blocks=[block]).tick(
+        Observation(81.3, (-5.45, -.35, math.pi), tracks=[near])).state == 'INTERCEPT'
+
+
 def test_goal_is_held_unless_the_target_jumps():
     hunter = Hunter(length=.34, width=.28)
     first = hunter.steady((1., 0., 0.), 80.)

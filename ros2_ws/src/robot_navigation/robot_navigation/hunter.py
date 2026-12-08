@@ -35,7 +35,7 @@ def spiral_points(r0=1.5,dr=3.,per_turn=4,r_max=11.,start=0.,turn=1,back_in=True
 
 
 class Hunter:
-    def __init__(self, search_points=None,speed=1.5,length=.4,width=.3,feedback_rate_hz=25,spiral=None,covers=(),search='spiral'):
+    def __init__(self, search_points=None,speed=1.5,length=.4,width=.3,feedback_rate_hz=25,spiral=None,covers=(),search='spiral',blocks=()):
         # search_points=None: outward spiral (spiral_points, kwargs in `spiral`)
         # rotated at the first SEARCH tick to start ahead of our heading.
         self.spiral=dict(spiral or {}) if search_points is None else None
@@ -85,6 +85,12 @@ class Hunter:
         # looked yet, behind the known covers (posts file + cinder block
         # tracks). 'spiral' / search_points: the older blind tours.
         self.search=search;self.covers=[as_box(c) for c in covers];self.map=None
+        # Known cinder blocks (x, y, yaw, length, width) from the match layout. The
+        # car's LiDAR tracker never sets grey_block (that needs the camera), so a
+        # still block face looks like a parked Evader: CoppeliaSim C2 2026-12-08,
+        # 11/12 Hunter losses = all three shots at a block ~0.4 m away. A track
+        # inside a block footprint grown by block_margin_m is never a target.
+        self.blocks=[tuple(b) for b in blocks];self.block_margin_m=.1
         # Our LiDAR as the map assumes it (event_node / match2d set these):
         # range, field of view (front half on our car), mount ahead of centre.
         # A cell counts as seen only inside range minus search_margin_m.
@@ -113,7 +119,7 @@ class Hunter:
         if o.now<self.start_s:return Decision('START',velocity=(0.,0.))
         # Cinder blocks are cover to look behind, never a target to approach or
         # shoot (a parked-target first shot would otherwise waste a shot on one).
-        candidates=[t for t in o.tracks if 0<=o.now-t.seen<.3 and not t.known_post and not t.grey_block]
+        candidates=[t for t in o.tracks if 0<=o.now-t.seen<.3 and not t.known_post and not t.grey_block and not self.on_block(t)]
         holding=bool(self.shots and o.now-self.last_shot<self.shot_wait_s)
         if not candidates:
             if holding:return Decision('SHOT_WAIT',velocity=(0.,0.))
@@ -189,6 +195,13 @@ class Hunter:
             self.shots.append(gap);self.last_shot=o.now
             return Decision('SHOOT',velocity=(0.,0.),beep_s=.5,result='shot_attempt')
         return self.pursue(o,target,'INTERCEPT')
+
+    def on_block(self,t):
+        """True if a track sits on a known block footprint (+ block_margin_m)."""
+        for bx,by,byaw,bl,bw in self.blocks:
+            dx,dy=t.x-bx,t.y-by;c,s=math.cos(byaw),math.sin(byaw)
+            if abs(c*dx+s*dy)<=bl/2+self.block_margin_m and abs(-s*dx+c*dy)<=bw/2+self.block_margin_m:return True
+        return False
 
     def update_map(self,o):
         """Clear what our LiDAR sees now (5 Hz); cinder block tracks become covers."""
