@@ -41,7 +41,10 @@ from robot_navigation import hunter as H
 
 LIDARS = (12.,)   # m; Johnny 2026-12-06: assume every team has a 12 m LiDAR like our RPLIDAR C1 (both cars)
 BLOCKS = (1, 3, 5)
-LEAGUE = ('ours', 'diff', 'diff_post') + opponents.LEAGUE
+# v10 / v10diff: our own Evader with the v10 'typical' match-day profile (parks in the open 11-13 m out, facing the
+# centre, flees on sight), on our 4WS car / on a diff-drive car: the open-hide strategy other teams may also use.
+V10_OPPONENTS = ('v10', 'v10diff')
+LEAGUE = ('ours', 'diff', 'diff_post') + opponents.LEAGUE + V10_OPPONENTS
 
 
 def hunter_kwargs(base):
@@ -70,8 +73,13 @@ def one(job):
             setattr(h, k, v)
         return h
 
+    ekw = {}
+    if opponent in V10_OPPONENTS:
+        from robot_navigation.evader import EVADER_PROFILES
+        ekw = dict(EVADER_PROFILES['typical'], hide_seed=seed * 7919 + blocks)
     cfg = MatchConfig(seed=seed, lidar_range=lidar, n_blocks=blocks, hunter_sees_blocks=True, track_noise=noise,
-                      evader_model=opponent, sensing=sensing, block_layout=layout,
+                      evader_model={'v10': 'ours', 'v10diff': 'diff'}.get(opponent, opponent), evader_kwargs=ekw,
+                      sensing=sensing, block_layout=layout,
                       hunter_spawn_yaw=spawn_yaw,
                       overblock_cam=None if not cam else cam_opts[0] if cam_opts[0] == 'oracle' else float(cam_opts[0]) * match2d.IN,
                       overblock_ambush='ambush' in cam_opts,
@@ -121,6 +129,7 @@ def main():
     ap.add_argument('--noise', type=float, default=MatchConfig.track_noise, help='tracker position noise, m (1 sigma)')
     ap.add_argument('--hunter-speed', type=float, default=1.2, help='Hunter top speed, m/s (Evader stays 1.2)')
     ap.add_argument('--opponent', default='ours', help="Evader model(s): a name, a comma list, or 'league'")
+    ap.add_argument('--processes', type=int, default=None, help='worker processes (default: all cores)')
     ap.add_argument('--losses', action='store_true', help='list every match the Hunter lost (to replay one)')
     ap.add_argument('--sensing', default='scan', choices=('scan', 'points'), help="'points' = the old optimistic sensing")
     ap.add_argument('--field', default='random', choices=('random', 'pinwheel', 'ccw', 'cw'),
@@ -141,7 +150,7 @@ def main():
     jobs = [(s, n, li, bl, a.noise, a.hunter_speed, o, a.sensing, a.field, spawn_yaw) for n in a.variants for o in opps
             for li, bl in itertools.product(lidars, blocks) for s in range(a.first_seed, a.first_seed + a.seeds)]
     t0 = time.time()
-    with mp.Pool() as pool:
+    with mp.Pool(a.processes) as pool:
         rows = pool.map(one, jobs, chunksize=4)
     report(a.variants, rows, a.seeds)
     if a.losses:

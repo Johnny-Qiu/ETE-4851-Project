@@ -188,8 +188,10 @@ EXTERNAL_SH = r'''
 for p in /proc/[0-9]*; do
   [ -r $p/cmdline ] || continue
   cmd=$(tr '\0' ' ' < $p/cmdline 2>/dev/null)
-  case "$cmd" in ""|*_ros2_daemon*|*ros2-daemon*) continue;; esac
-  case "$cmd" in *ros2*|*/opt/agv-lyrical*|*event_match*|*acceptance.py*|*race_match*|*benchmark.py*)
+  # judge by the program + script only (argv 0-2): python -c helpers carry repo paths in their code string
+  head=$(tr '\0' '\n' < $p/cmdline 2>/dev/null | head -3 | tr '\n' ' ')
+  case "$head" in ""|*" -c "*|*_ros2_daemon*|*ros2-daemon*) continue;; esac
+  case "$head" in *ros2*|*/opt/ros/*|*/opt/agv-lyrical*|*robot_navigation*|*robot_perception*|*event_match*|*acceptance.py*|*race_match*|*race_native*|*benchmark.py*|*event3_friday*)
     tr '\0' '\n' < $p/environ 2>/dev/null | grep -q '^SIMQ_JOB=' || echo "${p#/proc/} $cmd";;
   esac
 done
@@ -326,6 +328,13 @@ def run_job(j, log):
     return result, rc, time.time() - t0
 
 
+def pid_alive(pid):
+    if WIN:
+        r = subprocess.run(['tasklist', '/FI', f'PID eq {pid}', '/NH'], capture_output=True, text=True)
+        return str(pid) in r.stdout
+    return Path(f'/proc/{pid}').exists()
+
+
 _beat_state = {}
 
 
@@ -337,7 +346,7 @@ def beat(state):
 def cmd_run(a):
     setup()
     r, _ = runner_info()
-    if r and time.time() - r['beat_s'] < 90 and r['pid'] != os.getpid():
+    if r and time.time() - r['beat_s'] < 90 and r['pid'] != os.getpid() and pid_alive(r['pid']):
         sys.exit(f"a runner is already alive (pid {r['pid']})")
 
     def log(msg):
