@@ -237,7 +237,10 @@ class EvaderV5Stall(unittest.TestCase):
         e, p, d = self._flee_with_hunter((-1.8, -2.4))
         q = e.stall_goal
         here = (q[0], q[1], 0.)
-        near = Track('hunter', q[0] + 1.5, q[1] + 1.5, seen=70.3)
+        # 1.5 m off the hold point, clear of the block (q + (1.5, 1.5) lands inside the block footprint, now dropped
+        # as a block face, EvaderBlockTracks)
+        near = Track('hunter', q[0] + 1.5, q[1] - 1.5, seen=70.3)
+        self.assertFalse(e.on_block(near))
         d = e.tick(Observation(70.3, here, tracks=[near]))
         if d.state == 'FLEE_STALL':
             self.assertIsNone(d.velocity)       # a new goal, not a stop
@@ -421,3 +424,70 @@ class EvaderTallOpponent(unittest.TestCase):
             return reason
         self.assertIsNotNone(flee_reason(None))
         self.assertIsNone(flee_reason(-.5))
+
+
+class EvaderBlockTracks(unittest.TestCase):
+    """CoppeliaSim C2 2026-12-08: the car's LiDAR tracker never sets grey_block, so block faces came through as still
+    "Hunter" tracks (typical: HIDE held until discovered; strong: 'Hunter within 2 m' during deployment)."""
+    CCW = [(6.096, .6096, math.pi / 2, .4064, .2032), (-.6096, 6.096, 0., .4064, .2032),
+           (-6.096, -.6096, math.pi / 2, .4064, .2032), (.6096, -6.096, 0., .4064, .2032)]
+
+    @staticmethod
+    def face_track(block, now, toward):
+        """Track at the middle of the block face that points toward `toward` (what the LiDAR sees), not grey."""
+        x, y, yaw, L, W = block
+        nx, ny = -math.sin(yaw), math.cos(yaw)
+        if nx * (toward[0] - x) + ny * (toward[1] - y) < 0:
+            nx, ny = -nx, -ny
+        return Track('blk', x + nx * W / 2, y + ny * W / 2, seen=now, yaw=yaw, length=L, width=.05)
+
+    def typical(self, **kw):
+        from robot_navigation.evader import EVADER_PROFILES
+        e = Evader([], **dict(EVADER_PROFILES['typical'], hide_seed=1, **kw))
+        pose = (*e.hide, e.hide_yaw)
+        e.tick(Observation(20., pose))
+        self.assertEqual(e.state, 'HIDE')
+        near = min(self.CCW, key=lambda b: math.dist(b[:2], pose[:2]))
+        return e, pose, near
+
+    def test_open_hide_leaves_after_the_minute_with_a_block_in_view(self):
+        e, pose, near = self.typical(blocks=self.CCW)
+        for i in range(5):
+            t = 80.5 + .1 * i
+            d = e.tick(Observation(t, pose, tracks=[self.face_track(near, t, pose)]))
+        self.assertTrue(d.state.startswith('FLEE'), d.state)
+        self.assertEqual(e.flee_reason, 'minute over, Hunter not in view')
+        # Before the fix (no blocks known): the block face was a still Hunter between us and the zone; HIDE held.
+        e, pose, near = self.typical()
+        for i in range(5):
+            t = 80.5 + .1 * i
+            d = e.tick(Observation(t, pose, tracks=[self.face_track(near, t, pose)]))
+        self.assertEqual(d.state, 'HIDE')
+
+    def test_nose_in_at_a_cover_block_is_not_discovery(self):
+        e = Evader([BLOCK])
+        p = (*e.hide, e.hide_yaw)
+        e.tick(Observation(20., p))
+        self.assertEqual(e.state, 'HIDE')
+        self.assertLess(math.dist(p[:2], BLOCK[:2]), e.close_radius)
+        for i in range(10):
+            t = 30. + .1 * i
+            d = e.tick(Observation(t, p, tracks=[self.face_track(BLOCK, t, p)]))
+            self.assertEqual(d.state, 'HIDE')
+
+    def test_a_hunter_beside_a_block_is_still_the_hunter(self):
+        e, pose, near = self.typical(blocks=self.CCW)
+        x, y, yaw, L, W = near
+        h = Track('h', x - .6 * math.sin(yaw) + .6 * math.cos(yaw), y + .6 * math.cos(yaw) + .6 * math.sin(yaw), seen=81.)
+        self.assertFalse(e.on_block(h))
+        self.assertTrue(e.on_block(self.face_track(near, 81., pose)))
+        e.tick(Observation(81., pose, tracks=[h]))
+        self.assertEqual(e.last_hunter, (81., h.x, h.y))
+
+    def test_goals_are_preempted_only_while_fleeing(self):
+        e = Evader()
+        self.assertFalse(e.preempt_goals)
+        e.state = 'HIDE'
+        self.assertFalse(e.preempt_goals)
+        e.state = 'FLEE'
+        self.assertTrue(e.preempt_goals)
