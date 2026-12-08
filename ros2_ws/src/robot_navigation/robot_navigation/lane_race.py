@@ -14,6 +14,17 @@ from .lane_filter import LaneFilter, LaneSteer, to_lane_frame
 from .race import finite
 
 
+def drive_ready(state, lane_filter):
+    """Base /drive/status allows a heading-fallback race: armed FW9 in 4WS, with the base heading hold blended ON
+    for the default mode, or fully OFF in lane-filter mode (any base hold would fight the lane steering)."""
+    state = state or {}
+    if state.get('state') != 'armed' or state.get('fw') != '9' or state.get('steer_mode') != '4ws':
+        return False
+    if lane_filter:
+        return state.get('heading_hold') is False and state.get('heading_hold_blend') is False
+    return state.get('heading_hold_blend') is True
+
+
 class LaneRace(HeadingRace):
     yaw_history_s = 2.
     coasting_after_s = .5

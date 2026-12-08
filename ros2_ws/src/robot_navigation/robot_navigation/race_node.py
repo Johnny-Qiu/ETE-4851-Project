@@ -19,6 +19,7 @@ from robot_description.camera_geometry import load_cameras
 from robot_description.geometry import load_geometry
 from .race import Race
 from .heading_race import HeadingRace
+from .lane_race import LaneRace, drive_ready
 
 
 class RaceNode(Node):
@@ -29,11 +30,13 @@ class RaceNode(Node):
                             ('target_overshoot_m', .2), ('tape_width_m', .05), ('tape_distance_bias_m', .05),
                             ('race_timeout_s', 120.), ('heading_fallback', False),
                             ('use_confirmed_tape', False), ('finish_odom_extension_m', 0.),
-                            ('filter_rear_lane_jumps', False)]:
+                            ('filter_rear_lane_jumps', False), ('lane_filter', False)]:
             self.declare_parameter(name, value)
         p = lambda name: self.get_parameter(name).value
-        self.heading_fallback = p('heading_fallback')
-        core_type = HeadingRace if self.heading_fallback else Race
+        self.lane_filter = p('lane_filter')
+        # Lane-filter mode runs HeadingRace's race logic (distance, turnaround, finish) with lane steering.
+        self.heading_fallback = p('heading_fallback') or self.lane_filter
+        core_type = LaneRace if self.lane_filter else HeadingRace if self.heading_fallback else Race
         options = {}
         if self.heading_fallback:
             options = dict(use_confirmed_tape=p('use_confirmed_tape'),
@@ -79,7 +82,11 @@ class RaceNode(Node):
         q = msg.orientation
         norm = math.hypot(q.x, q.y, q.z, q.w)
         if -.05 <= self.now() - stamp <= .2 and .9 <= norm <= 1.1 and msg.orientation_covariance[0] >= 0:
-            self.core.imu_input(stamp, time.monotonic())
+            if self.lane_filter:
+                # FW10 relative heading as ROS CCW yaw (base_node publishes a yaw-only quaternion).
+                self.core.imu_input(stamp, time.monotonic(), 2 * math.atan2(q.z, q.w))
+            else:
+                self.core.imu_input(stamp, time.monotonic())
 
     def drive_status(self, msg):
         try:
@@ -91,15 +98,13 @@ class RaceNode(Node):
             self.drive_seen = time.monotonic()
 
     def heading_drive_ready(self, wall):
-        state = self.drive_state or {}
-        return (wall - self.drive_seen <= 1.0 and state.get('state') == 'armed'
-                and state.get('fw') == '9' and state.get('heading_hold_blend') is True
-                and state.get('steer_mode') == '4ws')
+        return wall - self.drive_seen <= 1.0 and drive_ready(self.drive_state, self.lane_filter)
 
     def start(self, request, response):
         if self.heading_fallback and not self.heading_drive_ready(time.monotonic()):
             response.success = False
-            response.message = 'armed FW9 with blended 4WS heading hold required'
+            response.message = ('armed FW9 4WS with base heading hold OFF required (lane_filter)' if self.lane_filter
+                                else 'armed FW9 with blended 4WS heading hold required')
             return response
         response.success, response.message = self.core.start(self.now(), time.monotonic())
         return response
@@ -126,12 +131,13 @@ class RaceNode(Node):
             self.core.last_reason = 'drive disarmed or heading hold unavailable'
         command = self.core.tick(now, wall)
         self.publish(command.vx, command.wz, command.mode)
+        lane = dict(lane_filter=True, **self.core.lane_status()) if self.lane_filter else {}
         self.status.publish(String(data=json.dumps(dict(state=command.state, mode=command.mode, reason=command.reason,
             elapsed_s=None if self.core.started is None else now-self.core.started, finish_s=self.core.finish_s,
             estimated_s_m=self.core.position(now), front_tape_m=self.core.distance('front', now),
             rear_tape_m=self.core.distance('rear', now), turn_crossed=self.core.turn_crossed,
             heading_fallback=self.heading_fallback,
-            rejected_tapes=self.core.rejected_tapes, use_sim_time=self.get_parameter('use_sim_time').value))))
+            rejected_tapes=self.core.rejected_tapes, use_sim_time=self.get_parameter('use_sim_time').value, **lane))))
 
 
 def main():

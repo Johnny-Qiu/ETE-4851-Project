@@ -24,12 +24,15 @@ import rclpy
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
+from sensor_msgs.msg import Imu
 from std_msgs.msg import String
 from std_srvs.srv import SetBool, Trigger
 
 FIELDS = ['t', 'race_state', 'race_reason', 'estimated_s_m', 'front_tape_m', 'rear_tape_m', 'turn_crossed',
           'drive_state', 'throttle', 'steering', 'v', 'odom_s_m',
-          'f_conf', 'f_off', 'f_head', 'f_width', 'f_tape', 'r_conf', 'r_off', 'r_head', 'r_width', 'r_tape']
+          'f_conf', 'f_off', 'f_head', 'f_width', 'f_tape', 'r_conf', 'r_off', 'r_head', 'r_width', 'r_tape',
+          'yaw', 'lane_y', 'lane_psi', 'lane_sigma_y', 'lane_accepted', 'lane_rejected']
+LANE_KEYS = FIELDS[-5:]
 
 
 class Race(Node):
@@ -44,10 +47,12 @@ class Race(Node):
         self.odom_s = 0.0       # signed distance along the car's x from wheel odometry
         self.odom_last = None
         self.v = 0.0
+        self.yaw = None         # /imu/data heading as ROS CCW yaw, rad
         self.create_subscription(String, 'race/lane', self.on_lane, 50)
         self.create_subscription(String, 'drive/status', self.on_drive, 10)
         self.create_subscription(String, 'race/status', self.on_race, 10)
         self.create_subscription(Odometry, 'wheel/odometry', self.on_odom, qos_profile_sensor_data)
+        self.create_subscription(Imu, 'imu/data', self.on_imu, qos_profile_sensor_data)
         self.enable = self.create_client(SetBool, 'drive/enable')
         self.start = self.create_client(Trigger, 'race/start')
         self.reset = self.create_client(Trigger, 'race/reset')
@@ -82,6 +87,10 @@ class Race(Node):
         self.odom_last = (t, v)
         self.v = v
 
+    def on_imu(self, msg):
+        q = msg.orientation
+        self.yaw = 2 * math.atan2(q.z, q.w)
+
     def rate(self, cam):
         ts = self.lane_times[cam]
         return (len(ts) - 1) / (ts[-1] - ts[0]) if len(ts) > 1 and ts[-1] > ts[0] else 0.0
@@ -99,7 +108,7 @@ class Race(Node):
         return [round(time.monotonic() - t0, 3), r.get('state'), r.get('reason'), r.get('estimated_s_m'),
                 r.get('front_tape_m'), r.get('rear_tape_m'), r.get('turn_crossed'), d.get('state'),
                 d.get('throttle'), d.get('steering'), round(self.v, 3), round(self.odom_s, 3)] + \
-            self.lane_row('front') + self.lane_row('rear')
+            self.lane_row('front') + self.lane_row('rear') +             [None if self.yaw is None else round(self.yaw, 4)] + [r.get(k) for k in LANE_KEYS]
 
 
 def call(client, req, timeout=3.0):
@@ -121,9 +130,13 @@ def show(n):
     f, r = n.lane_row('front'), n.lane_row('rear')
     race = n.race.get('state') if time.monotonic() - n.race_time < 0.5 else 'NO /race/status'
     drv = n.drive.get('state') if time.monotonic() - n.drive_time < 1.0 else 'NO /drive/status'
+    lane = ''
+    if n.race.get('lane_filter') and n.race.get('lane_y') is not None:
+        lane = (f" | lane y {n.race['lane_y']:+.2f}+/-{n.race['lane_sigma_y']:.2f} m"
+                f" ok{n.race.get('lane_accepted')} rej{n.race.get('lane_rejected')}")
     return (f"F {n.rate('front'):4.1f}Hz c{fmt(f[0])} off{fmt(f[1])} hd{fmt(f[2])} w{fmt(f[3])} tape{fmt(f[4])} | "
             f"R {n.rate('rear'):4.1f}Hz c{fmt(r[0])} off{fmt(r[1])} w{fmt(r[3])} tape{fmt(r[4])} | "
-            f"odom {n.odom_s:6.2f} m v{n.v:+.2f} | race {race} drive {drv}")
+            f"odom {n.odom_s:6.2f} m v{n.v:+.2f} | race {race} drive {drv}{lane}")
 
 
 def ask(q):
@@ -182,10 +195,16 @@ def main():
         if not lane_ready and not heading_fallback:
             print('Front lane not seen with confidence >= 0.5 - fix the camera/lane first (run --check).')
             return 1
-        if heading_fallback and n.drive.get('heading_hold_blend') is not True:
+        lane_filter = n.race.get('lane_filter') is True
+        if lane_filter and n.drive.get('heading_hold') is not False:
+            print('Lane filter mode needs the base heading hold OFF - relaunch with lane_filter:=true.')
+            return 1
+        if lane_filter:
+            print('Lane filter: steering to the lane centre from wheels + IMU + both cameras.')
+        elif heading_fallback and n.drive.get('heading_hold_blend') is not True:
             print('Heading fallback requires the updated base with blended heading hold enabled.')
             return 1
-        if heading_fallback:
+        elif heading_fallback:
             print('Heading hold and wheel distance are primary. Camera steering is optional.')
         if not ask(f'Car staged behind the start line, lane clear, someone ready to Ctrl+C? '
                    f'(front conf {fmt(f[0])}, offset {fmt(f[1])} m, width {fmt(f[3])} m)'):

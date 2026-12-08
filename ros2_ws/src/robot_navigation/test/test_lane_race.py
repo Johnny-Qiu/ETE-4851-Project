@@ -123,3 +123,15 @@ def test_reset_clears_filter():
     race.lane_input(lane(.04, lateral_offset_m=.3), .04, .04)
     race.reset()
     assert race.lane_status()['lane_accepted'] == 0 and not race.filter.started
+
+
+def test_drive_ready_rule():
+    from robot_navigation.lane_race import drive_ready
+    base = dict(state='armed', fw='9', steer_mode='4ws')
+    held = dict(base, heading_hold=True, heading_hold_blend=True)
+    free = dict(base, heading_hold=False, heading_hold_blend=False)
+    assert drive_ready(held, lane_filter=False) and not drive_ready(held, lane_filter=True)
+    assert drive_ready(free, lane_filter=True) and not drive_ready(free, lane_filter=False)
+    assert not drive_ready(dict(free, heading_hold=True), lane_filter=True)     # unblended hold also fights
+    assert not drive_ready(dict(free, state='disarmed'), lane_filter=True)
+    assert not drive_ready({}, lane_filter=True)
