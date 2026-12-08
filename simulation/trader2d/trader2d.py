@@ -33,14 +33,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 for p in (ROOT / 'ros2_ws' / 'src' / 'robot_navigation', ROOT / 'ros2_ws' / 'src' / 'robot_description',
-          ROOT / 'simulation' / 'match2d'):
+          ROOT / 'simulation' / 'match2d', ROOT / 'simulation' / 'coppeliasim' / 'runtime'):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
 from match2d import Car, CarConfig, GoalFollower, point_in_box, ray_t  # noqa: E402
 from robot_navigation.event_common import BOUND, Observation, corners, distance, exterior_gap  # noqa: E402
 from robot_navigation.parameters import render  # noqa: E402
-from robot_navigation.simulation_fixtures import oracle_tags  # noqa: E402
+from robot_navigation.simulation_fixtures import keyframe_track, oracle_detectable, oracle_tags, post_rectangles  # noqa: E402
 from robot_navigation.trader import TradingPost, plan_posts  # noqa: E402
 from robot_navigation.trader_departure import departure_policy  # noqa: E402
 
@@ -158,6 +158,7 @@ class TraderConfig:
     goal_period_s: float = 1.             # event_node sends a changed Nav2 goal at most once a second
     trader_kwargs: dict = field(default_factory=dict)
     tell_trader_blocks: bool = True       # pass the announced blocks to the Trader if it takes `obstacles`
+    traffic: bool = False                 # two scripted dumb traders (simulation/coppeliasim/runtime/trader_traffic.py)
 
 
 class TraderRun:
@@ -187,6 +188,15 @@ class TraderRun:
             self.core.estimate, self.core.order = plan_posts(start, list(self.core.posts.values()), self.core.speed)
             if hasattr(self.core, 'replan_from'):
                 self.core.replan_from(start)
+        self.traders = []
+        if cfg.traffic:
+            from trader_traffic import add_traffic
+            self.traders = add_traffic(dict(name=f'trader2d_{cfg.seed}', start_pose=list(start)), cfg.seed, blocks=None)['traders']
+        self.occluders = [box_corners(b) for b in self.blocks] + [r for p in POSTS for r in post_rectangles(p)]
+        self.others = []                  # this step's scripted traders as boxes (cx, cy, yaw, length, width, track)
+        self.contact_kind = {}
+        self.struck_steps = 0             # contacts while we stood still and a scripted trader drove into us
+        self.min_other_gap = math.inf
         self.t = 0.
         self.start = start
         self.goal = None
@@ -220,7 +230,7 @@ class TraderRun:
         best = math.inf
         for da in (-.03, 0., .03):
             u = (math.cos(yaw + da), math.sin(yaw + da))
-            for box in self.obstacles:
+            for box in self.obstacles + [o[:5] for o in self.others]:
                 d = ray_t((ox, oy), u, box)
                 if d is not None and d < best:
                     best = d
@@ -234,10 +244,22 @@ class TraderRun:
     def step(self):
         cfg, car = self.cfg, self.car
         pose = car.pose
+        self.others = []
+        for c in self.traders:
+            t = keyframe_track(self.t, c)
+            if t:
+                self.others.append((t.x, t.y, t.yaw, t.length, t.width, t))
         tags = oracle_tags(pose, self.t, POSTS, nose_offset=SIZE[0] / 2, lidar_x=MOUNT['x_m'],
                            hfov_rad=math.radians(CAMERA['horizontal_fov_deg_estimate']), max_range_m=TAG_RANGE_M,
                            front_range=self.front_range(pose))
-        obs = Observation(now=self.t, pose=pose, tags=tags, linear_speed_mps=car.v, angular_speed_rps=car.w)
+        tracks = []
+        for o in self.others:
+            # as sim_game_inputs: within LiDAR range with a clear line past blocks and post walls
+            if oracle_detectable(pose, o[:2], 12., self.occluders):
+                tracks.append(o[5])
+        occupied = {p['id'] for p in POSTS if any(math.hypot(t.x - p['opening'][0], t.y - p['opening'][1]) < .45 for t in tracks)}
+        obs = Observation(now=self.t, pose=pose, tracks=tracks, occupied_posts=occupied, tags=tags,
+                          linear_speed_mps=car.v, angular_speed_rps=car.w)
         before = set(self.core.visited)
         d = self.core.tick(obs)
         label = d.state + (f'/{d.result}' if d.result and d.state == 'GO_TO_POST' else '')
@@ -278,7 +300,7 @@ class TraderRun:
             if self.goal is None or (key != self.goal and self.t - self.goal_time >= cfg.goal_period_s):
                 self.goal, self.goal_time = key, self.t
                 self.nav.set_goal(d.goal)
-            target_v, k = self.nav.command(pose, car.v, d.speed_limit or 1., self.obstacles)
+            target_v, k = self.nav.command(pose, car.v, d.speed_limit or 1., self.obstacles + [o[:5] for o in self.others])
         else:
             if self.goal is not None:
                 self.goal = None
@@ -310,6 +332,31 @@ class TraderRun:
                 if (name, kind) not in self.contacts:
                     self.contacts[(name, kind)] = (round(self.t, 2), self.state)
                     self.note(f'CONTACT ({kind}) with {name} in {self.state}')
+        for o in self.others:
+            gap = exterior_gap(fp, box_corners(o[:5]))
+            self.min_other_gap = min(self.min_other_gap, gap)
+            if gap <= 0:
+                # blame: whoever closes the gap faster (ours along our heading, theirs along its velocity)
+                ux, uy = o[0] - car.pose[0], o[1] - car.pose[1]
+                n = math.hypot(ux, uy) or 1.
+                ours = car.v * (math.cos(car.pose[2]) * ux + math.sin(car.pose[2]) * uy) / n
+                theirs = -(o[5].vx * ux + o[5].vy * uy) / n
+                if theirs > max(ours, 0.):
+                    kind = 'struck'
+                elif ours > .01:
+                    kind = 'routed' if d.goal else 'own'
+                else:                     # neither closing (no contact physics here): the episode keeps its cause
+                    kind = self.contact_kind.get(o[5].id, 'struck')
+                self.contact_kind[o[5].id] = kind
+                if kind == 'struck':
+                    self.struck_steps += 1
+                elif kind == 'routed':
+                    self.routed_contact_steps += 1
+                else:
+                    self.contact_steps += 1
+                if (o[5].id, kind) not in self.contacts:
+                    self.contacts[(o[5].id, kind)] = (round(self.t, 2), self.state)
+                    self.note(f'CONTACT ({kind}) with {o[5].id} in {self.state}')
         if self.state != 'EXIT' and any(max(abs(x), abs(y)) > BOUND for x, y in fp):
             self.result = 'out_of_bounds'
             return False
@@ -333,6 +380,8 @@ class TraderRun:
                     contact_steps=self.contact_steps, routed_contact_steps=self.routed_contact_steps,
                     contacts={f'{n} ({k})': v for (n, k), v in self.contacts.items()}, restarts=self.restarts,
                     min_block_gap_m=round(self.min_block_gap, 3) if self.blocks else None,
+                    struck_steps=self.struck_steps,
+                    min_other_gap_m=round(self.min_other_gap, 3) if self.traders else None,
                     undock_m={k: round(v, 3) for k, v in self.undock.items()},
                     route_reverse_m={f"{l['origin']}->{l['target']}": round(l['reverse_m'], 3) for l in self.legs},
                     fast_reverse_far_m={f"{l['origin']}->{l['target']}": round(l['fast_reverse_far_m'], 3) for l in self.legs},
@@ -359,11 +408,12 @@ def main(argv=None):
     ap.add_argument('--blocks', default='proposal', help="event4_blocks.json layout or 'none'")
     ap.add_argument('--start', help='x,y,yaw (default: origin +-0.25 m, random yaw)')
     ap.add_argument('--blind', action='store_true', help='do not tell the Trader where the blocks are')
+    ap.add_argument('--traffic', action='store_true', help='two scripted dumb traders (trader_traffic.py)')
     ap.add_argument('--set', action='append', default=[], help='TradingPost keyword, e.g. --set prestage_distance_m=None')
     ap.add_argument('--workers', type=int, default=8, help='parallel processes for --seeds')
     ap.add_argument('-v', '--verbose', action='store_true')
     a = ap.parse_args(argv)
-    kw = dict(blocks=a.blocks, tell_trader_blocks=not a.blind,
+    kw = dict(blocks=a.blocks, tell_trader_blocks=not a.blind, traffic=a.traffic,
               trader_kwargs={k: (None if v == 'None' else float(v)) for k, v in (s.split('=', 1) for s in a.set)})
     if a.start:
         kw['start'] = tuple(float(v) for v in a.start.split(','))
@@ -386,7 +436,7 @@ def main(argv=None):
         worst = max(s['route_reverse_m'].values())
         print(f"seed {s['seed']:3d}  {'PASS' if s['passed'] else 'FAIL'}  {s['result'][:40]:40s} {s['time_s']:7.2f} s  "
               f"trades {s['trades']}  own contacts {s['contact_steps']:4d}  routed {s['routed_contact_steps']:4d} "
-              f"{sorted(s['contacts'])}  restarts {s['restarts']}  "
+              f"{sorted(s['contacts'])}  struck {s['struck_steps']}  restarts {s['restarts']}  "
               f"block gap {s['min_block_gap_m']}  worst route reverse {worst:.2f}")
     ok = [s for s in rows if s['passed']]
     times = sorted(s['time_s'] for s in ok)

@@ -2204,3 +2204,36 @@ faster Evader. Data: `johnny/test_logs/2026-12-06_event3_lidar12/` (hunter_*.txt
   ros2_ws/src/robot_navigation/test/test_trader_obstacles.py`
 - Uncommitted files: none   Unpushed commits: none
 - Needs Johnny: whether the organizers adopt the Event 4 block proposal; the base location.
+
+## 2026-12-08 — Trader handoff (K2, Johnny + Claude Code desktop): other robots doing the same challenge
+
+- **Done:** two scripted "dumb" traders on the field with the proposal blocks (TRADER_ROADMAP K2):
+  - `simulation/coppeliasim/runtime/trader_traffic.py` builds and runs them;
+  - `lua/trader_opponent.lua` drives the moving boxes;
+  - `sim_game_inputs` publishes oracle tracks (12 m range, line of sight);
+  - `trader2d --traffic` uses the same keyframes.
+- **Trader changes:**
+  - Busy post: wait up to 25 s before REORDER, in place or stepped off the run-in, with a 1 s resume hysteresis.
+  - Yield for UNDOCK and the departure moves.
+  - Fixed the DEPART_WAIT_ROUTE deadlock when the next post is behind.
+  - Tests: `test/test_trader_traffic.py` (9). The Trader tests total 32, all passing; the offline suite is 211
+    passed, 17 skipped. `test_calibration_events` occupied-last-post now waits before the attempt.
+- **Teammate #3's work** (S0, S1 prestage-A, leg analysis; Dec 3) is all in sim/trader and unchanged. Candidate B
+  was not started.
+- **Measured, native** (desktop, CoppeliaSim on the Windows host, seed 20261201 `--n 2`): all valid matches 4/4
+  trades, 0 collisions, undock passed, RTF 0.99–1.00. Every match fails only the staging-zone gate: MPPI reverses
+  0.1–0.47 m about 2 m from staging, at the prestage point or when resuming after a wait.
+- **Measured, 2D traffic:** seeds 0–19 19/20; held-out 100–199 77/100, against 79/100 without the step-aside. Its
+  failures are mostly 1–2 "own" contact steps right after the counter strikes us (no physics in 2D). Without
+  traffic, nothing changed.
+- **Sim setup state:** an orphaned CoppeliaSim simulation had been running since 2026-12-04 with no client, which
+  blocked event_match ("must be stopped"). Stopped 2026-12-08.
+- **Half-done / next step:** S1 candidate B (forward-preference MPPI critic), then rerun
+  `trader_traffic.py --n 2` and `event_benchmark.py --roles trader --n 2`.
+- **Commands:**
+  - `python3 simulation/coppeliasim/runtime/trader_traffic.py --sim-host <host> --seed 20261201 --n 2 --output <new dir>`
+  - `python simulation/trader2d/trader2d.py --traffic --seeds 20`
+- **Uncommitted files:** none. **Unpushed commits:** none.
+- **Needs Johnny:**
+  - the organizers' base locations;
+  - whether a deliberate evasive back-off from an incoming robot should count against the staging-zone gate.

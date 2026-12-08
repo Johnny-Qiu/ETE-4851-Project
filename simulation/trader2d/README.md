@@ -12,6 +12,7 @@ python simulation/trader2d/trader2d.py --seeds 20                  # proposed bl
 python simulation/trader2d/trader2d.py --seeds 60 --blocks loop    # random stress layout (see below)
 python simulation/trader2d/trader2d.py --seeds 60 --blocks loop --blind   # Trader not told about the blocks
 python simulation/trader2d/trader2d.py --start 14,0,3.1416 -v      # a chosen base (organizers have not set one)
+python simulation/trader2d/trader2d.py --seeds 20 --traffic       # + two scripted dumb traders (below)
 python -m pytest -q simulation/trader2d
 ```
 
@@ -58,3 +59,30 @@ layout never comes close: its tightest gap is 0.58 m.
 The old Trader's failures on `loop` were all its own: the departure quarter-turn picks its direction only from where
 the next post lies, and its pull or align arc swept into a block beside the post. Prestage waypoints placed next to a
 block caused more routed contacts.
+
+## Traffic: other robots doing the same challenge (2026-12-08)
+
+`--traffic` adds the two scripted "dumb" traders from `simulation/coppeliasim/runtime/trader_traffic.py`. Heat 2
+has three robots. Each one runs its own four-post heat on a fixed timetable and never reacts to anyone.
+- The **rival** follows our post order, a bit faster, so it is usually docked where we arrive.
+- The **counter** runs our order reversed, so it meets us head-on.
+
+Their bases are an assumption: 1.5 m from the centre toward their first post. The organizers have not set bases.
+The same keyframes drive the moving boxes in CoppeliaSim.
+
+Contacts with them are split by who closes the gap:
+- **struck**: they drive into us. Against robots that never look, this is unavoidable. It is reported, not failed.
+- **own** or **routed**: we closed the gap.
+
+After a strike the boxes overlap; there is no physics here. Our next move then often logs 1–2 "own" steps.
+
+| Trader | Seeds | pass | clean | runs with own contact |
+|---|---|---|---|---|
+| 1aa4b4a (immediate REORDER) | 0–19 | 0/20 | – | most (docks at the rival's next post) |
+| wait ≤ 25 s beside the lane, yield, destination-behind fix (scratch 2fb7a9f) | 0–19 / 100–199 | 18/20 / 79/100 | – / 64/100 | 2 / 17 |
+| + step off the run-in (forward arc), 1 s resume hysteresis (this commit) | 0–19 / 100–199 | 19/20 / 77/100 | 16/20 / 61/100 | 1 / 23 |
+
+The step-aside is **not a measured improvement** in 2D: 77 against 79 on the held-out seeds is within noise.
+It was made for a native case where waiting on another robot's run-in led to Nav2 reversing. See
+`docs/TRADER_ROADMAP.md` K2. Without `--traffic` every result above is unchanged (proposal 20/20 in 257.2 s,
+loop 60/60).

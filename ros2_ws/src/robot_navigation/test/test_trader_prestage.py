@@ -15,8 +15,8 @@ POSTS=json.loads((ROOT/'ros2_ws/src/robot_navigation/config/event_posts.json').r
 POST4=next(p for p in POSTS if p['id']=='post_4')
 
 
-def core(distance_m=trader.PRESTAGE_DISTANCE_M,posts=(POST4,)):
-    return TradingPost((0,0),list(posts),prestage_distance_m=distance_m)
+def core(distance_m=trader.PRESTAGE_DISTANCE_M,posts=(POST4,),**kw):
+    return TradingPost((0,0),list(posts),prestage_distance_m=distance_m,**kw)
 
 
 class Prestage(unittest.TestCase):
@@ -92,7 +92,9 @@ class Prestage(unittest.TestCase):
             with self.assertRaises(ValueError):core(bad)
 
     def test_occupied_reorder_and_attempted_unchanged(self):
+        """With occupied_wait_s=0 (no wait beside the lane, test_trader_traffic.py) the old blocked-post rules hold."""
         post1=next(p for p in POSTS if p['id']=='post_1')
+        core=lambda distance_m,posts=(POST4,):globals()['core'](distance_m,posts,occupied_wait_s=0)
         for distance_m in (None,trader.PRESTAGE_DISTANCE_M):
             # Occupied with more than one post left, or blocked > 5 s: REORDER.
             t=core(distance_m,(POST4,post1));first=t.order[0]

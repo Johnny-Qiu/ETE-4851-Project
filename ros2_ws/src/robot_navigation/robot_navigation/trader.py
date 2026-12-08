@@ -52,6 +52,27 @@ PRESTAGE_STEP_M=.25          # prestage search step, from PRESTAGE_DISTANCE_M do
 DEPART_EXTRA_PULL_M=1.       # departure turned away from a block: pull straight at most this much further to clear
                              # the post before handing the route to Nav2
 BODY_RADIUS_M=.221           # footprint disk if no departure policy (policy footprint_radius_m, nav2 footprint)
+# Other robots on the field (heat 2 has three). Seen as tracks; the occupied flag comes from a track at the opening.
+# A robot docked at our next post leaves within seconds. Skipping ahead puts us at the post it goes to next (it
+# then drives into us while we dock), so first wait beside the docking lane, out of its way, for up to
+# OCCUPIED_WAIT_S; only then reorder (or, at the last post, the agreed blocked-post attempt).
+OCCUPIED_WAIT_S=25.          # 0 = the previous immediate REORDER
+LANE_BUSY_M=.9               # a robot this close to the docking lane (opening to staging + 0.5 m) still blocks it
+WAIT_HERE_LANE_M=1.2         # wait where we are when at least this far from the run-in and no robot is heading
+WAIT_HERE_CLEAR_M=1.0        # within this of us in the next INCOMING_S/2; else step aside / go to the holding point
+RUN_IN_M=2.5                 # the run-in other robots use: opening to staging + this (our prestage is 2 m out). Waiting
+                             # on it at the prestage point put us in an arriving robot's path (native traffic, post_1)
+ASIDE_NEAR_M=3.5             # within this of staging, leave the run-in with a pivot + forward drive (open loop, no
+ASIDE_SPEED_MPS=.25          # forward arc, no reversing; Nav2 backed 0.4 m 2.1 m from staging there) instead of a Nav2 hold goal
+RESUME_CLEAR_S=1.             # once waiting, the lane must stay free this long before we go (tracks flicker)
+INCOMING_S=8.                # a moving robot predicted (constant velocity) to reach the lane within this time counts too
+HOLD_OUT_M=3.2               # holding point: this far out along the post axis from staging (past the 2 m prestage)...
+HOLD_SIDE_M=.9               # ...this far to the side we came from, already facing the post, so the run-in that
+                             # follows is forward (a side hold facing staging cost 2.6-3.4 m of Nav2 reversing in 2D)
+# Direct moves (undock, departure) are open loop: Nav2's costmap does not guard them. Hold still while the swept
+# footprint over YIELD_HORIZON_S would close to within YIELD_GAP_M of a robot's predicted footprint.
+YIELD_HORIZON_S=1.2
+YIELD_GAP_M=.15
 
 
 def box_gap(p,box):
@@ -84,7 +105,7 @@ def prestage_setting():
 
 class TradingPost:
     def __init__(self,base,posts,wheelbase=.225,track=.195,speed=1.,time_limit=None,missed_penalty=None,departure_policy=None,
-                 prestage_distance_m='default',obstacles=()):
+                 prestage_distance_m='default',obstacles=(),occupied_wait_s=OCCUPIED_WAIT_S):
         self.posts={p['id']:p for p in posts};self.estimate,self.order=plan_posts(base,posts,speed)
         self.wheelbase=wheelbase;self.track=track;self.speed=speed
         self.state='GO_TO_POST';self.visited=set();self.attempted=set();self.undock_start=None
@@ -100,6 +121,8 @@ class TradingPost:
         self.obstacles=[tuple(float(v) for v in b[:5]) for b in obstacles]
         self.body_radius=departure_policy['footprint_radius_m'] if departure_policy else BODY_RADIUS_M
         self.prestage_distances={};self.departure_flipped=False
+        self.occupied_wait_s=occupied_wait_s;self.wait_post=None;self.wait_since=None;self.lane_free_since=None
+        self.aside_target=None;self.aside_done=False
         # Organizer values stay unset by default; never invent a missed-post penalty.
         while time_limit is not None and missed_penalty is not None and self.estimate>time_limit and len(self.order)>1:
             alternatives=[]
@@ -174,6 +197,94 @@ class TradingPost:
         return Decision('GO_TO_POST',goal=staging,speed_limit=.2 if at_stage<.5 else min(self.speed,FINAL_APPROACH_SPEED_MPS),
                         goal_checker='staging_goal_checker')
 
+    def lane_busy(self,o,post,occupied,incoming_only=False):
+        """Our next post's pocket or docking lane is taken by another robot, or one is about to drive into it
+        (grey blocks and posts are not robots). incoming_only: only robots predicted to arrive, not ones already in
+        the lane end we stand in (at staging the lane's outer end is ours)."""
+        if occupied:return True
+        ox,oy=post['opening'];nx,ny=post['outward'];length=distance(post['opening'],post['staging'])+.5
+        def near(x,y):
+            s=max(0.,min(length,(x-ox)*nx+(y-oy)*ny))
+            return distance((x,y),(ox+nx*s,oy+ny*s))<LANE_BUSY_M
+        for t in o.tracks:
+            if t.known_post or t.grey_block:continue
+            if near(t.x,t.y):
+                if not incoming_only:return True
+                continue
+            if math.hypot(t.vx,t.vy)>.1 and any(near(t.x+t.vx*k*.5,t.y+t.vy*k*.5) for k in range(1,int(INCOMING_S/.5)+1)):
+                return True
+        return False
+
+    def run_in_gap(self,xy,post):
+        """Distance from xy to the run-in segment (opening to staging + RUN_IN_M)."""
+        ox,oy=post['opening'];nx,ny=post['outward'];length=distance(post['opening'],post['staging'])+RUN_IN_M
+        s=max(0.,min(length,(xy[0]-ox)*nx+(xy[1]-oy)*ny))
+        return distance(xy,(ox+nx*s,oy+ny*s))
+
+    def robot_comes_near(self,o,xy,radius):
+        return any(distance(xy,(t.x+t.vx*k*.5,t.y+t.vy*k*.5))<radius
+                   for t in o.tracks if not (t.known_post or t.grey_block) for k in range(int(INCOMING_S)+1))
+
+    def wait_here(self,o,post):
+        """Stand still to wait: we are off the run-in and no robot is predicted to come near us."""
+        return self.run_in_gap(o.pose,post)>=WAIT_HERE_LANE_M and not self.robot_comes_near(o,o.pose,WAIT_HERE_CLEAR_M)
+
+    def aside_point(self,o,post):
+        """Where to step off the run-in: abeam of us, WAIT_HERE_LANE_M + 0.2 m off the axis, on the side whose
+        point stays farthest from every robot's predicted path; clear of known blocks and the field edge."""
+        ox,oy=post['opening'];nx,ny=post['outward'];x,y=o.pose[:2]
+        s=max(distance(post['opening'],post['staging']),(x-ox)*nx+(y-oy)*ny)
+        lateral=-(x-ox)*ny+(y-oy)*nx;off=WAIT_HERE_LANE_M+.2
+        # moving robots decide the side (one docked at the post is the same distance from both)
+        robots=[t for t in o.tracks if not (t.known_post or t.grey_block) and math.hypot(t.vx,t.vy)>.1]
+        best=None
+        for sgn in (1 if lateral>=0 else -1,-1 if lateral>=0 else 1):
+            p=(ox+nx*s-ny*sgn*off,oy+ny*s+nx*sgn*off)
+            if max(abs(p[0]),abs(p[1]))>BOUND-.6 or self.clearance([(*p,0.)])<PRESTAGE_CLEARANCE_M:continue
+            room=min((distance(p,(t.x+t.vx*k*.5,t.y+t.vy*k*.5)) for t in robots for k in range(int(INCOMING_S)+1)),default=math.inf)
+            if best is None or room>best[0]+.5:best=(room,p)
+        return best[1] if best else None
+
+    def step_aside(self,o,post):
+        """Open-loop exit from the run-in: a forward arc at our turning radius toward the aside point (the car
+        cannot pivot in place), then straight. None when done."""
+        if self.aside_target is None and not self.aside_done:self.aside_target=self.aside_point(o,post)
+        if self.aside_target is None:return None
+        x,y,yaw=o.pose;tx,ty=self.aside_target
+        if distance((x,y),(tx,ty))<.15 or self.run_in_gap((x,y),post)>=WAIT_HERE_LANE_M:
+            self.aside_target=None;self.aside_done=True;return None
+        err=wrap(math.atan2(ty-y,tx-x)-yaw)
+        radius=self.departure_policy['turn_radius_m'] if self.departure_policy else .6
+        curvature=max(-1/radius,min(1/radius,3.*err))
+        return (ASIDE_SPEED_MPS,ASIDE_SPEED_MPS*curvature)
+
+    def hold_pose(self,o,post):
+        """Wait point out past the prestage, beside the lane axis on our side, facing the post."""
+        nx,ny=post['outward'];x,y,_=post['staging']
+        side=1 if -(o.pose[0]-x)*ny+(o.pose[1]-y)*nx>=0 else -1
+        best=None
+        for sgn in (side,-side):
+            hx,hy=x+nx*HOLD_OUT_M-ny*sgn*HOLD_SIDE_M,y+ny*HOLD_OUT_M+nx*sgn*HOLD_SIDE_M
+            pose=(hx,hy,post['yaw'])
+            if self.clearance([pose])>=PRESTAGE_CLEARANCE_M:return pose
+            best=best or pose
+        return best
+
+    def yield_needed(self,o,velocity):
+        """True when the open-loop move (v, w) would bring us within YIELD_GAP_M of another robot (closing)."""
+        robots=[t for t in o.tracks if not (t.known_post or t.grey_block)]
+        if not robots:return False
+        v,w=velocity;x,y,yaw=o.pose;dt=.1
+        def gap(px,py,pyaw,k):
+            mine=corners((px,py,pyaw),.4,.3)
+            return min(exterior_gap(mine,corners((t.x+t.vx*k*dt,t.y+t.vy*k*dt,t.yaw),t.length,t.width)) for t in robots)
+        now=gap(x,y,yaw,0)
+        for k in range(1,int(YIELD_HORIZON_S/dt)+1):
+            x+=v*math.cos(yaw)*dt;y+=v*math.sin(yaw)*dt;yaw+=w*dt
+            g=gap(x,y,yaw,k)
+            if g<YIELD_GAP_M and g<=now+1e-3:return True     # closing, or not opening while already close
+        return False
+
     def wheels_inside(self,pose,post):
         wheels=corners(pose,self.wheelbase,self.track);nx,ny=post['outward'];ox,oy=post['opening']
         count=0
@@ -183,6 +294,12 @@ class TradingPost:
         return count>=2
 
     def tick(self,o):
+        d=self._tick(o)
+        if d.velocity and d.state in ('UNDOCK','DEPART_TURN','DEPART_PULL','DEPART_ALIGN','WAIT_POST') and self.yield_needed(o,d.velocity):
+            return Decision('YIELD',velocity=(0.,0.),result='yield to robot ('+d.state+')')
+        return d
+
+    def _tick(self,o):
         if self.time_limit is not None and o.now>=self.time_limit:
             return Decision('DONE',velocity=(0.,0.),result='heat_timeout')
         if self.state!='EXIT' and not inside(o.pose,0):
@@ -208,6 +325,26 @@ class TradingPost:
                  and abs(tag['lateral_m'])<=min(.16,.32*(tag['back_wall_distance_m']-.35))
                  and abs(tag['yaw_error_rad'])<=.18)
         if self.state in ('GO_TO_POST','STAGE_STOP'):
+            if self.wait_post!=pid:
+                self.wait_post,self.wait_since,self.lane_free_since=pid,None,None;self.aside_target=None;self.aside_done=False
+            busy=self.occupied_wait_s and self.lane_busy(o,post,occupied,incoming_only=at_stage<.6)
+            if busy:self.lane_free_since=None
+            elif self.wait_since is not None and self.lane_free_since is None:self.lane_free_since=o.now
+            settling=(not busy and self.wait_since is not None and not occupied
+                      and o.now-self.lane_free_since<RESUME_CLEAR_S)
+            if busy or settling:
+                if self.wait_since is None:self.wait_since=o.now
+                if o.now-self.wait_since<self.occupied_wait_s:
+                    self.state='GO_TO_POST';self.prestage_post=None
+                    if at_stage<ASIDE_NEAR_M:
+                        move=None if self.aside_done or self.wait_here(o,post) else self.step_aside(o,post)
+                        if move:return Decision('WAIT_POST',velocity=move,result='post occupied, stepping off the run-in')
+                        return Decision('WAIT_POST',velocity=(0.,0.),result='post occupied, waiting here')
+                    if self.wait_here(o,post):
+                        return Decision('WAIT_POST',velocity=(0.,0.),result='post occupied, waiting here')
+                    return Decision('WAIT_POST',goal=self.hold_pose(o,post),goal_checker='staging_goal_checker',speed_limit=min(self.speed,FINAL_APPROACH_SPEED_MPS),
+                                    result='post occupied, waiting beside the lane')
+            elif not occupied:self.wait_since=None;self.lane_free_since=None;self.aside_target=None;self.aside_done=False
             if (occupied or o.blocked_for>5) and len(self.order)>1:
                 self.state='GO_TO_POST';self.order.append(self.order.pop(0));return Decision('REORDER',velocity=(0.,0.))
             if occupied:
@@ -311,7 +448,13 @@ class TradingPost:
         if self.state=='DEPART_ALIGN':
             p=self.departure_policy;target=self.departure_destination
             error=wrap(math.atan2(target[1]-o.pose[1],target[0]-o.pose[0])-o.pose[2])
-            if abs(error)>math.pi/2:return Decision('DEPART_WAIT_ROUTE',velocity=(0.,0.),result='pullout destination is behind')
+            if abs(error)>math.pi/2:
+                # Destination behind (after a reorder, e.g. to the opposite post): never wait here forever. Pull
+                # straight until clear of the post, then Nav2 routes from there.
+                if distance(o.pose,post['opening'])>=p['handoff_clearance_m']:
+                    self.state='DEPART_CLEAR_STOP';self.stop_since=None
+                    return Decision('DEPART_CLEAR_STOP',velocity=(0.,0.),result='pullout destination is behind')
+                return Decision('DEPART_ALIGN',velocity=(p['tangent_speed_mps'],0.),result='pullout destination is behind')
             if abs(error)<=p['handoff_heading_tolerance_rad']:
                 if distance(o.pose,post['opening'])<p['handoff_clearance_m']:
                     return Decision('DEPART_WAIT_CLEARANCE',velocity=(0.,0.),result='post clearance not reached')

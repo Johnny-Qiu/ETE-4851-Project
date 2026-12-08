@@ -330,8 +330,55 @@ it. That is different from S5, where blocks are found only through the LiDAR.
 - Result: proposal layout 20/20 before and after (gap ≥ 0.58 m: it was never in the way). Stress layout: own
   contacts 3/60 runs -> 0/60, held-out seeds 100–199 1/100 -> 0/100. Remaining routed contacts (6/100) are the stand-in
   planner's corner cutting: judge those in CoppeliaSim.
-- **Not done:** blocks in the CoppeliaSim scene (`AGV_Events34_Lyrical.ttt`) and a native run with
-  `trader_block_layout:=proposal`; order costs (`plan_posts`) still ignore blocks (small detours, see S6).
+- **Native (2026-12-08, K2):** `trader_traffic.py` places the proposal blocks as scene covers. It runs
+  `trader_block_layout:=proposal` with two scripted traders: 4 matches, 4/4 trades each, 0 block contacts.
+- **Not done:** order costs (`plan_posts`) still ignore blocks (small detours, see S6).
+
+### [ ] K2 — Other robots on the field doing the same challenge (Johnny + Claude Code, 2026-12-08)
+Heat 2 has three robots. The other two are scripted "dumb" traders (fixed timetables; they never react):
+- the **rival** follows our post order, faster;
+- the **counter** runs our order reversed.
+
+`simulation/coppeliasim/runtime/trader_traffic.py` builds them. They are moving respondable boxes in CoppeliaSim
+(`lua/trader_opponent.lua`) and oracle tracks from `sim_game_inputs`, gated by 12 m range and line of sight.
+`trader2d --traffic` uses the same keyframes.
+
+Trader changes (`trader.py`, tests in `test/test_trader_traffic.py`):
+- **Busy post:** wait up to `OCCUPIED_WAIT_S` = 25 s, then REORDER. A robot predicted to enter the lane within 8 s
+  counts as busy. Before, the Trader reordered at once and docked at the rival's next post, which drove into us.
+- **Where to wait:** in place if clear of the run-in (opening to staging + 2.5 m). Near staging, step off with a
+  forward arc toward the side away from incoming robots; the car cannot pivot. Otherwise a Nav2 hold point 3.2 m
+  out, facing the post.
+- **Resume:** only after the lane has been free for 1 s.
+- **Yield:** UNDOCK, the departure moves and the step-aside hold while the swept footprint would close within
+  0.15 m of a robot.
+- **Destination behind:** a pull-out whose next post is behind no longer parks in DEPART_WAIT_ROUTE forever, the
+  native deadlock at post_4 in the first traffic match.
+
+Native results: CoppeliaSim on the Windows host, seed 20261201 `--n 2`, `mppi_tuned.json`, oracle tags.
+
+| Candidate | Match | Trades | Collisions | RTF | Gates failed |
+|---|---|---|---|---|---|
+| 52f848c + K1 (old) | 1 | 3 | 0 | 0.985 | stuck in DEPART_WAIT_ROUTE at post_4 |
+| wait/yield (scratch 2fb7a9f) | 1 | 4 | 0 | 0.945 (invalid) | staging zone (0.17 m at 2.08 m) |
+| wait/yield | 2 | 4 | 0 | 1.002 | staging zone (0.47 m at 2.31 m) |
+| + step-aside, hysteresis (this commit) | 1 | 4 | 0 | 0.990 | staging zone (0.39 m at 1.91 m; 0.16 m at 2.07 m) |
+| + step-aside, hysteresis | 2 | 4 | 0 | 1.000 | staging zone (0.46 m at 2.27 m; 0.10 m at 2.35 m) |
+
+Undock passed in every valid match. Run dirs: `/opt/agv-lyrical/runs/trader_traffic_{v2,v3}.*` on Johnny's
+AGV-Lyrical WSL.
+
+**Open: the staging-zone gate.** Every remaining failure is Nav2/MPPI choosing to reverse about 2 m from staging:
+- at the prestage point, which is the S1 / prestage-A problem (case 2 of the 2026-12-04 run);
+- when resuming after a wait. A forward step-aside leaves the car facing away from the post, and MPPI backs up to
+  turn round.
+
+The Trader cannot fix this from its state machine. S1 candidate B (a forward-preference critic,
+`config/mppi_trader.json`) is the next thing to try, and it would also cover the traffic cases. In 2D the
+step-aside is not a measured gain (held-out 77/100 against 79/100), so dropping it is fine if B makes it
+unnecessary.
+
+**Exit:** both native traffic matches pass every gate with valid timing, then `--n 4`.
 
 ### [ ] S2 — Repeatability and offline harness
 - Runs on your Mac: `--n 4 --seed 20261201`, plus `--n 2` with seeds 20261202 and 20261203 (check that the start
