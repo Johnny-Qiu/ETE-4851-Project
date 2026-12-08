@@ -1,7 +1,7 @@
 # 2026-12-07 — Tug of war, Swerve HEAVY configuration
 
 **Result (Johnny):** the car in the heavy configuration ("swerve heavy") weighs **20.4 lb** and was able to pull
-**515 lb**. The run that pulled 515 lb was not noted; the last full-power run, `tug_20261207_200740.csv`
+**515 lb**: 5 cinder blocks, a teammate and an iHerb green automation robot. The run that pulled 515 lb was not noted; the last full-power run, `tug_20261207_200740.csv`
 (25.8 s at 100 %, heading error never more than 3.2 deg), is the likely one.
 
 Program: `johnny/tug_of_war/high_school_demo.py` (commits 0ab3c87 / 628f862): 100 % duty, 0.3 s ramp, runs until

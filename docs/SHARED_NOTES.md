@@ -2110,7 +2110,7 @@ Details: docs/EVADER_TUNING_LOG.md "v9 plan", Step 1. Data `johnny/test_logs/202
   locked); not changed.
 
 ## 2026-12-07 — Johnny/Claude (laptop): Event 1 tug result, heavy configuration
-- Swerve heavy configuration: car **20.4 lb**, pulled **515 lb** (Johnny). high_school_demo.py at 100 %, physical
+- Swerve heavy configuration: car **20.4 lb**, pulled **515 lb** (Johnny): 5 cinder blocks + a teammate + an iHerb green automation robot. high_school_demo.py at 100 %, physical
   rear axle locked, front steers on heading. Logs + notes: `johnny/test_logs/2026-12-07_tug_heavy/`.
 - Earlier "front not turning / rear slanted" problems were hardware: the servo signal cables were plugged in wrong.
 - New: `high_school_demo.py --trim` (centre the servos, motors off; not used for this result).
