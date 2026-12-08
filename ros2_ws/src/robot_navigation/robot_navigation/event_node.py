@@ -26,6 +26,7 @@ from nav2_msgs.srv import LoadMap
 from std_msgs.msg import String
 from tf2_ros import Buffer,TransformListener
 from .events import Evader,Hunter,TradingPost,Observation,Track,inside,plan_posts
+from .evader import EVADER_PROFILES
 from robot_description.geometry import load_geometry,turning_radius
 from .parameters import render
 from .trader_departure import departure_policy
@@ -88,6 +89,15 @@ class EventNode(Node):
         seed=int(self.get_parameter('evader_hide_seed').value)
         self.evader_opponent.update(hide_pick=self.get_parameter('evader_hide_pick').value,
                                     hide_seed=seed if seed>=0 else random.SystemRandom().randrange(2**31))
+        # evader_profile typical|strong_short|strong_tall = the tested v10 match-day bundle (evader.EVADER_PROFILES)
+        # and replaces every evader_* opponent setting above; '' = use them. evader_opponent_tall is NOT in any
+        # profile: hiding behind cover still pays against a tall strong robot (EVADER_TUNING_LOG.md v10).
+        self.declare_parameter('evader_profile','')
+        profile=self.get_parameter('evader_profile').value
+        if profile:
+            if profile not in EVADER_PROFILES:raise ValueError(f'evader_profile must be one of {sorted(EVADER_PROFILES)} or empty')
+            self.evader_opponent=dict(EVADER_PROFILES[profile],hide_seed=self.evader_opponent['hide_seed'])
+            self.get_logger().info(f'Evader profile {profile}: {self.evader_opponent}')
         role=self.get_parameter('role').value
         if role=='trader' and self.forward_only:raise ValueError('Forward-only QA is not a validated Trading Post departure policy')
         self.core_factory={'evader':lambda:Evader([(*p['center'],math.atan2(p['outward'][1],p['outward'][0]),p['depth_m'],p['width_m']) if 'outward' in p and 'depth_m' in p else p['center'] for p in posts]+self.event_blocks+[(t['x'],t['y']) for t in getattr(self,'input',{}).get('tracks',[]) if t.get('grey_block',False) and all(math.hypot(t['x']-b[0],t['y']-b[1])>.6 for b in self.event_blocks)],align_radius=turning_radius(geometry) if self.forward_only or self.align_deployment else None,straight_approach=self.forward_only,**self.evader_opponent),

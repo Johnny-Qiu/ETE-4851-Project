@@ -35,6 +35,22 @@ import random
 
 from .event_common import Decision, distance, inside, wrap, zone
 
+# Match-day Evader settings per opponent (EVADER_TUNING_LOG.md v10, held-out 5000-5125 with camera fusion: typical
+# 93 / 92 % short / tall, strong 39 / 48 %). Exactly the keyword arguments match2d/evader_bench.py --v10 tests
+# (rules_experiments.PER + V10, hunter_speed = 1.25 x opponent top speed); test_match2d checks they stay equal.
+# 'typical' = slow diff-drive robot (~1 m/s, ~6 m sensor), short or tall: park in the open 11-13 m out.
+# 'strong_short' / 'strong_tall' = fast robot (~1.35 m/s, 10 m front sensor): hide behind cover even if it is tall.
+_V8 = dict(wide_routes=True, stealth=True, stall=True, stall_hold_undiscovered=True, stall_min_cover_m=.7,
+           stall_retreat=False)
+EVADER_PROFILES = {
+    'typical': dict(leave_mode='early', hunter_range=6., hunter_speed=1.25, **_V8, cover_hides=False,
+                    open_hide_r=(11., 12., 13.), max_escape=15., discover_cap_m=-.5, discover_s=.6, hide_pick='random'),
+    'strong_short': dict(leave_mode='early', hunter_fov_deg=180., hunter_speed=1.6875, discover_cap_m=-.5,
+                         hide_pick='random'),
+    'strong_tall': dict(leave_mode='early', hunter_fov_deg=180., hunter_speed=1.6875, discover_cap_m=-.5,
+                        discover_s=1., hide_pick='random'),
+}
+
 
 def _box(cover, default_size):
     """Cover as (x, y, yaw, length, width); bare (x, y) gets a conservative square of default_size."""

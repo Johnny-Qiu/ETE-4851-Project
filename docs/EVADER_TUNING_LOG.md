@@ -737,6 +737,12 @@ typical (short or tall) `evader_open_hide:=true evader_discover_s:=0.6`; strong 
 `evader_discover_s:=1.0`. Tell the Evader the opponent's height before the match (the robots are on the field; the
 YOLO detector also names the team).
 
+**Use this on match day instead (2026-12-08):** one parameter, `evader_profile:=typical|strong_short|strong_tall`
+(`evader.EVADER_PROFILES`), sets exactly the kwargs the bench measured, including the opponent's speed, range, field
+of view, v8 routes and the random hide. It replaces the individual `evader_*` opponent settings;
+`test_match2d.test_evader_profiles_match_the_v10_bench` keeps it equal to the bench. Height only matters against the
+strong robot (strong_short vs strong_tall); against a typical robot both heights use `typical`.
+
 **Caveats:** the camera numbers (detection range, range error, rate, latency) are guesses until the detector runs on
 the Pi and is measured on a real opponent; the sim's "discovered" (the Hunter in INTERCEPT) is stricter than a human
 referee may be, and the discovery cap leans on it; the open hide sits 11-13 m out near a centreline, so check the

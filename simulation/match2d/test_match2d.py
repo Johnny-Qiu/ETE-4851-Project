@@ -242,3 +242,15 @@ def test_rear_camera_off_by_default_and_on_only_for_our_evader():
     assert Match(MatchConfig(seed=1)).rear_cam is None
     assert Match(MatchConfig(seed=1, rear_cam=RearCamConfig())).rear_cam is not None
     assert Match(MatchConfig(seed=1, rear_cam=RearCamConfig(), evader_model='diff')).rear_cam is None
+
+
+def test_evader_profiles_match_the_v10_bench():
+    """event_node evader_profile must run exactly the kwargs evader_bench.py --v10 measured (EVADER_TUNING_LOG v10)."""
+    from robot_navigation.evader import EVADER_PROFILES
+    from rules_experiments import PER
+    from scorecard import evader_kwargs_for
+    import evader_bench as eb
+    for name, opp, tall in (('typical', 'typical', False), ('typical', 'typical', True),
+                            ('strong_short', 'strong', False), ('strong_tall', 'strong', True)):
+        bench = evader_kwargs_for(opp, dict(eb.cell_kw({}, {}, {}, {}, opp, tall, v10=True), hide_pick='random'), PER)
+        assert EVADER_PROFILES[name] == bench, (name, tall)
