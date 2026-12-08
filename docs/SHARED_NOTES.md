@@ -2365,3 +2365,11 @@ C1 commits 3d19249 and 36bd972 rebuilt Events and three race scenes and updated 
   `opponent_kind` argument, the optional lua fields, `friday_cases()`/`parse_args()` split out of `main()` for the
   test, and wider choices. Strong's memory goes through `approach()` to the remembered point (not straight to it),
   because a point within ~0.26 m of a block fails `driveClear` (empty route) and the Hunter would stand still. Change anything you like.
+- Result (09:16, 584 s, source 4a92bc8): **0/6**, all `hunter_wins_rule_evader_not_deployed_in_one_zone`; audit extras
+  stuck_over_5_s (seeds 2, 4, 6), other_contact (3), block_contact (6). The strong Hunter never played: every
+  strong_short Evader left DEPLOY for FLEE_BACKOUT at 25.7-50.6 s, 0.37-0.64 m from a cover block centre, before the
+  Hunter spawns at 60 s. Likely cause (not verified): the LiDAR tracker never sets `grey_block`, so the block the Evader
+  hides against counts as a Hunter within `close_radius` 2 m = "discovered" (evader.py `hunters` filters only
+  known_post / grey_block; the Hunter-side fix for the same gap is c7e46d4). Until evader.py ignores tracks on known
+  blocks, strong_short / strong_tall CoppeliaSim runs measure this bug, not the strong opponent. Summary:
+  `simulation/coppeliasim/reports/event3_friday/strong_1208_evader_mppi_strong_short.json`.
