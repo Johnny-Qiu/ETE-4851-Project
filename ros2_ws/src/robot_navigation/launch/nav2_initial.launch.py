@@ -38,6 +38,10 @@ def start(context):
     # controller + behavior tree. Same topics for event_runner either way.
     simple=get('controller')=='simple'
     if get('controller') not in ('mppi','simple'):raise RuntimeError('controller must be mppi or simple')
+    if simple:
+        # Nobody plans with it here: Smac Hybrid's lookup table took 18 s to configure on the desktop. NavFn is instant.
+        params['planner_server']['ros__parameters']['GridBased']={'plugin':'nav2_navfn_planner::NavfnPlanner'}
+        output.write_text(yaml.safe_dump(params,sort_keys=False))
     navigation=[(n,p) for n,p in NAVIGATION_NODES if not simple or n in ('map_server','planner_server')]
     if simple:
         remaps=[('cmd_vel','/nav2/cmd_vel')] if game else []
