@@ -2315,3 +2315,7 @@ Details: docs/EVADER_TUNING_LOG.md "v9 plan", Step 1. Data `johnny/test_logs/202
 ## 2026-12-08 — Codex handoff (C1 in progress)
 
 Claimed C1 on sim/event3 in c00db12. Next verify the rebuilt scene, measured cameras and short-box scan before claiming C2. At pull, events.launch.py, events_car.launch.py and nav2_initial.launch.py had local changes from concurrent work. No benchmark runs yet.
+
+## 2026-12-08 — Codex handoff (C1 complete, C2 claimed)
+
+C1 commits 3d19249 and 36bd972 rebuilt Events and three race scenes and updated the static URDF. Native scan hit the 0.17 m box at all ten distances, 1–10 m inclusive, with zero hits at the old height. All four scenes retain measured J19 camera calibration. Events smoke 18/18, race QA 14/14. Evidence in simulation/coppeliasim/reports/lidar_mount_20261208.json. Rebuilt Events scene stopped on port 23010, pacer PID 37300 at handoff. Next run C2 with the Friday ROS stack and retain all failures. Concurrent johnny changes belong to the other sessions.
