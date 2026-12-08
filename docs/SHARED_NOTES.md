@@ -2114,3 +2114,15 @@ Details: docs/EVADER_TUNING_LOG.md "v9 plan", Step 1. Data `johnny/test_logs/202
   rear axle locked, front steers on heading. Logs + notes: `johnny/test_logs/2026-12-07_tug_heavy/`.
 - Earlier "front not turning / rear slanted" problems were hardware: the servo signal cables were plugged in wrong.
 - New: `high_school_demo.py --trim` (centre the servos, motors off; not used for this result).
+
+## 2026-12-07 — Claude (laptop): dashboard Event card (all events from one page)
+- `start_all.sh` (normal mode) now has an Event card: Teleop (WASD, as before) / 1. Tug of war / 2. Speed race /
+  3. Evader-Hunter / 4. Trader. Start releases the Nucleo port from the WASD bridge, runs the event program, and
+  Stop (or STOP bar, Space, Esc, closing the page, 3 s without a page poll) Ctrl+C's it and reopens teleop.
+  Code: johnny/drive_dashboard/event_runner.py. Logs: ~/logs/event_<name>.log.
+- Speed race = James's 2026-12-03 runs (race_20261203_14*.json: DONE at 1.0 in 35.5 s): Start =
+  `race_car.launch.py course_length_m:=28.96 speed_fraction:=F` (disarmed), GO = `race_go.py --timeout 90`
+  (answers its staged? question yes). Defaults 28.96 m / 0.5.
+- Events 3/4 are listed but refuse to start: there is no real-car launch (game_car.launch.py: Nav2 + event_runner
+  need a wall-clock mode). Desktop/laptop Event 3 sessions: when one exists, add it to EVENTS in event_runner.py.
+  Commit 98c8560.

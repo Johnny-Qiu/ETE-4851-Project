@@ -55,6 +55,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Claude (laptop) | Dashboard Event card: Teleop / Tug / Speed race start-stop from the page (Event 3 / Trader listed, not on the car yet) | 98c8560 |
 | Claude (laptop) | Tug demo heading on the dashboard (`start_all.sh --tug` + high_school_demo.py) | bb13ab0 |
 | Claude (laptop) | Evader pinwheel: random hide (`hide_pick=random`, car faces away from the drawn hide), random Hunter spawn heading in match2d, 20 ft re-check 71 / 44 %; event_node `evader_block_layout`, `evader_hide_pick` | 36aee0f |
 | Claude (desktop) | Hunter on the proposed pinwheel layout: match2d `block_layout`, hunter_bench `--field pinwheel`; league 72.7 % (random field 78.8); block ring and bigger guard rejected, guard from start helps only vs our own Evader; no Hunter change (SHARED_NOTES 2026-12-06 pinwheel) | 8fb9717 |
@@ -64,4 +65,3 @@ Rules
 | Claude (laptop) | Evader v5 stall mode built and measured, not adopted (stall=False default = v4, 26.7 %); memory Hunter + "Hunter ahead" subset in match2d scorecard; tuning log v5 | b9fc952 |
 | Claude (laptop) | Evader v4: 0.3 s discovery, steering backout toward the route, obstacle-aware grid escape planner (keeps cover between us and the Hunter); scorecard 18.3 → 26.7 %; progression in docs/EVADER_TUNING_LOG.md | this commit |
 | Claude (laptop) | Evader v2: face-parked hide scored by concealment + distance, rule-correct stationary minute, leave unseen at minute end, time-margin escape routes; scorecard 12.1 → 21.2 % (240 fresh matches), 132 tests pass | this commit |
-| Claude (laptop) | Event 3 head-to-head 2D sim `simulation/match2d` (real Hunter + Evader, batch, video); Evader tunables + defaults hide_offset 1.0 / farthest cover (Evader 8 → 16 %, cover contacts 89 → 6 of 100) | this commit |
