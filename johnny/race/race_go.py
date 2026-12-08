@@ -144,7 +144,11 @@ def main():
     logs = Path.home() / 'test_logs'
     logs.mkdir(exist_ok=True)
     name = logs / time.strftime('race_%Y%m%d_%H%M%S')
-    time.sleep(1.5)
+    # ROS discovery on the loaded Pi can take several seconds (a fixed 1.5 s wait failed on 2026-12-08).
+    end = time.monotonic() + 10.0
+    while time.monotonic() < end and (time.monotonic() - n.drive_time > 1.0 or time.monotonic() - n.race_time > .5
+                                      or n.lane_row('front')[0] is None or n.lane_row('rear')[0] is None):
+        time.sleep(0.1)
     armed = False
     try:
         if a.check:
