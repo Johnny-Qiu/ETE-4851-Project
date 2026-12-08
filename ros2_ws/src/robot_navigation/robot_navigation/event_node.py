@@ -288,7 +288,11 @@ class EventNode(Node):
         self.status.publish(String(data=json.dumps(dict(state=decision.state,result=decision.result,
                            goal=decision.goal,elapsed_s=now,visited=sorted(getattr(self.core,'visited',[])),
                            attempted=sorted(getattr(self.core,'attempted',[])),shots=len(getattr(self.core,'shots',[])),
-                           departure_policy=self.departure_policy if self.role=='trader' else None))))
+                           departure_policy=self.departure_policy if self.role=='trader' else None,
+                           # Evader: why HIDE ended and the last Hunter track it believed (time, x, y), so the
+                           # CoppeliaSim trace shows what it saw (C2 2026-12-08 had to infer block-face phantoms).
+                           flee_reason=getattr(self.core,'flee_reason',None) if self.role=='evader' else None,
+                           hunter_seen=getattr(self.core,'last_hunter',None) if self.role=='evader' else None))))
         if decision.state=='DONE':self.finished=True
         if decision.beep_s:self.beep.publish(String(data=json.dumps(dict(duration_s=decision.beep_s,event_time=now))))
         speed=decision.speed_limit or 1.0
