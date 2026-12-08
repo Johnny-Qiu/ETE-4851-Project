@@ -20,8 +20,8 @@
     "qa_camera_5hz": true
   },
   "passed": true,
-  "straight_displacement_m": 0.2345504322272345,
-  "maximum_body_tilt_rad": 0.0002307318291949868,
+  "straight_displacement_m": 0.23455043226215555,
+  "maximum_body_tilt_rad": 0.00012725496935673015,
   "rates": {
     "wheel_feedback_hz": 25.00000000000016,
     "imu_hz": 25.00000000000016,

@@ -1,11 +1,239 @@
 sim=require('sim')
--- Deliberately scripted kinematic opponent, not a model of another real car.
+-- Kinematic fixtures: legacy timed paths and the Friday differential-drive policy.
 -- Optional deploy_points/deploy_at_s/deploy_speed_mps: a scripted deployment drive
 -- ending at points[1], before move_at_s (simulation_fixtures.oracle_track matches).
+local body,vehicle,base,cfg,actor,latest
+local function distance(a,b)
+    local dx,dy=a[1]-b[1],a[2]-b[2]
+    return math.sqrt(dx*dx+dy*dy)
+end
+
+local function crosses(a,b,box,margin)
+    local c,s=math.cos(box[3]),math.sin(box[3])
+    local ax,ay=a[1]-box[1],a[2]-box[2]
+    local dx,dy=b[1]-a[1],b[2]-a[2]
+    local x,y=ax*c+ay*s,-ax*s+ay*c
+    local u,v=dx*c+dy*s,-dx*s+dy*c
+    local low,high=0,1
+    local function clip(p,d,half)
+        if math.abs(d)<1e-10 then return math.abs(p)<=half end
+        local f,g=(-half-p)/d,(half-p)/d
+        low=math.max(low,math.min(f,g))
+        high=math.min(high,math.max(f,g))
+        return low<=high
+    end
+    return clip(x,u,box[4]/2+margin) and clip(y,v,box[5]/2+margin)
+end
+
+local function driveClear(a,b)
+    for _,box in ipairs(cfg.obstacles) do
+        if crosses(a,b,box,actor.clearance) then return false end
+    end
+    return true
+end
+
+local function clearSight(a,b,sensorHeight)
+    for _,box in ipairs(cfg.sensor_obstacles) do
+        if sensorHeight<box[6] and crosses(a,b,box,0) then return false end
+    end
+    return true
+end
+
+local function sense(a,b)
+    return distance(a,b)<=cfg.sensing_range_m and clearSight(a,b,cfg.sensing_height_m)
+end
+
+local function startActor()
+    actor={position=cfg.points[1],yaw=cfg.parked_yaw,state='WAIT',patrol_index=1,
+        clearance=math.sqrt(cfg.length_m^2+cfg.width_m^2)/2+.02,turn_ready=0,
+        nodes={},edges={},route={},moving_for=0,approach_s=0}
+    local pad=actor.clearance+.025
+    for _,box in ipairs(cfg.obstacles) do
+        local c,s=math.cos(box[3]),math.sin(box[3])
+        for _,i in ipairs({-1,1}) do
+            for _,j in ipairs({-1,1}) do
+                local x,y=i*(box[4]/2+pad),j*(box[5]/2+pad)
+                table.insert(actor.nodes,{box[1]+x*c-y*s,box[2]+x*s+y*c})
+            end
+        end
+    end
+    for i,a in ipairs(actor.nodes) do
+        actor.edges[i]={}
+        for j,b in ipairs(actor.nodes) do
+            if i~=j and driveClear(a,b) then actor.edges[i][j]=distance(a,b) end
+        end
+    end
+end
+
+local function plan(start,goal)
+    if driveClear(start,goal) then return {goal} end
+    local cost,parent,done={},{},{}
+    for i,node in ipairs(actor.nodes) do
+        if driveClear(start,node) then cost[i]=distance(start,node) end
+    end
+    local best,best_cost=nil,math.huge
+    for _=1,#actor.nodes do
+        local selected,value=nil,best_cost
+        for i=1,#actor.nodes do
+            if not done[i] and (cost[i] or math.huge)<value then selected,value=i,cost[i] end
+        end
+        if not selected then break end
+        local node=actor.nodes[selected]
+        done[selected]=true
+        if driveClear(node,goal) and value+distance(node,goal)<best_cost then
+            best,best_cost=selected,value+distance(node,goal)
+        end
+        for j,step in pairs(actor.edges[selected]) do
+            if value+step<(cost[j] or math.huge) then
+                parent[j],cost[j]=selected,value+step
+            end
+        end
+    end
+    if not best then return {} end
+    local route={goal}
+    while best do
+        table.insert(route,1,actor.nodes[best])
+        best=parent[best]
+    end
+    return route
+end
+
+local function go(goal,elapsed,dt)
+    if not actor.goal or distance(actor.goal,goal)>.16 or #actor.route==0 then
+        if elapsed>=actor.turn_ready then
+            actor.route=plan(actor.position,goal)
+            actor.goal=goal
+            actor.turn_ready=elapsed+.18
+        end
+    end
+    local nextPoint=actor.route[1]
+    if not nextPoint then return 0,0 end
+    local d=distance(actor.position,nextPoint)
+    if d<1e-6 then table.remove(actor.route,1);return 0,0 end
+    local x,y=actor.position[1],actor.position[2]
+    local dx,dy=nextPoint[1]-x,nextPoint[2]-y
+    local desired=math.atan(dy,dx)
+    local angle=math.atan(math.sin(desired-actor.yaw),math.cos(desired-actor.yaw))
+    local turn=cfg.yaw_rate_rps*dt
+    if math.abs(angle)>turn then
+        actor.yaw=actor.yaw+(angle>0 and turn or -turn)
+        return 0,0
+    end
+    actor.yaw=desired
+    local advance=math.min(d,cfg.speed_mps*dt)
+    actor.position={x+dx/d*advance,y+dy/d*advance}
+    return dx/d*advance/dt,dy/d*advance/dt
+end
+
 function sysCall_init()
     body=sim.getObject('..');vehicle=sim.getObject('/AGV')
     cfg=sim.unpackTable(sim.readCustomDataBlock(body,'SIM_SCENARIO'))
+    if cfg.policy=='typical_diff' then
+        base=sim.getObject('/AGV/base_link')
+        startActor()
+    end
 end
+
+local function bound(value)
+    return math.max(-cfg.field_limit_m,math.min(cfg.field_limit_m,value))
+end
+
+local function approach(own)
+    local position=actor.position
+    if distance(position,own)<=.55 and clearSight(position,own,0) then return nil end
+    local bearing=math.atan(position[2]-own[2],position[1]-own[1])
+    -- Try the near side first. A tall opponent can sense over cover, but
+    -- it still has to go around it to arrive at a clear shot position.
+    for _,step in ipairs({0,1,-1,2,-2,3,-3,4}) do
+        local heading=bearing+step*math.pi/4
+        local goal={bound(own[1]+.53*math.cos(heading)),bound(own[2]+.53*math.sin(heading))}
+        if driveClear(goal,goal) and clearSight(goal,own,0) then return goal end
+    end
+    return nil
+end
+
+local function typical(referee,elapsed,active)
+    local dt=sim.getSimulationTimeStep()
+    local now=sim.getSimulationTime()
+    local own=sim.getObjectPosition(base,-1)
+    local vx,vy=0,0
+    local frozen=referee.stop_s and now>=referee.stop_s
+    if not referee.active then
+        -- Reset the kinematic state if the explicit authority drops.
+        if actor.started then startActor() end
+    elseif active and not frozen then
+        actor.started=true
+        local goal
+        if cfg.role=='hunter' then
+            actor.sees_our_robot=sense(actor.position,own)
+            actor.state=elapsed<cfg.move_at_s and 'SCAN' or 'PATROL'
+            if elapsed>=cfg.move_at_s then
+                if actor.sees_our_robot then
+                    actor.state='CHASE'
+                    goal=approach(own)
+                else
+                    local patrol=cfg.patrol[actor.patrol_index]
+                    if distance(actor.position,patrol)<.08 then
+                        actor.patrol_index=actor.patrol_index%#cfg.patrol+1
+                        patrol=cfg.patrol[actor.patrol_index]
+                    end
+                    goal=patrol
+                end
+            end
+        else
+            actor.sees_our_robot=elapsed>=60 and sense(actor.position,own)
+            if not actor.hide_s then
+                actor.state='DEPLOY'
+                goal=cfg.hide
+                if distance(actor.position,goal)<.025 then actor.hide_s=elapsed end
+            else
+                actor.state=actor.fleeing and 'FLEE' or 'HIDE'
+                if not actor.fleeing and actor.sees_our_robot and actor.previous_own then
+                    local dx,dy=actor.position[1]-own[1],actor.position[2]-own[2]
+                    local mx,my=own[1]-actor.previous_own[1],own[2]-actor.previous_own[2]
+                    local d,m=distance(actor.position,own),math.sqrt(mx*mx+my*my)
+                    if m>.08*dt and dx*mx+dy*my>.8*d*m then
+                        actor.approach_s=actor.approach_s+dt
+                    else
+                        actor.approach_s=0
+                    end
+                    if actor.approach_s>=.35 or d<1.1 then actor.first_discovery_s=elapsed end
+                else
+                    actor.approach_s=0
+                end
+                if actor.fleeing or actor.first_discovery_s or elapsed>=actor.hide_s+60 then
+                    actor.fleeing=true
+                    actor.state='FLEE'
+                    goal=cfg.escape
+                end
+            end
+        end
+        actor.previous_own=own
+        if goal then vx,vy=go(goal,elapsed,dt) end
+        if cfg.role=='hunter' and actor.state=='CHASE' and
+           (vx~=0 or vy~=0 or distance(actor.position,own)<=.55) then
+            actor.first_discovery_s=actor.first_discovery_s or elapsed
+        end
+        actor.moving_for=(vx~=0 or vy~=0) and (actor.moving_for+dt) or 0
+    end
+    return {time=now,active=active,x=actor.position[1],y=actor.position[2],yaw=actor.yaw,
+        vx=vx,vy=vy,moving_for=actor.moving_for,state=actor.state,hide_s=actor.hide_s,
+        sees_our_robot=actor.sees_our_robot or false,first_discovery_s=actor.first_discovery_s}
+end
+
+local function place(state)
+    latest=state
+    sim.setObjectPosition(body,-1,{state.x,state.y,state.active and cfg.height_m/2 or -2})
+    sim.setObjectOrientation(body,-1,{0,0,state.yaw})
+    local packed=sim.packTable(state)
+    sim.writeCustomDataBlock(body,'SIM_OPPONENT_STATE',packed)
+    sim.writeCustomDataBlock(vehicle,'SIM_OPPONENT_STATE',packed)
+end
+
+function getOpponentState()
+    return latest
+end
+
 local function along(points,remaining,speed)
     for i=1,#points-1 do
         local a,b=points[i],points[i+1];local dx,dy=b[1]-a[1],b[2]-a[2];local length=math.sqrt(dx*dx+dy*dy)
@@ -22,6 +250,7 @@ function sysCall_actuation()
     local referee=raw and sim.unpackTable(raw) or {};local elapsed=-1
     if referee.active then elapsed=math.min(sim.getSimulationTime(),referee.stop_s or math.huge)-referee.start_s end
     local active=elapsed>=cfg.spawn_at_s
+    if cfg.policy=='typical_diff' then place(typical(referee,elapsed,active));return end
     -- A reactive opponent's move time is decided by the referee (sim_game_inputs).
     local move_at=referee.opponent_move_at_s or cfg.move_at_s
     local x,y=cfg.points[1][1],cfg.points[1][2];local vx,vy=0,0;local yaw=cfg.parked_yaw
@@ -43,7 +272,5 @@ function sysCall_actuation()
         end
     end
     if referee.stop_s and sim.getSimulationTime()>=referee.stop_s then vx=0;vy=0 end
-    sim.setObjectPosition(body,-1,{x,y,active and cfg.height_m/2 or -2})
-    sim.setObjectOrientation(body,-1,{0,0,yaw})
-    sim.writeCustomDataBlock(body,'SIM_OPPONENT_STATE',sim.packTable({time=sim.getSimulationTime(),active=active,x=x,y=y,yaw=yaw,vx=vx,vy=vy}))
+    place({time=sim.getSimulationTime(),active=active,x=x,y=y,yaw=yaw,vx=vx,vy=vy})
 end

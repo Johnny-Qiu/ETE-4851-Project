@@ -3,7 +3,8 @@ function sysCall_init()
     body=sim.getObject('..');base=sim.getObject('../base_link');cfg=sim.unpackTable(sim.readCustomDataBlock(body,'LYRICAL_CONFIG'));ray=sim.getObject('../base_link/LidarRay');display=sim.getObject('../base_link/LidarScanDisplay')
     front=sim.getObject('../base_link/camera_front');rear=sim.getObject('../base_link/camera_rear');lastScan=-1;nextImage=0
     bridgeFrames={};bridgeDropped=0;bridgeLastState=-1;bridgeLastScan=-1;bridgeLastImu=-1;bridgeNextTruth=0
-    collisionSteps=0;lastCollisionTime=-1;robotContacts=sim.createCollection(1);worldContacts=sim.createCollection(1)
+    collisionSteps=0;lastCollisionTime=-1;activeContactAliases={};contactSamples={};worldContactShapes={}
+    robotContacts=sim.createCollection(1);worldContacts=sim.createCollection(1)
     targets=sim.createCollection(0);local own={};for _,h in ipairs(sim.getObjectsInTree(body,sim.sceneobject_shape,0)) do own[h]=true end
     local groundNames={FlatGrass=true};for _,name in ipairs(cfg.simulationOnly.groundAliases or {}) do groundNames[name]=true end
     for _,h in ipairs(sim.getObjectsInTree(sim.handle_scene,sim.sceneobject_shape,0)) do
@@ -11,7 +12,9 @@ function sysCall_init()
             if own[h] then sim.addItemToCollection(robotContacts,sim.handle_single,h,0)
             else
                 sim.addItemToCollection(targets,sim.handle_single,h,0)
-                if not groundNames[sim.getObjectAlias(h)] then sim.addItemToCollection(worldContacts,sim.handle_single,h,0) end
+                if not groundNames[sim.getObjectAlias(h)] then
+                    sim.addItemToCollection(worldContacts,sim.handle_single,h,0);worldContactShapes[#worldContactShapes+1]=h
+                end
             end
         end
     end
@@ -21,7 +24,18 @@ function sysCall_sensing()
     local t=sim.getSimulationTime();local m=cfg.lidar
     local raw=sim.readCustomDataBlock(body,'SENSOR_OPTIONS');local opt=raw and sim.unpackTable(raw) or {}
     local visualize=opt.visualize~=false
-    if sim.checkCollision(robotContacts,worldContacts)>0 then collisionSteps=collisionSteps+1;lastCollisionTime=t end
+    local hadContact=#activeContactAliases>0;activeContactAliases={}
+    if sim.checkCollision(robotContacts,worldContacts)>0 then
+        collisionSteps=collisionSteps+1;lastCollisionTime=t
+        if cfg.simulationOnly.contactTelemetry then
+            for _,h in ipairs(worldContactShapes) do
+                if sim.checkCollision(robotContacts,h)>0 then activeContactAliases[#activeContactAliases+1]=sim.getObjectAlias(h) end
+            end
+        end
+    end
+    if cfg.simulationOnly.contactTelemetry and (hadContact or #activeContactAliases>0) then
+        contactSamples[#contactSamples+1]={t=t,collision_steps=collisionSteps,last_collision_time=lastCollisionTime,aliases=activeContactAliases}
+    end
     if t-lastScan>=.1-.001 then
         lastScan=t;local ranges={};local count=0;local nearest=12;local bm=sim.getObjectMatrix(base,-1);local origin=sim.multiplyVector(bm,{m.x_m,m.y_m,m.z_m})
         if visualize then sim.addDrawingObjectItem(points,nil);sim.addDrawingObjectItem(rays,nil) end
@@ -57,9 +71,10 @@ function sysCall_sensing()
         local inv=sim.getMatrixInverse(sim.multiplyMatrices(mm,flip));inv[4]=0;inv[8]=0;inv[12]=0
         sim.writeCustomDataBlock(body,'IMU',sim.packTable({time=t,quaternion={sensor[4],sensor[5],sensor[6],sensor[7]},angularVelocity=sim.multiplyVector(inv,w)}))
     end
-    if (opt.images~=false or (opt.raceLaneTruth and cfg.race)) and t>=nextImage-.001 then
+    local renderImages=opt.images~=false and not cfg.simulationOnly.skipCameraRendering
+    if (renderImages or (opt.raceLaneTruth and cfg.race)) and t>=nextImage-.001 then
         nextImage=nextImage+1/(opt.cameraHz or cfg.cameraHz);local f={time=t}
-        if opt.images~=false then
+        if renderImages then
             sim.handleVisionSensor(front);sim.handleVisionSensor(rear)
             sim.writeCustomDataBlock(body,'IMAGES',sim.packTable({time=t,encoding='bgr8',width=640,height=360}))
             if opt.bridgeStreaming then
@@ -88,6 +103,8 @@ function sysCall_sensing()
             bridgeNextTruth=bridgeNextTruth+.05
             local v,w=sim.getObjectVelocity(body)
             f.truth={time=t,pose=sim.getObjectPose(base,-1),worldVelocity=v,worldAngularVelocity=w};changed=true
+            local opponent=sim.readCustomDataBlock(body,'SIM_OPPONENT_STATE')
+            if opponent then f.opponent_state=sim.unpackTable(opponent) end
         end
         if changed then bridgeFrames[#bridgeFrames+1]=f end
         while #bridgeFrames>256 do table.remove(bridgeFrames,1);bridgeDropped=bridgeDropped+1 end
@@ -99,8 +116,8 @@ end
 function bridgeExchange(command,referee)
     if command then sim.writeCustomDataBlock(body,'TWIST_COMMAND',sim.packTable(command)) end
     if referee then sim.writeCustomDataBlock(body,'SIM_REFEREE',sim.packTable(referee)) end
-    local result={time=sim.getSimulationTime(),frames=bridgeFrames,dropped=bridgeDropped,collision_steps=collisionSteps,last_collision_time=lastCollisionTime}
-    bridgeFrames={}
+    local result={time=sim.getSimulationTime(),frames=bridgeFrames,dropped=bridgeDropped,collision_steps=collisionSteps,last_collision_time=lastCollisionTime,contact_samples=contactSamples}
+    bridgeFrames={};contactSamples={}
     return result
 end
 

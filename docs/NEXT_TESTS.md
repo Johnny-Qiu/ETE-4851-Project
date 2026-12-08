@@ -3,6 +3,79 @@
 Order matters: each step makes the next one safe. Results go in `docs/SHARED_NOTES.md` (Claude can write them up
 if you paste the output). Pi address over Tailscale: see the start command in your notes.
 
+## 2026-12-08 14:00 — J9 + first Event 3 on the car (Claude desktop; ~1.5 h, grass, open space)
+
+Goal: decide **simple vs MPPI** today, then run the Evader and the Hunter on the car once each. Same tests as TASKS
+rows J24 (A), J25-J26 (B), J27-J28 (C), J29-J30 (D): one row each with its pass criteria. Done in sections 1-11
+above already: J8, J10, J11, J18. James has Event 2 (daylight, `LANE=true bash ~/start_race.sh`).
+Need: the car, a tape measure, tape for a start mark, a cardboard box (~robot size), one person ready on STOP.
+Everything below already ran in ROS on the desktop with a fake car; nothing has moved the real car yet.
+
+### A. Code onto the Pi (5 min)
+The new code is on `sim/event3`. If Claude has merged it into `johnny/dev` (ask), just `git pull`; otherwise:
+
+    cd ~/ETE-4851-Project && git status            # must be clean apart from logs
+    git fetch && git checkout sim/event3 && git pull
+    cd ros2_ws && source /opt/ros/lyrical/setup.bash
+    colcon build --packages-select robot_description robot_navigation robot_hardware robot_perception robot_bringup
+    source install/setup.bash
+    python3 -c "import robot_navigation.goal_follower; print('ok')"
+
+(Afterwards `git checkout johnny/dev` gives James his race branch back; sim/event3 already contains it as of 04:30.)
+
+### B. J9 with the simple follower (20 min)
+Car on a taped start mark, nose along an open 6 m line. Three SSH terminals, all `source`d as above.
+
+    T1: bash ~/ETE-4851-Project/johnny/stop_all.sh; NO_DASHBOARD=1 bash ~/ETE-4851-Project/johnny/start_all.sh
+        ros2 launch robot_bringup car.launch.py surface:=grass          # LiDAR safety ON (default)
+    T2: ros2 launch robot_bringup nav_car.launch.py                    # wait for "Managed nodes are active" (~10 s)
+    T3: cd ~/ETE-4851-Project/johnny/diagnostics
+        python3 goal_test.py --forward 3                 # tape a goal mark 3 m ahead first
+        python3 goal_test.py --forward 4 --left 2        # lateral goal
+        python3 goal_test.py --forward 3                 # with the box ON the line at ~1.5 m: must STOP (LiDAR
+                                                         # safety), then ABORT after 10 s. It does NOT steer round
+                                                         # unknown objects (only the posts/blocks it is told about)
+Each prints `SUMMARY ... error X m`; also tape-measure the real stop vs the goal mark. Pass: stops within ~0.4 m,
+no weaving (>2 side-to-side swings = fail, tell Claude), never touches the box. Default max speed 0.8 m/s; faster:
+`nav_car.launch.py max_speed:=1.2`.
+
+### C. MPPI on the Pi: speed test first (car DISARMED, 5 min), then the same goals (15 min)
+What decides MPPI is not CPU %: it must finish every control cycle in 40 ms (25 Hz). Each cycle simulates 1500
+candidate paths x 60 steps (mppi_tuned.json) on ONE core; the Pi 5's other 3 cores run cameras, LiDAR, EKF, tracker.
+A late cycle = late steering = weaving. Run this with the cameras on too (start_all.sh starts them), like a match.
+
+    T2: Ctrl+C, then  ros2 launch robot_bringup nav_car.launch.py controller:=mppi 2>&1 | tee ~/test_logs/mppi_launch.log
+        note the seconds until "Managed nodes are active" (desktop ~20 s)
+    T3: python3 goal_test.py --forward 10 --no-arm --timeout 20     # car NOT armed: MPPI computes, wheels stay still
+    T4 (same time): ros2 topic hz /cmd_vel           # read the average rate while T3 runs
+    T5 (same time): top -d 1 -H                      # controller_server threads; also the total idle %
+    afterwards:     grep -c "missed its desired rate" ~/test_logs/mppi_launch.log
+
+Read it as: **/cmd_vel >= 24 Hz and no "missed" lines -> MPPI keeps up.** Then use the Pi fully: repeat T2-T4 with
+`nav_car.launch.py controller:=mppi mppi_profile:=heavy` (2500 samples instead of 1500). If the tuned profile FAILS,
+repeat with `mppi_profile:=light` (800 x 45). Keep the heaviest profile that still holds 24+ Hz with no misses, and
+drive the three goal_test.py runs from B with it. Nothing passes -> simple for Friday. Also pick MPPI only if it activates in < 60 s and, when driving,
+does not stall or shunt back and forth, and stops at least as close as simple.
+
+### D. Event 3 from the dashboard (30 min, needs ~13 m of open grass around the start)
+Stop T1-T3 (Ctrl+C), `bash ~/ETE-4851-Project/johnny/stop_all.sh`, then normal `start_all.sh`, open the page.
+Event card -> **3. Evader / Hunter**. The car must be ON its start mark before Start (the EKF starts at zero there);
+"Car faces" = its heading in the field frame (just use 0 today = whatever way it points is +x).
+
+1. **Evader**: Role evader, Blocks ccw, Evader vs typical, Controller = the winner of C. Start. Wait for
+   `READY after N s` in the log (if NOT READY: the FAIL lines say what is missing). GO. It turns to scan, drives
+   to an open hide 11-13 m out, parks for its minute. Stop after it parks (or if it heads for anything). The log's
+   "Evader hide (...)" line says where it meant to go: tape-measure roughly.
+2. **Hunter**: Role hunter. Start, READY, GO. It sits still for 60 s (deployment minute: that is correct), then
+   spirals out. Have someone carry/push the box as the "Evader" into its view ~3-5 m ahead: it should chase, and
+   BEEP for each shot (3 max). Stop.
+3. Write down for each: READY time, anything that surprised you.
+
+### What to send Claude afterwards
+The SUMMARY lines from B and C, the MPPI activation time and CPU, and these files (commit + push them into
+`johnny/test_logs/2026-12-08_j9_event3/`): `~/test_logs/goal_test_*.csv`, `~/test_logs/goal_follower_*.csv`,
+`~/logs/event_event3.log`.
+
 ## 0. FIRST: Event 1 tug of war is Friday (J18, ~20 min, 50:1 motors fitted)
 
     bash ~/ETE-4851-Project/johnny/stop_all.sh

@@ -7,8 +7,12 @@ closes the port), runs the event's own program(s), and reopens the bridge when t
   race    ros2 launch robot_bringup race_car.launch.py course_length_m:=L speed_fraction:=F (disarmed, idle),
           then GO runs johnny/race/race_go.py and answers its "car staged?" question with yes.
           Same commands as James's 2026-12-03 runs (race_20261203_14*.json).
-  event3 / trader: listed, not startable: no real-car launch yet (game_car.launch.py: Nav2 + event_runner still
-          need a wall-clock mode).
+  event3  (2026-12-08) car.launch.py (LiDAR safety ON) + game_car.launch.py (start heading, beeper live) +
+          events_car.launch.py (role, block mirror, Evader profile, controller simple|mppi), then
+          johnny/event3/game_go.py --check waits until every node/topic is up and prints READY. Car must sit on its
+          start pose at Start (the EKF starts at zero there). GO (at the referee signal) = game_go.py --go:
+          arm + /game/start, prints the game; Stop = Ctrl+C = /game/reset + disarm, then the stack goes down.
+  trader: listed, not startable (no real-car tag detections yet).
 
 Safety: stop() sends SIGINT to each program's process group (the programs disarm on Ctrl+C), then SIGTERM /
 SIGKILL if they do not exit. The page must keep polling (touch()): no poll for LEASE_S stops the event.
@@ -27,8 +31,7 @@ ROS_SETUP = ('source /opt/ros/lyrical/setup.bash && '
              'source "$HOME/ETE-4851-Project/ros2_ws/install/setup.bash" && ')
 LEASE_S = 3.0
 STOP_WAIT_S = 6.0
-NOT_ON_CAR = ('Not ready on the car: game_car.launch.py still needs Nav2 + event_runner in a wall-clock mode '
-              '(only simulated so far).')
+NOT_ON_CAR = 'Not ready on the car: the Trader needs real post-tag detections (only simulated so far).'
 
 EVENTS = {
     'teleop': dict(label='Teleop (WASD)', ready=True, settings={}),
@@ -36,13 +39,24 @@ EVENTS = {
                 settings={'duty': dict(label='Pull power %', default=100, min=5, max=100)},
                 note='Arms and pulls AS SOON AS you press Start, until Stop. Physical rear (rope end) locked, '
                      'front steers to hold the heading at the start.'),
-    'race': dict(label='2. Speed race', ready=True,
+    'race': dict(label='2. Speed race', ready=True, go='GO - race',
                  settings={'course_length_m': dict(label='Course length (m)', default=28.96, min=5, max=60),
                            'speed_fraction': dict(label='Speed fraction', default=0.5,
                                                   choices=[0.25, 0.5, 0.75, 1.0])},
                  note='Start brings the race stack up DISARMED (base, lane cameras, race node). Stage the car, '
                       'then GO arms and races (race_go.py, 90 s limit). Stop disarms and shuts it down.'),
-    'event3': dict(label='3. Evader / Hunter', ready=False, reason=NOT_ON_CAR, settings={}),
+    'event3': dict(label='3. Evader / Hunter', ready=True, go='GO - referee start',
+                   settings={'role': dict(label='Role', default='hunter', choices=['hunter', 'evader']),
+                             'block_layout': dict(label='Blocks (coin flip)', default='ccw', choices=['ccw', 'cw']),
+                             'evader_profile': dict(label='Evader vs', default='typical',
+                                                    choices=['typical', 'strong_short', 'strong_tall']),
+                             'start_yaw_deg': dict(label='Car faces (deg, 0 = +x east, 90 = north)', default=0,
+                                                   min=-180, max=180),
+                             'controller': dict(label='Controller', default='simple', choices=['simple', 'mppi']),
+                             'max_speed': dict(label='Max speed (m/s)', default=1.0, min=0.3, max=1.6)},
+                   note='Car ON ITS START POSE (origin, facing the heading you enter) before Start: Start brings the '
+                        'stack up DISARMED and waits for READY (simple ~15 s, mppi 40+ s). GO at the referee signal '
+                        'arms and starts the game. Stop disarms. Evader: the log says which way to face the car.'),
     'trader': dict(label='4. Trader', ready=False, reason=NOT_ON_CAR, settings={}),
 }
 
@@ -52,6 +66,11 @@ def check_settings(event, data):
     out = {}
     for key, spec in EVENTS[event]['settings'].items():
         v = data.get(key, spec['default']) if isinstance(data, dict) else spec['default']
+        if isinstance(spec['default'], str):
+            if v not in spec['choices']:
+                raise ValueError(f'{spec["label"]} must be one of {spec["choices"]}')
+            out[key] = v
+            continue
         if type(v) not in (int, float) or v != v:
             raise ValueError(f'{spec["label"]} must be a number')
         if 'choices' in spec:
@@ -71,6 +90,19 @@ def commands(event, settings):
         return (ROS_SETUP + 'exec ros2 launch robot_bringup race_car.launch.py '
                 f'course_length_m:={settings["course_length_m"]:g} speed_fraction:={settings["speed_fraction"]:g}',
                 ROS_SETUP + f'exec python3 -u "{REPO}/johnny/race/race_go.py" --timeout 90')
+    if event == 'event3':
+        import math
+        launches = [
+            'ros2 launch robot_bringup car.launch.py surface:=grass',
+            f'ros2 launch robot_bringup game_car.launch.py start_yaw:={math.radians(settings["start_yaw_deg"]):.4f} '
+            'beeper_dry_run:=false',
+            f'ros2 launch robot_navigation events_car.launch.py role:={settings["role"]} '
+            f'block_layout:={settings["block_layout"]} controller:={settings["controller"]} '
+            f'max_speed:={settings["max_speed"]:g}'
+            + (f' evader_profile:={settings["evader_profile"]}' if settings['role'] == 'evader' else '')]
+        check = f'python3 -u "{REPO}/johnny/event3/game_go.py" --check --wait 150'
+        return (ROS_SETUP + ' & '.join(launches) + f' & sleep 3; {check}; wait',
+                ROS_SETUP + f'exec python3 -u "{REPO}/johnny/event3/game_go.py" --go')
     raise ValueError('No program for ' + event)
 
 
@@ -190,13 +222,18 @@ class EventRunner:
 
     def go(self):
         with self.lock:
-            if self.event != 'race' or self.phase != 'ready' or not self.main or not self.main.running():
-                raise ValueError('GO is for the speed race once its stack is up (and not already racing)')
-            _, go_cmd = commands('race', self.settings)
+            if (not EVENTS[self.event].get('go') or self.phase != 'ready' or not self.main
+                    or not self.main.running()):
+                raise ValueError('GO is for the speed race / Event 3 once its stack is up (and not already running)')
+            _, go_cmd = commands(self.event, self.settings)
             self.touch()
-            self.go_proc = Proc('race_go', go_cmd, self.lines, self.log, self.popen, stdin_text='y\n')
+            if self.event == 'race':
+                self.go_proc = Proc('race_go', go_cmd, self.lines, self.log, self.popen, stdin_text='y\n')
+                self.message = 'GO sent: race_go.py arms and starts the race'
+            else:
+                self.go_proc = Proc('game_go', go_cmd, self.lines, self.log, self.popen)
+                self.message = 'GO sent: game_go.py arms and starts the game'
             self.phase = 'racing'
-            self.message = 'GO sent: race_go.py arms and starts the race'
 
     def stop(self, reason='Stop pressed'):
         with self.lock:
@@ -234,7 +271,8 @@ class EventRunner:
                         reason = f'{self.event} program exited (code {self.main.p.returncode})'
                     elif self.phase == 'racing' and self.go_proc and not self.go_proc.running():
                         self.phase = 'ready'
-                        self.message = 'Race finished (race_go.py exited). GO again or Stop.'
+                        self.message = ('Race finished (race_go.py exited). GO again or Stop.' if self.event == 'race'
+                                        else 'Game over (game_go.py exited, car disarmed). Stop, re-place, Start again.')
             if reason:
                 self.stop(reason)
 
@@ -245,6 +283,6 @@ class EventRunner:
                         events={k: dict(label=v['label'], ready=v['ready'] and not self.demo,
                                         reason=('Off in --demo mode' if self.demo and k != 'teleop'
                                                 else v.get('reason', '')),
-                                        note=v.get('note', ''), settings=v['settings'])
+                                        note=v.get('note', ''), settings=v['settings'], go=v.get('go', ''))
                                 for k, v in EVENTS.items()})
         return snap

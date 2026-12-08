@@ -1,0 +1,42 @@
+{
+  "name": "pi_light",
+  "status": "2026-12-08 Pi 5 profile (~2.5x less work than mppi_tuned (1500 x 60): if the Pi misses 25 Hz with the tuned profile). Same critics as mppi_tuned ('simulation_validated'); only batch_size/time_steps differ. Not simulated.",
+  "parameters": {
+    "controller_server": {
+      "PathHandler.prune_distance": 4.5,
+      "FollowPath.time_steps": 45,
+      "FollowPath.batch_size": 800,
+      "FollowPath.vx_std": 0.5,
+      "FollowPath.wz_std": 0.4,
+      "FollowPath.gamma": 0.005,
+      "FollowPath.ax_max": 3.0,
+      "FollowPath.ax_min": -3.0,
+      "FollowPath.az_max": 8.0,
+      "FollowPath.PathFollowCritic.offset_from_furthest": 12,
+      "FollowPath.CostCritic.cost_weight": 4.5,
+      "FollowPath.PathAlignCritic.cost_weight": 30.0,
+      "FollowPath.PathFollowCritic.cost_weight": 7.5,
+      "FollowPath.GoalCritic.cost_weight": 6.0,
+      "goal_checker.xy_goal_tolerance": 0.1,
+      "goal_checker.yaw_goal_tolerance": 0.1,
+      "goal_checker.plugin": "nav2_controller::StoppedGoalChecker",
+      "goal_checker.stateful": false,
+      "goal_checker.trans_stopped_velocity": 0.05,
+      "goal_checker.rot_stopped_velocity": 0.05
+    },
+    "local_costmap/local_costmap": {
+      "width": 10,
+      "height": 10,
+      "inflation_layer.inflation_radius": 0.45,
+      "inflation_layer.cost_scaling_factor": 4.0
+    },
+    "global_costmap/global_costmap": {
+      "inflation_layer.inflation_radius": 0.45,
+      "inflation_layer.cost_scaling_factor": 4.0
+    },
+    "planner_server": {
+      "GridBased.reverse_penalty": 1.1
+    }
+  },
+  "validation_report": "simulation/coppeliasim/reports/mppi_stopped_matrix.json"
+}

@@ -4,7 +4,7 @@ Real car (2026-12-08): controller defaults to simple (goal_follower); controller
 the repo checkout at ~/ETE-4851-Project, as race_car.launch.py does.
 
     ros2 launch robot_navigation events_car.launch.py role:=hunter
-    ros2 launch robot_navigation events_car.launch.py role:=evader block_layout:=ccw
+    ros2 launch robot_navigation events_car.launch.py role:=evader block_layout:=ccw evader_profile:=typical
 """
 import os
 from pathlib import Path
@@ -24,7 +24,7 @@ def generate_launch_description():
               'geofence_map_file':os.path.join(maps,'events34_geofence.yaml'),
               'exit_map_file':os.path.join(maps,'events34.yaml'),
               'role':'evader','surface':'grass','tuning_file':str(share/'config/mppi_tuned.json'),
-              'controller':'simple','block_layout':'','max_speed':'1.0','event_params_file':''}
+              'controller':'simple','block_layout':'','max_speed':'1.0','event_params_file':'','evader_profile':''}
     args={name:LaunchConfiguration(name) for name in defaults}
     args['use_sim_time']='false'
     return LaunchDescription([DeclareLaunchArgument(name,default_value=value) for name,value in defaults.items()]+

@@ -33,3 +33,10 @@ Rules:
 - Real car timing (FW9): commands 25 Hz, encoder/IMU feedback 25 Hz, LiDAR 10 Hz; publish sim odometry/IMU at 25 Hz.
 - State which Nav2 version parameters are for, and flag anything that may not transfer from sim to the real car.
 - Do not delete files without asking the user.
+- **Desktop simulator queue (from 2026-12-08):** every CoppeliaSim run and every ROS launch in WSL AGV-Lyrical goes
+  through `simulation/sim_queue/simq.py` (README there): `submit`, then `wait`. Never start CoppeliaSim, the pacer
+  or `ros2 launch` in WSL directly, and never `pkill` by name: the runner starts the sim, runs one job at a time
+  and kills only its own job's processes. A batch of matches can be one job with a long `--timeout`.
+- **Friday 2026-12-11 / overnight work:** the branch for Events 3 is `sim/event3` in the shared folder (two Claude
+  sessions work there too): never `git switch`, stage files by name, `git fetch` + `git merge origin/sim/event3`
+  before pushing. The Claude planner session writes your next tasks as Codex rows in `docs/TASKS.md`.
