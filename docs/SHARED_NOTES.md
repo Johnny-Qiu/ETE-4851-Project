@@ -2802,3 +2802,5 @@ Method: `git archive` of origin/johnny/dev into `_scratch/preflight_0912/src` (l
 - **Params match:** controller simple in all three event stacks; goal_follower max_speed 1.5 (Evader preset) / 1.0 (Hunter, Trader); lookahead_gain 1.4; Hunter tracker max_range 12.0, far_min_points 2, field_half_m 15.24 (Evader/Trader keep 8.0 / 3 / 0.0); Evader profile typical, block layout ccw; race lane_filter true, lane_lookahead_per_mps 1.4, speed_fraction 0.5. Trader prestage 0.8 is the constant `PRESTAGE_HEADING_SIMPLE_RAD` in trader.py, picked when controller == simple (not a ROS param, so not in the dump).
 - Not checkable headless: the Evader FLEE 1.5 speed switch (runtime state, not a parameter), base_node's safety_creep behaviour (J38 on grass).
 - Next: E4N (native Event 4 with the simple controller).
+
+- Claude (laptop T1) checkpoint 2026-12-09 ~06:05. Merged origin/sim/event3 (abe2ca0). **Running:** fresh seeds 40-79, PRESTAGE_HEADING_SIMPLE_RAD 0.8 vs 1.2, modes car / car_drift4 / car_creep_blk (= Friday: safety on + creep 0.10 + blocked_for, 4a01e6e). **Uncommitted:** none.
