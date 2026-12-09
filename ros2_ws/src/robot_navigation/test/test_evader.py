@@ -308,6 +308,27 @@ class EvaderDeployFallback(unittest.TestCase):
         self.assertEqual(e.tick(Observation(10.55, pose)).state, 'HIDE')
         self.assertAlmostEqual(e.arrive, 10.55)
 
+    def test_at_the_hide_it_stops_to_settle_instead_of_resending_the_goal(self):
+        # CoppeliaSim planner_1208d (12/12 HIDE only at the 50 s DEPLOY_STOP): the re-sent reached goal made the simple
+        # follower back up and re-approach every ~4 s, never still for arrive_still_s.
+        e = Evader([BLOCK], scan_s=0.)
+        e.arrive_still_s = .4
+        pose = (*e.hide, e.hide_yaw)
+        d = e.tick(Observation(26., pose, linear_speed_mps=.5))
+        self.assertEqual(d.state, 'DEPLOY_SETTLE')
+        self.assertEqual(d.velocity, (0., 0.))
+        self.assertIsNone(d.goal)
+        self.assertEqual(e.tick(Observation(26.5, pose)).state, 'DEPLOY_SETTLE')
+        self.assertEqual(e.tick(Observation(26.95, pose)).state, 'HIDE')
+
+    def test_away_from_the_hide_it_still_drives_to_it(self):
+        e = Evader([BLOCK], scan_s=0.)
+        e.arrive_still_s = .4
+        hx, hy = e.hide
+        d = e.tick(Observation(26., (hx + 1., hy, e.hide_yaw), linear_speed_mps=.5))
+        self.assertIsNotNone(d.goal)
+        self.assertIsNone(d.velocity)
+
 
 class EvaderPocket(unittest.TestCase):
     POCKET = (7.7635, 7.7635, math.pi / 4)       # back face midpoint, outward yaw (config/event_posts.json)
