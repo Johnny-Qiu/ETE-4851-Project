@@ -2941,3 +2941,38 @@ Top 3 sinks: DOCK, UNDOCK, DEPART_TURN (about 19 of the ~25 s per post).
 - Done + pushed: Pi pre-flight (7b3f34b); E4N code 1c848f6 + 03c3449 (Trader native with `--controller simple`, `event4_trader_job.sh`); smoke 2/2 (4 trades + exit, 0 contacts); timing breakdown note d0ebf8f.
 - Running: nothing in simq from this worker. Smoke output stays at `/opt/agv-lyrical/runs/event4_e4n_smoke/`; scratch copy `_scratch/e4n`.
 - Next: verify the throttle-floor hypothesis for the 272 s vs 172 s gap (helper scripts `johnny/test_logs/2026-12-09_e4n_timing/legs.py` per-state sums from result.json, `dock.py` stub for DOCK speed from trace.json; run in WSL). If the native base has no 15 % throttle floor, fix the sim base (harness only); do not change trader.py. trader_traffic.py `--controller simple` and beep checks not run native yet.
+
+## 2026-12-09 09:10 — checkpoint, desktop worker 55 (handover to laptop planner autonomous-ground-vehicle-47)
+
+**Done, all pushed on sim/event3** (dev synced by planner 7c at 31e8505):
+- Dumb robots (Event 4 creep, Event 3 parked Hunter): 1dd0d17, 7f14dd5. Follower detour 6b913c1 is merged default OFF
+  (08a7b2c) and stays off for Friday.
+- strong_hybrid bench: 2a0732c. Evader deploy_speed option, default off: 498a543. CoppeliaSim deploy 1.5 / 1.25
+  checks: 7ccd4aa. Clearance audit: 7fba65b. Decisions (planner): Evader vs = typical for all teams; deploy stays 1.0.
+- Car run report: `game_go --go` run log 75d6fba, `johnny/diagnostics/event_run_report.py` 464d55a, J38 NEXT_TESTS
+  lines (game_car post_localize:=true) 2f88b47.
+- Evader losses s13/s16 = T5 class: 31e8505 (see the 08:55 entry).
+
+**Running:** nothing. No simq jobs of mine, no background processes. Throwaway copies only in
+`C:\Users\johnn\Projects\_scratch\{deploy_speed,deploy_speed_full,strong_hybrid,dumb_robots}`.
+
+**Next (not started; assigned to 55 by planner 7c at 09:00):** the Evader flee-direction lever (T5), default off.
+- Where: evader.py FLEE branch. The route comes from plan_escape (grid), re-planned every replan_s 0.5 s, so a
+  one-off first leg must be held or the re-plan goes straight back head-on.
+- Proposal: kwarg `flee_away_deg` (0 = off, try 45). On the first FLEE route, if the first leg's bearing is within
+  that angle of the Hunter's bearing:
+  - insert a waypoint ~2.5 m out at Hunter bearing +-90 deg (or +-135 deg), keeping only points with inside(p, 0.6)
+    and clear of covers;
+  - pick the side with the lower plan_escape cost from that waypoint;
+  - hold it until within 0.5 m or 3 s, then plan normally.
+- Plumbing as evader_deploy_speed (498a543): event_node param `evader_flee_away_deg`, the events / events_car launch
+  arg, and a CoppeliaSim env.
+- Bench:
+  - `simulation/match2d/friday_hunter_twin.py --compare flee_away_deg=45 --forced-hide X,Y,YAWDEG` on s13
+    `13.19,0.76,-158`, s16 `-13.17,0.97,15`, seed04 `12.69,-0.93,-164`, seed07 `-0.8,13.2,-68`;
+  - hybrid_bench.py `--cell typical --setting typical --setting "away=typical:flee_away_deg=45"`, seeds 5000-5059;
+  - then CoppeliaSim Evader simple typical 17 cm, seeds 4, 7, 13, 16 + 4 won seeds, with and without.
+  - Pass = recovers loss seeds and loses no wins. Logic freeze: Thu 20:00.
+- Next lever after that, not built: a hide yaw tangential to the boundary.
+- Also waiting: Johnny's J29/J30/J38 logs. Run `python3 johnny/diagnostics/event_run_report.py --test J..` on them
+  (usage in NEXT_TESTS).
