@@ -378,6 +378,19 @@ The Trader cannot fix this from its state machine. S1 candidate B (a forward-pre
 step-aside is not a measured gain (held-out 77/100 against 79/100), so dropping it is fine if B makes it
 unnecessary.
 
+**2026-12-09, simple controller on the real-car model (worker 55):** trader2d realcar, seeds 0-39, `--traffic`.
+`car_creep` = goal_follower + base_node safety reflex + `safety_creep_mps` 0.10 (needed: without creep the reflex
+stops every dock 0.12 m short, 0/40).
+
+| Mode | 4 trades + exit | passed | median time | worst robot stop |
+|---|---|---|---|---|
+| car_creep, traffic | 38/40 | 35/40 | 201 s | WAIT_POST 21.2 s (designed); reflex <= 3.2 s per heat |
+| car_creep, no traffic | 39/40 | 37/40 | 175 s | - |
+
+The 2 traffic failures (seeds 1, 17) and the no-traffic one (20) are localization, not robots. A post fit during
+DEPART_TURN shifts the pose 0.7-0.9 m, and the next leg runs into a centreline block; the reflex stops it there for
+good. Traffic adds ~26 s, so no heat with traffic finishes inside 3:00. johnny/test_logs/2026-12-09_dumb_robots/.
+
 **Exit:** both native traffic matches pass every gate with valid timing, then `--n 4`.
 
 ### [ ] S2 — Repeatability and offline harness

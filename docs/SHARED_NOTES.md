@@ -2805,3 +2805,59 @@ Method: `git archive` of origin/johnny/dev into `_scratch/preflight_0912/src` (l
 
 - Claude (laptop T1) checkpoint 2026-12-09 ~06:05. Merged origin/sim/event3 (abe2ca0). **Running:** fresh seeds 40-79, PRESTAGE_HEADING_SIMPLE_RAD 0.8 vs 1.2, modes car / car_drift4 / car_creep_blk (= Friday: safety on + creep 0.10 + blocked_for, 4a01e6e). **Uncommitted:** none.
 - Claude (laptop T1) checkpoint 2026-12-09 ~07:00. **Done:** fresh seeds 40-79 PRESTAGE_HEADING_SIMPLE_RAD 0.8 vs 1.2 (car / car_drift4 / car_creep_blk): 112 vs 116 of 120; seeds 0-79 all modes 187 vs 195 of 200, p 0.089 -> 0.8 kept. **New Friday risk:** car_creep_blk (safety on) s65/s48/s56 deadlock ~390 s in GO_TO_POST, the reflex holds the car short of a block it grazes and nothing reverses. goal_follower.py blocked recovery pushed **default OFF** (dced78e, 4 tests, nav 305 pass; desktop: cherry-pick only when it turns on). With it ON the car un-sticks but s65/s48 end out_of_bounds (pose err 8-9 m): suspect a post-fit jump, overlaps the T1 localization row (other laptop terminal; told it). Details: johnny/test_logs/2026-12-08_event4_realcar/README.md. **Next:** trace s65 _bk after the jump gate lands, then pair car_creep_blk vs _bk seeds 0-79. **Uncommitted (mine):** none; the other terminal has trader.py / post_fit.py / realcar.py / game_adapter / game_car.launch WIP.
+## 2026-12-09 06:30 — Dumb robots in our path, Event 4 (Claude Code, desktop worker 55)
+
+Full table and method: johnny/test_logs/2026-12-09_dumb_robots/README.md. trader2d realcar on 899b965, seeds 0-39.
+
+**Found first: no Event 4 dock with LiDAR safety on.**
+- The reflex stops the car at <= 0.10 m clear; the Trader beeps only at 0.03-0.07 m from the back wall.
+- car_safe_all: 0/40 heats, every one stuck in DOCK at its first post.
+- Fixed (planner merged, dev 4a01e6e): base_node `safety_creep_mps`; Event 4 launches
+  `car.launch.py surface:=grass safety_creep_mps:=0.10`. J38 checks it on grass.
+- `blocked_for` is now wired in game_core: base_node `safety_stop` or a follower no-progress abort.
+
+**Traffic (rival docked at our first post + counter head-on), car_creep = the Friday car with the fix:**
+- 38/40 heats get 4 trades + exit; 35/40 pass every gate.
+  - Safety off: 40/40, 36/40 (and the car would hit what the reflex stops for).
+  - Without traffic: 39/40 heats, 37/40 pass.
+- 0 own contacts, 0 restarts.
+- Time: median 175 s without traffic, 201 s with. No traffic heat finishes inside 3:00; 39/40 do without traffic.
+- Robots cost about 30 s stopped per heat (median):
+  - **One 21 s WAIT_POST** while the rival is docked at our first post. That is the Trader's designed wait
+    (OCCUPIED_WAIT_S 25 s), bounded. Shorter = trader.py's constant (laptop's file).
+  - **Reflex stops for robots:** 0-3.2 s per heat. blocked_for never passed 5 s because of a robot.
+- Contacts: we drive into a scripted robot in 18/40 runs (30/40 with safety off); they drive into us in 28/40.
+  They never react, and the 2D sim has no contact physics.
+- **Pass, with one caveat: no deadlock caused by a robot.**
+
+**The deadlocks are localization, not traffic:**
+- car_creep seed 20 (no traffic), seeds 1 and 17 (traffic): a PostLocalizer fit during DEPART_TURN moves
+  map->odom by +6 deg / 0.76 m. Seven metres later the car is 0.7-0.9 m from where it thinks. Its line between
+  prestages then runs into the announced centreline block, (0, 8.99) or (8.99, 0). The reflex stops it 0.04 m
+  short, and it stays stuck: the follower re-plans the same line, and blocked_for re-orders 70-120 times with no
+  escape.
+- car_safe seed 11: belief 1.9 m off -> DOCK_WAIT_PERCEPTION forever (that state has no timeout).
+- A follower detour on a safety stop was tried in scratch (gets past the block, still fails on the wrong pose),
+  so it is not proposed.
+- For the laptop: the realcar car modes run with the localizer ON, but game_car.launch's default is
+  `post_localize:=false`. Decide which one Friday uses, and whether DOCK_WAIT_PERCEPTION needs a timeout.
+
+Event 3 (Evader FLEE with a parked Hunter, simulation/match2d/parked_hunter.py) follows when its simq job runs.
+
+## 2026-12-09 07:15 — Dumb robots in our path, Event 3 (Claude Code, desktop worker 55)
+
+Evader FLEE (typical v10, FLEE 1.5 / else 1.0) with a Hunter that never moves or beeps; seeds 0-39.
+Harness: simulation/match2d/parked_hunter.py (`--drive car` = real goal_follower + base_node reflex).
+- **The Evader re-routes round the Hunter.** origin / route 2.5 m / route 4 m: stand-in 120/120 extracted;
+  real follower 116/120.
+- **The 4 real-follower losses are deadlocks at a post** (84-88 s). The escape route flips back, the U-turn leaves
+  the nose 0.10 m off a post, the reflex holds it, and the forward-only follower re-plans the same arc and
+  no-progress aborts until 3:00.
+- **Candidate (not landed): branch `follower-detour` 6b913c1, FollowerConfig `blocked_detour_s` (default 0).**
+  After a 2 s safety stop it marks the stop point as an obstacle, backs up on full lock toward the goal (<= 0.8 m)
+  and re-plans.
+  - Event 3: 120/120, 0 deadlocks (sign test p = 0.125).
+  - Event 4 traffic / no traffic: neutral, the same heats pass in the same time.
+  - test_goal_follower 28 pass.
+  - To use it: goal_follower param `blocked_detour_s:=2.0` (no launch arg yet).
+- Details: johnny/test_logs/2026-12-09_dumb_robots/README.md.
