@@ -1,0 +1,1065 @@
+{
+ "scene": "AGV_Race_28m84_6deg.ttt",
+ "scene_sha256": "58bfa5beca1ff50b6253f8fb20558fc227fb03cceefaa2f096489efa92170add",
+ "source_sha256": {
+  "ros2_ws/src/robot_navigation/robot_navigation/lane_filter.py": "d725c3af99697980",
+  "ros2_ws/src/robot_navigation/robot_navigation/lane_race.py": "d53f07aa2a34ee7c",
+  "ros2_ws/src/robot_navigation/robot_navigation/heading_race.py": "7a2736d905ac9e74",
+  "ros2_ws/src/robot_navigation/robot_navigation/race.py": "3c98fe972db772bf",
+  "ros2_ws/src/robot_perception/robot_perception/lane.py": "f6155f525ba6bee6",
+  "simulation/sim_queue/race_lane_native.py": "611f9049fb57b73c"
+ },
+ "settings": {
+  "lookahead_per_mps": 1.7,
+  "steer_delay_s": 0.4,
+  "speed_delay_s": 0.06,
+  "pull_deg": 0.5,
+  "camera_hz": 20.0,
+  "camera_latency_s": 0.0,
+  "lane_source": "truth",
+  "truth_noise": {
+   "m": 0.03,
+   "deg": 1.0,
+   "dropout": 0.1,
+   "jump_p": 0.05,
+   "seed": 0
+  },
+  "detector": "LaneDetector tile_seams=True, production calibration, rendered JPEG q90",
+  "race": "LaneRace (lane_filter:=true), target_overshoot 0.4, finish_odom_extension 0.10, filter_rear_lane_jumps true, use_confirmed_tape false, base heading hold OFF",
+  "cases": {
+   "c0": [
+    0.0,
+    1.0
+   ],
+   "c2": [
+    -0.1,
+    2.0
+   ]
+  }
+ },
+ "scope": "native stepped CoppeliaSim; no ROS transport/base_node; ideal IMU; flat-calibrated drivetrain",
+ "runs": [
+  {
+   "speed_fraction": 1.0,
+   "case": "c0",
+   "staging": {
+    "offset_m": 0.0,
+    "yaw_deg": 1.0
+   },
+   "termination": "settled",
+   "final_state": "DONE",
+   "done": true,
+   "finish_time_s": null,
+   "controller_finish_s": 36.600000000000215,
+   "turnaround_far_edge_overrun_m": -0.25849678438781254,
+   "finish_far_edge_overrun_m": -0.0603097747026942,
+   "final_truth": {
+    "t": 38.30000000000039,
+    "s": 0.18481860725894503,
+    "y": 0.007763238855669668,
+    "height": -0.003971181375807027,
+    "reach": 0.14950883255625083,
+    "swept_edge": 0.15153806142473264,
+    "heading_deg": -1.195176484095023,
+    "speed": 6.42040072668812e-05,
+    "wz": -0.0
+   },
+   "end_odometry_s_m": -0.12113600207502966,
+   "initial_truth": {
+    "t": 0.5600000000000002,
+    "s": -0.1866990373910428,
+    "y": -3.780077594719591e-06,
+    "height": -0.0014485627670013101,
+    "reach": 0.15002723348378988,
+    "swept_edge": 0.14321991831305086,
+    "heading_deg": 1.0045216648743047,
+    "speed": 6.433455502394992e-05,
+    "wz": -0.0
+   },
+   "filter_start": {
+    "y": 0.013776555953060272,
+    "psi_deg": 0.24176432972795553
+   },
+   "lane_filter": {
+    "accepted": 1286,
+    "rejected": 40,
+    "reacquired": 0
+   },
+   "relocks": [],
+   "image_stats": {
+    "front": {
+     "rendered": 767,
+     "processed": 698,
+     "valid": 694,
+     "dropped": 69,
+     "accepted": 645,
+     "rejected": 39
+    },
+    "rear": {
+     "rendered": 767,
+     "processed": 688,
+     "valid": 653,
+     "accepted": 641,
+     "dropped": 79,
+     "rejected": 1
+    }
+   },
+   "legs": {
+    "uphill": {
+     "states": [
+      "UPHILL",
+      "TURN"
+     ],
+     "t_start": 0.6000000000000002,
+     "t_end": 19.23999999999968,
+     "duration_s": 18.639999999999677,
+     "y_max_m": 0.2568110622821513,
+     "y_rms_m": 0.08969308136564422,
+     "y_mean_m": 0.05599385164859216,
+     "y_max_settled_m": 0.2568110622821513,
+     "yaw_weave_half_p2p_deg": 4.484255463256636,
+     "yaw_weave_period_s": 5.039999999999901,
+     "yaw_zero_crossings": 4,
+     "heading_rms_deg": 1.4043261044589248,
+     "swept_edge_max_m": 0.3980505156614673,
+     "wheel_line_crossings": 0,
+     "centre_line_crossings": 0,
+     "steer_at_cap_ticks": 0,
+     "moving_ticks": 441,
+     "coasting_ticks": 1,
+     "filter_error_max_m": 0.02134796099708904,
+     "filter_error_rms_m": 0.0072144889741686405,
+     "cameras": {
+      "front": {
+       "frames": 341,
+       "valid": 337,
+       "filter_accepted": 316,
+       "filter_rejected": 21,
+       "filter_reacquired": 0,
+       "neighbour_lane_frames": 21,
+       "neighbour_lane_accepted": 0,
+       "median_abs_err_valid_m": 0.020993814340337785,
+       "p90_abs_err_valid_m": 0.06150676486446091
+      },
+      "rear": {
+       "frames": 331,
+       "valid": 310,
+       "filter_accepted": 309,
+       "filter_rejected": 1,
+       "filter_reacquired": 0,
+       "neighbour_lane_frames": 1,
+       "neighbour_lane_accepted": 0,
+       "median_abs_err_valid_m": 0.020408510785306155,
+       "p90_abs_err_valid_m": 0.05010194771434484
+      }
+     }
+    },
+    "downhill": {
+     "states": [
+      "RETURN",
+      "FINISH",
+      "DONE"
+     ],
+     "t_start": 19.279999999999678,
+     "t_end": 38.3600000000004,
+     "duration_s": 19.08000000000072,
+     "y_max_m": 0.013273955922417952,
+     "y_rms_m": 0.005686895807955475,
+     "y_mean_m": 0.002298951278560508,
+     "y_max_settled_m": 0.013273955922417952,
+     "yaw_weave_half_p2p_deg": 0.3943255642066349,
+     "yaw_weave_period_s": null,
+     "yaw_zero_crossings": 1,
+     "heading_rms_deg": 0.19074003267102646,
+     "swept_edge_max_m": 0.15362730625958332,
+     "wheel_line_crossings": 0,
+     "centre_line_crossings": 0,
+     "steer_at_cap_ticks": 0,
+     "moving_ticks": 441,
+     "coasting_ticks": 0,
+     "filter_error_max_m": 0.01838287588586112,
+     "filter_error_rms_m": 0.00712978162831156,
+     "cameras": {
+      "front": {
+       "frames": 347,
+       "valid": 347,
+       "filter_accepted": 329,
+       "filter_rejected": 18,
+       "filter_reacquired": 0,
+       "neighbour_lane_frames": 18,
+       "neighbour_lane_accepted": 0,
+       "median_abs_err_valid_m": 0.021122679377837912,
+       "p90_abs_err_valid_m": 0.061217556958511096
+      },
+      "rear": {
+       "frames": 345,
+       "valid": 332,
+       "filter_accepted": 332,
+       "filter_rejected": 0,
+       "filter_reacquired": 0,
+       "neighbour_lane_frames": 0,
+       "neighbour_lane_accepted": 0,
+       "median_abs_err_valid_m": 0.02014745775350445,
+       "p90_abs_err_valid_m": 0.048241774694690334
+      }
+     }
+    }
+   },
+   "measured_lag_s": {
+    "cmd_to_wheel_angle": 0.48,
+    "cmd_to_truth_curvature": 0.48
+   },
+   "collision_steps": 0,
+   "transitions": [
+    {
+     "t": 0.02,
+     "state": "IDLE",
+     "reason": "",
+     "truth": {
+      "t": 0.0,
+      "s": -0.18666257800269145,
+      "y": -4.376338492538754e-06,
+      "height": -0.0014132496130404397,
+      "reach": 0.1500308099176545,
+      "swept_edge": 0.14321503028215615,
+      "heading_deg": 1.002652827165886,
+      "speed": 0.07112183693734117,
+      "wz": 0.0023150231349753593
+     }
+    },
+    {
+     "t": 0.6000000000000002,
+     "state": "UPHILL",
+     "reason": "lane centre (coasting)",
+     "truth": {
+      "t": 0.5600000000000002,
+      "s": -0.1866990373910428,
+      "y": -3.780077594719591e-06,
+      "height": -0.0014485627670013101,
+      "reach": 0.15002723348378988,
+      "swept_edge": 0.14321991831305086,
+      "heading_deg": 1.0045216648743047,
+      "speed": 6.433455502394992e-05,
+      "wz": -0.0
+     }
+    },
+    {
+     "t": 18.2399999999997,
+     "state": "TURN",
+     "reason": "release throttle and coast",
+     "truth": {
+      "t": 18.1999999999997,
+      "s": 27.940104996261745,
+      "y": 0.0077833796511935635,
+      "height": -0.0026526459811289094,
+      "reach": 0.1517038229094315,
+      "swept_edge": 0.14846173987973757,
+      "heading_deg": -0.14518838124419528,
+      "speed": 1.626340097655895,
+      "wz": -0.007920898450292965
+     }
+    },
+    {
+     "t": 19.279999999999678,
+     "state": "RETURN",
+     "reason": "turn crossed and stopped",
+     "truth": {
+      "t": 19.25999999999968,
+      "s": 28.4567304819228,
+      "y": 0.00932110114581741,
+      "height": -0.002689128280366493,
+      "reach": 0.14977273368938376,
+      "swept_edge": 0.15275266268161786,
+      "heading_deg": 1.0779731360569853,
+      "speed": 4.823387857690417e-05,
+      "wz": -0.0
+     }
+    },
+    {
+     "t": 36.92000000000017,
+     "state": "FINISH",
+     "reason": "release throttle and coast",
+     "truth": {
+      "t": 36.90000000000017,
+      "s": 0.662392875102321,
+      "y": 0.005146291152399752,
+      "height": -0.0039104954628439575,
+      "reach": 0.15187922363058684,
+      "swept_edge": 0.14554118423305457,
+      "heading_deg": 0.04986545698617116,
+      "speed": 1.6089129368383646,
+      "wz": 0.004994240850545013
+     }
+    },
+    {
+     "t": 37.960000000000335,
+     "state": "DONE",
+     "reason": "finish crossed and stopped",
+     "truth": {
+      "t": 37.900000000000325,
+      "s": 0.18482651156625063,
+      "y": 0.007764956680158547,
+      "height": -0.003947439636814628,
+      "reach": 0.14950883255625083,
+      "swept_edge": 0.15153977924922152,
+      "heading_deg": -1.195176484095023,
+      "speed": 6.119575998334142e-05,
+      "wz": -0.0
+     }
+    }
+   ],
+   "wall_s": 17.860827718999985,
+   "sim_s": 38.3600000000004
+  },
+  {
+   "speed_fraction": 1.0,
+   "case": "c2",
+   "staging": {
+    "offset_m": -0.1,
+    "yaw_deg": 2.0
+   },
+   "termination": "settled",
+   "final_state": "DONE",
+   "done": true,
+   "finish_time_s": null,
+   "controller_finish_s": 36.600000000000215,
+   "turnaround_far_edge_overrun_m": -0.24568906309924188,
+   "finish_far_edge_overrun_m": -0.05707469769731783,
+   "final_truth": {
+    "t": 38.30000000000039,
+    "s": 0.18136142700718735,
+    "y": 0.005718967162672757,
+    "height": -0.003910442501573939,
+    "reach": 0.14928672930986953,
+    "swept_edge": 0.14983772017045535,
+    "heading_deg": -1.312812910685439,
+    "speed": 6.422669493648485e-05,
+    "wz": -0.0
+   },
+   "end_odometry_s_m": -0.12113600207502977,
+   "initial_truth": {
+    "t": 0.5600000000000002,
+    "s": -0.18669800305870693,
+    "y": -0.10000370061010662,
+    "height": -0.0014486312094856325,
+    "reach": 0.1479227737235007,
+    "swept_edge": 0.24613379000783298,
+    "heading_deg": 2.0049903227853916,
+    "speed": 6.51744834441812e-05,
+    "wz": -0.0
+   },
+   "filter_start": {
+    "y": -0.10106978948267462,
+    "psi_deg": 2.494290198897781
+   },
+   "lane_filter": {
+    "accepted": 1281,
+    "rejected": 28,
+    "reacquired": 0
+   },
+   "relocks": [],
+   "image_stats": {
+    "front": {
+     "rendered": 767,
+     "processed": 686,
+     "valid": 685,
+     "accepted": 646,
+     "dropped": 81,
+     "rejected": 27
+    },
+    "rear": {
+     "rendered": 767,
+     "processed": 682,
+     "valid": 645,
+     "accepted": 635,
+     "dropped": 85,
+     "rejected": 1
+    }
+   },
+   "legs": {
+    "uphill": {
+     "states": [
+      "UPHILL",
+      "TURN"
+     ],
+     "t_start": 0.6000000000000002,
+     "t_end": 19.23999999999968,
+     "duration_s": 18.639999999999677,
+     "y_max_m": 0.26848101936967383,
+     "y_rms_m": 0.0908200565939117,
+     "y_mean_m": 0.046175322166919844,
+     "y_max_settled_m": 0.26848101936967383,
+     "yaw_weave_half_p2p_deg": 5.9768720140010005,
+     "yaw_weave_period_s": 5.173333333333229,
+     "yaw_zero_crossings": 4,
+     "heading_rms_deg": 1.8773557893596775,
+     "swept_edge_max_m": 0.40992950105645165,
+     "wheel_line_crossings": 0,
+     "centre_line_crossings": 0,
+     "steer_at_cap_ticks": 0,
+     "moving_ticks": 441,
+     "coasting_ticks": 1,
+     "filter_error_max_m": 0.038932212543663997,
+     "filter_error_rms_m": 0.008085203656863025,
+     "cameras": {
+      "front": {
+       "frames": 330,
+       "valid": 329,
+       "filter_accepted": 315,
+       "filter_rejected": 14,
+       "filter_reacquired": 0,
+       "neighbour_lane_frames": 14,
+       "neighbour_lane_accepted": 0,
+       "median_abs_err_valid_m": 0.0214750769967944,
+       "p90_abs_err_valid_m": 0.05465559519002296
+      },
+      "rear": {
+       "frames": 325,
+       "valid": 309,
+       "filter_accepted": 308,
+       "filter_rejected": 1,
+       "filter_reacquired": 0,
+       "neighbour_lane_frames": 1,
+       "neighbour_lane_accepted": 0,
+       "median_abs_err_valid_m": 0.019750302282988533,
+       "p90_abs_err_valid_m": 0.04855088700788246
+      }
+     }
+    },
+    "downhill": {
+     "states": [
+      "RETURN",
+      "FINISH",
+      "DONE"
+     ],
+     "t_start": 19.279999999999678,
+     "t_end": 38.3600000000004,
+     "duration_s": 19.08000000000072,
+     "y_max_m": 0.016769890768584473,
+     "y_rms_m": 0.005849334789710889,
+     "y_mean_m": 0.004364910903718628,
+     "y_max_settled_m": 0.016769890768584473,
+     "yaw_weave_half_p2p_deg": 0.38032966805718915,
+     "yaw_weave_period_s": null,
+     "yaw_zero_crossings": 1,
+     "heading_rms_deg": 0.1537099018214242,
+     "swept_edge_max_m": 0.15720151175003588,
+     "wheel_line_crossings": 0,
+     "centre_line_crossings": 0,
+     "steer_at_cap_ticks": 0,
+     "moving_ticks": 441,
+     "coasting_ticks": 0,
+     "filter_error_max_m": 0.02381681337331611,
+     "filter_error_rms_m": 0.006816071143961363,
+     "cameras": {
+      "front": {
+       "frames": 344,
+       "valid": 344,
+       "filter_accepted": 331,
+       "filter_rejected": 13,
+       "filter_reacquired": 0,
+       "neighbour_lane_frames": 13,
+       "neighbour_lane_accepted": 0,
+       "median_abs_err_valid_m": 0.022060087215359847,
+       "p90_abs_err_valid_m": 0.05586228424041934
+      },
+      "rear": {
+       "frames": 345,
+       "valid": 327,
+       "filter_accepted": 327,
+       "filter_rejected": 0,
+       "filter_reacquired": 0,
+       "neighbour_lane_frames": 0,
+       "neighbour_lane_accepted": 0,
+       "median_abs_err_valid_m": 0.022494687333021523,
+       "p90_abs_err_valid_m": 0.053398769462715184
+      }
+     }
+    }
+   },
+   "measured_lag_s": {
+    "cmd_to_wheel_angle": 0.48,
+    "cmd_to_truth_curvature": 0.48
+   },
+   "collision_steps": 0,
+   "transitions": [
+    {
+     "t": 0.02,
+     "state": "IDLE",
+     "reason": "",
+     "truth": {
+      "t": 0.0,
+      "s": -0.1866624824149488,
+      "y": -0.10000452198764237,
+      "height": -0.0014132589579716193,
+      "reach": 0.14792762567763248,
+      "swept_edge": 0.24612775993491373,
+      "heading_deg": 2.0026200056731365,
+      "speed": 0.07112184072019406,
+      "wz": 0.0022863800342746354
+     }
+    },
+    {
+     "t": 0.6000000000000002,
+     "state": "UPHILL",
+     "reason": "lane centre (coasting)",
+     "truth": {
+      "t": 0.5600000000000002,
+      "s": -0.18669800305870693,
+      "y": -0.10000370061010662,
+      "height": -0.0014486312094856325,
+      "reach": 0.1479227737235007,
+      "swept_edge": 0.24613379000783298,
+      "heading_deg": 2.0049903227853916,
+      "speed": 6.51744834441812e-05,
+      "wz": -0.0
+     }
+    },
+    {
+     "t": 18.2399999999997,
+     "state": "TURN",
+     "reason": "release throttle and coast",
+     "truth": {
+      "t": 18.1999999999997,
+      "s": 27.95257440095941,
+      "y": -0.00011305692016362745,
+      "height": -0.002572407535838206,
+      "reach": 0.1515650664744083,
+      "swept_edge": 0.14099616099122486,
+      "heading_deg": -0.2141203685578692,
+      "speed": 1.6274949600194133,
+      "wz": 0.0018138772278678882
+     }
+    },
+    {
+     "t": 19.279999999999678,
+     "state": "RETURN",
+     "reason": "turn crossed and stopped",
+     "truth": {
+      "t": 19.25999999999968,
+      "s": 28.469537449303722,
+      "y": 0.0012918960259647402,
+      "height": -0.0026093949856593746,
+      "reach": 0.14977348759703316,
+      "swept_edge": 0.14472345024754257,
+      "heading_deg": 1.0779709426089494,
+      "speed": 4.820788838638362e-05,
+      "wz": -0.0
+     }
+    },
+    {
+     "t": 36.92000000000017,
+     "state": "FINISH",
+     "reason": "release throttle and coast",
+     "truth": {
+      "t": 36.90000000000017,
+      "s": 0.659350042836874,
+      "y": 0.002112974268808855,
+      "height": -0.0038502823649606,
+      "reach": 0.15187090573711823,
+      "swept_edge": 0.14254573213148433,
+      "heading_deg": -0.06259055161406246,
+      "speed": 1.6108374519530648,
+      "wz": 0.0017075804807582548
+     }
+    },
+    {
+     "t": 37.960000000000335,
+     "state": "DONE",
+     "reason": "finish crossed and stopped",
+     "truth": {
+      "t": 37.900000000000325,
+      "s": 0.18136925098645565,
+      "y": 0.005720985338691949,
+      "height": -0.003886752252728434,
+      "reach": 0.14928672930986953,
+      "swept_edge": 0.14983973834647454,
+      "heading_deg": -1.312812910685439,
+      "speed": 6.130439248050516e-05,
+      "wz": -0.0
+     }
+    }
+   ],
+   "wall_s": 18.381475781999995,
+   "sim_s": 38.3600000000004
+  },
+  {
+   "speed_fraction": 0.5,
+   "case": "c0",
+   "staging": {
+    "offset_m": 0.0,
+    "yaw_deg": 1.0
+   },
+   "termination": "left the road",
+   "final_state": "RETURN",
+   "done": false,
+   "finish_time_s": 71.66000000000277,
+   "controller_finish_s": null,
+   "turnaround_far_edge_overrun_m": -0.30582288388936973,
+   "finish_far_edge_overrun_m": null,
+   "final_truth": {
+    "t": 76.20000000000198,
+    "s": -3.000255488200713,
+    "y": 0.0037710394599019684,
+    "height": -0.06877379277136103,
+    "reach": 0.06645930973344069,
+    "swept_edge": 0.14431310565049943,
+    "heading_deg": -0.14317743470433797,
+    "speed": 1.3870557782305075,
+    "wz": 0.0006763570626694542
+   },
+   "end_odometry_s_m": 2.960136693757562,
+   "initial_truth": {
+    "t": 0.5600000000000002,
+    "s": -0.1866990373910428,
+    "y": -3.780077594719591e-06,
+    "height": -0.0014485627670013101,
+    "reach": 0.15002723348378988,
+    "swept_edge": 0.14321991831305086,
+    "heading_deg": 1.0045216648743047,
+    "speed": 6.433455502394992e-05,
+    "wz": -0.0
+   },
+   "filter_start": {
+    "y": 0.012475201798233557,
+    "psi_deg": -0.29221292585271164
+   },
+   "lane_filter": {
+    "accepted": 2504,
+    "rejected": 73,
+    "reacquired": 0
+   },
+   "relocks": [],
+   "image_stats": {
+    "front": {
+     "rendered": 1525,
+     "processed": 1366,
+     "valid": 1365,
+     "dropped": 159,
+     "accepted": 1281,
+     "rejected": 73
+    },
+    "rear": {
+     "rendered": 1525,
+     "processed": 1365,
+     "valid": 1230,
+     "dropped": 160,
+     "accepted": 1223
+    }
+   },
+   "legs": {
+    "uphill": {
+     "states": [
+      "UPHILL",
+      "TURN"
+     ],
+     "t_start": 0.6000000000000002,
+     "t_end": 36.60000000000012,
+     "duration_s": 36.00000000000012,
+     "y_max_m": 0.06351320589477834,
+     "y_rms_m": 0.0160585842355724,
+     "y_mean_m": 0.007368441666287301,
+     "y_max_settled_m": 0.06351320589477834,
+     "yaw_weave_half_p2p_deg": 2.014880635094349,
+     "yaw_weave_period_s": 4.836923076923049,
+     "yaw_zero_crossings": 14,
+     "heading_rms_deg": 0.624990166073084,
+     "swept_edge_max_m": 0.20478814527258588,
+     "wheel_line_crossings": 0,
+     "centre_line_crossings": 0,
+     "steer_at_cap_ticks": 0,
+     "moving_ticks": 882,
+     "coasting_ticks": 1,
+     "filter_error_max_m": 0.01973250657408559,
+     "filter_error_rms_m": 0.007110886885572925,
+     "cameras": {
+      "front": {
+       "frames": 655,
+       "valid": 655,
+       "filter_accepted": 614,
+       "filter_rejected": 41,
+       "filter_reacquired": 0,
+       "neighbour_lane_frames": 41,
+       "neighbour_lane_accepted": 0,
+       "median_abs_err_valid_m": 0.023201599764109973,
+       "p90_abs_err_valid_m": 0.0626380537616024
+      },
+      "rear": {
+       "frames": 644,
+       "valid": 606,
+       "filter_accepted": 606,
+       "filter_rejected": 0,
+       "filter_reacquired": 0,
+       "neighbour_lane_frames": 0,
+       "neighbour_lane_accepted": 0,
+       "median_abs_err_valid_m": 0.020830253570263448,
+       "p90_abs_err_valid_m": 0.05345893734813578
+      }
+     }
+    },
+    "downhill": {
+     "states": [
+      "RETURN",
+      "FINISH",
+      "DONE"
+     ],
+     "t_start": 36.64000000000013,
+     "t_end": 76.20000000000198,
+     "duration_s": 39.56000000000185,
+     "y_max_m": 0.011342757530994313,
+     "y_rms_m": 0.005439434101329633,
+     "y_mean_m": 0.0005608895086055963,
+     "y_max_settled_m": 0.011094473738868347,
+     "yaw_weave_half_p2p_deg": 0.8917486671340709,
+     "yaw_weave_period_s": 5.480000000000539,
+     "yaw_zero_crossings": 11,
+     "heading_rms_deg": 0.3688965593038227,
+     "swept_edge_max_m": 0.15311395769057023,
+     "wheel_line_crossings": 0,
+     "centre_line_crossings": 0,
+     "steer_at_cap_ticks": 0,
+     "moving_ticks": 990,
+     "coasting_ticks": 0,
+     "filter_error_max_m": 0.020329900688436344,
+     "filter_error_rms_m": 0.006472486242932418,
+     "cameras": {
+      "front": {
+       "frames": 698,
+       "valid": 698,
+       "filter_accepted": 667,
+       "filter_rejected": 31,
+       "filter_reacquired": 0,
+       "neighbour_lane_frames": 31,
+       "neighbour_lane_accepted": 0,
+       "median_abs_err_valid_m": 0.021839728554055447,
+       "p90_abs_err_valid_m": 0.053454154116072065
+      },
+      "rear": {
+       "frames": 710,
+       "valid": 616,
+       "filter_accepted": 616,
+       "filter_rejected": 0,
+       "filter_reacquired": 0,
+       "neighbour_lane_frames": 0,
+       "neighbour_lane_accepted": 0,
+       "median_abs_err_valid_m": 0.020766456041042845,
+       "p90_abs_err_valid_m": 0.048341324440743814
+      }
+     }
+    }
+   },
+   "measured_lag_s": {
+    "cmd_to_wheel_angle": 0.52,
+    "cmd_to_truth_curvature": 0.52
+   },
+   "collision_steps": 0,
+   "transitions": [
+    {
+     "t": 0.02,
+     "state": "IDLE",
+     "reason": "",
+     "truth": {
+      "t": 0.0,
+      "s": -0.18666257800269145,
+      "y": -4.376338492538754e-06,
+      "height": -0.0014132496130404397,
+      "reach": 0.1500308099176545,
+      "swept_edge": 0.14321503028215615,
+      "heading_deg": 1.002652827165886,
+      "speed": 0.07112183693734117,
+      "wz": 0.0023150231349753593
+     }
+    },
+    {
+     "t": 0.6000000000000002,
+     "state": "UPHILL",
+     "reason": "lane centre (coasting)",
+     "truth": {
+      "t": 0.5600000000000002,
+      "s": -0.1866990373910428,
+      "y": -3.780077594719591e-06,
+      "height": -0.0014485627670013101,
+      "reach": 0.15002723348378988,
+      "swept_edge": 0.14321991831305086,
+      "heading_deg": 1.0045216648743047,
+      "speed": 6.433455502394992e-05,
+      "wz": -0.0
+     }
+    },
+    {
+     "t": 35.88000000000001,
+     "state": "TURN",
+     "reason": "release throttle and coast",
+     "truth": {
+      "t": 35.86000000000001,
+      "s": 28.258054506888783,
+      "y": 0.010403936352218302,
+      "height": -0.003683817126969746,
+      "reach": 0.15119634605990254,
+      "swept_edge": 0.15179175118103858,
+      "heading_deg": 0.384341255545774,
+      "speed": 0.8056080871090111,
+      "wz": -0.013270844538814514
+     }
+    },
+    {
+     "t": 36.64000000000013,
+     "state": "RETURN",
+     "reason": "turn crossed and stopped",
+     "truth": {
+      "t": 36.60000000000012,
+      "s": 28.408247068734145,
+      "y": 0.011342262998707192,
+      "height": -0.0037241041016606857,
+      "reach": 0.1509300473764854,
+      "swept_edge": 0.15311346315828311,
+      "heading_deg": 0.5139226254346876,
+      "speed": 4.796808541661463e-05,
+      "wz": -0.0
+     }
+    }
+   ],
+   "wall_s": 36.25718800100003,
+   "sim_s": 76.22000000000197
+  },
+  {
+   "speed_fraction": 0.5,
+   "case": "c2",
+   "staging": {
+    "offset_m": -0.1,
+    "yaw_deg": 2.0
+   },
+   "termination": "left the road",
+   "final_state": "RETURN",
+   "done": false,
+   "finish_time_s": 71.5000000000028,
+   "controller_finish_s": null,
+   "turnaround_far_edge_overrun_m": -0.32635526154371775,
+   "finish_far_edge_overrun_m": null,
+   "final_truth": {
+    "t": 76.00000000000202,
+    "s": -3.002512500974343,
+    "y": 0.0034939853937771353,
+    "height": -0.06868201435605403,
+    "reach": 0.041186848330967696,
+    "swept_edge": 0.1448785136994908,
+    "heading_deg": -0.6998112386111561,
+    "speed": 1.3601713473217736,
+    "wz": 0.7513462917438692
+   },
+   "end_odometry_s_m": 2.9770829154418093,
+   "initial_truth": {
+    "t": 0.5600000000000002,
+    "s": -0.18669800305870693,
+    "y": -0.10000370061010662,
+    "height": -0.0014486312094856325,
+    "reach": 0.1479227737235007,
+    "swept_edge": 0.24613379000783298,
+    "heading_deg": 2.0049903227853916,
+    "speed": 6.51744834441812e-05,
+    "wz": -0.0
+   },
+   "filter_start": {
+    "y": -0.055851409224178306,
+    "psi_deg": 2.6868079783537384
+   },
+   "lane_filter": {
+    "accepted": 2533,
+    "rejected": 70,
+    "reacquired": 0
+   },
+   "relocks": [],
+   "image_stats": {
+    "front": {
+     "rendered": 1521,
+     "processed": 1368,
+     "valid": 1367,
+     "dropped": 153,
+     "accepted": 1287,
+     "rejected": 70
+    },
+    "rear": {
+     "rendered": 1521,
+     "processed": 1373,
+     "valid": 1256,
+     "accepted": 1246,
+     "dropped": 148
+    }
+   },
+   "legs": {
+    "uphill": {
+     "states": [
+      "UPHILL",
+      "TURN"
+     ],
+     "t_start": 0.6000000000000002,
+     "t_end": 36.560000000000116,
+     "duration_s": 35.960000000000115,
+     "y_max_m": 0.10000370061010662,
+     "y_rms_m": 0.022221810509611185,
+     "y_mean_m": -0.0001048950429800505,
+     "y_max_settled_m": 0.06784707089814425,
+     "yaw_weave_half_p2p_deg": 4.748618724878371,
+     "yaw_weave_period_s": 5.2866666666666555,
+     "yaw_zero_crossings": 13,
+     "heading_rms_deg": 1.0631130036714185,
+     "swept_edge_max_m": 0.24613379000783298,
+     "wheel_line_crossings": 0,
+     "centre_line_crossings": 0,
+     "steer_at_cap_ticks": 0,
+     "moving_ticks": 882,
+     "coasting_ticks": 1,
+     "filter_error_max_m": 0.04415229138592831,
+     "filter_error_rms_m": 0.007066787332640447,
+     "cameras": {
+      "front": {
+       "frames": 645,
+       "valid": 645,
+       "filter_accepted": 609,
+       "filter_rejected": 36,
+       "filter_reacquired": 0,
+       "neighbour_lane_frames": 36,
+       "neighbour_lane_accepted": 0,
+       "median_abs_err_valid_m": 0.02164604957358678,
+       "p90_abs_err_valid_m": 0.060411560019297796
+      },
+      "rear": {
+       "frames": 649,
+       "valid": 620,
+       "filter_accepted": 620,
+       "filter_rejected": 0,
+       "filter_reacquired": 0,
+       "neighbour_lane_frames": 0,
+       "neighbour_lane_accepted": 0,
+       "median_abs_err_valid_m": 0.018448988072146476,
+       "p90_abs_err_valid_m": 0.04904712263363858
+      }
+     }
+    },
+    "downhill": {
+     "states": [
+      "RETURN",
+      "FINISH",
+      "DONE"
+     ],
+     "t_start": 36.60000000000012,
+     "t_end": 76.00000000000202,
+     "duration_s": 39.400000000001896,
+     "y_max_m": 0.010018509662993027,
+     "y_rms_m": 0.004734238225008302,
+     "y_mean_m": -0.002538872923798016,
+     "y_max_settled_m": 0.010018509662993027,
+     "yaw_weave_half_p2p_deg": 0.742699759577582,
+     "yaw_weave_period_s": 8.250000000000401,
+     "yaw_zero_crossings": 9,
+     "heading_rms_deg": 0.28032917686049824,
+     "swept_edge_max_m": 0.1505775104949324,
+     "wheel_line_crossings": 0,
+     "centre_line_crossings": 0,
+     "steer_at_cap_ticks": 0,
+     "moving_ticks": 986,
+     "coasting_ticks": 0,
+     "filter_error_max_m": 0.017706517366670376,
+     "filter_error_rms_m": 0.00592745294636944,
+     "cameras": {
+      "front": {
+       "frames": 711,
+       "valid": 711,
+       "filter_accepted": 677,
+       "filter_rejected": 34,
+       "filter_reacquired": 0,
+       "neighbour_lane_frames": 34,
+       "neighbour_lane_accepted": 0,
+       "median_abs_err_valid_m": 0.020808491986263698,
+       "p90_abs_err_valid_m": 0.05298134167584359
+      },
+      "rear": {
+       "frames": 710,
+       "valid": 625,
+       "filter_accepted": 625,
+       "filter_rejected": 0,
+       "filter_reacquired": 0,
+       "neighbour_lane_frames": 0,
+       "neighbour_lane_accepted": 0,
+       "median_abs_err_valid_m": 0.02030600207213836,
+       "p90_abs_err_valid_m": 0.04873102552690937
+      }
+     }
+    }
+   },
+   "measured_lag_s": {
+    "cmd_to_wheel_angle": 0.52,
+    "cmd_to_truth_curvature": 0.52
+   },
+   "collision_steps": 0,
+   "transitions": [
+    {
+     "t": 0.02,
+     "state": "IDLE",
+     "reason": "",
+     "truth": {
+      "t": 0.0,
+      "s": -0.1866624824149488,
+      "y": -0.10000452198764237,
+      "height": -0.0014132589579716193,
+      "reach": 0.14792762567763248,
+      "swept_edge": 0.24612775993491373,
+      "heading_deg": 2.0026200056731365,
+      "speed": 0.07112184072019406,
+      "wz": 0.0022863800342746354
+     }
+    },
+    {
+     "t": 0.6000000000000002,
+     "state": "UPHILL",
+     "reason": "lane centre (coasting)",
+     "truth": {
+      "t": 0.5600000000000002,
+      "s": -0.18669800305870693,
+      "y": -0.10000370061010662,
+      "height": -0.0014486312094856325,
+      "reach": 0.1479227737235007,
+      "swept_edge": 0.24613379000783298,
+      "heading_deg": 2.0049903227853916,
+      "speed": 6.51744834441812e-05,
+      "wz": -0.0
+     }
+    },
+    {
+     "t": 35.88000000000001,
+     "state": "TURN",
+     "reason": "release throttle and coast",
+     "truth": {
+      "t": 35.86000000000001,
+      "s": 28.236779133565328,
+      "y": -0.0018456470243046286,
+      "height": -0.003667219446188419,
+      "reach": 0.15157108124381907,
+      "swept_edge": 0.1426371693221955,
+      "heading_deg": -0.1832798095005715,
+      "speed": 0.8048259033636985,
+      "wz": 0.010875670503603302
+     }
+    },
+    {
+     "t": 36.60000000000012,
+     "state": "RETURN",
+     "reason": "turn crossed and stopped",
+     "truth": {
+      "t": 36.560000000000116,
+      "s": 28.38698602015133,
+      "y": -0.0020576361079911445,
+      "height": -0.0037028007330857093,
+      "reach": 0.1516587183049505,
+      "swept_edge": 0.14271784215821573,
+      "heading_deg": 0.1390806438675032,
+      "speed": 4.77092260072249e-05,
+      "wz": -0.0
+     }
+    }
+   ],
+   "wall_s": 38.19075798700004,
+   "sim_s": 76.02000000000201
+  }
+ ]
+}

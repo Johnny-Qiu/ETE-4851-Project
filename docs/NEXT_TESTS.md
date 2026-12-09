@@ -3,6 +3,87 @@
 Order matters: each step makes the next one safe. Results go in `docs/SHARED_NOTES.md` (Claude can write them up
 if you paste the output). Pi address over Tailscale: see the start command in your notes.
 
+## 2026-12-09 daylight — J32 Event 2 lane-filter runs (Johnny + James; ~1 h on the race course)
+
+Goal: confirm the lane-filter race mode (`lane_filter:=true`) for Friday: 50 % x2, then 100 % x2, in DAYLIGHT only
+(at night the cameras are blind while moving). Background: SHARED_NOTES "2026-12-08 — Claude C5 worker: Event 2 lane
+filter in CoppeliaSim (results + Friday parameters)". The sim checked the steering loop at the real ~0.5 s delay;
+it could NOT check the cameras, so today is the camera test. Need: the car, both repaired cameras mounted, one person
+on Ctrl+C (disarm) for every run, one person walking beside the car watching the lane lines.
+
+### A. Code onto the Pi (5 min)
+The Pi stays on `johnny/dev`. Before you start, Claude merges sim/event3 into johnny/dev: check that it did.
+
+    cd ~/ETE-4851-Project && git status            # must be clean apart from logs
+    git checkout johnny/dev && git pull
+    grep -c lane_lookahead_per_mps ros2_ws/src/robot_navigation/robot_navigation/race_node.py   # >= 1
+    grep -c filter_rear_lane_jumps ros2_ws/src/robot_bringup/launch/race_car.launch.py           # >= 2
+    grep -c lane_width ros2_ws/src/robot_navigation/robot_navigation/lane_filter.py              # >= 1
+    cd ros2_ws && source /opt/ros/lyrical/setup.bash
+    colcon build --packages-select robot_description robot_navigation robot_perception robot_bringup
+    source install/setup.bash
+If a grep prints 0, stop: the merge is not on johnny/dev yet (tell Claude).
+
+### B. Camera check after the repair (2 min, car parked centred at the start line)
+
+    ls /dev/v4l/by-id/ | grep N60      # two cameras: one name contains Apr_21_2023 (FRONT), one Sep_8_2023 (REAR)
+If a name changed (a camera was swapped), stop and send Claude the new names: the camera scripts look for these.
+
+    NO_DASHBOARD=1 NO_LIDAR=1 bash ~/ETE-4851-Project/johnny/start_all.sh        # T1: cameras only
+    ros2 topic hz /camera_wide/front/image_raw      # T2: ~10 s, then Ctrl+C. Pass: 25-30 Hz
+    ros2 topic hz /camera_wide/rear/image_raw       # Pass: 25-30 Hz
+    python3 ~/ETE-4851-Project/johnny/race/capture_lane_frames.py --tag j32_cam_check
+Open one saved PNG of each camera (`ls ~/ETE-4851-Project/johnny/race/frames/*/j32_cam_check*`): upright, front
+looks up the lane, rear looks down it, both lane lines sharp, no fog or water spots on the lens. Fail any of these:
+stop and send Claude the frames (the repair changed something).
+
+### C. Race launch + parameter check (3 min)
+`cat ~/start_race.sh`: its `race_car.launch.py` line must contain `lane_filter:=true` (from LANE=true),
+`finish_odom_extension_m:=0.10`, `filter_rear_lane_jumps:=true` and `lane_lookahead_per_mps:=1.4`. Add the ones that
+are missing to that line. Until this commit the launch file silently DROPPED `finish_odom_extension_m` and
+`filter_rear_lane_jumps`, so the race ran with 0.0 / false whatever the script said.
+
+    LANE=true bash ~/start_race.sh                   # T3, speed 50 % (speed_fraction:=0.5)
+    ros2 param get /race_runner lane_filter                 # True
+    ros2 param get /race_runner lane_lookahead_per_mps      # 1.4
+    ros2 param get /race_runner finish_odom_extension_m     # 0.1
+    ros2 param get /race_runner filter_rear_lane_jumps      # True
+    ros2 param get /race_runner speed_fraction              # 0.5
+Any other value: fix the start_race.sh line and relaunch before driving.
+
+### D. Static lane check (3 min, never arms)
+
+    python3 ~/ETE-4851-Project/johnny/race/race_go.py --check
+- Centred at the start: both cameras confidence >= 0.6, front offset and rear offset within +-0.10 m, width ~1.52 m.
+- Slide the car 0.3 m LEFT (facing uphill): front offset ~ +0.3, rear offset ~ -0.3 (the rear camera faces
+  backwards, so its sign is flipped; the filter flips it back). Same sign on both = a camera was remounted the wrong
+  way: stop and tell Claude.
+- Push the car by hand ~5 m up the lane: confidence stays >= 0.5 most of the time.
+
+### E. Runs (each one: car centred on the start line, pointing up the lane; `race_go.py`, Ctrl+C = disarm)
+
+    python3 ~/ETE-4851-Project/johnny/race/race_go.py
+| Run | Speed | Expect | Pass |
+|---|---|---|---|
+| 1, 2 | 50 % (as launched in C) | ~72-74 s | `DONE`, no wheel touches a lane line, no growing side-to-side swing |
+| 3, 4 | 100 %: Ctrl+C T3, relaunch with speed_fraction 1.0 (edit start_race.sh or pass it), re-check `ros2 param get /race_runner speed_fraction` | ~37-40 s | same |
+
+Abort (Ctrl+C) if a wheel crosses a line or the swing grows from one wobble to the next. Watch for:
+- **Weave**: the car swings left-right with a 2-3 s period (the night runs did, +-9 to +-40 deg). If it weaves at 50 %:
+  relaunch with `lane_lookahead_per_mps:=1.7`, re-check the parameter, repeat run 1. Do not go to 100 % while it
+  weaves at 50 %.
+- **Slow drift to one side** without swinging: note which side and where on the ramp (steering pull or a camera bias).
+- **Finish**: the car must stop past the finish tape; note the gap from the finish line to the rear wheel edge.
+Do not run 100 % if both 50 % runs did not pass.
+
+### F. What to send Claude (and push)
+- For each run, the summary JSON that race_go.py prints (`result`, `finish_s`, `max_lane_offset_m`), plus what the
+  watcher saw: line touches, weave, drift side, finish gap.
+- Logs: `mkdir -p ~/ETE-4851-Project/johnny/test_logs/2026-12-09_event2_lane_filter && cp ~/test_logs/race_2026120[9]_* $_`
+  (the csv has yaw, lane_y, lane_accepted / lane_rejected per row), and the camera-check frames in johnny/race/frames.
+  Then `git add johnny/test_logs/2026-12-09_event2_lane_filter johnny/race/frames && git commit -m "J32 lane-filter daylight runs" && git push`
+  (on johnny/dev; stage those two folders only).
+
 ## 2026-12-08 14:00 — J9 + first Event 3 on the car (Claude desktop; ~1.5 h, grass, open space)
 
 Goal: decide **simple vs MPPI** today, then run the Evader and the Hunter on the car once each. Same tests as TASKS
@@ -65,7 +146,7 @@ Event card -> **3. Evader / Hunter**. The car must be ON its start mark before S
    `READY after N s` in the log (if NOT READY: the FAIL lines say what is missing). GO. It turns to scan, drives
    to an open hide 11-13 m out, parks for its minute. Stop after it parks (or if it heads for anything). The log's
    "Evader hide (...)" line says where it meant to go: tape-measure roughly.
-2. **Hunter**: Role hunter. Start, READY, GO. It sits still for 60 s (deployment minute: that is correct), then
+2. **Hunter**: Role hunter, **Controller simple** (whatever C says: sim simple 12/12 vs MPPI 5/12). Start, READY, GO. It sits still for 60 s (deployment minute: that is correct), then
    spirals out. Have someone carry/push the box as the "Evader" into its view ~3-5 m ahead: it should chase, and
    BEEP for each shot (3 max). Stop.
 3. Write down for each: READY time, anything that surprised you.

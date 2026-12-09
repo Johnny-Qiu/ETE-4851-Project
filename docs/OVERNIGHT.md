@@ -17,6 +17,11 @@ stops only for on-grass tests. Plan + log for each night. The morning list of gr
   starts a resume run, so work continues within ~15 min of a usage reset. An interactive planner writes the heartbeat
   every tick, so the two do not overlap. Johnny can start it by hand too: open Claude in this folder and say
   "resume as master planner" (it reads resume_desktop.md).
+- **Memory (Johnny, 2026-12-08 19:40; 16 GB shared, a Claude background task was killed at low memory):** simq has
+  two lanes. Heavy (default) = CoppeliaSim / WSL ROS, one at a time. Light (`--light`) = match2d benches, large
+  pytest runs, log crunching: up to 2 next to the heavy job. Each start needs >= 2.5 GB free. Anything longer than
+  ~2 min or with more than one process goes through the light lane, not straight into a terminal. match2d <= 4
+  workers. Short single tests still run directly. See simulation/sim_queue/README.md "Two lanes".
 - **Models (Johnny, 2026-12-08 17:30):** each Claude session stays Opus as the main planner/coder and hands
   mechanical subtasks to Sonnet subagents (`Agent` with `model: "sonnet"`): reading long simq/batch logs and traces,
   copying summaries, running test suites and batches and reporting pass/fail, grep sweeps. Opus keeps design, root
@@ -94,7 +99,7 @@ the newest "Codex handoff" in docs/SHARED_NOTES.md, and docs/TASKS.md. Do the FI
 the first Codex row under Open (claim it first). Do not edit files owned by Claude (johnny/, evader.py, hunter.py,
 event_node.py, goal_follower.py, lane_filter.py, lane_race.py): report each finding as an Open row for "Claude" with
 seed/time/what happened/evidence path. Every CoppeliaSim run and WSL ROS launch: `simulation/sim_queue/simq.py submit`
-then `wait`. Do not ask questions: when something is unknown, pick the best-supported assumption, write it in the
+then `wait`. match2d benches / large pytest runs: `simq.py submit --light` (memory: 16 GB shared). Do not ask questions: when something is unknown, pick the best-supported assumption, write it in the
 report, and continue. Commit + push after every finished step. Stop after this one row is Done (or after ~3 hours of
 work): write a "Codex handoff" in SHARED_NOTES (done / next / uncommitted), push, and end with a 5-line summary.
 ```
@@ -164,4 +169,25 @@ work): write a "Codex handoff" in SHARED_NOTES (done / next / uncommitted), push
   its SIM REQUEST + the evhits re-runs re-queued at prio -1 (seeds 1-2/3-4/5-6, all with 5fce9ff + 4a8efd6). Queue:
   c5 unwrap (running), c5 smoke, c7 hu_mppi, c7 ev_simple_default, c7 ev_mppi resume, then the 3 Evader+simple re-runs.
   Next: Evader+MPPI stuck at 26-53 s (also in planner_1208 MPPI batch) = look at seed02_opp30 failure.gif.
-- 18:45 planner: live folder fast-forwarded to c8d7906 during a C5 lane job (no Evader code loaded). Evader stack now = early-flee fix 4a8efd6 (laptop) + FLEE 1.5 m/s with simple (5fce9ff, 55) + typical profile told the Hunter sees 12 m (c8d7906, laptop: match2d 81/84 % vs 66/63 %). **c7_ev_mppi_typ was split by a runner restart: seeds before the split ran the old Evader, the _resume part runs the new one; compare MPPI vs simple only on runs after 18:45.** J31 (follower 1.2/1.5 m/s on grass) added; LiDAR + cameras water-damaged tonight (teammate repairing), so only J24/J27 tonight. Codex row for the scripted CoppeliaSim Hunter at 12 m comes after C7.
+- 18:10 planner: live folder fast-forwarded to c8d7906 during a C5 lane job (no Evader code loaded). Evader stack now = early-flee fix 4a8efd6 (laptop) + FLEE 1.5 m/s with simple (5fce9ff, 55) + typical profile told the Hunter sees 12 m (c8d7906, laptop: match2d 81/84 % vs 66/63 %). **c7_ev_mppi_typ was split by a runner restart: seeds before the split ran the old Evader, the _resume part runs the new one; compare MPPI vs simple only on the _resume runs.** J31 (follower 1.2/1.5 m/s on grass) added; LiDAR + cameras water-damaged tonight (teammate repairing), so only J24/J27 tonight. Codex row for the scripted CoppeliaSim Hunter at 12 m comes after C7.
+- 18:25 planner (7c): codex_1208e MPPI s02_opp30 "not deployed" = INVALID (event_node `stale pose` x34: my nav pytest
+  ran at normal priority 17:57-18:05 and starved the sim; rule now: pytest/match2d at BelowNormal while simq runs).
+  Re-run queued (ev_mppi_s1_rerun, prio -1). The other MPPI stuck flags = one 5-9 s spell at match start in each run,
+  still reach HIDE: Codex row "C7 audit check". No car-code change since the 17:52 dev merge: no Pi pull needed.
+  Runner pid 16180 (old simq code; restart only when idle to load a9120fd). Queue: c5 unwrap (running, 50 % c0 left
+  the road), c5 smoke, c7 hu_mppi, c7 ev_simple_default, c7 ev_mppi resume, then 4 Evader re-runs at prio -1.
+  Next: read c7 hu_mppi + the Evader+simple re-runs (5fce9ff + 4a8efd6) -> Friday controller table with J27/J28.
+- 19:15 C5 worker (ete-4851-project-93): **Event 2 lane filter in CoppeliaSim done for the sim's reach.** Control loop
+  with lane truth at the measured 0.52 s cmd->wheel delay: |y| max 0.23 m (100 %) / 0.10 m (50 %), weave <= 5 deg, 0
+  crossings; still calm at 0.60 s, unstable at 0.76 s. Lookahead stays 1.4 (1.7 = fallback launch arg
+  `lane_lookahead_per_mps`). Rendered sim cameras are far worse than real daylight and not repeatable: not a camera
+  test. Fix d80d434: lane-width unwrap (neighbour-lane frames correct the estimate; no re-lock one lane over).
+  50 % sim runs never stop (drivetrain odometry under-reads downhill, known sim artifact). Friday parameters + J31
+  in SHARED_NOTES / TASKS.
+- 18:25 planner: **Evader never reached HIDE before 50 s in CoppeliaSim (all 12 planner_1208d runs, time_to_hide 50.6-50.8 s)**: re-sent reached goal -> follower backed up every ~4 s. Fixed both sides (e966c4f: Evader DEPLOY_SETTLE, 55; follower succeeds on a re-sent goal it sits on), live before c7_hu_mppi_typ. 55 (match2d split): FLEE 1.5 beats 1.2 (strong short 25 vs 14 %); deploy at 1.5 too would add ~20 pts short -> decided by J31. C5 done (93): lane filter calm at the measured 0.52 s delay, lane-width unwrap fix; daylight test = J32. 93 next: scripted CoppeliaSim opponents at 12 m (worktree; live after C7).
+- 18:31 planner: 12 m scripted opponents (93, adf2adf) went live early with a routine merge, during c7_hu_mppi_typ. That batch imported event3_scenarios at start, so it stays 6 m. **Every Event 3 job that starts after 18:31 runs against 12 m opponents** (c7_ev_simple_default, c7_ev_mppi_typ_resume, the evhits/laptop/planner re-runs). Compare them with each other, not with the 6 m batches from this morning. (Log times 18:10/18:25 corrected; they were labelled 18:45/19:10 by mistake.)
+- 19:14 planner: **Hunter = `controller:=simple` Friday** (same 6 m scripted Evader: simple 12/12 hits vs MPPI 5/12; J30 +
+  NEXT_TESTS D2 say so; MPPI Hunter rows deferred). Codex's default-profile Evader 0/6 at 30 cm is not the car's profile
+  (car = typical). But **typical loses too vs 12 m opponents** (codex_1208e MPPI s03 17/30): 11 m hide is inside the 12 m
+  LiDAR and the hide-minute flee waits for 8 m (discover_range). match2d bench discover_range 11.5 running; TASKS row for
+  hide radius. Queue: c7 ev_mppi_typ_s3 (running), evhits s1/s5 + laptop s3 (simple typical), mppi s1 rerun, hu_simple_12m.

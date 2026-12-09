@@ -43,11 +43,13 @@ from .event_common import Decision, distance, inside, wrap, zone
 # 2026-12-08 every LiDAR at 12 m (Johnny 2026-12-06), our car at 1.5 m/s: typical told 6 m 66 / 63 % short / tall ->
 # told 12 m (hunter_range) 81 / 84 % (paired 61 vs 15, p < 0.001); strong 48 / 52 % either way (left as it was).
 # johnny/test_logs/2026-12-08_event3_lidar12_evader/.
+# 2026-12-08 19:40 typical open hides 11-13 -> 12.5-13 m (outside a 12 m LiDAR at its spawn): CoppeliaSim 12 m opponent
+# MPPI typical s3-s6: all 8 hides at 11-12 m discovered at 63-64 s, 7 tagged by 77 s; match2d 84.1 vs 82.5 % (p = 0.71).
 _V8 = dict(wide_routes=True, stealth=True, stall=True, stall_hold_undiscovered=True, stall_min_cover_m=.7,
            stall_retreat=False)
 EVADER_PROFILES = {
     'typical': dict(leave_mode='early', hunter_range=12., hunter_speed=1.25, **_V8, cover_hides=False,
-                    open_hide_r=(11., 12., 13.), max_escape=15., discover_cap_m=-.5, discover_s=.6, hide_pick='random'),
+                    open_hide_r=(12.5, 13.), max_escape=15., discover_cap_m=-.5, discover_s=.6, hide_pick='random'),
     'strong_short': dict(leave_mode='early', hunter_fov_deg=180., hunter_speed=1.6875, discover_cap_m=-.5,
                          hide_pick='random'),
     'strong_tall': dict(leave_mode='early', hunter_fov_deg=180., hunter_speed=1.6875, discover_cap_m=-.5,
@@ -508,6 +510,12 @@ class Evader:
             return True
         return o.now >= self.settle_s and self._in_one_zone(o.pose)
 
+    def _at_hide(self, pose):
+        """Pose part of the arrival test: on the hide (0.15 m, 0.15 rad) or where it is nearly as good (_park_ok)."""
+        if distance(pose, self.hide) < .15 and abs(wrap(pose[2] - self.hide_yaw)) < .15:
+            return True
+        return distance(pose, self.hide) < self.park_accept_m and             self.hidden_fraction(pose[0], pose[1], pose[2]) >= self.hidden - self.park_accept_hidden
+
     def _in_one_zone(self, pose, margin=.1):
         fp = _box_corners((pose[0], pose[1], pose[2], *self.car))
         return len({(c[0] > 0, c[1] > 0) for c in fp}) == 1 and min(min(abs(c[0]), abs(c[1])) for c in fp) > margin
@@ -917,6 +925,11 @@ class Evader:
                 self.home = zone(o.pose)
             elif o.now >= 55:
                 return Decision('DONE', velocity=(0., 0.), result='deployment_deadline_missed')
+            elif self.arrive_still_s > 0 and not self.pocket_hide and self._at_hide(o.pose):
+                # At the hide but not yet settled: stop and let it settle. Re-sending the reached goal made the simple
+                # follower back up 0.8 m and re-approach (84dc6f4) every ~4 s, so the car was never still for
+                # arrive_still_s and every CoppeliaSim planner_1208d match parked only at the 50 s DEPLOY_STOP.
+                return Decision('DEPLOY_SETTLE', velocity=(0., 0.))
             elif o.now >= self.settle_s + 5 and self._in_one_zone(o.pose):   # 50 s: stop here, parked by 0:55
                 return Decision('DEPLOY_STOP', velocity=(0., 0.))
             elif self.pocket_hide:

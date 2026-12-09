@@ -163,5 +163,14 @@ def test_resent_reached_goal_backs_up_and_gets_closer():
     state, (x, y, yaw), _ = drive(f, (0., 0., 0.), (3., 0.5, 0.3))
     assert state == 'SUCCEEDED'
     f.set_goal((3., 0.5, 0.3))
-    v, _, st = f.command((x, y, yaw), 0., None, 100.)
+    v, _, st = f.command((3. - 0.2, 0.5, 0.3), 0., None, 100.)   # 0.2 m short: outside the tight 0.12 m
     assert st == 'REVERSING' and v < 0
+
+
+def test_resent_goal_already_on_it_succeeds_without_backing_up():
+    # C2 planner_1208d: the Evader re-sent its reached hide every ~4 s; backing up each time kept the car moving
+    f = Follower()
+    f.done_goal = (3., 0.5, 0.3)
+    f.set_goal((3., 0.5, 0.3))
+    v, w, st = f.command((3.05, 0.48, 0.35), 0., None, 100.)
+    assert st == 'SUCCEEDED' and v == 0 and w == 0
