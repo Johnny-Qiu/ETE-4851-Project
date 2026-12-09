@@ -1,0 +1,24 @@
+{
+  "name": "trader_02_seed20261202",
+  "role": "trader",
+  "start_pose": [
+    0.1327444646669586,
+    -0.06622260736593222,
+    -1.5980044887033675
+  ],
+  "maximum_wall_s": 450.0,
+  "tag_fixture_range_m": 1.5,
+  "benchmark": {
+    "seed": 20261202,
+    "role_index": 2,
+    "start_position_range_m": [
+      -0.25,
+      0.25
+    ],
+    "start_yaw_range_rad": [
+      -3.141592653589793,
+      3.141592653589793
+    ],
+    "note": "Explicit QA staging variation around prescribed centre; not a measured start distribution or competition randomization rule"
+  }
+}

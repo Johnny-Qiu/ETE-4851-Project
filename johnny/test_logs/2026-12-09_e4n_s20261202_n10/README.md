@@ -1,0 +1,27 @@
+# E4N: native Trader + simple follower, no traffic — seed 20261202, n=10 (2026-12-09 10:13-11:00)
+
+"More seeds" after `../2026-12-09_e4n_s20261201_n4/` (same stack: James's PC, CoppeliaSim 4.10 + native pacer,
+AGV-Lyrical WSL, Nav2 1.5.3, oracle tags + truth localization, grass). Source james/trader-sim **7bd1040**
+(= sim/event3 + results). Ran beside the trader2d held-out sweep (4 workers); RTF stayed 0.988-1.000.
+
+`REPO=<clone> SIM_HOST=192.168.1.215 bash simulation/sim_queue/event4_trader_job.sh e4n_s20261202_n10 --n 10 --seed 20261202`
+
+**10/10 PASS** (acceptance + policy-valid win), 40/40 valid trades + exit, 0 contacts, 0 restarts, every run
+timing-valid, route-reverse gate passed in all 10.
+
+| Run | Time | Back-wall gap at each beep (0.03–0.07 m) | Max departure reverse | RTF |
+|---|---|---|---|---|
+| 01 | 271.8 s | 0.064 / 0.060 / 0.060 / 0.066 | 0.806 m | 0.988 |
+| 02 | 270.5 s | 0.065 / 0.064 / 0.065 / 0.065 | 0.800 m | 1.000 |
+| 03 | 273.1 s | 0.061 / 0.063 / 0.060 / 0.058 | 0.798 m | 1.000 |
+| 04 | 272.2 s | 0.061 / 0.059 / 0.055 / 0.062 | 0.799 m | 1.000 |
+| 05 | 273.1 s | 0.067 / 0.058 / 0.058 / 0.060 | 0.798 m | 0.991 |
+| 06 | 272.5 s | 0.056 / 0.059 / 0.055 / 0.058 | 0.797 m | 1.000 |
+| 07 | 273.4 s | 0.057 / 0.064 / 0.060 / 0.062 | 0.796 m | 1.000 |
+| 08 | 272.6 s | 0.061 / 0.065 / 0.060 / 0.064 | 0.795 m | 1.000 |
+| 09 | 271.0 s | 0.066 / 0.063 / 0.065 / 0.059 | 0.797 m | 1.000 |
+| 10 | 272.2 s | 0.060 / 0.065 / 0.063 / 0.064 | 0.797 m | 1.000 |
+
+Times > 3:00 are the known harness artifact (sim base drives the 0.08 m/s creeps literally, no throttle floor; see
+the n=4 README). Native no-traffic total so far: **14/14** (seeds 20261201 ×4, 20261202 ×10).
+Traces: WSL `/opt/agv-lyrical/runs/event4_e4n_s20261202_n10`.
