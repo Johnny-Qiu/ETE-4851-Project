@@ -17,6 +17,11 @@ stops only for on-grass tests. Plan + log for each night. The morning list of gr
   starts a resume run, so work continues within ~15 min of a usage reset. An interactive planner writes the heartbeat
   every tick, so the two do not overlap. Johnny can start it by hand too: open Claude in this folder and say
   "resume as master planner" (it reads resume_desktop.md).
+- **Memory (Johnny, 2026-12-08 19:40; 16 GB shared, a Claude background task was killed at low memory):** simq has
+  two lanes. Heavy (default) = CoppeliaSim / WSL ROS, one at a time. Light (`--light`) = match2d benches, large
+  pytest runs, log crunching: up to 2 next to the heavy job. Each start needs >= 2.5 GB free. Anything longer than
+  ~2 min or with more than one process goes through the light lane, not straight into a terminal. match2d <= 4
+  workers. Short single tests still run directly. See simulation/sim_queue/README.md "Two lanes".
 - **Models (Johnny, 2026-12-08 17:30):** each Claude session stays Opus as the main planner/coder and hands
   mechanical subtasks to Sonnet subagents (`Agent` with `model: "sonnet"`): reading long simq/batch logs and traces,
   copying summaries, running test suites and batches and reporting pass/fail, grep sweeps. Opus keeps design, root

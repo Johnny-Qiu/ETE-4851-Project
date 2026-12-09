@@ -35,7 +35,8 @@ Then work for about 40 minutes, repeating this tick:
   exists, start one in the background: `C:\Users\johnn\AppData\Local\OpenAI\Codex\bin\79f2a96ec42073e9\codex.exe exec
   --approve-for-me -m gpt-6.2-astra -C C:\Users\johnn\Projects\ETE-4851-Project -o
   C:\Users\johnn\Projects\_scratch\overnight\codex_<HHMM>.txt` with the standing prompt from docs/OVERNIGHT.md.
-- Match2d work runs at BelowNormal priority with 4 processes while simulator jobs run.
+- Match2d benches, large pytest runs, log crunching: `simq.py submit --light ...` (light lane, 2 at once next to the
+  sim job, memory-gated; README "Two lanes"), at most 4 workers. Only short single tests run directly.
 
 Checkpoint before you stop (and after anything worth keeping): append a 1-2 line entry to the docs/OVERNIGHT.md Log
 (time, what finished, what is queued, what is next), commit your files by name, push, write the heartbeat again.
