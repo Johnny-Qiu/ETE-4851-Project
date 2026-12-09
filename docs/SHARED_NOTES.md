@@ -2777,3 +2777,7 @@ Next is Johnny's J33 field check. This handoff is the only uncommitted change fr
   **Desktop: trader.py + test_trader_prestage.py changed on johnny/dev (13dc17b), cherry-pick to sim/event3 if CoppeliaSim Trader runs
   should use it.** Earlier: post_fit_check.py + J37 (a767bca, 2bfb696), realcar `car_drift4` mode (46f863d). **Next:** car_drift4 route
   failures (2.0-2.2 m reverse budget after drift); replay J37 scans when Johnny sends them. **Uncommitted:** none.
+
+## 2026-12-09 - Codex handoff (C4 started)
+
+The seam row is parked for J22/J23 and C6 has no outstanding requested rerun. C4 is in progress. Next: inspect the model and fusion interface, implement the optional detector, and measure rendered-box detection through simq. Uncommitted at claim: board and this handoff.
