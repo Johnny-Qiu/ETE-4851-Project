@@ -106,6 +106,9 @@ for c in checks:
               f"state={state_at(el0)} navvx={nav_vx(e['t0'] - .3, e['t1'])} "
               f"plan@{pl['t'] if pl else None}: reverse {rev and round(rev, 2)} of {tot and round(tot, 2)} m")
         # Where is the car relative to the Nav2 goal (plan end = prestage waypoint) and the staging yaw?
+        if idx + 1 >= len(nxt):  # last leg: target is the exit, no staging yaw
+            print('     (exit leg: no staging yaw to compare)')
+            continue
         post_id = nxt[idx + 1]['post']
         staging_yaw = posts_by_id[post_id]['staging'][2]
         goal = pl['poses'][-1] if pl else None
