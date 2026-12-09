@@ -10,6 +10,9 @@ Design: docs/superpowers/specs/2026-12-08-race-lane-filter-design.md.
 import math
 
 
+LANE_WIDTH_M = 1.524      # Event 2 lane (robot_perception.lane.LANE_WIDTH_M, race_geometry)
+
+
 def wrap(angle):
     return math.atan2(math.sin(angle), math.cos(angle))
 
@@ -30,17 +33,24 @@ class LaneFilter:
     within reacquire_window_s, from BOTH cameras, agreeing to reacquire_spread_m, reset the estimate. One camera
     alone never re-locks: a camera on a neighbouring seam gives consistent wrong readings (night J23, sim seed 4).
     Any accepted frame clears the run. After long coasting the y variance is large, so good frames pass the gate
-    normally; re-lock only covers an overconfident wrong estimate."""
+    normally; re-lock only covers an overconfident wrong estimate.
+
+    Lane-width unwrap (2026-12-08 C5 sim): a camera that sees the NEIGHBOURING lane reports our offset +- one lane
+    width. While sigma_y < lane_width / 4, each measurement is first moved by whole lane widths to the value nearest
+    the estimate (wheels + IMU cannot drift half a lane between frames), so neighbour-lane frames correct the
+    estimate instead of being rejected, and a re-lock can never jump to the next lane (native sim: 4 re-locks
+    landed exactly one lane off). The heading measurement is the same for every lane, so it needs no unwrap."""
 
     def __init__(self, sigma_crab=.03, gyro_drift_rad_s=math.radians(.5) / 60, gate_chi2=11.8, reacquire_n=5,
-                 reacquire_window_s=1., reacquire_spread_m=.10):
+                 reacquire_window_s=1., reacquire_spread_m=.10, lane_width_m=LANE_WIDTH_M):
+        self.lane_width = lane_width_m
         self.sigma_crab, self.gyro_drift = sigma_crab, gyro_drift_rad_s
         self.gate, self.reacquire_n = gate_chi2, reacquire_n
         self.reacquire_window_s, self.reacquire_spread_m = reacquire_window_s, reacquire_spread_m
         self.started = False
         self.y = self.b = 0.
         self.P = [[0., 0.], [0., 0.]]
-        self.accepted = self.rejected = self.reacquired = 0
+        self.accepted = self.rejected = self.reacquired = self.unwrapped = 0
         self.gated = []          # (stamp, y_base, b_meas, camera) of consecutive rejected frames
 
     def start(self, yaw, y0=None, psi0=None):
@@ -72,6 +82,11 @@ class LaneFilter:
     def update(self, camera, offset_m, heading_rad, confidence, x_cam, yaw, stamp):
         y_cam, psi_m = to_lane_frame(camera, offset_m, heading_rad)
         y_m = y_cam - x_cam * math.sin(psi_m)        # lens -> base_link
+        if self.lane_width and self.sigma_y < self.lane_width / 4:
+            lanes = round((self.y - y_m) / self.lane_width)
+            if lanes:
+                y_m += lanes * self.lane_width       # a neighbouring lane's frame, in our lane
+                self.unwrapped += 1
         b_m = wrap(yaw - psi_m)
         nu = [y_m - self.y, wrap(b_m - self.b)]
         c = min(max(confidence, 0.), 1.)

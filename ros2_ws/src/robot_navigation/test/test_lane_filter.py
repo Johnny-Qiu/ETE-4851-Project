@@ -101,3 +101,42 @@ def test_yaw_wraps():
     f.predict(0., -3.1, .04)        # 0.083 rad CCW past +pi
     assert f.psi(-3.1) == pytest.approx(2 * math.pi - 6.2, abs=1e-9)
     assert f.update('front', 0., .08, .8, FRONT_X, -3.1, 0.) == 'accepted'
+
+
+LANE_W = 1.524
+
+
+def test_neighbour_lane_frame_corrects_in_our_lane():
+    # A camera that sees the next lane reports our offset +- one lane width: unwrapped, it is a good measurement.
+    f = LaneFilter()
+    f.start(0.)
+    converge(f, y=.05)
+    assert f.update('front', .05 - LANE_W, 0., .7, FRONT_X, 0., 1.) == 'accepted'
+    assert f.update('rear', -(.05 + LANE_W), 0., .7, REAR_X, 0., 1.05) == 'accepted'
+    assert f.y == pytest.approx(.05, abs=.02)
+    assert f.unwrapped == 2
+
+
+def test_relock_on_a_line_cannot_jump_a_lane():
+    # Native sim 2026-12-08: car on the right line (y -0.72), both cameras centred on the NEXT lane (they read
+    # +0.70 for the car): before the unwrap the filter re-locked to +0.69. Now those frames are the car at -0.82.
+    f = LaneFilter()
+    f.start(0.)
+    converge(f, y=-.70)
+    results = [f.update('front', .70, 0., .7, FRONT_X, 0., 1. + i * .1) if i % 2 == 0
+               else f.update('rear', -.70, 0., .7, REAR_X, 0., 1. + i * .1) for i in range(6)]
+    assert 'reacquired' not in results
+    assert f.y < -.6
+
+
+def test_no_unwrap_while_uncertain():
+    # After a long blind stretch sigma_y is large and the nearest-lane guess is unreliable: frames go to the
+    # normal gate unchanged.
+    f = LaneFilter()
+    f.start(0.)
+    for _ in range(200):
+        f.predict(1.5, 0., .1)
+    assert f.sigma_y > LANE_W / 4
+    f.update('front', 1.0, 0., .9, FRONT_X, 0., 30.)
+    assert f.unwrapped == 0
+    assert f.y > .5
