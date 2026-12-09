@@ -4,6 +4,32 @@ Johnny sleeps; the Claude planner session (desktop) keeps Codex and the simulato
 stops only for on-grass tests. Plan + log for each night. The morning list of grass tests is the
 **Waiting on Johnny** table in `docs/TASKS.md`.
 
+## Master planner (Johnny, 2026-12-08 17:00, until Friday 2026-12-11)
+
+- The **desktop Claude planner is the master planner**: it decides each workflow and assigns every worker (Codex,
+  laptop Claude, the desktop car terminal) through rows in `docs/TASKS.md`. Workers do their row and report back in
+  SHARED_NOTES / TASKS; they do not start new directions on their own.
+- **One simulator queue** stays the rule: every CoppeliaSim / WSL ROS run goes through `simulation/sim_queue/simq.py`
+  (runner on the desktop). Nobody pkills by name in WSL.
+- **Resume after /clear or a usage limit**: a fresh session (or the watchdog's headless run) starts from
+  `johnny/overnight/resume_desktop.md`: heartbeat, read this file's Log + TASKS + newest Codex handoff, keep going.
+  The watchdog (Task Scheduler, every 15 min) now runs until Friday 07:00: when the heartbeat is older than 30 min it
+  starts a resume run, so work continues within ~15 min of a usage reset. An interactive planner writes the heartbeat
+  every tick, so the two do not overlap. Johnny can start it by hand too: open Claude in this folder and say
+  "resume as master planner" (it reads resume_desktop.md).
+- **Models (Johnny, 2026-12-08 17:30):** each Claude session stays Opus as the main planner/coder and hands
+  mechanical subtasks to Sonnet subagents (`Agent` with `model: "sonnet"`): reading long simq/batch logs and traces,
+  copying summaries, running test suites and batches and reporting pass/fail, grep sweeps. Opus keeps design, root
+  cause and edits to evader.py / hunter.py / event_node.py / goal_follower.py / lane_*.py. Do not spawn for a one-line
+  task (a cold subagent costs more than doing it inline). Codex: GPT-6.2 Astra plans, GPT-6.2 Sol subagents.
+- **When Codex hits its limit:** the planner takes over only Friday-critical Codex rows (Event 3 batches C6/C7,
+  referee fixture); C3/C4 and other non-Friday rows wait for Codex's reset (Claude's 5-hour limit is shared by every
+  Claude session, so it is not spent on Codex's grind).
+- **Sessions (2026-12-08 17:30):** ete-4851-project-7c = master planner (+ real-car Event 3 / goal_follower);
+  ete-4851-project-55 = Event 3 CoppeliaSim worker (Evader hits); ete-4851-project-93 = C5 Event 2 lane-filter worker;
+  laptop (Remote Control) = Evader early-flee + 12 m re-baseline, Event 4 docking; Codex = C7, referee fixture, C6.
+- Johnny and the other terminals `/clear` freely: the state lives in git (this Log, TASKS, SHARED_NOTES), never only in a chat.
+
 ## How it runs
 
 - **Claude planner** (self-paced loop, wakes at least every ~25 min and whenever a Codex run ends): reads the board,
@@ -124,3 +150,8 @@ work): write a "Codex handoff" in SHARED_NOTES (done / next / uncommitted), push
   12/12 hunter_wins_hit** (was 0/12); **ev_simple_typ_d (settle fix) 5/12 extracted**, 7 hits at 101-127 s (seeds 05/06
   at both heights among them; failure.gif in WSL /opt/agv-lyrical/runs/event3_friday_planner_1208d/). Queue empty,
   runner idle (pid 36180). Next: copy those 2 summaries into reports/event3_friday/, look at the 7 Evader hits.
+- 17:15 planner (interactive): merged origin/sim/event3 into **johnny/dev (dc3bcaf)**: follower re-sent-goal fix
+  84dc6f4, Hunter block-face fix c7e46d4, Evader settle 2e45c51 + simple no-align; event_node conflict kept the Trader
+  obstacles. 113 nav tests pass. **Pi: `git pull` on johnny/dev before J25-J30.** No J24-J30 results pushed yet.
+  Master-planner workflow saved (section above); watchdog extended to Fri 07:00. Queue idle (runner pid 36180).
+  Next: copy ev_simple_typ_d / hu_simple_c summaries to reports/event3_friday/, analyse the 7 Evader hits.

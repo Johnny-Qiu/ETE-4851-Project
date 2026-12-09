@@ -7,7 +7,7 @@
 param(
     [ValidateSet('desktop', 'laptop')][string]$Role = 'desktop',
     [int]$StaleMin = 30,
-    [string]$Until = '2026-12-08 14:00',
+    [string]$Until = '2026-12-11 07:00',
     [switch]$Install
 )
 $ErrorActionPreference = 'Stop'
