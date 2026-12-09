@@ -65,3 +65,23 @@ Typical opponent (12 m, 360 deg, 1.0 m/s, short):
   probability, latency or false positive (a strong detector, so pessimistic for us).
 - `hunter_tall` is False for strong_hybrid: our own cameras see only its body, not its camera mast.
 - all15 assumes the 1.5 m/s car stops and turns on grass as the sim says. It is not checked on the real car here.
+
+## CoppeliaSim check of deploy 1.5 (08:15): FAILS, do not flip the preset yet
+
+Evader simple + typical, 17 cm, seeds 1-10, `EVENT3_EVADER_DEPLOY_SPEED=1.5`. Baseline = planner_1209f_ev_detour_on
+(today's stack). Code: Evader `deploy_speed` / launch arg `evader_deploy_speed`, 498a543.
+
+| | wins | time to hide, median (mean) | contacts |
+|---|---|---|---|
+| baseline (deploy 1.0) | 7/10 | 21.5 s (22.0) | none |
+| deploy 1.5 | 5/10 | 18.2 s (20.8) | seed 8: block, stuck 30 s |
+
+- **Hiding is 3-4 s earlier on every seed except 8**, so the faster deploy works as intended.
+- **Seed 8 is a real regression.** At 1.4 m/s the simple follower's line toward the open hide ran about 0.3 m closer
+  to the 6.1 m pinwheel block. The car clipped the block at about 17 s, spun about 180 deg and sat stuck for 30 s.
+  The Hunter saw it parked in the open at 63 s and caught it.
+  - match2d does not show this: its stand-in follower tracks the path at any speed.
+- **Seed 2 looks like run-to-run variation.** Same hide, same leave time (81.9 s), and the Hunter saw us at about
+  74 s in both runs; only the flee route differed, and deploy speed does not change FLEE.
+- **Next, if wanted:** deploy at 1.25, or at 1.5 with more block clearance on the deploy route; re-check the same
+  10 seeds.
