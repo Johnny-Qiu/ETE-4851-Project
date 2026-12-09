@@ -61,7 +61,16 @@ def load(p):
 def save(p, data):
     tmp = Path(str(p) + '.tmp')
     tmp.write_text(json.dumps(data, indent=1), encoding='utf-8')
-    os.replace(tmp, p)
+    # Windows denies the rename while another process (a `simq status` reader, antivirus) has the target open
+    # (2026-12-08 17:59: WinError 5 on runner.json killed the runner mid-batch). Retry for ~5 s, then give up on this
+    # write only: a missed heartbeat is harmless, a dead runner is not.
+    for attempt in range(50):
+        try:
+            os.replace(tmp, p)
+            return
+        except PermissionError:
+            time.sleep(0.1)
+    print(f'{now()} save: {p} still locked after 5 s, write skipped', file=sys.stderr)
 
 
 def setup():
@@ -340,7 +349,10 @@ _beat_state = {}
 
 def beat(state):
     _beat_state.update(pid=os.getpid(), state=state, beat=now(), beat_s=time.time())
-    save(QDIR / 'runner.json', _beat_state)
+    try:
+        save(QDIR / 'runner.json', _beat_state)
+    except OSError as e:          # never let a heartbeat write kill the runner (and orphan the job it supervises)
+        print(f'{now()} heartbeat write failed: {e}', file=sys.stderr)
 
 
 def cmd_run(a):
@@ -401,6 +413,8 @@ def cmd_run(a):
             result, rc, wall = run_job(j, log)
         except Exception as e:
             result, rc, wall = f'runner error: {e}', None, time.time() - j['started_s']
+            if j['kind'] == 'wsl':
+                kill_wsl_job(j['id'])     # the job's WSL processes must not outlive the runner's supervision
         j.update(result=result, rc=rc, wall_s=wall, ended=now(), ended_s=time.time())
         save(QDIR / 'done' / f"{j['id']}.json", j)
         (QDIR / 'running' / f"{j['id']}.json").unlink(missing_ok=True)

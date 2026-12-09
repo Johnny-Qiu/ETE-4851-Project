@@ -54,6 +54,10 @@ def one(args):
     e_speed = match_kw.pop('evader_max_speed', None)   # our car's top speed (CoppeliaSim controller:=simple = 1.0)
     if e_speed is not None:
         match_kw['evader'] = match2d.CarConfig(max_speed=float(e_speed))
+    f_speed = match_kw.pop('flee_max_speed', None)     # the car's real split: FLEE at this, everything else at 1.0
+    if f_speed is not None:
+        match_kw['evader'] = match2d.CarConfig(max_speed=float(f_speed))
+        match_kw['evader_default_speed_limit'] = 1.0
     h_range = match_kw.pop('hunter_range', None)   # override the opponent's detection range (m)
     if h_range is not None:
         sens = OPPONENTS[opp]['hunter_sensors']

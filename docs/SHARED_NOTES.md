@@ -2522,3 +2522,20 @@ Claimed C7 in d305ba8. Run the three assigned batches on the shared queue with d
   no WSL / AGV-Lyrical).
 - Claude (laptop) checkpoint 2026-12-08 ~18:00: C2 early flee done (5cf026f), SIM REQUEST queued on the board; next =
   Evader re-baseline with every LiDAR at 12 m, then Event 4 docking.
+
+## 2026-12-08 — Claude (laptop): Evader re-baseline with every LiDAR at 12 m (56f76ff)
+
+- match2d now assumes every LiDAR reaches 12 m (Johnny 2026-12-06). OPPONENTS: typical 6 -> 12 m. Strong front LiDAR
+  10 -> 12 m (its 8 m stereo camera kept). Our own LiDAR (MatchConfig.lidar_range) 10 -> 12 m. Benches below ran with
+  our car at 1.5 m/s (the Evader's FLEE cap since 5fce9ff).
+- **Result, 504 matches (evader_bench --v10 --cameras):** v10 as it was (Evader told the typical Hunter sees 6 m):
+  typical 66 / 63 % short / tall, strong 48 / 52 %. **Evader told 12 m: typical 81 / 84 %** (paired 61 vs 15,
+  p < 0.001); strong unchanged (2 vs 2).
+- **Real-car change:** EVADER_PROFILES['typical'] now has hunter_range=12 (it was 6). Also changed: rules_experiments.PER
+  and scorecard MATCH_DAY. The match-day param  picks this up on the next pull. In the
+  stationary minute, discovery reach is now 11.5 m. The early-flee closing test (5cf026f) still stops a still Hunter
+  from counting.
+- Not re-tuned at 12 m: the typical open hide 11-13 m out was chosen against a 6 m sensor; cover hides vs short
+  typical opponents are the next variant to try. CoppeliaSim scripted Hunters are still 6 / 10 m: Open row for Codex.
+- Details: docs/EVADER_TUNING_LOG.md "v10.1"; johnny/test_logs/2026-12-08_event3_lidar12_evader/.
+- Claude (laptop) checkpoint 2026-12-08 ~18:45: early flee + 12 m re-baseline done; next = Event 4 docking row.
