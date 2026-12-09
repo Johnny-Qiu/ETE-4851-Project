@@ -25,6 +25,26 @@ python simulation/sim_queue/simq.py cancel <id>
   oldest job, so a long list from one owner cannot starve the others.
 - Write results into the repo yourself (reports, clips); the queue keeps only logs.
 
+## Two lanes and memory (2026-12-08)
+
+The desktop has 16 GB for CoppeliaSim, WSL, Codex and three Claude sessions; a Claude background task was killed
+once when memory ran low. So:
+
+| Lane | What | How many at once | Starts only with free RAM |
+|---|---|---|---|
+| heavy (default) | CoppeliaSim runs, WSL ROS launches/smoke tests (`--no-sim` too) | 1 | >= 2500 MB (`SIMQ_HEAVY_MIN_FREE_MB`) |
+| light (`--light`) | no simulator, no ROS: match2d benches, large pytest runs, log/trace crunching (`--win` or `--wsl` plain Python) | 2 (`SIMQ_LIGHT_MAX`) | >= 2500 MB (`SIMQ_LIGHT_MIN_FREE_MB`) |
+
+```
+python simulation/sim_queue/simq.py submit --owner claude-evhits --name bench_strong --light --timeout 3600   --win "C:/Users/johnn/Projects/_scratch/venv-sim/Scripts/python.exe simulation/match2d/evader_bench.py ..."
+```
+
+- While a heavy job waits for memory, no new light job starts (the simulator line is never starved).
+- Small things (one test file, a quick grep, a single match2d game) still run directly; anything that takes more
+  than ~2 minutes or more than one process goes through the light lane. Give match2d benches at most 4 workers.
+- `status` shows free RAM, both lanes and why a job waits. The runner reloads itself when simq.py changes and no
+  job is running.
+
 ## What the runner does
 
 - Before a sim job: CoppeliaSim answers on 23010 and is stopped (started headless if it is not up), and
