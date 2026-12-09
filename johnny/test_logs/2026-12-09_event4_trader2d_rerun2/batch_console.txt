@@ -1,0 +1,4 @@
+== realcar_heldout_100-199: realcar.py --modes car,car_drift4,car_creep,car_creep_blk (10:15:22)
+   exit 0 in 1556 s
+== realcar_traffic_heldout_100-199: realcar.py --modes car_creep,car_creep_blk --traffic (10:41:18)
+   exit 0 in 917 s

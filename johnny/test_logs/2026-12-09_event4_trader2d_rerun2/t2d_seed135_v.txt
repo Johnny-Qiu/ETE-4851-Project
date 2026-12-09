@@ -1,0 +1,20 @@
+car_creep   passed 0/1  4 trades 0/1  exited 0/1  restarts 0  invalid beeps 0  own contacts 0  median time 450 s  max pose err 0.86 m
+            traffic: struck 0 runs  routed contacts 0 runs  in 180 s 0/1
+            seed 135 timeout                 450.0 s trades 1 restarts 0 own 0 routed 0 struck 0 stopped 403.6 s (safety 400.6 s) longest (48.36, 401.64, 'GO_TO_POST') aborts 39 reorders 0 (blocked 0) []
+            results {'timeout': 1}
+   0.00  GO_TO_POST/prestage          goal=(-9.89, -9.89, 0.79)  pose=(-0.04, -0.14, 2.77)
+  16.88  GO_TO_POST                   goal=(-8.47, -8.47, 0.79)  pose=(-10.24, -10.21, -0.02)
+  21.32  STAGE_STOP                   goal=None  pose=(-8.74, -8.76, 0.87)
+  21.52  DOCK                         goal=None  pose=(-8.73, -8.74, 0.87)
+  27.28  BEEP                         goal=None  pose=(-7.93, -7.93, 0.77)
+  27.80  UNDOCK                       goal=None  pose=(-7.91, -7.91, 0.78)
+  31.56  UNDOCK_STOP                  goal=None  pose=(-8.47, -8.46, 0.78)
+  32.08  DEPART_TURN                  goal=None  pose=(-8.49, -8.48, 0.78)
+  35.00  DEPART_STOP                  goal=None  pose=(-8.43, -7.93, 2.23)
+  35.52  DEPART_PULL                  goal=None  pose=(-8.45, -7.91, 2.28)
+  38.80  DEPART_ALIGN                 goal=None  pose=(-8.90, -7.40, 2.29)
+  40.56  DEPART_CLEAR_STOP            goal=None  pose=(-9.03, -7.05, 1.47)
+  41.08  DEPART_COMPLETE              goal=None  pose=(-9.02, -7.03, 1.41)
+  41.12  GO_TO_POST/prestage          goal=(-9.89, 9.89, -0.79)  pose=(-9.02, -7.03, 1.41)
+  71.12  GO_TO_POST                   goal=(-8.47, 8.47, -0.79)  pose=(-9.07, -0.46, 1.57)
+{'seed': 135, 'blocks': 'proposal', 'start': (-0.035, -0.143, 2.772), 'result': 'timeout', 'exited': False, 'time_s': 450.0, 'order': ['post_4'], 'trades': 1, 'invalid_beeps': [], 'contact_steps': 0, 'routed_contact_steps': 0, 'contacts': {}, 'restarts': 0, 'min_block_gap_m': 0.084, 'struck_steps': 0, 'min_other_gap_m': None, 'undock_m': {'post_4': 0.812}, 'route_reverse_m': {'start->post_4': 0.0, 'post_4->exit': 0.0}, 'fast_reverse_far_m': {'start->post_4': 0.0, 'post_4->exit': 0.0}, 'passed': False, 'clean': False, 'max_pose_err_m': 0.86, 'dock_pose_err_m': [0.002], 'rejected_fits': 0, 'fix_skipped': {}, 'nav_ends': {'ABORTED': 39}, 'stopped_s': 403.6, 'stopped_by_state': {'GO_TO_POST': 401.9, 'DOCK': 0.4, 'UNDOCK_STOP': 0.4, 'DEPART_STOP': 0.4, 'DEPART_CLEAR_STOP': 0.4, 'UNDOCK': 0.1, 'DEPART_TURN': 0.1, 'DEPART_PULL': 0.1, 'STAGE_STOP': 0.0, 'DEPART_COMPLETE': 0.0}, 'longest_stall': (48.36, 401.64, 'GO_TO_POST'), 'safety_stop_s': 400.6, 'safety_slow_s': 401.1, 'blocked_reorders': 0, 'reorders': 0, 'detours': 0, 'mode': 'car_creep'}
