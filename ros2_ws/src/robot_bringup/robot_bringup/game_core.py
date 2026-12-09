@@ -127,5 +127,10 @@ class GameCore:
 
     def observation(self, now):
         tracks = self.tracks(now)
-        return dict(start=self.start_time is not None, tracks=tracks, occupied_posts=self.occupied(tracks),
-                    tags=self.tags(now), blocked_for=self.blocked_for(now), hit_confirmed=self.hit)
+        obs = dict(start=self.start_time is not None, tracks=tracks, occupied_posts=self.occupied(tracks),
+                   tags=self.tags(now), blocked_for=self.blocked_for(now), hit_confirmed=self.hit)
+        if self.start_time is not None:
+            # Same ROS-clock stamp the relative `seen` values are measured from (EVENTS.md); the event node uses it
+            # instead of its own receipt time. Absent before the start, so other senders and old receivers are unaffected.
+            obs['referee_start_s'] = self.start_time
+        return obs
