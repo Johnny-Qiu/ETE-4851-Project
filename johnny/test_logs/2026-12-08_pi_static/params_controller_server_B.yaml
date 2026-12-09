@@ -1,0 +1,212 @@
+/controller_server:
+  ros__parameters:
+    /bond_disable_heartbeat_timeout: true
+    FollowPath:
+      ConstraintCritic:
+        cost_power: 1
+        cost_weight: 4.0
+        enabled: true
+      CostCritic:
+        collision_cost: 1000000.0
+        consider_footprint: true
+        cost_power: 1
+        cost_weight: 4.5
+        critical_cost: 300.0
+        enabled: true
+        inflation_layer_name: ''
+        near_collision_cost: 253
+        near_goal_distance: 0.5
+        trajectory_point_step: 2
+      GoalAngleCritic:
+        cost_power: 1
+        cost_weight: 3.0
+        enabled: true
+        symmetric_yaw_tolerance: false
+        threshold_to_consider: 0.5
+      GoalCritic:
+        cost_power: 1
+        cost_weight: 6.0
+        enabled: true
+        threshold_to_consider: 1.399999976158142
+      PathAlignCritic:
+        cost_power: 1
+        cost_weight: 30.0
+        enabled: true
+        max_path_occupancy_ratio: 0.07000000029802322
+        offset_from_furthest: 20
+        threshold_to_consider: 0.5
+        trajectory_point_step: 4
+        use_path_orientations: false
+      PathAngleCritic:
+        cost_power: 1
+        cost_weight: 2.200000047683716
+        enabled: true
+        max_angle_to_furthest: 0.785398006439209
+        mode: 2
+        offset_from_furthest: 4
+        threshold_to_consider: 0.5
+      PathFollowCritic:
+        cost_power: 1
+        cost_weight: 7.5
+        enabled: true
+        offset_from_furthest: 12
+        threshold_to_consider: 1.399999976158142
+      TrajectoryValidator:
+        collision_lookahead_time: 2.0
+        consider_footprint: false
+        plugin: mppi::DefaultOptimalTrajectoryValidator
+      TrajectoryVisualizer:
+        time_step: 3
+        trajectory_step: 5
+      ackermann:
+        min_turning_r: 0.39650978421644145
+        plugin: mppi::AckermannMotionModel
+      ax_max: 3.0
+      ax_min: -3.0
+      ay_max: 3.0
+      ay_min: -3.0
+      az_max: 8.0
+      batch_size: 1500
+      clamp_raw_controls: false
+      critic_index_to_visualize: 0
+      critics:
+      - ConstraintCritic
+      - CostCritic
+      - GoalCritic
+      - GoalAngleCritic
+      - PathAlignCritic
+      - PathFollowCritic
+      - PathAngleCritic
+      gamma: 0.005
+      iteration_count: 1
+      model_delay_vx: 0.0
+      model_delay_vy: 0.0
+      model_delay_wz: 0.0
+      model_dt: 0.04
+      motion_model: ackermann
+      open_loop: false
+      plugin: nav2_mppi_controller::MPPIController
+      publish_optimal_trajectory: false
+      regenerate_noises: false
+      retry_attempt_limit: 1
+      sgf_order: 2
+      temperature: 0.30000001192092896
+      time_steps: 60
+      visualize: false
+      vx_max: 1.51
+      vx_min: -1.51
+      vx_std: 0.5
+      vy_max: 0.0
+      vy_std: 0.0
+      wz_max: 1.899999976158142
+      wz_std: 0.4
+    PathHandler:
+      enforce_path_inversion: true
+      enforce_path_rotation: false
+      inversion_xy_tolerance: 0.2
+      inversion_yaw_tolerance: 0.4
+      max_robot_pose_search_dist: 5.0
+      minimum_rotation_angle: 0.785
+      plugin: nav2_controller::FeasiblePathHandler
+      prune_distance: 4.5
+      reject_unit_path: false
+    allow_parameter_qos_overrides: true
+    autostart_node: false
+    bond_heartbeat_period: 0.25
+    controller_frequency: 25.0
+    controller_plugins:
+    - FollowPath
+    controller_server:
+      verbose: false
+    costmap_update_timeout: 0.3
+    enable_stamped_cmd_vel: true
+    failure_tolerance: 0.0
+    goal_checker:
+      path_length_tolerance: 1.0
+      plugin: nav2_controller::StoppedGoalChecker
+      rot_stopped_velocity: 0.05
+      stateful: false
+      symmetric_yaw_tolerance: false
+      trans_stopped_velocity: 0.05
+      xy_goal_tolerance: 0.1
+      xy_goal_tolerance_buffer: 0.0
+      yaw_goal_tolerance: 0.1
+    goal_checker_plugins:
+    - goal_checker
+    - staging_goal_checker
+    introspection_mode: disabled
+    min_theta_velocity_threshold: 0.0001
+    min_x_velocity_threshold: 0.0001
+    min_y_velocity_threshold: 0.0001
+    odom_duration: 0.3
+    odom_topic: /odometry/filtered
+    path_handler_plugins:
+    - PathHandler
+    progress_checker:
+      movement_time_allowance: 10.0
+      plugin: nav2_controller::SimpleProgressChecker
+      required_movement_radius: 0.5
+    progress_checker_plugins:
+    - progress_checker
+    publish_zero_velocity: true
+    qos_overrides:
+      /controller_server/candidate_trajectories:
+        publisher:
+          depth: 10
+          durability: volatile
+          history: keep_last
+          reliability: reliable
+      /controller_server/optimal_path:
+        publisher:
+          depth: 10
+          durability: volatile
+          history: keep_last
+          reliability: reliable
+      /nav2/cmd_vel:
+        publisher:
+          depth: 10
+          durability: volatile
+          history: keep_last
+          reliability: reliable
+      /odometry/filtered:
+        subscription:
+          depth: 10
+          durability: volatile
+          history: keep_last
+          reliability: reliable
+      /speed_limit:
+        subscription:
+          depth: 10
+          durability: volatile
+          history: keep_last
+          reliability: reliable
+      /tracking_feedback:
+        publisher:
+          depth: 10
+          durability: volatile
+          history: keep_last
+          reliability: reliable
+      /transformed_global_plan:
+        publisher:
+          depth: 10
+          durability: volatile
+          history: keep_last
+          reliability: reliable
+    search_window: 2.0
+    speed_limit_topic: speed_limit
+    staging_goal_checker:
+      path_length_tolerance: 1.0
+      plugin: nav2_controller::StoppedGoalChecker
+      rot_stopped_velocity: 0.04
+      stateful: false
+      symmetric_yaw_tolerance: false
+      trans_stopped_velocity: 0.02
+      xy_goal_tolerance: 0.1
+      xy_goal_tolerance_buffer: 0.0
+      yaw_goal_tolerance: 0.06
+    start_type_description_service: true
+    strict_param_loading: false
+    use_realtime_priority: false
+    use_sim_time: false
+    warn_on_missing_params: false
+

@@ -1,0 +1,151 @@
+=== 20:10:43 sample 1
+zone0_temp=48.0'C
+
+temp=49.4'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:10:53 sample 2
+zone0_temp=48.0'C
+temp=46.6'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:11:03 sample 3
+zone0_temp=47.4'C
+temp=47.7'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:11:13 sample 4
+zone0_temp=47.4'C
+temp=46.1'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:11:23 sample 5
+zone0_temp=46.9'C
+temp=46.1'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:11:33 sample 6
+zone0_temp=46.3'C
+temp=46.6'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:11:43 sample 7
+zone0_temp=46.9'C
+temp=45.5'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:11:53 sample 8
+zone0_temp=45.8'C
+temp=46.6'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:12:03 sample 9
+zone0_temp=44.6'C
+temp=46.6'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:12:13 sample 10
+zone0_temp=45.2'C
+temp=45.5'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:12:23 sample 11
+zone0_temp=45.2'C
+temp=46.1'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:12:33 sample 12
+zone0_temp=45.2'C
+temp=47.2'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:12:43 sample 13
+zone0_temp=46.9'C
+temp=45.5'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:12:53 sample 14
+zone0_temp=47.4'C
+temp=47.2'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:13:03 sample 15
+zone0_temp=46.9'C
+temp=47.2'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:13:13 sample 16
+zone0_temp=46.3'C
+temp=47.2'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:13:23 sample 17
+zone0_temp=47.4'C
+temp=47.7'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:13:34 sample 18
+zone0_temp=46.9'C
+temp=48.3'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:13:44 sample 19
+zone0_temp=48.0'C
+temp=47.2'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:13:54 sample 20
+zone0_temp=48.5'C
+temp=47.2'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:14:04 sample 21
+zone0_temp=47.4'C
+temp=47.7'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:14:14 sample 22
+zone0_temp=48.5'C
+temp=47.7'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:14:24 sample 23
+zone0_temp=48.0'C
+temp=48.8'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:14:34 sample 24
+zone0_temp=48.5'C
+temp=47.7'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:14:44 sample 25
+zone0_temp=48.5'C
+temp=48.8'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:14:54 sample 26
+zone0_temp=48.5'C
+temp=48.8'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:15:04 sample 27
+zone0_temp=49.0'C
+temp=49.9'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:15:14 sample 28
+zone0_temp=49.0'C
+temp=48.3'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:15:24 sample 29
+zone0_temp=49.6'C
+temp=49.4'C
+throttled=0x0
+undervolt_alarm=0
+=== 20:15:34 sample 30
+zone0_temp=49.6'C
+temp=48.8'C
+throttled=0x0
+undervolt_alarm=0

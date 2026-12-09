@@ -1,0 +1,32 @@
+/goal_follower:
+  ros__parameters:
+    block_layout: ccw
+    blocks_file: ''
+    clearance: 0.35
+    decel: 0.6
+    global_frame: map
+    goal_free_m: 0.6
+    integral_max: 0.3
+    k_integral: 0.3
+    log_dir: ~/test_logs
+    lookahead_gain: 1.4
+    lookahead_min: 0.7
+    max_boost_speed: 1.3
+    max_speed: 1.0
+    min_radius: 0.45
+    min_speed: 0.35
+    off_path: 0.5
+    pass_tol: 0.5
+    plan_radius: 0.7
+    posts_file: /home/swerve/ETE-4851-Project/ros2_ws/install/robot_navigation/share/robot_navigation/config/event_posts.json
+    progress_m: 0.3
+    progress_s: 10.0
+    rate_hz: 20.0
+    reverse_speed: 0.35
+    stall_boost: true
+    start_type_description_service: true
+    use_sim_time: false
+    xy_tol: 0.25
+    yaw_retries: 1
+    yaw_tol: 0.6
+

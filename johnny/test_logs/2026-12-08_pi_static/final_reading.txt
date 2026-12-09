@@ -1,0 +1,4 @@
+Tue Dec  8 21:06:48 PST 2026
+zone0_temp=46.3 C
+temp=47.2'C
+throttled=0x0

@@ -1,0 +1,9 @@
+samples 30; temp peak 49.9 C, start 49.4 C, steady (2nd half mean) 48.2 C
+get_throttled values: ['0x0']
+RAM floor: free 4616 MB, available 5529 MB (of 7931 MB)
+top 5 by mean CPU% (over all samples; peak):
+  event_r+ (7528): mean 12.8%, peak 20.0%
+  base_no+ (7263): mean 8.6%, peak 18.2%
+  game_ad+ (7324): mean 5.5%, peak 18.2%
+  tracker+ (7323): mean 4.6%, peak 10.0%
+  planner+ (7524): mean 4.2%, peak 90.9%
