@@ -36,7 +36,12 @@ class TrackerNode(Node):
         super().__init__('lidar_tracker')
         self.declare_parameter('frame', 'odom')
         self.declare_parameter('posts_file', '')
+        # max_range 8 m and min_points 3 detect a 0.25-0.4 m car only inside ~8 m; the RPLIDAR C1 reaches 12 m.
+        # far_min_points applies to clusters beyond far_range (2026-12-09 ray audit of the CoppeliaSim Hunter runs).
         self.declare_parameter('max_range', 8.0)
+        self.declare_parameter('min_points', 3)
+        self.declare_parameter('far_min_points', 3)
+        self.declare_parameter('far_range', 8.0)
         # Points inside the car's own outline (base_link, m: x_min, x_max, y_min, y_max) are the robot itself:
         # the 2026-12-01 Pi run showed self-hits at (0.07, 0.0) and (-0.07, -0.27).
         self.declare_parameter('self_box', [-0.30, 0.22, -0.20, 0.20])
@@ -89,7 +94,9 @@ class TrackerNode(Node):
             pts.append((p[0] + pt.x, p[1] + pt.y))
             rs.append(r)
         t = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
-        tracks = self.tracker.update(t, cluster(pts, rs, msg.angle_increment))
+        tracks = self.tracker.update(t, cluster(
+            pts, rs, msg.angle_increment, min_points=self.get_parameter('min_points').value,
+            far_min_points=self.get_parameter('far_min_points').value, far_range=self.get_parameter('far_range').value))
         self.pub.publish(String(data=json.dumps(dict(stamp=t, frame=self.frame, tracks=tracks))))
         header = msg.header
         header.frame_id = self.frame
