@@ -15,7 +15,7 @@ brackets. Pi shell = ROS sourced (`source /opt/ros/lyrical/setup.bash && source 
    cameras [sensor_bringup.py]. Use plain `bash ~/ETE-4851-Project/johnny/start_all.sh` instead if you start Events 1-3
    from the dashboard (it releases and reopens the port itself) [event_runner.py].
 4. Before every Event 3 / 4 heat, car already on its start pose: `python3 ~/ETE-4851-Project/johnny/event3/game_go.py --check --wait 150`
-   until it prints **READY** (never arms) [game_go.py]. Not READY = do not GO; read the FAIL line.
+   until it prints **READY** (never arms) [game_go.py] (the dashboard cards do this for you and show READY in the log). Not READY = do not GO; read the FAIL line.
 
 ## 1. Event 1: tug of war
 
@@ -66,22 +66,28 @@ python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go
 (Lines 3 and 4-5 are alternatives: Evader uses the plain game_car line, Hunter the tracker line.) `--go` arms and starts the game;
 Ctrl+C = /game/reset + disarm. Hunter: car stands still for the 60 s deployment minute.
 
-## 4. Event 4: Trader (not on the dashboard: hand-typed, four terminals, car on its start pose)
+## 4. Event 4: Trader (dashboard card "4. Trader (J38 pending)")
 
-Start pose = where the car stands when `game_car` starts (default x 0, y 0, yaw 0; pass `start_x:=` `start_y:=` `start_yaw:=` if the
-car starts elsewhere) [game_car.launch.py]. This is the **J38 line**; everything also goes to one log file:
+Car on its start pose, then Start (stack up DISARMED, waits for READY), **GO - referee start**, Stop = disarm [event_runner.py
+EVENTS['trader']]. Card settings: start x / y / heading (default 0, 0, 0: **confirm the field start with Johnny**), LiDAR safety
+`creep` (default, 0.10 m/s through the reflex) or `off` (only if J38 says creep fails). The card runs exactly the lines below
+(`test_friday_runbook.py` compares them); its log is `~/logs/event_trader.log`. `post_localize:=true` is required for Event 4
+(odometry only = 0/40 in sim) [game_car.launch.py]; `safety_creep_mps:=0.10` lets the reflex pass dock speeds, log line
+`safety True (creep 0.10 m/s)` [car.launch.py].
+
+**Backup if the dashboard misbehaves: the same stack by hand, four terminals** (start pose = where the car stands when `game_car`
+starts), everything also into one log file:
 
 ```
 L=~/logs/event_trader.log
 ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10 2>&1 | tee $L
-ros2 launch robot_bringup game_car.launch.py post_localize:=true beeper_dry_run:=false 2>&1 | tee -a $L
-ros2 launch robot_navigation events_car.launch.py role:=trader 2>&1 | tee -a $L
+ros2 launch robot_bringup game_car.launch.py start_x:=0.0 start_y:=0.0 start_yaw:=0.0 post_localize:=true beeper_dry_run:=false 2>&1 | tee -a $L
+ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple 2>&1 | tee -a $L
 python3 ~/ETE-4851-Project/johnny/event3/game_go.py --check --wait 150 | tee -a $L
 python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go | tee -a $L
 ```
 
-`--check` until READY, then `--go` at the start; Ctrl+C = stop. `post_localize:=true` is required for Event 4 (odometry only = 0/40
-in sim) [game_car.launch.py]. `safety_creep_mps:=0.10` lets the reflex pass dock speeds (log line `safety True (creep 0.10 m/s)`) [car.launch.py].
+`--check` until READY, then `--go` at the start; Ctrl+C = stop.
 
 ## 5. Friday defaults (what the code does without any override)
 
@@ -103,12 +109,12 @@ in sim) [game_car.launch.py]. `safety_creep_mps:=0.10` lets the reflex pass dock
 | J35 car moves at 0.08 m/s | Trader as typed | does not move: `TRADER_MIN_REQUEST=0.25 ros2 launch robot_navigation events_car.launch.py role:=trader` (sim 0/20 -> 17/20) |
 | J36 tracker 12 m on grass | Hunter reach 12 | a, c fail: dashboard "Hunter LiDAR tracker reach" = 8 (hand-typed: drop the three tracker args) |
 | J37 post fit on the new LiDAR | `python3 ~/ETE-4851-Project/johnny/event4/post_fit_check.py --ahead 2.00` prints PASS post_fit twice | no verified fallback: send ~/test_logs/postfit_<time>/scans.json to Claude before any Trader run |
-| J38 dock with the creep | section 4 as typed | creep fails: `ros2 launch robot_bringup car.launch.py surface:=grass safety:=false` (no LiDAR reflex, a marshal watches the back wall); map pose jumps: `post_localize:=false` and report |
+| J38 dock with the creep | section 4 as is | creep fails: card LiDAR safety = off, by hand `ros2 launch robot_bringup car.launch.py surface:=grass safety:=false` (no LiDAR reflex, a marshal watches the back wall); map pose jumps: `post_localize:=false` by hand and report |
 
 ## 7. After each run: logs and the report
 
-- Dashboard runs: `~/logs/event_tug.log`, `event_race.log`, `event_event3.log` (settings + all output) [event_runner.py].
-  Event 4: `~/logs/event_trader.log` (the `tee` above). `--go` also writes `~/logs/game_go_<date_time>.jsonl`; the simple follower
+- Dashboard runs: `~/logs/event_tug.log`, `event_race.log`, `event_event3.log`, `event_trader.log` (settings + all output)
+  [event_runner.py]; by hand the `tee` above writes the Event 4 one. `--go` also writes `~/logs/game_go_<date_time>.jsonl`; the simple follower
   writes `~/test_logs/goal_follower_<time>.csv`; the race writes `~/test_logs/race_<time>.csv/.json`.
 - Report, paste the PASS/FAIL block to Claude [event_run_report.py]:
 
