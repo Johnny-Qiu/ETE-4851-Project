@@ -14,3 +14,21 @@
 Decisions: game_car.launch `post_fix_max_turn_rad_s` default 0.2. `post_localize` default stays false because Event 3
 uses the same launch; **Event 4 passes post_localize:=true** (TASKS J38). Paired 3-0 only (sign p 0.125), but each of the
 three is the named jump class, so the turn guard addresses that class directly.
+
+## Held-out seeds 100-199 on the Friday stack + follower blocked recoveries (laptop T1, 2026-12-09 ~11:50)
+
+`python simulation/trader2d/realcar.py --first-seed 100 --seeds 100 --modes fri,fri_detour,fri_backup --workers 7`
+-> recovery_s100-199.txt. `fri` = car_creep_blk + PostLocalizer turn guard 0.2 rad/s (= the game_car.launch default;
+`car_creep_blk` alone has no guard, so James's held-out car_creep 85/100 ran WITHOUT it).
+
+| mode | passed | four trades + exit | contacts | median |
+|---|---|---|---|---|
+| fri (Friday as launched) | 99/100 | 100/100 | 0 | 176 s |
+| fri_detour (follower blocked_detour_s 2.0) | 99/100 | 100/100 | 0 | 176 s |
+| fri_backup (follower blocked_backup_s 3.0) | 99/100 | 100/100 | 0 | 176 s |
+
+Identical runs: neither recovery ever fires once the turn guard is on (0 blocked reorders, 0 aborts). James's 9
+centreline-block deadlocks were the fit-jump-while-turning class -> already fixed by the guard. **Decision: both
+follower recoveries stay OFF for Friday** (no gain, untested reversing on the car). 5/100 heats run 182-187 s (s112,
+s120, s129, s135, s173; longest single stop <= 0.52 s, i.e. slow legs, not stalls). seeds 0-79 were not re-run (laptop freed for Johnny; covered
+at 40/40 traffic above); if wanted, the desktop runs it through simq --light.
