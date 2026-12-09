@@ -447,6 +447,10 @@ good. Traffic adds ~26 s, so no heat with traffic finishes inside 3:00. johnny/t
   lower the speed limit or wait). Pure Python with tests.
 - A predicted-obstacle costmap layer in `robot_navigation` if needed.
 
+- **E4N 2026-12-09 (native, simple follower, trader_traffic --n 4, seed 20261201): 0/4.** We rear-end a slower robot on
+  our own route (rival 0.81 m/s vs our ~1.0 m/s, same heading) on the first leg in 3/4 runs; the sim has no base_node
+  LiDAR stop. Run dirs + failure.gif: `johnny/test_logs/2026-12-09_e4n_traffic_s20261201_n4/` (james/trader-sim).
+
 **Exit:** zero contacts on all S4 seeds, no S1–S3 regression.
 
 ### [ ] S6 — Stretch: route optimization
