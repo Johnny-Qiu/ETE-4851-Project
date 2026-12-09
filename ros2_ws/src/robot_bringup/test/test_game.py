@@ -68,5 +68,56 @@ class Game(unittest.TestCase):
         self.assertFalse(o['start'] or o['hit_confirmed'])
 
 
+class PostTags(unittest.TestCase):
+    """Event 4: tags from the LiDAR U-post fit (robot_perception.post_fit) instead of {}."""
+
+    def setUp(self):
+        sys.path.insert(0, str(HERE.parents[2] / 'robot_perception'))
+
+    def test_no_localizer_no_tags(self):
+        g = GameCore(POSTS)
+        g.start(100.)
+        self.assertEqual(g.observation(101.)['tags'], {})
+
+    def test_scan_near_a_post_gives_its_tag_with_seen_since_the_start(self):
+        import math
+        import random
+        from robot_perception.post_fit import (PostLocalizer, compose, invert, post_boxes, scan_to_rays,
+                                               simulate_scan)
+        post = POSTS[0]
+        nx, ny = post['outward']
+        car = (post['opening'][0] + nx, post['opening'][1] + ny, post['yaw'])     # 1 m out, facing the pocket
+        start = compose(car, (-2., 0., 0.))                                       # start pose 2 m behind
+        odom = compose(invert(start), car)                                        # odometry after driving 2 m
+        g = GameCore(POSTS, localizer=PostLocalizer(POSTS, start_correction=start))
+        g.start(100.)
+        # the real C1 is mounted upside down (roll pi): the scan's angles run the other way round
+        ang, rng = simulate_scan(car, [b for p in POSTS for b in post_boxes(p)], random.Random(5))
+        flipped = rng[::-1]
+        a, r, lidar = scan_to_rays(-ang[-1], ang[1] - ang[0], flipped, .05, 12., (.1397, 0., .16), (1., 0., 0., 0.))
+        for i in range(3):
+            g.set_scan(110. + .1 * i, odom, a, r, lidar)
+        g.set_odom(110.25, odom)
+        tag = g.observation(110.25)['tags'][post['id']]
+        self.assertAlmostEqual(tag['seen'], 10.2, places=3)
+        self.assertTrue(tag['lidar_clear'])
+        self.assertAlmostEqual(tag['back_wall_distance_m'], 1. + post['pocket_depth_m'] - .17, delta=.03)
+        self.assertAlmostEqual(tag['lateral_m'], 0., delta=.03)
+        self.assertAlmostEqual(tag['yaw_error_rad'], 0., delta=math.radians(1.5))
+
+    def test_scan_to_rays_upside_down_mount_and_self_hits(self):
+        import math
+        from robot_perception.post_fit import scan_to_rays
+        # one return straight ahead and one at +30 deg in the laser frame; roll pi mirrors +30 -> -30 in base_link
+        a, r, lidar = scan_to_rays(0., math.radians(30), [2., 2.], .05, 12., (.1, 0., .16), (1., 0., 0., 0.))
+        self.assertAlmostEqual(a[0], 0.)
+        self.assertAlmostEqual(a[1], -math.radians(30))
+        self.assertEqual(lidar, (.1, 0.))
+        a, r, _ = scan_to_rays(0., .1, [.05, float('inf'), float('nan'), .01], .02, 12., (.1, 0., .16), (0., 0., 0., 1.))
+        self.assertTrue(math.isnan(r[0]))       # 0.05 m ahead of the LiDAR = inside the car's own outline
+        self.assertTrue(math.isinf(r[1]))
+        self.assertTrue(math.isnan(r[2]) and math.isnan(r[3]))
+
+
 if __name__ == '__main__':
     unittest.main()
