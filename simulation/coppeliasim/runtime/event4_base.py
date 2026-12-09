@@ -1,0 +1,45 @@
+"""Optional grass actuation and LiDAR reflex for native Trader matches."""
+import json
+import math
+from pathlib import Path
+import sys
+
+from robot_description.geometry import load_geometry, load_mount
+
+
+class Event4Base:
+    def __init__(self, root, *, throttle_floor, safety_reflex):
+        # The hardware models are pure Python. The sim install need not build the serial driver.
+        sys.path.insert(0, str(root / 'ros2_ws/src/robot_hardware'))
+        from robot_hardware.drive_model import DriveModel
+        from robot_hardware.safety import SafetyReflex
+
+        config = root / 'johnny/config'
+        geometry = load_geometry(config / 'robot_geometry.json')
+        self.model = DriveModel(geometry, json.loads((config / 'drive_setup.json').read_text()), 'grass')
+        self.floor_mps = self.model.speed_for(self.model.min_throttle) if throttle_floor else None
+        self.period_s = 1 / geometry['command_rate_hz']
+        mount = load_mount(config / 'lidar_mount.json', Path.home() / 'robot_nav_calibration.json')
+        self.scan_frame = mount['frame']
+        self.reflex = SafetyReflex(
+            dict(x=mount['x_m'], y=mount['y_m'], yaw=mount['resolved_yaw_rad'], roll=mount['upside_down']),
+            'grass', creep_mps=0.10,
+        ) if safety_reflex else None
+
+    def update_scan(self, now, scan):
+        if self.reflex is not None and scan.header.frame_id == self.scan_frame:
+            self.reflex.update_scan(now, scan.ranges, scan.angle_min, scan.angle_increment, scan.range_min)
+
+    def apply(self, now, v, w):
+        limited_v = v
+        if self.reflex is not None and v:
+            limited_v = math.copysign(min(abs(v), self.reflex.speed_limit(now, v)), v)
+        safety_limited = abs(limited_v) < abs(v)
+        safety_stop = safety_limited and v > 0 and limited_v < self.model.min_speed
+        if safety_stop or (self.floor_mps is not None and abs(limited_v) < self.model.min_speed):
+            return 0.0, 0.0, safety_limited, safety_stop
+        if self.floor_mps is not None and abs(limited_v) < self.floor_mps:
+            applied_v = math.copysign(self.floor_mps, limited_v)
+            # The car steers for the limited request before the throttle floor raises speed.
+            return applied_v, w * (applied_v / limited_v), safety_limited, safety_stop
+        return limited_v, w, safety_limited, safety_stop
