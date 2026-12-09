@@ -155,3 +155,13 @@ def test_arrives_off_line_without_looping_round_the_goal(vmax):
     state, (x, y), ys = _pull_run(vmax, 0.6)
     assert state == 'SUCCEEDED' and math.hypot(x - 12., y) < 0.5
     assert max(x for x, _ in ys) < 12.8
+
+
+def test_resent_reached_goal_backs_up_and_gets_closer():
+    # 2026-12-08 CoppeliaSim seed 2: goal re-sent every second after SUCCEEDED, car never moved again
+    f = Follower()
+    state, (x, y, yaw), _ = drive(f, (0., 0., 0.), (3., 0.5, 0.3))
+    assert state == 'SUCCEEDED'
+    f.set_goal((3., 0.5, 0.3))
+    v, _, st = f.command((x, y, yaw), 0., None, 100.)
+    assert st == 'REVERSING' and v < 0

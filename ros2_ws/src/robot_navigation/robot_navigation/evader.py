@@ -114,7 +114,8 @@ class Evader:
                  block_fit=True, block_size=(.4064, .2032), block_long_min=.28, block_short_max=.22,
                  scan_turn_rad=math.pi, scan_turn_speed=.4, scan_turn_max_s=8.,
                  hide_pick='best', hide_pick_margin=.15, hide_seed=None,
-                 cover_hides=True, discover_cap_m=None, open_hide_r=(), open_hide_step_deg=7.5, open_hide_clear_m=1.):
+                 cover_hides=True, discover_cap_m=None, open_hide_r=(), open_hide_step_deg=7.5, open_hide_clear_m=1.,
+                 blocks=(), block_margin_m=.1):
         # hide_mode 'shadow' (scored poses behind covers, see module doc) or 'radial' (original: hide_offset m
         # beyond the cover centre, facing the origin). hide_gap: min footprint-to-cover clearance (Nav2 inflation
         # 0.45 m makes the cost high this close, not lethal). unknown_cover_size: square assumed for bare (x, y).
@@ -215,6 +216,14 @@ class Evader:
         self.cover_hides, self.discover_cap_m = cover_hides, discover_cap_m
         self.open_hide_r, self.open_hide_step_deg = tuple(open_hide_r), open_hide_step_deg
         self.open_hide_clear_m = open_hide_clear_m
+        # 2026-12-08 (CoppeliaSim C2, typical 0/12 and strong 0/6): the car's LiDAR tracker never sets grey_block
+        # (that needs the camera), so every cinder-block face in view came through as a still "Hunter" track. Typical
+        # (open hide 11-13 m out facing the origin, a block ~5-6 m ahead): a route never "open" past it, so HIDE lasted
+        # until the real Hunter found us (9 hits) or the leave deadline (2 timeouts). Strong (nose-in at a block): the
+        # block 0.4-0.6 m away = "Hunter within 2 m", FLEE during deployment. A track on a known block (blocks: the
+        # drawn layout, or both coin-flip layouts; plus every cover we know) grown by block_margin_m is never the
+        # Hunter (hunter.py c7e46d4 does the same for its targets).
+        self.blocks, self.block_margin_m = [tuple(float(v) for v in b[:5]) for b in blocks], block_margin_m
         self._edges = {}
         self.hide, self.hide_yaw = self._choose_hide(hide_mode, hide_gap, hide_offset)
         self.hidden = self.hidden_fraction(*self.hide, self.hide_yaw)
@@ -222,6 +231,11 @@ class Evader:
         self.home = zone(self.hide)
         self.state = 'DEPLOY'
         self.arrive = None
+        # Arrival (HIDE, the stationary minute starts) only after arrive_still_s at rest: CoppeliaSim C2 2026-12-08,
+        # simple and MPPI, the car still rocked from the stop pulse when HIDE was declared on the first slow tick and
+        # the referee called movement in the stationary minute (seed 1). Strategy margin, not a measurement.
+        self.arrive_still_s = 0.   # event_node sets 0.4 s for the car and the simulator
+        self.still_since = None
         self.last_route = -math.inf
         self.route = []
         self.route_score = -math.inf
@@ -856,7 +870,8 @@ class Evader:
             return Decision('DONE', velocity=(0., 0.), result='timeout_hunter_wins')
         if not inside(o.pose, 0):
             return Decision('DONE', velocity=(0., 0.), result='out_of_bounds')
-        hunters = [t for t in o.tracks if 0 <= o.now - t.seen < .3 and not t.known_post and not t.grey_block]
+        hunters = [t for t in o.tracks if 0 <= o.now - t.seen < .3 and not t.known_post and not t.grey_block
+                   and not self.on_block(t)]
         hunter = min(hunters, key=lambda t: distance(t.xy, o.pose)) if hunters else None
         if hunter:
             self.last_hunter = (o.now, hunter.x, hunter.y)
@@ -883,8 +898,10 @@ class Evader:
             self.scanned = None  # scan done: choose once
         if self.state == 'DEPLOY':
             goal = (*self.hide, self.hide_yaw)
-            if (distance(o.pose, self.hide) < .15 and abs(wrap(o.pose[2] - goal[2])) < .15 and abs(o.linear_speed_mps) < .03 and abs(o.angular_speed_rps) < .05) \
-                    or self._park_ok(o):
+            still = abs(o.linear_speed_mps) < .03 and abs(o.angular_speed_rps) < .05
+            self.still_since = (self.still_since if self.still_since is not None else o.now) if still else None
+            settled = still and o.now - self.still_since >= self.arrive_still_s
+            if settled and ((distance(o.pose, self.hide) < .15 and abs(wrap(o.pose[2] - goal[2])) < .15) or self._park_ok(o)):
                 self.arrive = o.now
                 self.state = 'HIDE'
                 self.home = zone(o.pose)
@@ -963,6 +980,23 @@ class Evader:
                 return Decision('FLEE', goal=(q[0] + .5 * math.cos(d), q[1] + .5 * math.sin(d), d), speed_limit=self.speed)
             nxt = self.route[1]
             return Decision('FLEE', goal=(*q, math.atan2(nxt[1] - q[1], nxt[0] - q[0])), speed_limit=self.speed)
+
+    def on_block(self, t):
+        """True if a track sits on a known block or cover footprint grown by block_margin_m (a block face, not the
+        Hunter: see __init__)."""
+        m = self.block_margin_m
+        for bx, by, byaw, bl, bw in self.blocks + self.boxes:
+            dx, dy = t.x - bx, t.y - by
+            c, s = math.cos(byaw), math.sin(byaw)
+            if abs(c * dx + s * dy) <= bl / 2 + m and abs(-s * dx + c * dy) <= bw / 2 + m:
+                return True
+        return False
+
+    @property
+    def preempt_goals(self):
+        """event_node replaces our Nav2 goal in place (no cancel + stop) while fleeing. CoppeliaSim C2 2026-12-08: with
+        cancel + zero per goal change the MPPI car stopped every 1-2 s of the flee (0.1-0.5 m/s average)."""
+        return self.state == 'FLEE'
 
     @property
     def chased(self):

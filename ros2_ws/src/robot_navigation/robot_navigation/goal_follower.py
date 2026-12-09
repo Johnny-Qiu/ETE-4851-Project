@@ -136,12 +136,20 @@ class Follower:
         self.best_t = None
         self.bias = 0.          # learned curvature bias (steering pull); kept across goals
         self.last_t = None
+        self.done_goal = None   # last goal we reported SUCCEEDED
+        self.tight = False      # same goal re-sent after a success: the caller wants it closer (Nav2 checker 0.1 m)
 
     def set_goal(self, goal):
         """goal = (x, y, yaw or None). Always restarts (the action server decides when a goal is new)."""
         self.goal = (goal[0], goal[1], goal[2] if len(goal) > 2 else None)
+        g0 = self.done_goal
+        # 2026-12-08 CoppeliaSim: the Evader re-sent a goal we called reached (0.19 m, 20 deg off) every second and
+        # the car never moved again. A re-sent reached goal = back up and re-approach with tight tolerances.
+        self.tight = bool(g0 and math.hypot(g0[0] - self.goal[0], g0[1] - self.goal[1]) < 0.05)
         self.path, self.i, self.state = [], 0, 'DRIVING'
         self.reverse_left, self.retries = 0., 0
+        if self.tight:
+            self.state, self.reverse_left = 'REVERSING', REAR_LIDAR_FREE_M
         self.best_d, self.best_t = math.inf, None
 
     def clear(self):
@@ -215,12 +223,13 @@ class Follower:
             return -cfg.reverse_speed, 0., 'REVERSING'
         heading = gyaw if gyaw is not None else (self.path[-1][2] if self.path else None)
         passed = heading is not None and (x - gx) * math.cos(heading) + (y - gy) * math.sin(heading) > 0
-        if d < cfg.xy_tol or (passed and d < cfg.pass_tol and self.path and self.i > len(self.path) * 0.5):
-            if gyaw is not None and abs(wrap(gyaw - yaw)) > cfg.yaw_tol and self.retries < cfg.yaw_retries:
+        xy_tol, yaw_tol, retries = (0.12, 0.15, 3) if self.tight else (cfg.xy_tol, cfg.yaw_tol, cfg.yaw_retries)
+        if d < xy_tol or (not self.tight and passed and d < cfg.pass_tol and self.path and self.i > len(self.path) * 0.5):
+            if gyaw is not None and abs(wrap(gyaw - yaw)) > yaw_tol and self.retries < retries:
                 self.retries += 1
                 self.state, self.reverse_left = 'REVERSING', REAR_LIDAR_FREE_M
                 return -cfg.reverse_speed, 0., self.state
-            self.state = 'SUCCEEDED'
+            self.state, self.done_goal = 'SUCCEEDED', self.goal
             return 0., 0., self.state
         if not self.path:
             self.plan(pose)

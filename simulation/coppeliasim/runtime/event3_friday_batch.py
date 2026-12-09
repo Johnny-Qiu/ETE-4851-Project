@@ -20,8 +20,10 @@ def write_json(path, value):
     scratch.replace(path)
 
 
-def run_case(args, base, scenario, controller, profile, height_cm):
+def run_case(args, base, scenario, controller, profile, height_cm, opponent_kind='typical'):
+    # Typical keeps its pre-strong run names, so earlier result folders still resume.
     name = f"{controller}_{scenario['role']}_{profile}_seed{scenario['seed']:02d}_opp{height_cm}"
+    name += '_strong' if opponent_kind == 'strong' else ''
     output = base / name
     result_path = output / 'result.json'
     trace_path = output / 'trace.json'
@@ -52,7 +54,7 @@ def run_case(args, base, scenario, controller, profile, height_cm):
         write_json(result_path, result)
     audit = result['audit']
     return dict(run=name, controller=controller, evader_profile=profile, role=scenario['role'], seed=scenario['seed'],
-                opponent_height_m=height_cm / 100, block_layout=scenario['block_layout'], start_pose=scenario['start_pose'],
+                opponent_kind=opponent_kind, opponent_height_m=height_cm / 100, block_layout=scenario['block_layout'], start_pose=scenario['start_pose'],
                 result=result.get('outcome'), core_outcome=result.get('core_outcome'), won=result.get('won', False),
                 terminal_reached=result.get('terminal_reached', False), success=result['success'] and not audit['failures'],
                 delivery_passed=result.get('delivery_passed'), perception_input=result.get('perception_input'),
@@ -62,7 +64,19 @@ def run_case(args, base, scenario, controller, profile, height_cm):
                 clip_path=f"{name}/{audit['failure_clip']}" if audit.get('failure_clip') else None)
 
 
-def main():
+def friday_cases(args):
+    """(controller, role, Evader profile, opponent kind, seed, height); the strong opponent is a Hunter, so our
+    Hunter always meets the typical scripted Evader."""
+    return [(controller, role, profile, kind, seed, height)
+            for controller in dict.fromkeys(args.controllers)
+            for seed in range(args.first_seed, args.first_seed + args.n)
+            for role in dict.fromkeys(args.roles)
+            for profile in (dict.fromkeys(args.evader_profiles) if role == 'evader' else ('default',))
+            for kind in (dict.fromkeys(args.opponents) if role == 'evader' else ('typical',))
+            for height in dict.fromkeys(args.heights_cm)]
+
+
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--sim-host', required=True)
     parser.add_argument('--port', type=int, default=23010)
@@ -70,24 +84,30 @@ def main():
     parser.add_argument('--n', type=int, choices=range(1, 11), default=6, help='Inclusive seed count per condition')
     parser.add_argument('--controllers', choices=('mppi', 'simple'), nargs='+', default=('mppi', 'simple'))
     parser.add_argument('--roles', choices=('hunter', 'evader'), nargs='+', default=('hunter', 'evader'))
-    parser.add_argument('--evader-profiles', choices=('default', 'typical'), nargs='+', default=('default', 'typical'))
+    parser.add_argument('--evader-profiles', choices=('default', 'typical', 'strong_short', 'strong_tall'), nargs='+',
+                        default=('default', 'typical'),
+                        help='Match day: strong_short against the 17 cm strong Hunter, strong_tall against the 30 cm one')
+    parser.add_argument('--opponents', choices=('typical', 'strong'), nargs='+', default=('typical',),
+                        help='Scripted opponent; strong = match2d strong Hunter (Evader role only)')
     parser.add_argument('--heights-cm', choices=(17, 30), type=int, nargs='+', default=(17, 30))
     parser.add_argument('--first-seed', type=int, default=1)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    if 'hunter' in args.roles and 'typical' not in args.opponents:
+        parser.error('our Hunter only meets the typical scripted Evader: add --opponents typical or use --roles evader')
+    return args
+
+
+def main():
+    args = parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     report_file = output / f'event3_friday_n{args.n:02d}.json'
     seeds = range(args.first_seed, args.first_seed + args.n)
-    cases = [(controller, role, profile, seed, height)
-             for controller in dict.fromkeys(args.controllers)
-             for seed in seeds
-             for role in dict.fromkeys(args.roles)
-             for profile in (dict.fromkeys(args.evader_profiles) if role == 'evader' else ('default',))
-             for height in dict.fromkeys(args.heights_cm)]
+    cases = friday_cases(args)
     rows = []
-    for controller, role, profile, seed, height in cases:
-        scenario = friday_scenario(role, seed, height / 100)
-        row = run_case(args, output, scenario, controller, profile, height)
+    for controller, role, profile, kind, seed, height in cases:
+        scenario = friday_scenario(role, seed, height / 100, kind)
+        row = run_case(args, output, scenario, controller, profile, height, kind)
         rows.append(row)
         write_json(report_file, dict(complete=len(rows) == len(cases), planned=len(cases), completed=len(rows),
                                      wins=sum(r['won'] for r in rows), passes=sum(r['success'] for r in rows),

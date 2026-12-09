@@ -94,7 +94,11 @@ class EventRules(unittest.TestCase):
         self.assertEqual(e.tick(Observation(10,p)).state,'HIDE')
         cover=Track('cover',3.,3.,seen=63,grey_block=True)
         self.assertEqual(e.tick(Observation(63,p,tracks=[cover])).state,'HIDE')
-        hunter=Track('hunter',3.,3.,seen=64)
+        # The car's LiDAR tracker never sets grey_block: a plain track on the known cover is its face, not the Hunter
+        # (CoppeliaSim C2 2026-12-08). One beside the cover is.
+        face=Track('face',3.,3.,seen=63.5)
+        self.assertEqual(e.tick(Observation(63.5,p,tracks=[cover,face])).state,'HIDE')
+        hunter=Track('hunter',2.5,2.5,seen=64)
         self.assertIn(e.tick(Observation(64,p,tracks=[cover,hunter])).state,('FLEE','FLEE_BACKOUT'))  # nose-in hide backs out first
 
     def test_evader_stationary_timer_waits_for_measured_stop(self):

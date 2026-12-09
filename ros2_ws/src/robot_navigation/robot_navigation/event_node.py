@@ -39,7 +39,11 @@ class EventNode(Node):
         self.declare_parameter('forward_only',False)
         self.forward_only=self.get_parameter('forward_only').value
         self.declare_parameter('align_deployment',True)
-        self.align_deployment=self.get_parameter('align_deployment').value
+        # controller simple (goal_follower) plans Dubins paths to the hide heading itself: the Evader's short align arcs
+        # made it orbit the start for 26-33 s (CoppeliaSim C2 2026-12-08 re-run, MPPI ~4 s), park at DEPLOY_STOP
+        # wherever it was at 50 s. So no align phase with the simple follower.
+        self.declare_parameter('controller','mppi')
+        self.align_deployment=self.get_parameter('align_deployment').value and self.get_parameter('controller').value!='simple'
         for key,value in [('role','evader'),('posts_file',''),('geometry_file',''),('exit_map_file',''),('geofence_map_file','')]:self.declare_parameter(key,value)
         geometry=load_geometry(self.get_parameter('geometry_file').value)
         share=Path(get_package_share_directory('robot_navigation'));cad=Path(get_package_share_directory('robot_description'))/'meshes/cad_manifest.json'
@@ -86,6 +90,12 @@ class EventNode(Node):
             cfg=json.loads(Path(self.get_parameter('evader_blocks_file').value or share/'config/event_blocks.json').read_text())
             size=cfg['block_size_m']
             self.event_blocks=[(b['x'],b['y'],b['yaw_rad'],size['length'],size['width']) for b in cfg['layouts'][layout]]
+        # Hunter and Evader: blocks of the drawn layout, or of both coin-flip layouts when it is not set (a track on
+        # any of them is a block face, never the other robot: the LiDAR tracker cannot tell them apart without the
+        # camera). The Evader only uses them to drop tracks; its cover map is event_blocks.
+        cfg=json.loads(Path(self.get_parameter('evader_blocks_file').value or share/'config/event_blocks.json').read_text())
+        self.hunter_blocks=self.event_blocks or [(b['x'],b['y'],b['yaw_rad'],cfg['block_size_m']['length'],cfg['block_size_m']['width'])
+                                                 for blocks in cfg['layouts'].values() for b in blocks]
         seed=int(self.get_parameter('evader_hide_seed').value)
         self.evader_opponent.update(hide_pick=self.get_parameter('evader_hide_pick').value,
                                     hide_seed=seed if seed>=0 else random.SystemRandom().randrange(2**31))
@@ -109,9 +119,17 @@ class EventNode(Node):
             self.trader_blocks=[(b['x'],b['y'],b['yaw_rad'],size['length'],size['width']) for b in cfg['layouts'][self.get_parameter('trader_block_layout').value]]
         role=self.get_parameter('role').value
         if role=='trader' and self.forward_only:raise ValueError('Forward-only QA is not a validated Trading Post departure policy')
-        self.core_factory={'evader':lambda:Evader([(*p['center'],math.atan2(p['outward'][1],p['outward'][0]),p['depth_m'],p['width_m']) if 'outward' in p and 'depth_m' in p else p['center'] for p in posts]+self.event_blocks+[(t['x'],t['y']) for t in getattr(self,'input',{}).get('tracks',[]) if t.get('grey_block',False) and all(math.hypot(t['x']-b[0],t['y']-b[1])>.6 for b in self.event_blocks)],align_radius=turning_radius(geometry) if self.forward_only or self.align_deployment else None,straight_approach=self.forward_only,**self.evader_opponent),
-                   'hunter':lambda:Hunter(length=self.own_size[0],width=self.own_size[1],feedback_rate_hz=geometry['telemetry_rate_hz'],covers=posts),
+        self.core_factory={'evader':lambda:Evader([(*p['center'],math.atan2(p['outward'][1],p['outward'][0]),p['depth_m'],p['width_m']) if 'outward' in p and 'depth_m' in p else p['center'] for p in posts]+self.event_blocks+[(t['x'],t['y']) for t in getattr(self,'input',{}).get('tracks',[]) if t.get('grey_block',False) and all(math.hypot(t['x']-b[0],t['y']-b[1])>.6 for b in self.event_blocks)],align_radius=turning_radius(geometry) if self.forward_only or self.align_deployment else None,straight_approach=self.forward_only,blocks=self.hunter_blocks,**self.evader_opponent),
+                   'hunter':lambda:Hunter(length=self.own_size[0],width=self.own_size[1],feedback_rate_hz=geometry['telemetry_rate_hz'],covers=posts,blocks=self.hunter_blocks),
                    'trader':lambda:TradingPost((0,0),posts,geometry['wheelbase_m'],geometry['track_width_m'],departure_policy=self.departure_policy,obstacles=self.trader_blocks)}[role]
+        if role=='evader':
+            # Evader arrival only after the car has been at rest this long (s): the referee's stationary minute
+            # starts at HIDE, and the car still rocks from the stop pulse (CoppeliaSim C2 2026-12-08 seed 1).
+            self.declare_parameter('evader_arrive_still_s',.4)
+            build=self.core_factory
+            def settled():
+                core=build();core.arrive_still_s=float(self.get_parameter('evader_arrive_still_s').value);return core
+            self.core_factory=settled
         self.core=self.core_factory()
         if role=='evader':
             hx,hy=self.core.hide
@@ -279,7 +297,11 @@ class EventNode(Node):
         self.status.publish(String(data=json.dumps(dict(state=decision.state,result=decision.result,
                            goal=decision.goal,elapsed_s=now,visited=sorted(getattr(self.core,'visited',[])),
                            attempted=sorted(getattr(self.core,'attempted',[])),shots=len(getattr(self.core,'shots',[])),
-                           departure_policy=self.departure_policy if self.role=='trader' else None))))
+                           departure_policy=self.departure_policy if self.role=='trader' else None,
+                           # Evader: why HIDE ended and the last Hunter track it believed (time, x, y), so the
+                           # CoppeliaSim trace shows what it saw (C2 2026-12-08 had to infer block-face phantoms).
+                           flee_reason=getattr(self.core,'flee_reason',None) if self.role=='evader' else None,
+                           hunter_seen=getattr(self.core,'last_hunter',None) if self.role=='evader' else None))))
         if decision.state=='DONE':self.finished=True
         if decision.beep_s:self.beep.publish(String(data=json.dumps(dict(duration_s=decision.beep_s,event_time=now))))
         speed=decision.speed_limit or 1.0

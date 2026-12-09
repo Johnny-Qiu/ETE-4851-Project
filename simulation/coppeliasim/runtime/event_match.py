@@ -127,7 +127,7 @@ def main():
     p.add_argument('--surface',choices=['grass','pavement'],default='grass');p.add_argument('--perception-mode',choices=['oracle','tracker'],default='oracle')
     p.add_argument('--tuning-file',required=True)
     p.add_argument('--controller',choices=['mppi','simple'],default='mppi')
-    p.add_argument('--evader-profile',choices=['default','typical'],default='default')
+    p.add_argument('--evader-profile',choices=['default','typical','strong_short','strong_tall'],default='default')
     p.add_argument('--friday',action='store_true',help='Use the Friday pinwheel field and independent Event 3 referee')
     p.add_argument('--forward-only',action='store_true',help='Explicit QA candidate, not yet selected; forbidden for Trader')
     p.add_argument('--align-deployment',action=argparse.BooleanOptionalAction,default=None,help='Selected for Evader; --no-align-deployment replays old baseline')

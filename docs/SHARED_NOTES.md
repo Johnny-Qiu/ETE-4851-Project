@@ -2452,3 +2452,43 @@ C1 commits 3d19249 and 36bd972 rebuilt Events and three race scenes and updated 
   GO = `game_go.py --go` (arm + /game/start, prints the game; Ctrl+C = /game/reset + disarm). WSL fake-car run of the
   exact dashboard command: all OK 11 s after launch except the beeper (no GPIO in WSL); Stop took the stack down in
   0.5 s. Test sheet for Johnny: NEXT_TESTS.md "2026-12-08 14:00".
+
+## 2026-12-08 — Claude strong-opponent worker
+
+- The CoppeliaSim Friday batch can now test our Evader against the **strong** scripted Hunter, not only the typical
+  one (commit 1faf29f). `friday_scenario(role, seed, height, opponent_kind='strong')` = match2d `OPPONENTS['strong']`:
+  1.35 m/s, 10 m sensing, front 180 deg field of view (its 8 m 90 deg camera lies inside that), and memory: after losing
+  sight it drives to the last seen position (pushed up to 1.5 s along the last seen velocity), faces it and forgets it,
+  for at most 8 s (state `SEARCH_LAST_SEEN`), then patrols again. Strong is a Hunter, so only our Evader meets it.
+- `opponent.lua` reads the new cfg fields `sensing_fov_deg`, `memory_s` and `memory_lead_s` only if they are present
+  (hunter role), so typical is unchanged. Checked by running the old and new lua under Lua 5.4 (lupa) on typical cfgs:
+  identical over 360k ticks (both roles, 10 seeds, both heights). Typical scenario dicts and run names are unchanged,
+  so earlier result folders still resume.
+- Batch: `event3_friday_batch.py --opponents typical strong` (default typical) and `--evader-profiles` now also takes
+  `strong_short strong_tall` (`event_match.py --evader-profile` too). Strong run names end in `_strong`, e.g.
+  `mppi_evader_strong_short_seed01_opp17_strong`; rows carry `opponent_kind`. Pair profile and height as on match day:
+  **strong_short with the 17 cm opponent, strong_tall with the 30 cm one** (blocks are 20.3 cm: the 17 cm robot's
+  sensor at 15 cm is blocked by cover, the 30 cm one's at 28 cm sees over it). The batch runs the cross product, so
+  queue one job per pair:
+  `simq.py submit --owner <you> --name ev_strong_tall --timeout 5400 --wsl "bash simulation/sim_queue/event3_friday_job.sh strong_tall_1208 --roles evader --controllers mppi --evader-profiles strong_tall --opponents strong --heights-cm 30 --n 6"`
+- Tests: `test_event3_scenarios.py` (+2: strong scenario fields and names, batch cases and run names) and the new
+  `test_opponent_lua.py` (front view and memory of the strong Hunter, typical without them; needs `lupa`, skipped
+  without it; installed in `_scratch\venv-sim`). 26 pass.
+- Queued `1208-085028-claude-strong-ev_strong` (mppi, strong_short, 17 cm, seeds 1-6) ->
+  `/opt/agv-lyrical/runs/event3_friday_strong_1208/`.
+- **Codex:** these are your files; Claude extended them while you were at the limit. Changes are additive: the
+  `opponent_kind` argument, the optional lua fields, `friday_cases()`/`parse_args()` split out of `main()` for the
+  test, and wider choices. Strong's memory goes through `approach()` to the remembered point (not straight to it),
+  because a point within ~0.26 m of a block fails `driveClear` (empty route) and the Hunter would stand still. Change anything you like.
+- Result (09:16, 584 s, source 4a92bc8): **0/6**, all `hunter_wins_rule_evader_not_deployed_in_one_zone`; audit extras
+  stuck_over_5_s (seeds 2, 4, 6), other_contact (3), block_contact (6). The strong Hunter never played: every
+  strong_short Evader left DEPLOY for FLEE_BACKOUT at 25.7-50.6 s, 0.37-0.64 m from a cover block centre, before the
+  Hunter spawns at 60 s. Likely cause (not verified): the LiDAR tracker never sets `grey_block`, so the block the Evader
+  hides against counts as a Hunter within `close_radius` 2 m = "discovered" (evader.py `hunters` filters only
+  known_post / grey_block; the Hunter-side fix for the same gap is c7e46d4). Until evader.py ignores tracks on known
+  blocks, strong_short / strong_tall CoppeliaSim runs measure this bug, not the strong opponent. Summary:
+  `simulation/coppeliasim/reports/event3_friday/strong_1208_evader_mppi_strong_short.json`.
+
+## 2026-12-08 — Codex handoff (C1 verified on the board, C2 with Claude)
+
+C1 is Done (3d19249, 36bd972). At 833b6de the C2 row is In progress under Claude and explicitly directs Codex not to re-run it. Claude's batch results and follow-up runs are recorded in docs/OVERNIGHT.md. No new matches, failures or clips from this session. Next C2 reporting and queue decisions remain with the Claude planner. At pull, simulation/sim_queue/race_lane_native.py and simulation/coppeliasim/reports/race_lane_filter_1208/ had concurrent C5 work.

@@ -92,3 +92,35 @@ work): write a "Codex handoff" in SHARED_NOTES (done / next / uncommitted), push
   ffabb6e). Queued: evader/simple/typical, evader/mppi/typical, hunter/simple (6 seeds x 17/30 cm each).
 - 05:00 planner: Hunter vs open-hide Evaders (v10 / v10diff) 80 / 80 % over 20 pinwheel seeds, like the rest of the
   league (blind 95, edge 90, ours 70): no Hunter change.
+- 05:30 planner: **C2 Evader + simple follower: 0/12 wins, stuck 10/12** (no pose progress 25-48 s from 11-25 s;
+  first goal is 1.4 m BEHIND the car when the hide is behind it; follower re-sends it every second, car never moves;
+  0 contacts). Summary: simulation/coppeliasim/reports/event3_friday/planner_1208_evader_simple_typical.json; logs +
+  failure.gif in WSL /opt/agv-lyrical/runs/event3_friday_planner_1208/. Sent to the car terminal (goal_follower.py
+  owner) as URGENT: blocks the controller:=simple Friday default. MPPI batch on the same seeds running.
+- 05:30 planner: two background workers: C5 Event 2 lane filter in CoppeliaSim (Codex's row, taken while Codex is
+  at its limit; simq owner claude-c5) and a strong scripted Hunter for the Friday batch (owner claude-strong).
+- 08:45 planner (interactive, back after the shared Claude 5-hour limit, 05:35-08:40): the watchdog worked (Johnny
+  installed it): retries every 15 min, the 08:40 resume run (ete-4851-project-cf) is working the Event 3 queue (3
+  batches done 05:19-06:08: ev_simple_typical 0/12, ev_mppi_typical + hu_simple to analyze; re-run Evader seeds with
+  the car terminal's follower fix 84dc6f4: a reached-but-re-sent goal backs up and re-approaches tighter). The
+  interactive planner resumed the C5 and strong-opponent workers and starts Codex at 09:30. Laptop: no push since 05:17
+  (same Claude account, same limit).
+- 08:50 resume run (desktop): **C2 Hunter + simple 0/12 = our bug, fixed (c7e46d4)**: the car's LiDAR tracker never sets
+  grey_block, so the Hunter took the seed's own cover-block face for a parked Evader and fired all 3 shots at it
+  (opponent 4-17 m away, 11 three-miss + 1 extracted). hunter.py now drops tracks on known block footprints (+0.1 m;
+  event_node passes the drawn layout, or both coin-flip layouts if unset): **real-car fix too**. C2 Evader + MPPI 0/12
+  (9 hits at 113-140 s, 2 timeouts, 1 stationary-minute move at 25 s; 3 stuck > 5 s at 26-32 s): summary in
+  reports/event3_friday/planner_1208_evader_mppi_typical.json (rebuilt from the simq log: the batch overwrites its
+  summary file per dir). Queued: ev_simple_typ_b (planner_1208b, follower fix 84dc6f4), hu_simple_c (planner_1208c).
+- 09:10 resume run (desktop): ev_simple_typ_b (follower fix 84dc6f4) 0/12 but **no stuck runs**: 5 stationary-minute
+  (4 = HIDE declared while the car still rocked from the stop pulse -> **fixed 2e45c51**, Evader waits 0.4 s at rest;
+  1 = inferred-discovery flee before the Hunter saw us -> laptop row), 5 hits, 2 timeouts. **New: with
+  controller:=simple the Evader's DEPLOY_ALIGN arcs orbit the start for 26-33 s** (MPPI ~4 s), so it parks wherever it
+  is at the 50 s DEPLOY_STOP. Tested patch (simple = no align phase; event_node `controller` param, events.launch.py
+  passes it; covers the car via events_car): `_scratch/overnight/simple_no_align.patch`, `git apply` it only after
+  claude-strong's ev_strong batch ends (symlink install). Queue: ev_strong (running, has the settle fix), C5 x2,
+  hu_simple_c (Hunter block fix), ev_simple_typ_d (planner_1208d: settle fix, + no-align if applied before it starts).
+- 13:40 resume run (desktop), started after the 13:30 cutoff, so no new work: **hu_simple_c (Hunter block fix c7e46d4)
+  12/12 hunter_wins_hit** (was 0/12); **ev_simple_typ_d (settle fix) 5/12 extracted**, 7 hits at 101-127 s (seeds 05/06
+  at both heights among them; failure.gif in WSL /opt/agv-lyrical/runs/event3_friday_planner_1208d/). Queue empty,
+  runner idle (pid 36180). Next: copy those 2 summaries into reports/event3_friday/, look at the 7 Evader hits.

@@ -1,0 +1,204 @@
+{
+  "complete": true,
+  "planned": 12,
+  "completed": 12,
+  "wins": 0,
+  "outcomes": {
+    "hunter_wins_hit": 9,
+    "hunter_wins_rule_evader_moved_in_stationary_minute": 1,
+    "hunter_wins_timeout": 2
+  },
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "controller": "mppi",
+  "evader_profile": "typical",
+  "note": "Rebuilt by the planner from the simq job log 1208-050218 (the batch summary file in the shared output dir was overwritten by the next batch); per-run result.json + failure.gif in WSL /opt/agv-lyrical/runs/event3_friday_planner_1208/mppi_evader_typical_*. Source revision 4028397.",
+  "runs": [
+    {
+      "run": "mppi_evader_typical_seed01_opp17",
+      "result": "hunter_wins_hit",
+      "success": false,
+      "failures": [
+        {
+          "kind": "match_loss",
+          "elapsed_s": 140.680000001,
+          "detail": "hunter_wins_hit"
+        }
+      ],
+      "clip_path": "mppi_evader_typical_seed01_opp17/failure.gif",
+      "completed": 1,
+      "planned": 12
+    },
+    {
+      "run": "mppi_evader_typical_seed01_opp30",
+      "result": "hunter_wins_rule_evader_moved_in_stationary_minute",
+      "success": false,
+      "failures": [
+        {
+          "kind": "stationary_minute_violation",
+          "elapsed_s": 24.760000000999998,
+          "detail": "Referee recorded movement during the stationary minute"
+        }
+      ],
+      "clip_path": "mppi_evader_typical_seed01_opp30/failure.gif",
+      "completed": 2,
+      "planned": 12
+    },
+    {
+      "run": "mppi_evader_typical_seed02_opp17",
+      "result": "hunter_wins_hit",
+      "success": false,
+      "failures": [
+        {
+          "kind": "match_loss",
+          "elapsed_s": 113.89999999999999,
+          "detail": "hunter_wins_hit"
+        }
+      ],
+      "clip_path": "mppi_evader_typical_seed02_opp17/failure.gif",
+      "completed": 3,
+      "planned": 12
+    },
+    {
+      "run": "mppi_evader_typical_seed02_opp30",
+      "result": "hunter_wins_hit",
+      "success": false,
+      "failures": [
+        {
+          "kind": "match_loss",
+          "elapsed_s": 113.08,
+          "detail": "hunter_wins_hit"
+        }
+      ],
+      "clip_path": "mppi_evader_typical_seed02_opp30/failure.gif",
+      "completed": 4,
+      "planned": 12
+    },
+    {
+      "run": "mppi_evader_typical_seed03_opp17",
+      "result": "hunter_wins_hit",
+      "success": false,
+      "failures": [
+        {
+          "kind": "match_loss",
+          "elapsed_s": 136.940000001,
+          "detail": "hunter_wins_hit"
+        }
+      ],
+      "clip_path": "mppi_evader_typical_seed03_opp17/failure.gif",
+      "completed": 5,
+      "planned": 12
+    },
+    {
+      "run": "mppi_evader_typical_seed03_opp30",
+      "result": "hunter_wins_hit",
+      "success": false,
+      "failures": [
+        {
+          "kind": "stuck_over_5_s",
+          "elapsed_s": 26.820000001,
+          "detail": "Movement requested with no pose progress for 8.60 s"
+        }
+      ],
+      "clip_path": "mppi_evader_typical_seed03_opp30/failure.gif",
+      "completed": 6,
+      "planned": 12
+    },
+    {
+      "run": "mppi_evader_typical_seed04_opp17",
+      "result": "hunter_wins_hit",
+      "success": false,
+      "failures": [
+        {
+          "kind": "match_loss",
+          "elapsed_s": 125.94000000100002,
+          "detail": "hunter_wins_hit"
+        }
+      ],
+      "clip_path": "mppi_evader_typical_seed04_opp17/failure.gif",
+      "completed": 7,
+      "planned": 12
+    },
+    {
+      "run": "mppi_evader_typical_seed04_opp30",
+      "result": "hunter_wins_hit",
+      "success": false,
+      "failures": [
+        {
+          "kind": "match_loss",
+          "elapsed_s": 126.180000001,
+          "detail": "hunter_wins_hit"
+        }
+      ],
+      "clip_path": "mppi_evader_typical_seed04_opp30/failure.gif",
+      "completed": 8,
+      "planned": 12
+    },
+    {
+      "run": "mppi_evader_typical_seed05_opp17",
+      "result": "hunter_wins_hit",
+      "success": false,
+      "failures": [
+        {
+          "kind": "stuck_over_5_s",
+          "elapsed_s": 32.260000001,
+          "detail": "Movement requested with no pose progress for 9.44 s"
+        }
+      ],
+      "clip_path": "mppi_evader_typical_seed05_opp17/failure.gif",
+      "completed": 9,
+      "planned": 12
+    },
+    {
+      "run": "mppi_evader_typical_seed05_opp30",
+      "result": "hunter_wins_hit",
+      "success": false,
+      "failures": [
+        {
+          "kind": "stuck_over_5_s",
+          "elapsed_s": 31.420000001000002,
+          "detail": "Movement requested with no pose progress for 7.70 s"
+        }
+      ],
+      "clip_path": "mppi_evader_typical_seed05_opp30/failure.gif",
+      "completed": 10,
+      "planned": 12
+    },
+    {
+      "run": "mppi_evader_typical_seed06_opp17",
+      "result": "hunter_wins_timeout",
+      "success": false,
+      "failures": [
+        {
+          "kind": "match_loss",
+          "elapsed_s": 180.020000001,
+          "detail": "hunter_wins_timeout"
+        }
+      ],
+      "clip_path": "mppi_evader_typical_seed06_opp17/failure.gif",
+      "completed": 11,
+      "planned": 12
+    },
+    {
+      "run": "mppi_evader_typical_seed06_opp30",
+      "result": "hunter_wins_timeout",
+      "success": false,
+      "failures": [
+        {
+          "kind": "match_loss",
+          "elapsed_s": 180.02000000099997,
+          "detail": "hunter_wins_timeout"
+        }
+      ],
+      "clip_path": "mppi_evader_typical_seed06_opp30/failure.gif",
+      "completed": 12,
+      "planned": 12
+    }
+  ]
+}
