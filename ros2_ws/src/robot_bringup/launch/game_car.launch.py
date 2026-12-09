@@ -18,13 +18,17 @@ from launch.actions import DeclareLaunchArgument
 from launch.conditions import UnlessCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
     posts = os.path.join(get_package_share_directory('robot_navigation'), 'config', 'event_posts.json')
     args = [DeclareLaunchArgument(n, default_value=d) for n, d in
             (('start_x', '0.0'), ('start_y', '0.0'), ('start_yaw', '0.0'), ('posts_file', posts),
-             ('beeper_line', 'GPIO17'), ('beeper_dry_run', 'true'), ('post_tags', 'true'), ('post_localize', 'false'))]  # dry run until J11 wires the buzzer
+             ('beeper_line', 'GPIO17'), ('beeper_dry_run', 'true'), ('post_tags', 'true'), ('post_localize', 'false'),  # dry run until J11 wires the buzzer
+             # LiDAR tracker reach (2026-12-09): 8 m / 3 points sees a car only inside ~8 m; candidate 12 m with
+             # 2 points beyond 8 m waits on the CoppeliaSim check (TASKS SIM REQUEST)
+             ('tracker_max_range', '8.0'), ('tracker_far_min_points', '3'), ('tracker_far_range', '8.0'))]
     L = LaunchConfiguration
     return LaunchDescription(args + [
         Node(package='tf2_ros', executable='static_transform_publisher', name='map_to_odom_start_pose',
@@ -32,7 +36,10 @@ def generate_launch_description():
              arguments=['--x', L('start_x'), '--y', L('start_y'), '--yaw', L('start_yaw'),
                         '--frame-id', 'map', '--child-frame-id', 'odom']),
         Node(package='robot_perception', executable='tracker_node', output='screen',
-             parameters=[{'frame': 'map', 'posts_file': L('posts_file')}]),
+             parameters=[{'frame': 'map', 'posts_file': L('posts_file'),
+                          'max_range': ParameterValue(L('tracker_max_range'), value_type=float),
+                          'far_min_points': ParameterValue(L('tracker_far_min_points'), value_type=int),
+                          'far_range': ParameterValue(L('tracker_far_range'), value_type=float)}]),
         Node(package='robot_bringup', executable='game_adapter', output='screen',
              parameters=[{'posts_file': L('posts_file'), 'post_tags': L('post_tags'),
                           'publish_map_odom': L('post_localize'), 'start_x': L('start_x'), 'start_y': L('start_y'),

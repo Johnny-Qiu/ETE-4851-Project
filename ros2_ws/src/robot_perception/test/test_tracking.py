@@ -11,7 +11,7 @@ from robot_perception.tracking import Tracker, cluster  # noqa: E402
 INC = math.radians(0.5)  # RPLIDAR C1 is ~0.72 deg at 10 Hz; finer here is the harder case for splitting
 
 
-def box_scan(objects, noise=0.0, rng=None, max_r=12.0):
+def box_scan(objects, noise=0.0, rng=None, max_r=12.0, inc=INC):
     """Ray-cast axis-aligned boxes (cx, cy, half_x, half_y) from the origin, front half only (-90..90 deg)."""
     pts, rs = [], []
     a = -math.pi / 2
@@ -33,7 +33,7 @@ def box_scan(objects, noise=0.0, rng=None, max_r=12.0):
             r = best + (rng.gauss(0, noise) if rng else 0.0)
             pts.append((r * dx, r * dy))
             rs.append(r)
-        a += INC
+        a += inc
     return pts, rs
 
 
@@ -48,6 +48,37 @@ class Clustering(unittest.TestCase):
     def test_big_wall_dropped(self):
         pts, rs = box_scan([(3.0, 0.0, 0.05, 2.0)])
         self.assertEqual(cluster(pts, rs, INC), [])
+
+
+class FarCars(unittest.TestCase):
+    """2026-12-09 CoppeliaSim C8 ray audit: at 1 deg a car 10-12 m out is 1-2 rays, below min_points 3."""
+    DEG = math.radians(1.0)
+    FAR = dict(far_min_points=2, far_range=8.0)
+
+    def test_two_ray_car_at_11_m_needs_far_min_points(self):
+        pts, rs = box_scan([(11.0, 0.05, 0.125, 0.2)], inc=self.DEG)
+        self.assertEqual(len(pts), 2)
+        self.assertEqual(cluster(pts, rs, self.DEG), [])
+        blobs = cluster(pts, rs, self.DEG, **self.FAR)
+        self.assertEqual(len(blobs), 1)
+        self.assertAlmostEqual(blobs[0]['x'], 10.875, delta=0.05)
+
+    def test_near_two_point_blob_still_dropped(self):
+        pts, rs = [(3.0, 0.0), (3.0, 0.03)], [3.0, 3.0]
+        self.assertEqual(cluster(pts, rs, self.DEG, **self.FAR), [])
+
+    def test_far_car_becomes_a_track_after_min_hits(self):
+        def track(far):
+            tr, outs = Tracker(), []
+            for k in range(6):
+                t = k / 10
+                pts, rs = box_scan([(11.0 - 1.0 * t, 0.05, 0.125, 0.2)], inc=self.DEG)
+                outs.append(tr.update(t, cluster(pts, rs, self.DEG, **(self.FAR if far else {}))))
+            return outs
+        self.assertTrue(all(o == [] for o in track(False)))
+        outs = track(True)
+        self.assertEqual(outs[1], [])          # min_hits 3: not on the first two scans
+        self.assertEqual(len(outs[-1]), 1)
 
 
 class Tracking(unittest.TestCase):

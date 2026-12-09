@@ -12,22 +12,33 @@ are lower bounds.
 import math
 
 
-def cluster(points, ranges, increment, min_gap=0.12, gap_factor=3.0, min_points=3, max_size=1.2):
-    """points: [(x, y)] in scan order; ranges: matching ranges (m). Returns [dict(x, y, yaw, length, width, n)]."""
-    blobs, cur = [], []
+def cluster(points, ranges, increment, min_gap=0.12, gap_factor=3.0, min_points=3, max_size=1.2,
+            far_min_points=None, far_range=math.inf):
+    """points: [(x, y)] in scan order; ranges: matching ranges (m). Returns [dict(x, y, yaw, length, width, n)].
+
+    A blob whose mean range is beyond far_range needs only far_min_points (default min_points): at 1 deg a 0.25 m
+    car face 10-12 m out is 1-2 rays, so min_points 3 hides it until ~8 m (CoppeliaSim C8 ray audit, 2026-12-09).
+    The Tracker's min_hits still needs the blob on consecutive scans before a track is reported.
+    """
+    blobs, cur, brs, cur_r = [], [], [], []
     for i, p in enumerate(points):
         if cur:
             q = cur[-1]
             gap = max(min_gap, gap_factor * ranges[i] * abs(increment))
             if math.hypot(p[0] - q[0], p[1] - q[1]) > gap:
                 blobs.append(cur)
-                cur = []
+                brs.append(cur_r)
+                cur, cur_r = [], []
         cur.append(p)
+        cur_r.append(ranges[i])
     if cur:
         blobs.append(cur)
+        brs.append(cur_r)
+    far_min = min_points if far_min_points is None else far_min_points
     out = []
-    for b in blobs:
-        if len(b) < min_points:
+    for b, br in zip(blobs, brs):
+        need = far_min if sum(br) / len(br) > far_range else min_points
+        if len(b) < need:
             continue
         f = shape(b)
         if max(f['length'], f['width']) <= max_size:

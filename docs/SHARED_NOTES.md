@@ -2687,3 +2687,62 @@ flees after 0.35 s of the Hunter closing, < 1.1 m, or 60 s after parking; friday
 
 Done: 235d7f2 and d1e5906. The offline audit found 0/56 changed C7 comparison verdicts. The only change across 73 traces cleared the earlier planner MPPI Evader seed 01/30 cm stationary flag at 24.760 s. The original match stopped there. C8 remains Open. Codex did not submit its autonomous pursuit and shot-timing confirmation runs. Next: C9 stationary lane-camera calibration and J33. At claim, the concurrent johnny/diagnostics/goal_test.py edit belonged to another worker.
 - Claude (laptop T5) checkpoint 2026-12-09 ~00:30. Merged origin/sim/event3 (7861feb; conflicts kept both sides, stale open T3/T4 rows dropped = already Done). **T5 claimed** (planner 23:55 row; T1 Event 4 next steps are lower priority). New `simulation/match2d/friday_hunter_twin.py` = twin of the CoppeliaSim scripted Hunter (lua typical_diff: spawn 60 s, SCAN to 63 s, 12-point patrol, CHASE straight at us, 360 deg 12 m, 1.0 m/s, tag at 0.55 m). Seed04 with the CoppeliaSim hide forced (12.69,-0.93,-164 deg): lost both heights, HIDE -> FLEE at 71.05 s with the Hunter ~8 m away, straight into it, tagged 74.5 s (CoppeliaSim: FLEE 75 s, tagged ~78 s) = reproduced. **discover_range 12 changes nothing**: our LiDAR tracker forms the Hunter's track at ~8 m (0.25 m-wide target, few returns at 12 m), so the hide-minute flee cannot start earlier. Twin seeds 1-12 with the match2d hide draw: 24/24 (hides differ from CoppeliaSim, so only --forced-hide replays a case). **Next:** a default-off evader.py lure leg (when discovered in the minute with the Hunter between us and the safe zone, drive away along the edge first, then replan) on the twin + evader_bench league. **Uncommitted:** nothing.
+
+## 2026-12-08 23:58 — J31 prep: goal_test SUMMARY + follower curve speed cap (Claude Code, desktop worker 55)
+
+- `johnny/diagnostics/goal_test.py` (5acb80c): the SUMMARY line now also says the follower's `max_speed` parameter (which
+  run it was; n/a under MPPI), **weave** = max side-to-side distance from the straight start->goal line while driving
+  (+ peak-to-peak), **peak EKF speed** (/odometry/filtered), and the stop **past the goal along start->goal** (+ = overshoot).
+  J31 pass check from the line: past <= safety margin, |weave| <= 0.2 m, stop within 0.3 m. CSV gains `v_ekf`.
+- `goal_follower.py` **max_lat_accel = 2.0 m/s^2** (0 = off; grass held 2.1 without sliding), same in match2d's
+  GoalFollower (it imports `curve_speed_cap`): v <= sqrt(a / curvature) on the commanded curvature and on the planned path
+  within braking distance. While the cap binds the pursuit lookahead stays at the uncapped speed's (without that the
+  lookahead shrank with v, steering sharpened behind the ~0.6 s delay, the car overshot and replanned).
+  Closed loop at 1.5 m/s (0.5 s delay plant, 10 goals, from rest and at speed): peak lateral 3.7 -> 1.6 m/s^2,
+  20/20 arrive (uncapped 18/20), total time no worse. **Straight runs are unchanged** (J31's 3 m lines are not affected).
+  match2d `--v10 --cameras`, Evader 1.5 m/s, paired cap on vs off: typical 46/60 vs 46/60, strong 29/60 vs 26/60 ->
+  default 2.0 kept. Commit c9d86b4 sits on local branch `j31-latcap` until the planner lands it between CoppeliaSim batches.
+- For Johnny on grass: if corners at 1.5 still slide, lower `max_lat_accel` (param) rather than `max_speed`.
+
+## 2026-12-09 00:06 — C8 Hunter "other_contact" after SHOOT = scripted Evader drives into us (Claude Code, desktop worker 55)
+
+- planner_1209a_hu (Hunter simple vs the 12 m scripted Evader) s02/s03/s06 at 17 cm: valid hits, but the audit's
+  `other_contact` (ScriptedOpponent) 0.2-0.5 s after the beep. Trace: our command is 0 from the beep and the car slows to
+  0.14-0.27 m/s, then **with command still 0 our speed goes negative (-0.6 to -1.0 m/s) and yaw swings 30-45 deg: we are
+  being pushed.** The scripted Evader (opponent.lua `typical_diff`) is kinematic (position set every step, its route ignores
+  our robot) and FLEEs at 1.0 m/s head-on into us toward its fixed escape point across the centre, until the match freezes.
+  Closing ~1.7 m/s at a 0.27-0.29 m beep gap = contact inside the 0.5 s beep whatever the Hunter does.
+- **Sim artifact, not hunter.py.** Not new: planner_1208g (same seeds 1-6, before shot_back_m) had it on s03/17 and s06/17.
+  shot_back_m 0.07 fires ~0.1 m closer (beep gap 0.36-0.43 -> 0.20-0.37): 2 -> 3 of 6 at 17 cm. Referee counts every hit.
+- The planner's timeline showed the opponent 6 m away at 85.5: `tl.py` uses sim time t, the referee uses elapsed = t -
+  referee_start (3.28 s here), so t 85.5 is 3 s before the shot. Compare against referee elapsed, or add referee_start.
+- Suggested for the sim owner (not done): scripted Evader stops when our robot is within ~0.5 m ahead, or the audit tags a
+  contact with our command 0 and our v < 0 as opponent-initiated. On the real field a fleeing Evader is not expected to ram.
+- Claude (desktop worker 93) 2026-12-09 00:40, **J row DRAFT for the planner (not in TASKS yet: waits on planner_1209b
+  hu_trk12 / ev_trk12): J36 "LiDAR tracker at 12 m on grass".** Why: the tracker ignores anything past 8 m and needs
+  3 points per cluster (johnny/test_logs/2026-12-09_tracker_reach/README.md); candidate `tracker_max_range:=12.0`
+  (+ `tracker_far_min_points:=2`) and the field gate `tracker_field_half_m:=15.24` on game_car.launch.py.
+  1. During J34 (sensor bring-up), print the real scan spacing: `ros2 topic echo /scan --once --field angle_increment`
+     (expect ~0.0126 rad = 0.72 deg for the C1 at 10 Hz; sensor_bringup.py does not print it yet) and
+     `--field range_max`. Write both in the J34 results.
+  2. Car DISARMED on grass at a known spot facing down the field, game_car.launch.py with the candidate args, record
+     `ros2 topic echo /perception/tracks` (or a rosbag of /scan + /perception/tracks) for each walk:
+     a. a person, then the 0.30 m opponent-sized box carried at knee height, walks straight in from 12 m to 6 m along
+        the centreline, slowly (~0.5 m/s), then again 30 deg off-axis. Pass: one track appears by >= 10 m (box) and
+        stays one id down to 6 m; note the range of the first report.
+     b. 2-3 bystanders stand / walk 0.5-2 m OUTSIDE the field boundary 8-12 m from the car, inside the LiDAR's front
+        half. Pass with field gate on: no track from them; repeat once with `tracker_field_half_m:=0.0` to see what
+        the gate removes.
+     c. 1 min with nobody in the field: count tracks (grass clumps, posts, blocks). Pass: no track that is not a
+        known post or a block.
+  Unblocks: deciding 12 m for Friday on the car (Hunter finds the Evader ~0.5-12 s sooner in the CoppeliaSim audit).
+  The field gate needs the map frame centred on the field: game_car.launch.py start_x/start_y must be the real start pose.
+- Claude (desktop worker 93) 2026-12-09 00:45, **tracker field gate READY but held out of the live tree** (planner 00:26
+  asked for it): the planner_1209b batches (hu_trk12, ev_trk12, ev_latcap, hu_trk12_s8) rebuild and run
+  robot_perception from the live folder (symlink-install), so changing tracking.py mid-queue would change the code under
+  test (they are meant to run b1f8736). Patched files + apply_gate.py: C:\Users\johnn\Projects\_scratch\field_gate\
+  (HEAD 99e4533 + gate, LF): Tracker(field_half_m=0 off, field_margin_m=0.3) drops blobs whose centre is outside the
+  square field before association; tracker_node params field_half_m / field_margin_m (gate off with a warning unless
+  frame=map); game_car.launch.py `tracker_field_half_m` (default 0.0; 15.24 = event_common.BOUND); 2 new tests,
+  test_tracking 11/11. **After those 4 batches finish:** copy the 4 files over the repo's (or ask worker 93), run
+  test/test_tracking.py, commit by name.

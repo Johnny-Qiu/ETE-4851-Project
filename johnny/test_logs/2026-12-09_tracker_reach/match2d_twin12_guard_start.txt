@@ -1,0 +1,31 @@
+suite twin  spawn 67 s  hunter range 12 m  200 matches per variant
+default                              200/200 = 100.0 %   CoppeliaSim-escape cases 50/50  escape-case discovered median 69.7 s, hit median 76.7 s, hit p90 84.8 s
+      2/17: discovered 80 80 80 80 80 80 80 80 80 80  end 85 85 85 85 85 85 85 85 85 85
+      2/30: discovered 71 71 71 71 71 71 71 71 71 71  end 78 78 78 78 78 78 78 78 78 78
+      4/30: discovered 68 68 68 68 68 68 68 68 68 68  end 75 75 75 75 75 75 75 75 75 75
+      8/30: discovered 70 70 70 70 70 70 70 70 70 69  end 77 77 77 77 76 77 77 77 76 76
+      9/30: discovered 69 69 69 69 69 69 69 69 69 69  end 76 76 76 76 76 77 76 76 76 76
+default@guard_from_s=72              200/200 = 100.0 %   vs default: +0 / -0  sign p 1.000   CoppeliaSim-escape cases 50/50  escape-case discovered median 69.7 s, hit median 76.7 s, hit p90 84.5 s
+      2/17: discovered 79 79 79 79 79 79 80 79 79 79  end 85 85 84 84 84 84 85 85 85 85
+      2/30: discovered 71 71 71 71 71 71 71 71 71 71  end 78 78 78 78 78 78 78 78 78 78
+      4/30: discovered 68 68 68 68 68 68 68 68 68 68  end 75 75 75 75 75 75 75 75 75 75
+      8/30: discovered 70 70 70 70 70 70 70 70 70 69  end 77 77 77 77 76 77 77 77 76 76
+      9/30: discovered 69 69 69 69 69 69 69 69 69 69  end 76 76 76 76 76 77 76 76 76 76
+default@guard_from_s=70              200/200 = 100.0 %   vs default: +0 / -0  sign p 1.000   CoppeliaSim-escape cases 50/50  escape-case discovered median 69.7 s, hit median 76.7 s, hit p90 84.5 s
+      2/17: discovered 79 79 79 80 79 79 79 79 79 79  end 84 84 85 85 84 85 84 84 85 85
+      2/30: discovered 71 71 71 71 71 71 71 71 71 71  end 78 78 78 78 78 78 78 78 78 78
+      4/30: discovered 68 68 68 68 68 68 68 68 68 68  end 75 75 75 75 75 75 75 75 75 75
+      8/30: discovered 70 70 70 70 70 70 70 70 70 69  end 77 77 77 77 76 77 77 77 76 76
+      9/30: discovered 69 69 69 69 69 69 69 69 69 69  end 76 76 76 76 76 77 76 76 76 76
+default@guard_from_s=72,guard_r=1.5  200/200 = 100.0 %   vs default: +0 / -0  sign p 1.000   CoppeliaSim-escape cases 50/50  escape-case discovered median 69.7 s, hit median 76.7 s, hit p90 83.7 s
+      2/17: discovered 79 78 79 78 79 79 79 79 79 78  end 84 84 84 84 84 84 84 84 84 84
+      2/30: discovered 71 71 71 71 71 71 71 71 71 71  end 78 78 78 78 78 78 78 78 78 78
+      4/30: discovered 68 68 68 68 68 68 68 68 68 68  end 75 75 75 75 75 75 75 75 75 75
+      8/30: discovered 70 70 70 70 70 70 70 70 70 69  end 77 77 77 77 76 77 77 77 76 76
+      9/30: discovered 69 69 69 69 69 69 69 69 69 69  end 76 76 76 76 76 77 76 76 76 76
+default@guard_from_s=72,guard_r=2.5  200/200 = 100.0 %   vs default: +0 / -0  sign p 1.000   CoppeliaSim-escape cases 50/50  escape-case discovered median 69.7 s, hit median 76.7 s, hit p90 85.2 s
+      2/17: discovered 80 80 80 80 80 80 80 80 81 80  end 85 85 85 85 85 85 85 85 86 85
+      2/30: discovered 71 71 71 71 71 71 71 71 71 71  end 78 78 78 78 78 78 78 78 78 78
+      4/30: discovered 68 68 68 68 68 68 68 68 68 68  end 75 75 75 75 75 75 75 75 75 75
+      8/30: discovered 70 70 70 70 70 70 70 70 70 69  end 77 77 77 77 76 77 77 77 76 76
+      9/30: discovered 69 69 69 69 69 69 69 69 69 69  end 76 76 76 76 76 77 76 76 76 76

@@ -129,6 +129,7 @@ def main():
     p.add_argument('--controller',choices=['mppi','simple'],default='mppi')
     p.add_argument('--evader-profile',choices=['default','typical','strong_short','strong_tall'],default='default')
     p.add_argument('--friday',action='store_true',help='Use the Friday pinwheel field and independent Event 3 referee')
+    p.add_argument('--tracker-param',action='append',default=[],metavar='NAME:=VALUE',help='extra tracker_node ROS parameter, e.g. max_range:=12.0 (repeatable)')
     p.add_argument('--forward-only',action='store_true',help='Explicit QA candidate, not yet selected; forbidden for Trader')
     p.add_argument('--align-deployment',action=argparse.BooleanOptionalAction,default=None,help='Selected for Evader; --no-align-deployment replays old baseline')
     a=p.parse_args()
@@ -191,13 +192,15 @@ def main():
         sources+=['simulation/coppeliasim/lua/sensors.lua','simulation/coppeliasim/runtime/event3_scenarios.py',
                   'simulation/coppeliasim/runtime/event3_friday_evidence.py']
         sources+=['ros2_ws/src/robot_navigation/robot_navigation/'+name+'.py' for name in ('evader','hunter','goal_follower','friday_referee')]
+        sources+=['ros2_ws/src/robot_perception/robot_perception/'+name+'.py' for name in ('tracking','tracker_node')]
         sources+=['ros2_ws/src/robot_navigation/launch/'+name+'.launch.py' for name in ('events','nav2_initial')]
     result['source_sha256']={name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in sources}
     try:
         launch(['ros2','launch','robot_navigation','sim.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json',f'sim_host:={a.sim_host}',f'sim_port:={a.port}','native_pacer:=true','truth_localization:=true',f'surface:={a.surface}'],'bridge')
         if not monitor.wait(lambda:monitor.pose is not None,25):raise RuntimeError('No fresh truth pose')
         if a.perception_mode=='tracker':
-            launch(['ros2','run','robot_perception','tracker_node','--ros-args','-p','use_sim_time:=true','-p','frame:=map','-p',f'posts_file:={ROOT}/ros2_ws/src/robot_navigation/config/event_posts.json'],'tracker')
+            launch(['ros2','run','robot_perception','tracker_node','--ros-args','-p','use_sim_time:=true','-p','frame:=map','-p',f'posts_file:={ROOT}/ros2_ws/src/robot_navigation/config/event_posts.json',*[x for p in a.tracker_param for x in ('-p',p)]],'tracker')
+            result['tracker_params']=list(a.tracker_param)
         launch([sys.executable,'-m','robot_navigation.sim_game_inputs','--ros-args','-p','use_sim_time:=true','-p',f'scenario_file:={scenario_file}','-p',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json','-p',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json','-p',f'camera_geometry_file:={ROOT}/johnny/config/camera_geometry.json','-p',f'posts_file:={ROOT}/ros2_ws/src/robot_navigation/config/event_posts.json','-p',f'perception_mode:={a.perception_mode}'],'inputs')
         launched=time.monotonic()
         nav=launch(['ros2','launch','robot_navigation','events.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'geofence_map_file:={geofence_map}',f'exit_map_file:={exit_map}',f'role:={scenario["role"]}',f'surface:={a.surface}',f'tuning_file:={Path(a.tuning_file).resolve()}',f'forward_only:={str(a.forward_only).lower()}',f'align_deployment:={str(a.align_deployment).lower()}',f'controller:={a.controller}',f'trader_block_layout:={scenario.get("trader_block_layout","")}',*nav_options],'events')

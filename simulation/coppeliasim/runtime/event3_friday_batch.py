@@ -40,7 +40,7 @@ def run_case(args, base, scenario, controller, profile, height_cm, opponent_kind
                 sys.executable, str(HERE / 'event_match.py'), '--friday', '--scenario', str(scenario_path),
                 '--output', str(output), '--sim-host', args.sim_host, '--port', str(args.port),
                 '--tuning-file', str(TUNING), '--perception-mode', 'tracker', '--controller', controller,
-                '--evader-profile', profile,
+                '--evader-profile', profile, *[x for p in args.tracker_param for x in ('--tracker-param', p)],
             ], stdout=log, stderr=subprocess.STDOUT, check=False)
         if result_path.exists():
             result = json.loads(result_path.read_text(encoding='utf-8'))
@@ -91,6 +91,8 @@ def parse_args(argv=None):
                         help='Scripted opponent; strong = match2d strong Hunter (Evader role only)')
     parser.add_argument('--heights-cm', choices=(17, 30), type=int, nargs='+', default=(17, 30))
     parser.add_argument('--first-seed', type=int, default=1)
+    parser.add_argument('--tracker-param', action='append', default=[], metavar='NAME:=VALUE',
+                        help='passed to event_match.py / tracker_node, e.g. max_range:=12.0 (repeatable)')
     args = parser.parse_args(argv)
     if 'hunter' in args.roles and 'typical' not in args.opponents:
         parser.error('our Hunter only meets the typical scripted Evader: add --opponents typical or use --roles evader')

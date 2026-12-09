@@ -12,6 +12,7 @@ blocks and posts). Johnny's planning assumption: half the teams are tall, so 'mi
     python simulation/match2d/evader_bench.py --v10 --cameras --compare-cameras            (fusion on vs off)
     python simulation/match2d/evader_bench.py --v10 --cameras --opponents typical --match hunter_range=12.
     python simulation/match2d/evader_bench.py --cameras --tall-set cover_hides=False --compare stealth=False
+    python simulation/match2d/evader_bench.py --opponents typical --match evader_max_speed=1.5 --compare follower_lat_accel=0
 
 --evader / --tall-set / --short-set: Evader tunables for all / tall-only / short-only cells (the Evader is told the
 opponent's height before the match: the robots are on the field and the detector names the team). --compare runs the
@@ -51,6 +52,7 @@ def one(args):
         kw['hide_pick'] = 'random'
         kw.setdefault('hide_seed', seed * 7919 + (opp == 'strong'))
     match_kw = dict(match_kw)
+    lat = kw.pop('follower_lat_accel', None)   # our follower's curve cap (GoalFollower.max_lat_accel; 0 = off)
     e_speed = match_kw.pop('evader_max_speed', None)   # our car's top speed (CoppeliaSim controller:=simple = 1.0)
     if e_speed is not None:
         match_kw['evader'] = match2d.CarConfig(max_speed=float(e_speed))
@@ -69,6 +71,8 @@ def one(args):
     m = Match(opponent_config(opp, seed=seed, hunter_style=style, n_blocks=n_blocks, block_layout='pinwheel',
                               hunter_spawn_yaw=None, hunter_tall=tall, evader_cameras=cameras,
                               evader_kwargs=ekw, **match_kw))
+    if lat is not None:
+        m.nav['evader'].max_lat_accel = float(lat)
     hx, hy = m.evader_sm.hide
     m.evader.pose = (*m.evader.pose[:2], wrap(math.atan2(hy, hx) + math.pi))   # facing away from the hide
     m.run()

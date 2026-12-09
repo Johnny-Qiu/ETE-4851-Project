@@ -56,6 +56,25 @@ calibration still good?).
 The terminal output of A, B and C, plus `~/test_logs/bringup_<time>/` (the two frames). Event 4 post fit needs C1
 (new LiDAR on the same mount: the U-post fit uses the scan geometry).
 
+## New cameras: recalibrate (J33)
+
+After the J24 build, use the same N60 models and upright 640 x 360 images that the lane node receives. Keep the car parked on a level floor throughout the check. Allow 10-30 minutes for both cameras.
+
+1. Before J34 saves its frames, mark the floor directly under each lens. Run a straight line outward from each mark parallel to the car's centreline, forward for the front lens and backward for the rear. Make small tape crosses centred on that line at 1.00 m and 2.00 m. Measure to the centre of each cross from the lens plumb point. Keep the camera mounts level side-to-side. If the saved J34 frame lacks either cross, take another upright image with both visible.
+2. In an image viewer with a pixel-coordinate readout, record the centre of each cross in the **original** 640 x 360 frame. The origin is the top left, U increases rightward and V increases downward. Record U and V for the near cross first, then the far cross. A second independently annotated frame can check repeatability. Keep the images and all four readings per frame. For a focal-length refit, also measure the height of the lens above the floor and place a third cross at a measured lateral offset (for example, 1.00 m out and 0.30 m to the right in that camera's direction of travel). Record its U and V.
+3. On the Pi, source the J24 workspace. Run the check once per camera, substituting the actual path and pixel coordinates. The rear camera uses the same near/far order.
+
+    ```bash
+    cd ~/ETE-4851-Project
+    source /opt/ros/lyrical/setup.bash
+    source ros2_ws/install/setup.bash
+    python3 -m robot_perception.calibrate_lane_camera --config-dir johnny/config \
+      --camera front --frame "$front_image" "$near_u" "$near_v" "$far_u" "$far_v"
+    ```
+
+4. For a second capture, append another `--frame IMAGE U_1M V_1M U_2M V_2M` group to the same command. The first frame fits the mount and the second checks it if the old calibration fails. Read both projected marker positions and their errors. If both are within 0.05 m, retain the current calibration. If either exceeds 0.05 m, verify the tape placement and pixel readings. For an acceptable refit, repeat the command with `--install`: it replaces `johnny/config/camera_geometry.json` and keeps the old file next to it as `camera_geometry.json.<date-time>.bak` (gitignored; send it with the frames). The default fit retains the existing focal lengths and estimates lens height, pitch and yaw. To fit the focal lengths as well, supply the measured height and lateral mark, e.g. `--lens-height-m "$height_m" --offset-marker 1.00 0.30 "$offset_u" "$offset_v"` for the example layout. Supply one offset marker per frame, in frame order. Use the same arguments on the preview and install commands. Repeat the read-only check with a fresh frame and independently read pixels. Both marks on each camera must pass before J32.
+5. Restart the lane node so it reads the saved calibration. Send the front and rear images, pixel readings, before/after output, and any changed configuration with the J33 result. The daylight J32 run checks lane performance while moving.
+
 ## 2026-12-09 daylight — J32 Event 2 lane-filter runs (Johnny + James; ~1 h on the race course)
 
 Goal: confirm the lane-filter race mode (`lane_filter:=true`) for Friday: 50 % x2, then 100 % x2, in DAYLIGHT only
