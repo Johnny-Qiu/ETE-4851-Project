@@ -35,6 +35,7 @@ sys.path.insert(0, str(ROOT / 'ros2_ws' / 'src' / 'robot_navigation'))
 import trader2d  # noqa: E402
 from trader2d import POSTS, SIZE, TraderConfig, TraderRun  # noqa: E402
 from robot_navigation.goal_follower import Follower, FollowerConfig, field_obstacles  # noqa: E402
+from robot_navigation.trader import PRESTAGE_HEADING_SIMPLE_RAD  # noqa: E402
 from robot_perception.post_fit import PostLocalizer, compose, invert, simulate_scan, wrap  # noqa: E402
 
 GRASS_MIN_MPS = .216      # drive_model: speed_for(min_moving_throttle 0.15) on grass (0.5 -> 0.72 m/s, linear)
@@ -100,6 +101,9 @@ class FollowerNav:
 class RealCarRun(TraderRun):
     def __init__(self, cfg: TraderConfig | None = None, real: RealCarConfig | None = None):
         self.real = real or RealCarConfig()
+        if self.real.nav == 'follower':   # event_node with controller:=simple
+            cfg = replace(cfg or TraderConfig(), trader_kwargs={'prestage_heading_rad': PRESTAGE_HEADING_SIMPLE_RAD,
+                                                                **(cfg.trader_kwargs if cfg else {})})
         super().__init__(cfg)
         r = self.real
         self.rng2 = random.Random(f'realcar/{self.cfg.seed}')
@@ -201,6 +205,7 @@ MODES = {
     'all_stall20': RealCarConfig(stall_speed=.25, min_speed=.30),      # if 15 % stalls and 20 % (~0.29 m/s) is needed
     'all_drift4': RealCarConfig(gyro_bias_dpm=4., odo_scale=1.05),
     'car': RealCarConfig(nav='follower'),                              # Friday: everything + controller:=simple
+    'car_stall20': RealCarConfig(nav='follower', stall_speed=.25, min_speed=.30),  # car if 15 % stalls (TRADER_MIN_REQUEST)
 }
 
 

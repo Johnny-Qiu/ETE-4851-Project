@@ -1,4 +1,5 @@
 """Event 4 Trading Post strategy core. See event_common.py for shared types and geometry."""
+from dataclasses import replace
 from itertools import permutations
 import math
 import os
@@ -34,6 +35,9 @@ PRESTAGE_DISTANCE_M=2.0      # roadmap range 1.5-2.5 m; 5x the 0.3965 m equivale
 PRESTAGE_CAPTURE_M=.6        # switch to staging inside this radius: looser than the 0.10 m staging checker, so the
                              # car need not settle exactly, and still leaves >=1.4 m of straight run-in
 PRESTAGE_HEADING_RAD=.35     # ...and only with the heading within 20 deg of the staging yaw
+PRESTAGE_HEADING_SIMPLE_RAD=.6  # controller:=simple: = goal_follower FollowerConfig.yaw_tol. At 0.35 the follower called
+                             # the prestage reached, event_node re-sent it, and the follower's re-sent-goal rule backed up
+                             # 0.6 m 2.2-2.7 m from staging on every leg (trader2d realcar car mode 0 -> 14/20, 2026-12-08)
 PRESTAGE_TIMEOUT_S=30.       # S1 route-to-capture took 22.6 s (pass) / 57.2 s (fail): after 30 s fall back to the
                              # direct staging goal (the previous behaviour), so the waypoint can never strand the car
 PRESTAGE_SKIP_M=1.           # already within 1 m of staging (REALIGN, a start at staging): go straight to staging
@@ -95,6 +99,16 @@ def straight_poses(pose,length,step=.05):
     return [(x+length*i/n*math.cos(yaw),y+length*i/n*math.sin(yaw),yaw) for i in range(1,n+1)]
 
 
+def min_request_setting():
+    """TRADER_MIN_REQUEST (m/s): raise every nonzero open-loop speed request (curvature kept) and every Nav2 /
+    follower speed limit below it to it. Off by
+    default. For a car whose 15 % minimum throttle stalls on grass (DOCK asks 0.08 m/s and would never move): 0.25
+    (trader2d realcar car_stall20 0/20 -> 17/20 passed, 20/20 four trades, 2026-12-08; J34 decides)."""
+    value=os.environ.get('TRADER_MIN_REQUEST','').strip().lower()
+    if value in ('','off','0','none','false'):return 0.
+    return float(value)
+
+
 def prestage_setting():
     """TRADER_PRESTAGE=off selects the previous direct-to-staging behaviour (kept until Johnny accepts the change);
     a number overrides the waypoint distance in metres."""
@@ -105,7 +119,8 @@ def prestage_setting():
 
 class TradingPost:
     def __init__(self,base,posts,wheelbase=.225,track=.195,speed=1.,time_limit=None,missed_penalty=None,departure_policy=None,
-                 prestage_distance_m='default',obstacles=(),occupied_wait_s=OCCUPIED_WAIT_S):
+                 prestage_distance_m='default',obstacles=(),occupied_wait_s=OCCUPIED_WAIT_S,
+                 prestage_heading_rad=PRESTAGE_HEADING_RAD,min_request_mps='default'):
         self.posts={p['id']:p for p in posts};self.estimate,self.order=plan_posts(base,posts,speed)
         self.wheelbase=wheelbase;self.track=track;self.speed=speed
         self.state='GO_TO_POST';self.visited=set();self.attempted=set();self.undock_start=None
@@ -117,6 +132,8 @@ class TradingPost:
         if self.prestage_distance_m is not None and not (math.isfinite(self.prestage_distance_m) and self.prestage_distance_m>0):
             raise ValueError('prestage distance must be positive, or None for direct staging')
         self.prestage_post=None;self.prestage_since=None;self.prestage_cleared=None
+        self.prestage_heading_rad=prestage_heading_rad
+        self.min_request_mps=min_request_setting() if min_request_mps=='default' else float(min_request_mps or 0.)
         # Known blocks (cx, cy, yaw, length, width); the footprint is checked as a disk (conservative at any heading).
         self.obstacles=[tuple(float(v) for v in b[:5]) for b in obstacles]
         self.body_radius=departure_policy['footprint_radius_m'] if departure_policy else BODY_RADIUS_M
@@ -188,7 +205,7 @@ class TradingPost:
             if at_stage<=PRESTAGE_SKIP_M or self.prestage_pose(post) is None:self.prestage_cleared=pid
         if self.prestage_cleared!=pid:
             waypoint=self.prestage_pose(post)
-            reached=distance(o.pose,waypoint)<=PRESTAGE_CAPTURE_M and abs(wrap(o.pose[2]-post['yaw']))<=PRESTAGE_HEADING_RAD
+            reached=distance(o.pose,waypoint)<=PRESTAGE_CAPTURE_M and abs(wrap(o.pose[2]-post['yaw']))<=self.prestage_heading_rad
             if reached or o.now-self.prestage_since>PRESTAGE_TIMEOUT_S:
                 self.prestage_cleared=pid
             else:
@@ -297,6 +314,12 @@ class TradingPost:
         d=self._tick(o)
         if d.velocity and d.state in ('UNDOCK','DEPART_TURN','DEPART_PULL','DEPART_ALIGN','WAIT_POST') and self.yield_needed(o,d.velocity):
             return Decision('YIELD',velocity=(0.,0.),result='yield to robot ('+d.state+')')
+        floor=self.min_request_mps
+        if floor>0 and d.velocity and 1e-3<abs(d.velocity[0])<floor:
+            v,w=d.velocity;scale=floor/abs(v)
+            d=replace(d,velocity=(v*scale,w*scale))
+        if floor>0 and d.speed_limit and d.speed_limit<floor:   # routed legs too: the follower caps at the limit
+            d=replace(d,speed_limit=floor)
         return d
 
     def _tick(self,o):

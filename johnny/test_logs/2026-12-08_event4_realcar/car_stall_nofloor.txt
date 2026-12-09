@@ -1,0 +1,22 @@
+car_stall20 passed 0/20  4 trades 0/20  exited 0/20  restarts 0  invalid beeps 0  own contacts 0  median time 450 s  max pose err 0.51 m
+            results {'timeout': 20}
+car_stall20 0 timeout trades 0 contacts {} restarts 0 [] 450.0
+car_stall20 1 timeout trades 0 contacts {} restarts 0 [] 450.0
+car_stall20 2 timeout trades 0 contacts {} restarts 0 [] 450.0
+car_stall20 3 timeout trades 0 contacts {} restarts 0 [] 450.0
+car_stall20 4 timeout trades 0 contacts {} restarts 0 [] 450.0
+car_stall20 5 timeout trades 0 contacts {} restarts 0 [] 450.0
+car_stall20 6 timeout trades 0 contacts {} restarts 0 [] 450.0
+car_stall20 7 timeout trades 0 contacts {} restarts 0 [] 450.0
+car_stall20 8 timeout trades 0 contacts {} restarts 0 [] 450.0
+car_stall20 9 timeout trades 0 contacts {} restarts 0 [] 450.0
+car_stall20 10 timeout trades 0 contacts {} restarts 0 [] 450.0
+car_stall20 11 timeout trades 0 contacts {} restarts 0 [] 450.0
+car_stall20 12 timeout trades 0 contacts {} restarts 0 [] 450.0
+car_stall20 13 timeout trades 0 contacts {} restarts 0 [] 450.0
+car_stall20 14 timeout trades 0 contacts {} restarts 0 [] 450.0
+car_stall20 15 timeout trades 0 contacts {} restarts 0 [] 450.0
+car_stall20 16 timeout trades 0 contacts {} restarts 0 [] 450.0
+car_stall20 17 timeout trades 0 contacts {} restarts 0 [] 450.0
+car_stall20 18 timeout trades 0 contacts {} restarts 0 [] 450.0
+car_stall20 19 timeout trades 0 contacts {} restarts 0 [] 450.0

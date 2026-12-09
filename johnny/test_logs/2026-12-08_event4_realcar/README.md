@@ -42,3 +42,26 @@ With every slow request raised to the floor (`tools/floor30.py`, mode floor30 = 
 works in trader2d. Failures: 5 x `far` (as above, stand-in nav), seed 19 routed contacts + 1 restart, seed 2 a routed
 block contact. So if 15 % throttle stalls on grass, the Trader's slow requests (DOCK 0.08, departure turn 0.08,
 tangent 0.2) need a 0.25 m/s request floor. Whether 15 % stalls is a grass question (not measured).
+
+## Fixes on johnny/dev (Johnny's choice 2026-12-08 late: heading 0.6 for simple; floor added, off by default)
+
+- trader.py: `prestage_heading_rad` (default PRESTAGE_HEADING_RAD 0.35 = Nav2 unchanged); event_node passes
+  PRESTAGE_HEADING_SIMPLE_RAD 0.6 (= FollowerConfig.yaw_tol) when `controller:=simple`; realcar car modes do the same.
+- trader.py: `TRADER_MIN_REQUEST` (m/s, env, off by default): nonzero open-loop requests below it are raised to it
+  (curvature kept), and so are Decision speed limits (the follower caps at the limit: 0.2 m/s within 0.5 m of staging).
+- realcar.py: new mode `car_stall20` = car (goal_follower) + requests below 0.25 m/s stall, 0.25-0.30 -> 0.30.
+
+| Bench (20 seeds) | passed | four trades | file |
+|---|---|---|---|
+| car, heading fix | 14/20 (was 0/20) | 20/20 | fix_heading_car_all.txt |
+| all (stand-in Nav2), heading fix | 18/20 (unchanged) | 20/20 | fix_heading_car_all.txt |
+| car_stall20, no floor | 0/20 | 0/20 | car_stall_nofloor.txt |
+| car_stall20, floor 0.25 (velocity only) | 1/20 | 1/20 | car_stall_floor.txt |
+| car_stall20, floor 0.25 (velocity + speed limit) | **17/20** | 20/20 | car_stall_floor2.txt |
+| car (no stall), floor 0.25 | 13/20 | 20/20 | car_stall_floor2.txt |
+| all_stall20 (stand-in Nav2), floor 0.25 velocity only | 6/20 | 6/20 | fix_floor.txt (stand-in slows < 0.25 itself; not Friday's controller) |
+
+Every remaining car failure is the `far` gate: the follower's own heading retry at a corner prestage (arrives > 0.6
+rad off, backs up 0.6 m once), 2.1-2.7 m from staging, 4+ m inside the field. Johnny chose not to loosen that gate.
+Friday: `TRADER_MIN_REQUEST=0.25 ros2 launch robot_navigation events_car.launch.py role:=trader` only if J34 shows
+15 % throttle stalls on grass.

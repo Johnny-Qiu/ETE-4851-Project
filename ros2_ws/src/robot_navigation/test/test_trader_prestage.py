@@ -113,5 +113,47 @@ class Prestage(unittest.TestCase):
             self.assertEqual(d.state,'ATTEMPTED');self.assertIn('post_4',t.attempted)
 
 
+
+class SimpleFollowerSettings(unittest.TestCase):
+    """controller:=simple (2026-12-08 trader2d realcar car mode): the prestage heading follows goal_follower's yaw_tol,
+    and an optional speed floor keeps a car whose minimum throttle stalls moving in DOCK / the departure."""
+
+    def test_simple_heading_equals_follower_yaw_tol(self):
+        from robot_navigation.goal_follower import FollowerConfig
+        self.assertEqual(trader.PRESTAGE_HEADING_SIMPLE_RAD,FollowerConfig().yaw_tol)
+
+    def test_simple_heading_captures_what_the_follower_calls_reached(self):
+        off=.5   # follower SUCCEEDED (< 0.6), default Trader kept the waypoint and event_node re-sent it
+        for heading,expected in ((trader.PRESTAGE_HEADING_RAD,'prestage'),(trader.PRESTAGE_HEADING_SIMPLE_RAD,'')):
+            t=core(prestage_heading_rad=heading);t.tick(Observation(0,(0.,0.,0.)))
+            wx,wy,wyaw=t.prestage_pose(POST4)
+            self.assertEqual(t.tick(Observation(5,(wx,wy,wyaw+off))).result,expected)
+
+    def floored(self,velocity,floor):
+        t=core(min_request_mps=floor)
+        with mock.patch.object(t,'_tick',return_value=trader.Decision('DOCK',velocity=velocity)):
+            return t.tick(Observation(0,(0.,0.,0.))).velocity
+
+    def test_request_floor_keeps_curvature(self):
+        v,w=self.floored((.08,.04),.25)
+        self.assertAlmostEqual(v,.25);self.assertAlmostEqual(w/v,.5)
+        v,w=self.floored((-.08,.04),.25)
+        self.assertAlmostEqual(v,-.25);self.assertAlmostEqual(w/v,-.5)
+        self.assertEqual(self.floored((.4,.1),.25),(.4,.1))       # already above the floor
+        self.assertEqual(self.floored((0.,0.),.25),(0.,0.))       # stop stays a stop
+        self.assertEqual(self.floored((.08,.04),0.),(.08,.04))    # off
+
+    def test_request_floor_raises_the_speed_limit(self):
+        for floor,expected in ((.25,.25),(0.,.2)):
+            t=core(min_request_mps=floor)
+            with mock.patch.object(t,'_tick',return_value=trader.Decision('GO_TO_POST',goal=(1.,1.,0.),speed_limit=.2)):
+                self.assertEqual(t.tick(Observation(0,(0.,0.,0.))).speed_limit,expected)
+
+    def test_request_floor_env_default_off(self):
+        with mock.patch.dict(os.environ,{'TRADER_MIN_REQUEST':''}):
+            self.assertEqual(core().min_request_mps,0.)
+        with mock.patch.dict(os.environ,{'TRADER_MIN_REQUEST':'0.25'}):
+            self.assertEqual(core().min_request_mps,.25)
+
 if __name__=='__main__':
     unittest.main()

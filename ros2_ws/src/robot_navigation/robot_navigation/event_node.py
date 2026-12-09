@@ -26,6 +26,7 @@ from nav2_msgs.srv import LoadMap
 from std_msgs.msg import String
 from tf2_ros import Buffer,TransformListener
 from .events import Evader,Hunter,TradingPost,Observation,Track,inside,plan_posts
+from .trader import PRESTAGE_HEADING_RAD,PRESTAGE_HEADING_SIMPLE_RAD
 from .evader import EVADER_PROFILES
 from robot_description.geometry import load_geometry,turning_radius
 from .parameters import render
@@ -121,7 +122,8 @@ class EventNode(Node):
         if role=='trader' and self.forward_only:raise ValueError('Forward-only QA is not a validated Trading Post departure policy')
         self.core_factory={'evader':lambda:Evader([(*p['center'],math.atan2(p['outward'][1],p['outward'][0]),p['depth_m'],p['width_m']) if 'outward' in p and 'depth_m' in p else p['center'] for p in posts]+self.event_blocks+[(t['x'],t['y']) for t in getattr(self,'input',{}).get('tracks',[]) if t.get('grey_block',False) and all(math.hypot(t['x']-b[0],t['y']-b[1])>.6 for b in self.event_blocks)],align_radius=turning_radius(geometry) if self.forward_only or self.align_deployment else None,straight_approach=self.forward_only,blocks=self.hunter_blocks,**self.evader_opponent),
                    'hunter':lambda:Hunter(length=self.own_size[0],width=self.own_size[1],feedback_rate_hz=geometry['telemetry_rate_hz'],covers=posts,blocks=self.hunter_blocks),
-                   'trader':lambda:TradingPost((0,0),posts,geometry['wheelbase_m'],geometry['track_width_m'],departure_policy=self.departure_policy,obstacles=self.trader_blocks)}[role]
+                   'trader':lambda:TradingPost((0,0),posts,geometry['wheelbase_m'],geometry['track_width_m'],departure_policy=self.departure_policy,obstacles=self.trader_blocks,
+                                               prestage_heading_rad=PRESTAGE_HEADING_SIMPLE_RAD if self.get_parameter('controller').value=='simple' else PRESTAGE_HEADING_RAD)}[role]
         if role=='evader':
             # Evader arrival only after the car has been at rest this long (s): the referee's stationary minute
             # starts at HIDE, and the car still rocks from the stop pulse (CoppeliaSim C2 2026-12-08 seed 1).
