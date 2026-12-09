@@ -17,6 +17,17 @@ stops only for on-grass tests. Plan + log for each night. The morning list of gr
   starts a resume run, so work continues within ~15 min of a usage reset. An interactive planner writes the heartbeat
   every tick, so the two do not overlap. Johnny can start it by hand too: open Claude in this folder and say
   "resume as master planner" (it reads resume_desktop.md).
+- **Models (Johnny, 2026-12-08 17:30):** each Claude session stays Opus as the main planner/coder and hands
+  mechanical subtasks to Sonnet subagents (`Agent` with `model: "sonnet"`): reading long simq/batch logs and traces,
+  copying summaries, running test suites and batches and reporting pass/fail, grep sweeps. Opus keeps design, root
+  cause and edits to evader.py / hunter.py / event_node.py / goal_follower.py / lane_*.py. Do not spawn for a one-line
+  task (a cold subagent costs more than doing it inline). Codex: GPT-6.2 Astra plans, GPT-6.2 Sol subagents.
+- **When Codex hits its limit:** the planner takes over only Friday-critical Codex rows (Event 3 batches C6/C7,
+  referee fixture); C3/C4 and other non-Friday rows wait for Codex's reset (Claude's 5-hour limit is shared by every
+  Claude session, so it is not spent on Codex's grind).
+- **Sessions (2026-12-08 17:30):** ete-4851-project-7c = master planner (+ real-car Event 3 / goal_follower);
+  ete-4851-project-55 = Event 3 CoppeliaSim worker (Evader hits); ete-4851-project-93 = C5 Event 2 lane-filter worker;
+  laptop (Remote Control) = Evader early-flee + 12 m re-baseline, Event 4 docking; Codex = C7, referee fixture, C6.
 - Johnny and the other terminals `/clear` freely: the state lives in git (this Log, TASKS, SHARED_NOTES), never only in a chat.
 
 ## How it runs
