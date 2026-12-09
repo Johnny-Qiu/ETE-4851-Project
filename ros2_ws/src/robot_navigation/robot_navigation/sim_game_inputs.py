@@ -212,6 +212,8 @@ class SimulationGameInputs(Node):
             report.update(opponent=self.current_opponent_state(),referee_result=self.friday.result,
                           beeps=self.friday.beeps,time_to_hide_s=self.friday.hide_s,
                           first_discovery_s=self.friday.first_discovery_s,
+                          evader_displacement_from_hide_m=self.friday.evader_displacement_from_hide_m,
+                          evader_speed_mps=self.friday.evader_speed_mps,
                           stationary_minute_violation=violation is not None,
                           stationary_minute_violation_at_s=violation)
         self.report.publish(String(data=json.dumps(report)))
