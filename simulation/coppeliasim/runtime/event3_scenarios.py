@@ -108,3 +108,9 @@ def write_friday_geofence_map(base_yaml: Path, output: Path, scenario: dict) -> 
     image.save(output / parameters['image'])
     map_yaml.write_text(yaml.safe_dump(parameters, sort_keys=False))
     return map_yaml
+
+
+def check_controller_options(controller: str, forward_only: bool) -> None:
+    """event_match option rule: the simple follower (Event 3 and the Friday Event 4 Trader) has no forward-only policy."""
+    if controller == 'simple' and forward_only:
+        raise ValueError('The simple controller does not support the forward-only QA policy')

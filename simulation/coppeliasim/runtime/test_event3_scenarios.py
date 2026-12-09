@@ -7,7 +7,7 @@ import sys
 import pytest
 from PIL import Image
 
-from event3_scenarios import ROOT, friday_scenario, write_friday_geofence_map
+from event3_scenarios import ROOT, check_controller_options, friday_scenario, write_friday_geofence_map
 
 sys.path.insert(0, str(ROOT / 'ros2_ws/src/robot_navigation'))
 from robot_navigation.friday_referee import FridayReferee
@@ -173,3 +173,10 @@ def test_every_scripted_opponent_lidar_is_12_m():
     for role in ('evader', 'hunter'):
         assert friday_scenario(role, 3, .17)['opponent']['sensing_range_m'] == 12.
     assert friday_scenario('evader', 3, .30, 'strong')['opponent']['sensing_range_m'] == 12.
+
+
+def test_simple_controller_allowed_for_trader_but_not_forward_only():
+    check_controller_options('simple', False)   # Friday Event 4 Trader: simple follower + prestage 0.8
+    check_controller_options('mppi', True)
+    with pytest.raises(ValueError):
+        check_controller_options('simple', True)
