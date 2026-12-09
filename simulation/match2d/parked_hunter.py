@@ -62,9 +62,10 @@ class BrakeCar(Car):
 class CarNav:
     """event_node + goal_follower (controller:=simple) + base_node SafetyReflex for our Evader."""
 
-    def __init__(self, m):
+    def __init__(self, m, follower_kw=None):
         self.m = m
-        self.f = Follower(FollowerConfig(max_speed=1.5), list(m.obstacles))
+        self.f = Follower(FollowerConfig(**{'max_speed': 1.5, **(follower_kw or {})}), list(m.obstacles))
+        self.reflex_stop = False   # last tick the reflex cut a forward command to a stop (base_node safety_stop)
         self.want = None
         self.sent = None
         self.sent_t = -math.inf
@@ -95,6 +96,8 @@ class CarNav:
             self.want[2] is not None and self.sent[2] is not None and abs(wrap(self.want[2] - self.sent[2])) > .05)
         if moved and t - self.sent_t >= 1.:
             self._send(t)
+        if hasattr(self.f, 'note_blocked'):   # blocked_detour_s follower (scratch candidate)
+            self.f.note_blocked(t, self.reflex.clear_distance if self.reflex_stop else None)
         out_v, k, state = self.f.command(pose, v, limit or 1., t)
         if state == 'SUCCEEDED' or state.startswith('ABORTED'):
             if state.startswith('ABORTED') and self.f.state != getattr(self, '_last', None):
@@ -114,22 +117,24 @@ class CarNav:
         while self.scans and self.scans[0][0] <= t + 1e-9:
             at, ang, rng = self.scans.pop(0)
             self.reflex.update_scan(at, [float(r) for r in rng], float(ang[0]), float(ang[1] - ang[0]), range_min=.05)
+        self.reflex_stop = False
         if out_v > 0:
             lim = self.reflex.speed_limit(t, out_v)
             if out_v > lim:
                 if lim < .05:
                     self.safety_stop_s += m.cfg.dt
+                    self.reflex_stop = True
                 out_v = lim
         return out_v, k
 
 
 class ParkedMatch(Match):
-    def __init__(self, cfg, place, drive):
+    def __init__(self, cfg, place, drive, follower_kw=None):
         super().__init__(cfg, hunter_factory=lambda car: ParkedHunter())
         self.place, self.drive = place, drive
         self.evader.__class__ = BrakeCar
         if drive == 'car':
-            self.nav['evader'] = CarNav(self)
+            self.nav['evader'] = CarNav(self, follower_kw)
         self.placed_at = None
         self.flee_t = None
         self.stall = None
@@ -180,7 +185,7 @@ class ParkedMatch(Match):
 
 
 def one(args):
-    seed, place, drive = args
+    seed, place, drive, fkw = (*args, None)[:4]
     style = SWEEP_STYLES[seed % len(SWEEP_STYLES)]
     _, n_blocks = v6_layout(seed)
     from match2d import announced_blocks
@@ -191,7 +196,7 @@ def one(args):
     cfg = opponent_config('typical', seed=seed, hunter_style=style, n_blocks=n_blocks, block_layout='pinwheel',
                           hunter_spawn_yaw=None, evader_kwargs=ekw,
                           evader=match2d.CarConfig(max_speed=1.5), evader_default_speed_limit=1.0)
-    m = ParkedMatch(cfg, place, drive)
+    m = ParkedMatch(cfg, place, drive, fkw)
     hx, hy = m.evader_sm.hide
     m.evader.pose = (*m.evader.pose[:2], wrap(math.atan2(hy, hx) + math.pi))
     m.run()
@@ -208,9 +213,11 @@ def main():
     ap.add_argument('--drive', default='standin,car')
     ap.add_argument('--workers', type=int, default=4)
     ap.add_argument('--tree', default=None)
+    ap.add_argument('--follower', action='append', default=[], help='FollowerConfig override for drive car, k=v')
     ap.add_argument('-v', action='store_true')
     a = ap.parse_args()
-    jobs = [(s, p, d) for p in a.place.split(',') for d in a.drive.split(',')
+    fkw = {k: float(v) for k, v in (x.split('=', 1) for x in a.follower)}
+    jobs = [(s, p, d, fkw) for p in a.place.split(',') for d in a.drive.split(',')
             for s in range(a.first_seed, a.first_seed + a.seeds)]
     if a.workers > 1 and len(jobs) > 1:
         with mp.Pool(a.workers) as pool:

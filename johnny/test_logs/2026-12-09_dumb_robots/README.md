@@ -94,3 +94,27 @@ What the robots cost us (car_creep, traffic, the 38 heats that finish):
 
 Scripts (scratch): `C:\Users\johnn\Projects\_scratch\dumb_robots\` (seed_stall.py, seed_traffic.py, drift.py,
 parse.py; detour\ = the dropped detour attempt).
+
+## Results: Event 3, our Evader's FLEE with a parked Hunter (match2d, seeds 0-39)
+
+`e3_parked_hunter_s0-39.txt`; paired detour run `e3_detour_off_s0-39.txt` / `e3_detour_on_s0-39.txt`.
+
+| Hunter placement | standin (bench follower) | car (real follower + reflex) | car + blocked_detour_s 2 |
+|---|---|---|---|
+| origin (where it spawns) | 40/40 extracted | 40/40 | 40/40 |
+| on our route 2.5 m ahead | 40/40 | 38/40 (seeds 22, 23 deadlock) | 40/40 |
+| on our route 4 m ahead | 40/40 | 38/40 (seeds 29, 33 deadlock) | 40/40 |
+
+- **The Evader itself re-routes round a parked Hunter.** Its escape planner treats it as the threat, and the
+  stand-in never stalls.
+- **The 4 car deadlocks happen at a post, not at the Hunter**, which is 9 m away by then. When the escape route
+  flips back, the car's U-turn leaves its nose 0.10 m off a post. The reflex holds it there; the forward-only
+  follower re-plans the same arc, aborts for no progress every 10 s (8 times) and gets the goal re-sent. The car
+  sits 84-88 s until the 3:00 timeout (Hunter wins).
+- **Candidate fix `blocked_detour_s` (branch `follower-detour` 6b913c1, default 0, NOT landed):**
+  - when the safety stop has held a driving goal for 2 s, the follower marks the stop point as a temporary
+    obstacle, backs up on full lock with the nose toward the goal (at most 0.8 m), and re-plans;
+  - Event 3: 116 -> 120/120, deadlocks 4 -> 0 (all 4 changed runs went its way, sign test p = 0.125);
+  - Event 4 (car_detour vs car_creep_blk, with and without traffic): no heat changes, same median times.
+- **A first version that backed up 0.5 m straight did not free the post case.** The car needs the turn to swing
+  its nose round.

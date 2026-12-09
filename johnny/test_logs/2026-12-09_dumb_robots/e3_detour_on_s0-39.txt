@@ -1,0 +1,3 @@
+origin     car      extracted 40/40  deadlock>15s 0/40  contacts 0 runs  aborts 0  results {'evader_wins_extracted': 40}
+route:2.5  car      extracted 40/40  deadlock>15s 0/40  contacts 0 runs  aborts 0  results {'evader_wins_extracted': 40}
+route:4    car      extracted 40/40  deadlock>15s 0/40  contacts 0 runs  aborts 0  results {'evader_wins_extracted': 40}

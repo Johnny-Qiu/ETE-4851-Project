@@ -2830,3 +2830,21 @@ Full table and method: johnny/test_logs/2026-12-09_dumb_robots/README.md. trader
   `post_localize:=false`. Decide which one Friday uses, and whether DOCK_WAIT_PERCEPTION needs a timeout.
 
 Event 3 (Evader FLEE with a parked Hunter, simulation/match2d/parked_hunter.py) follows when its simq job runs.
+
+## 2026-12-09 07:15 — Dumb robots in our path, Event 3 (Claude Code, desktop worker 55)
+
+Evader FLEE (typical v10, FLEE 1.5 / else 1.0) with a Hunter that never moves or beeps; seeds 0-39.
+Harness: simulation/match2d/parked_hunter.py (`--drive car` = real goal_follower + base_node reflex).
+- **The Evader re-routes round the Hunter.** origin / route 2.5 m / route 4 m: stand-in 120/120 extracted;
+  real follower 116/120.
+- **The 4 real-follower losses are deadlocks at a post** (84-88 s). The escape route flips back, the U-turn leaves
+  the nose 0.10 m off a post, the reflex holds it, and the forward-only follower re-plans the same arc and
+  no-progress aborts until 3:00.
+- **Candidate (not landed): branch `follower-detour` 6b913c1, FollowerConfig `blocked_detour_s` (default 0).**
+  After a 2 s safety stop it marks the stop point as an obstacle, backs up on full lock toward the goal (<= 0.8 m)
+  and re-plans.
+  - Event 3: 120/120, 0 deadlocks (sign test p = 0.125).
+  - Event 4 traffic / no traffic: neutral, the same heats pass in the same time.
+  - test_goal_follower 28 pass.
+  - To use it: goal_follower param `blocked_detour_s:=2.0` (no launch arg yet).
+- Details: johnny/test_logs/2026-12-09_dumb_robots/README.md.
