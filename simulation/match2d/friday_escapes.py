@@ -47,12 +47,13 @@ def main():
     ap.add_argument('--jitter', type=int, default=0, help='extra runs per case with the start yaw +-0.1 rad')
     ap.add_argument('--bench', type=int, default=0, help='instead of the 12 cases: seeds 1..N, pinwheel, random yaw')
     ap.add_argument('--spawn-s', type=float, default=SPAWN_S, help='Hunter start, referee s (CoppeliaSim 67; match2d 60)')
+    ap.add_argument('--processes', type=int, default=None, help='worker processes (light lane: <= 4)')
     a = ap.parse_args()
     os.environ['FRIDAY_SPAWN_S'] = str(a.spawn_s)
     js = jobs(a.variants, a.jitter) if not a.bench else [
         (seed, name, 12., 3, MatchConfig.track_noise, 1.0, opp, 'scan', 'pinwheel', None)
         for name in a.variants for opp in ('friday17', 'friday30') for seed in range(1, a.bench + 1)]
-    with mp.Pool() as pool:
+    with mp.Pool(a.processes) as pool:
         rows = pool.map(hunter_bench.one, js, chunksize=1)
     for name in a.variants:
         rs = [(j, r) for j, r in zip(js, rows) if r[0] == name]
