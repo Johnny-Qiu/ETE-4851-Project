@@ -75,7 +75,7 @@ def verdict(fits, prior):
     hint = ''
     if not ok and abs(dx + .2032) < .08 and abs(dy) < .05:
         hint = ' -> ~0.2 m short: fitted the pocket back wall as the front face'
-    elif not ok and abs(dy) > .05 and abs(y + prior[1]) < .05 and abs(prior[1]) > .05:
+    elif not ok and abs(dy) > .05 and abs(y + prior[1]) < .1 and abs(prior[1]) > .1:
         hint = ' -> left/right swapped: check upside_down in lidar_mount.json'
     lines.append(f"{'PASS' if ok else 'FAIL'} post_fit: {len(good)}/{len(fits)} good, median pose ({x:.3f}, {y:.3f}, "
                  f"{yaw:.1f} deg) vs taped ({prior[0]:.3f}, {prior[1]:.3f}, {math.degrees(prior[2]):.1f} deg): "
