@@ -2467,3 +2467,19 @@ Per-match outcomes, revisions, faults and relative evidence paths are in simulat
 ## 2026-12-08 — Codex handoff (referee verified, camera kit in progress)
 
 Done: 235d7f2 and d1e5906. The offline audit found 0/56 changed C7 comparison verdicts. The only change across 73 traces cleared the earlier planner MPPI Evader seed 01/30 cm stationary flag at 24.760 s. The original match stopped there. C8 remains Open. Codex did not submit its autonomous pursuit and shot-timing confirmation runs. Next: C9 stationary lane-camera calibration and J33. At claim, the concurrent johnny/diagnostics/goal_test.py edit belonged to another worker.
+
+## 2026-12-08 23:58 — J31 prep: goal_test SUMMARY + follower curve speed cap (Claude Code, desktop worker 55)
+
+- `johnny/diagnostics/goal_test.py` (5acb80c): the SUMMARY line now also says the follower's `max_speed` parameter (which
+  run it was; n/a under MPPI), **weave** = max side-to-side distance from the straight start->goal line while driving
+  (+ peak-to-peak), **peak EKF speed** (/odometry/filtered), and the stop **past the goal along start->goal** (+ = overshoot).
+  J31 pass check from the line: past <= safety margin, |weave| <= 0.2 m, stop within 0.3 m. CSV gains `v_ekf`.
+- `goal_follower.py` **max_lat_accel = 2.0 m/s^2** (0 = off; grass held 2.1 without sliding), same in match2d's
+  GoalFollower (it imports `curve_speed_cap`): v <= sqrt(a / curvature) on the commanded curvature and on the planned path
+  within braking distance. While the cap binds the pursuit lookahead stays at the uncapped speed's (without that the
+  lookahead shrank with v, steering sharpened behind the ~0.6 s delay, the car overshot and replanned).
+  Closed loop at 1.5 m/s (0.5 s delay plant, 10 goals, from rest and at speed): peak lateral 3.7 -> 1.6 m/s^2,
+  20/20 arrive (uncapped 18/20), total time no worse. **Straight runs are unchanged** (J31's 3 m lines are not affected).
+  match2d `--v10 --cameras`, Evader 1.5 m/s, paired cap on vs off: typical 46/60 vs 46/60, strong 29/60 vs 26/60 ->
+  default 2.0 kept. Commit c9d86b4 sits on local branch `j31-latcap` until the planner lands it between CoppeliaSim batches.
+- For Johnny on grass: if corners at 1.5 still slide, lower `max_lat_accel` (param) rather than `max_speed`.
