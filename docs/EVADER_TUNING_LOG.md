@@ -748,3 +748,28 @@ the Pi and is measured on a real opponent; the sim's "discovered" (the Hunter in
 referee may be, and the discovery cap leans on it; the open hide sits 11-13 m out near a centreline, so check the
 real field for spectators / obstacles there; the strong opponent short is still 39 % (open hides hurt it, nothing
 tried here helped).
+
+## v10.1: every LiDAR at 12 m, stationary-minute discovery (2026-12-08, Claude laptop)
+
+- **Sim change (Johnny 2026-12-06: every team has a 12 m LiDAR like our C1):** match2d `OPPONENTS` typical 6 -> 12 m
+  (360 deg, 0.5 s confirm), strong front LiDAR 10 -> 12 m (8 m stereo kept), our LiDAR `MatchConfig.lidar_range`
+  10 -> 12 m. Our car at 1.5 m/s (`--match evader_max_speed=1.5`, the FLEE cap events.launch gives the Evader, 5fce9ff).
+- **Re-baseline** (`evader_bench.py --v10 --cameras`, seeds 5000-5125, 504 matches):
+
+  | Evader belief | typical short / tall | strong short / tall | all |
+  |---|---|---|---|
+  | v10 at the old ranges (6 / 10 m, car 1.2 m/s) | 93 / 92 % | 38 / 48 % | 341 |
+  | v10 as is at 12 m (told typical = 6 m) | 66 / 63 % | 48 / 52 % | 289 |
+  | **told typical = 12 m (`hunter_range=12`)** | **81 / 84 %** | 48 / 52 % | 335 |
+
+  Paired, told 12 vs 6: typical 61 vs 15 seed-wins (p < 0.001), strong 2 vs 2. **Typical profile now
+  `hunter_range=12`** (evader.py EVADER_PROFILES = rules_experiments.PER = scorecard MATCH_DAY; test_match2d keeps them
+  equal). Strong profile unchanged. Losses are almost all hits (168); 1 stationary-minute move.
+- With `hunter_range=12` the stationary-minute discovery reach (`hunter_range + discover_cap_m`) is 11.5 m, not 5.5 m;
+  the 5cf026f closing test (>= 0.25 m/s, range closed >= 0.25 m) keeps a still Hunter from counting
+  (repro 0/100 at either reach).
+- Not re-tuned yet at 12 m: the typical open hide 11-13 m out was chosen against a 6 m sensor (a 12 m Hunter at the
+  centre may see it at once); cover hides for short typical opponents are the obvious next variant.
+- Files: `johnny/test_logs/2026-12-08_event3_lidar12_evader/` (bench_v10_12m_base.txt, bench_v10_12m_told12.txt,
+  pair.py = paired sign test from two --losses outputs; `--compare` cannot vary typical's hunter_range because PER
+  overrides it).

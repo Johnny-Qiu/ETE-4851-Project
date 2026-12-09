@@ -45,8 +45,8 @@ STYLE_SETS = {'v6': HUNTER_STYLES, 'v9': HUNTER_STYLES + ('spiral',)}
 # Match-day Evader settings per opponent (EVADER_TUNING_LOG.md v8 table; event_node evader_v8 etc.).
 MATCH_DAY = {
     'typical': dict(wide_routes=True, stealth=True, stall=True, stall_hold_undiscovered=True, stall_min_cover_m=.7,
-                    stall_retreat=False, hunter_range=6.),
-    'strong': dict(hunter_fov_deg=180., hunter_range=10.),
+                    stall_retreat=False, hunter_range=12.),   # 6 m before the 12 m LiDAR assumption (2026-12-08)
+    'strong': dict(hunter_fov_deg=180., hunter_range=12.),
 }
 EVADER_SPEED_PER_MPS = 1.5 / 1.2   # Evader(speed=1.5) plans for our car capped at 1.2 m/s
 
