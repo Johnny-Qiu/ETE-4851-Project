@@ -18,12 +18,19 @@ not one robot.
 Interface as evader.Evader: tick(Observation) -> Decision, and the attributes the referee reads (state in
 DEPLOY / HIDE / FLEE / DONE, arrive, home, hide, flee_reason).
 """
+import json
 import math
+from pathlib import Path
+import random
 
 from robot_navigation.event_common import Decision, distance, inside, wrap, zone
 from robot_navigation.evader import _box, _box_corners, _seg_hits_box
 
 LEAGUE = ('blind', 'bolter', 'edge', 'freezer', 'juker', 'reverser', 'fast')
+# Twins of the CoppeliaSim Friday scripted Evader (FridayEvader), 17 / 30 cm tall. Not in LEAGUE: they replay the
+# CoppeliaSim seeds, so a bench names them on purpose (--opponent friday17,friday30).
+FRIDAY = ('friday17', 'friday30')
+POSTS_JSON = Path(__file__).resolve().parents[2] / 'ros2_ws/src/robot_navigation/config/event_posts.json'
 
 
 class ScriptedEvader:
@@ -224,3 +231,69 @@ def league_opponent(name, covers, rng, car_config):
         raise ValueError(name)
     drive = 'diff' if name == 'fast' else r.choice(('ackermann', 'diff'))
     return ScriptedEvader(covers, r, **kw), car_config(drive, kw['speed'])
+
+
+# ---------------------------------------------------------------------------------------------- Friday twin
+def friday_hide_escape(seed):
+    """Hide and escape points of the CoppeliaSim Friday scripted Evader for `seed`: the same draw as
+    simulation/coppeliasim/runtime/event3_scenarios.friday_scenario (a post, 1.1-2.9 m out behind it from the
+    centre; escape 4 m out on the opposite diagonal). test_match2d checks they stay equal."""
+    posts = json.loads(POSTS_JSON.read_text())
+    rng = random.Random(f'friday-opponent/{seed}')
+    post = rng.choice(posts)
+    sx, sy = post['outward']
+    d = rng.uniform(1.1, 2.9)
+    return (post['center'][0] + d * sx, post['center'][1] + d * sy), (-4. * sx, -4. * sy)
+
+
+class FridayEvader:
+    """match2d twin of simulation/coppeliasim/lua/opponent.lua policy 'typical_diff', role evader.
+
+    Drives to its hide (DEPLOY), parks (HIDE); from 1:00 it watches our Hunter (360 deg, the match's LiDAR range,
+    over the cover when tall: MatchConfig.evader_tall). It flees straight to its escape point (through the centre)
+    when the Hunter has closed on it for 0.35 s (moving > 0.08 m/s within ~37 deg of the line to it), comes within
+    1.1 m, or 60 s after it parked. An early flee is the opponent's own discovery (discovered_s), as the
+    CoppeliaSim FridayReferee reads first_discovery_s, so the stationary-minute rule does not flag it."""
+
+    def __init__(self, seed, speed=1.):
+        self.hide, self.escape = friday_hide_escape(seed)
+        self.speed = speed
+        self.home = zone(self.hide)
+        self.state, self.arrive, self.flee_reason = 'DEPLOY', None, None
+        self.discovered_s, self.approach_s, self.last_now = None, 0., None
+
+    def tick(self, o):
+        dt = 0. if self.last_now is None else o.now - self.last_now
+        self.last_now = o.now
+        if o.hit_confirmed:
+            return Decision('DONE', velocity=(0., 0.), result='hunter_hit')
+        if o.now >= 180:
+            return Decision('DONE', velocity=(0., 0.), result='timeout_hunter_wins')
+        if self.state == 'DEPLOY':
+            stopped = abs(o.linear_speed_mps) < .03 and abs(o.angular_speed_rps) < .05
+            if distance(o.pose, self.hide) < .2:
+                if stopped:
+                    self.arrive, self.state = o.now, 'HIDE'
+                return Decision('DEPLOY_STOP', velocity=(0., 0.))
+            a = math.atan2(self.hide[1] - o.pose[1], self.hide[0] - o.pose[0])
+            return Decision('DEPLOY', goal=(*self.hide, a), speed_limit=self.speed)
+        if self.state == 'HIDE':
+            hunters = [t for t in o.tracks if 0 <= o.now - t.seen < .3 and not t.known_post and not t.grey_block]
+            h = min(hunters, key=lambda t: distance(t.xy, o.pose)) if hunters and o.now >= 60 else None
+            go = None
+            if h is not None:
+                dx, dy = o.pose[0] - h.x, o.pose[1] - h.y
+                d, m = math.hypot(dx, dy), math.hypot(h.vx, h.vy)
+                self.approach_s = self.approach_s + dt if m > .08 and dx * h.vx + dy * h.vy > .8 * d * m else 0.
+                if self.approach_s >= .35 or d < 1.1:
+                    go, self.discovered_s = 'Hunter closing at %.1f m' % d, o.now
+            else:
+                self.approach_s = 0.
+            if go is None and o.now >= self.arrive + 60:
+                go = 'timer'
+            if go is None:
+                return Decision('HIDE', velocity=(0., 0.))
+            self.state, self.flee_reason = 'FLEE', go
+        a = math.atan2(self.escape[1] - o.pose[1], self.escape[0] - o.pose[0])
+        return Decision('FLEE', goal=(*self.escape, a), speed_limit=self.speed)
+

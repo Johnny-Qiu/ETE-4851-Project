@@ -254,3 +254,26 @@ def test_evader_profiles_match_the_v10_bench():
                             ('strong_short', 'strong', False), ('strong_tall', 'strong', True)):
         bench = evader_kwargs_for(opp, dict(eb.cell_kw({}, {}, {}, {}, opp, tall, v10=True), hide_pick='random'), PER)
         assert EVADER_PROFILES[name] == bench, (name, tall)
+
+
+def test_friday_twin_replays_the_coppeliasim_scenario():
+    """opponents.FridayEvader hides / escapes where event3_scenarios.friday_scenario puts the scripted Evader."""
+    import importlib.util
+    import opponents
+    path = Path(__file__).resolve().parents[1] / 'coppeliasim/runtime/event3_scenarios.py'
+    spec = importlib.util.spec_from_file_location('event3_scenarios', path)
+    scen = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(scen)
+    for seed in range(1, 13):
+        opp = scen.friday_scenario('hunter', seed, .17)['opponent']
+        hide, escape = opponents.friday_hide_escape(seed)
+        assert math.dist(hide, opp['hide']) < 1e-9 and math.dist(escape, opp['escape']) < 1e-9
+
+
+def test_friday_twin_parks_then_flees_on_its_timer():
+    m = Match(MatchConfig(seed=1, lidar_range=12., block_layout='pinwheel', hunter_sees_blocks=True,
+                          evader_model='friday17', hunter_spawn_yaw=None))
+    m.run()
+    e = m.evader_sm
+    assert e.arrive is not None and e.arrive < 30 and e.flee_reason is not None
+    assert not m.result.startswith('hunter_wins_rule')

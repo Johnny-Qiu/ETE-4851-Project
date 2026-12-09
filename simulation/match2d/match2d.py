@@ -202,6 +202,8 @@ class MatchConfig:
     # Opponent height (2026-12-07): True = the Hunter's sensor sees over 8 in cover (cinder blocks AND the U posts,
     # both 8 in), so nothing on the field hides us from it. Our cameras (lens 8.07 in) also see it over cover.
     hunter_tall: bool = False
+    # The Evader's sensor sees over the 8 in cover (a tall opponent Evader; set by the friday30 twin).
+    evader_tall: bool = False
     # Our Evader's front + rear cameras fused with its LiDAR (camsim.py, robot_perception/fusion.py).
     evader_cameras: bool = False
     overblock_parallax_m: float = 0.3
@@ -942,6 +944,14 @@ class Match:
         ekw = dict(cfg.evader_kwargs)
         if ekw.get('pocket_hide'):
             ekw.setdefault('pockets', post_pockets())
+        if evader_factory is None and cfg.evader_model in opponents.FRIDAY:
+            # CoppeliaSim Friday scripted Evader twin: diff drive 1.0 m/s, 2.5 rad/s, 360 deg; 30 cm = both cars
+            # see each other over the cover (as the 0.28 m opponent sensor and our LiDAR do in CoppeliaSim).
+            cfg.evader = diff_car()
+            cfg.evader.max_speed, cfg.evader.max_yaw_rate = 1., 2.5
+            cfg.evader_tall = cfg.hunter_tall = cfg.evader_model == 'friday30'
+            sm = opponents.FridayEvader(cfg.seed)
+            evader_factory = lambda covers: sm  # noqa: E731
         if evader_factory is None and cfg.evader_model in opponents.LEAGUE:
             # Scripted opponent: knows the field (posts and blocks). Its own rng (the field stays the same), drawn per
             # seed, block count and LiDAR range, so each bench cell meets a different opponent.
@@ -984,7 +994,7 @@ class Match:
         self.nav = {n: (DiffFollower if c.drive == 'diff' else GoalFollower)(c)
                     for n, c in (('evader', cfg.evader), ('hunter', cfg.hunter))}
         if cfg.sensing == 'scan':
-            self.trackers = {'evader': ScanTracker(self.rng, cfg, cfg.evader, self.posts),
+            self.trackers = {'evader': ScanTracker(self.rng, cfg, cfg.evader, self.posts, see_over=cfg.evader_tall),
                              'hunter': ScanTracker(self.rng, cfg, cfg.hunter, self.posts, range_m=h_range, fov_deg=h_fov,
                                                    see_over=cfg.hunter_tall)}
         else:
@@ -1103,6 +1113,9 @@ class Match:
             self.log(f'hunter: SHOT {len(self.shots)} gap {gap:.2f} m los={los} -> {"HIT" if valid else "miss"}')
             if valid:
                 self.hit = True
+        if self.discovered is None and getattr(self.evader_sm, 'discovered_s', None) is not None:
+            self.discovered = self.evader_sm.discovered_s     # the opponent's own discovery (FridayEvader)
+            self.log('referee: evader discovered (opponent saw the Hunter closing)')
         if self.discovered is None and self.sees['hunter'] and self.state['hunter'] in ('INTERCEPT', 'SHOOT', 'SHOT_WAIT'):
             self.discovered = self.t
             self.log('referee: evader discovered')
