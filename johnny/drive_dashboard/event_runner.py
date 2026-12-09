@@ -42,9 +42,14 @@ EVENTS = {
     'race': dict(label='2. Speed race', ready=True, go='GO - race',
                  settings={'course_length_m': dict(label='Course length (m)', default=28.96, min=5, max=60),
                            'speed_fraction': dict(label='Speed fraction', default=0.5,
-                                                  choices=[0.25, 0.5, 0.75, 1.0])},
+                                                  choices=[0.25, 0.5, 0.75, 1.0]),
+                           # 2026-12-09: Friday Event 2 mode = lane filter (wheels + IMU + both cameras steer to the
+                           # lane centre), SHARED_NOTES "Claude C5 worker: Event 2 lane filter in CoppeliaSim"; needs
+                           # DAYLIGHT. 'false' = the older heading-hold race (James's 2026-12-03 runs).
+                           'lane_filter': dict(label='Lane filter (daylight)', default='true', choices=['true', 'false'])},
                  note='Start brings the race stack up DISARMED (base, lane cameras, race node). Stage the car, '
-                      'then GO arms and races (race_go.py, 90 s limit). Stop disarms and shuts it down.'),
+                      'then GO arms and races (race_go.py, 90 s limit). Stop disarms and shuts it down. '
+                      'Lane filter true = Friday mode (J32 checks it in daylight); false = the 12-03 mode.'),
     'event3': dict(label='3. Evader / Hunter', ready=True, go='GO - referee start',
                    settings={'role': dict(label='Role', default='hunter', choices=['hunter', 'evader']),
                              'block_layout': dict(label='Blocks (coin flip)', default='ccw', choices=['ccw', 'cw']),
@@ -53,7 +58,11 @@ EVENTS = {
                              'start_yaw_deg': dict(label='Car faces (deg, 0 = +x east, 90 = north)', default=0,
                                                    min=-180, max=180),
                              'controller': dict(label='Controller', default='simple', choices=['simple', 'mppi']),
-                             'max_speed': dict(label='Max speed (m/s)', default=1.0, min=0.3, max=1.6),
+                             # 0 = the role's sim default (events.launch.py follower_max_speed): Evader 1.5 (its FLEE
+                             # speed; CoppeliaSim 10/12 at 1.5 vs 7/12 at 1.2 and 0/12 at 1.0, deploy stays 1.0), Hunter
+                             # 1.0. J31 confirms the Evader's 1.5 on grass; type 1.2 here if J31 only passes 1.2.
+                             'max_speed': dict(label='Max speed (m/s, 0 = role default: Evader 1.5, Hunter 1.0)',
+                                               default=0, min=0, max=1.6),
                              # 2026-12-09 CoppeliaSim vs the 12 m scripted Evader: Hunter 12/12 with a 12 m tracker
                              # (2 points past 8 m) vs 10/12 at 8 m (planner_1209b_hu_trk12 / 1209a_hu). Evader keeps
                              # 8 m (its stationary-minute flee waits for 8 m anyway). Field gate on (no tracks past the 30.48 m field edge;
@@ -93,11 +102,14 @@ def commands(event, settings):
     if event == 'tug':
         return (f'exec python3 -u "{REPO}/johnny/tug_of_war/high_school_demo.py" --duty {settings["duty"]:g}', None)
     if event == 'race':
+        lane = (' lane_filter:=true finish_odom_extension_m:=0.10 filter_rear_lane_jumps:=true lane_lookahead_per_mps:=1.4'
+                if settings.get('lane_filter', 'true') == 'true' else '')   # C5 Friday parameters (lookahead 1.4 = launch default, passed so the log shows it)
         return (ROS_SETUP + 'exec ros2 launch robot_bringup race_car.launch.py '
-                f'course_length_m:={settings["course_length_m"]:g} speed_fraction:={settings["speed_fraction"]:g}',
+                f'course_length_m:={settings["course_length_m"]:g} speed_fraction:={settings["speed_fraction"]:g}' + lane,
                 ROS_SETUP + f'exec python3 -u "{REPO}/johnny/race/race_go.py" --timeout 90')
     if event == 'event3':
         import math
+        max_speed = settings['max_speed'] or (1.5 if settings['role'] == 'evader' else 1.0)
         launches = [
             'ros2 launch robot_bringup car.launch.py surface:=grass',
             f'ros2 launch robot_bringup game_car.launch.py start_yaw:={math.radians(settings["start_yaw_deg"]):.4f} '
@@ -106,7 +118,7 @@ def commands(event, settings):
                if settings['role'] == 'hunter' and settings.get('hunter_tracker_m', 8) == 12 else ''),
             f'ros2 launch robot_navigation events_car.launch.py role:={settings["role"]} '
             f'block_layout:={settings["block_layout"]} controller:={settings["controller"]} '
-            f'max_speed:={settings["max_speed"]:g}'
+            f'max_speed:={max_speed:g}'
             + (f' evader_profile:={settings["evader_profile"]}' if settings['role'] == 'evader' else '')]
         check = f'python3 -u "{REPO}/johnny/event3/game_go.py" --check --wait 150'
         return (ROS_SETUP + ' & '.join(launches) + f' & sleep 3; {check}; wait',

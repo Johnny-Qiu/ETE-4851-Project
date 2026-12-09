@@ -110,3 +110,27 @@ def test_hunter_tracker_args_equal_the_dashboard():
     assert 'event_runner.py EVENTS' in text and "'trader'" in Path(event_runner.__file__).read_text(encoding='utf-8')
     assert event_runner.EVENTS['trader']['ready'] is False       # Event 4 stays hand-typed
     assert event_runner.EVENTS['race']['settings']['course_length_m']['default'] == 28.96
+
+
+def test_race_card_runs_the_runbook_lane_filter_line():
+    import event_runner
+    _, lines = runbook_lines()
+    hand = next(a for k, t, a in commands(lines) if k == 'launch' and t == ('robot_bringup', 'race_car.launch.py'))
+    main, _ = event_runner.commands('race', event_runner.check_settings('race', {}))
+    card = dict(re.findall(r'(\S+?):=(\S+)', main))
+    assert dict(hand) == card, 'the hand-typed race line differs from what the dashboard card launches'
+    assert card['lane_filter'] == 'true' and card['course_length_m'] == '28.96' and card['speed_fraction'] == '0.5'
+
+
+def test_event3_max_speed_defaults_match_the_runbook():
+    import event_runner
+    text, lines = runbook_lines()
+    for role, speed in (('evader', '1.5'), ('hunter', '1.0')):
+        main, _ = event_runner.commands('event3', event_runner.check_settings('event3', dict(role=role)))
+        sent = re.search(r'role:=%s .*?max_speed:=(\S+)' % role, main)
+        assert sent and float(sent.group(1)) == float(speed), role
+    # the by-hand Evader line in the runbook carries the same value the dashboard sends
+    hand = [a for k, t, a in commands(lines) if k == 'launch' and t[1] == 'events_car.launch.py']
+    by_role = {dict(h)['role']: float(dict(h)['max_speed']) for h in hand if dict(h)['role'] in ('evader', 'hunter')}
+    assert by_role == {'evader': 1.5, 'hunter': 1.0}
+    assert 'dashboard Max speed 0 sends 1.5 for the Evader' in text
