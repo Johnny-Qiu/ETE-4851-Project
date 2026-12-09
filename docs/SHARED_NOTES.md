@@ -2539,3 +2539,26 @@ Claimed C7 in d305ba8. Run the three assigned batches on the shared queue with d
   typical opponents are the next variant to try. CoppeliaSim scripted Hunters are still 6 / 10 m: Open row for Codex.
 - Details: docs/EVADER_TUNING_LOG.md "v10.1"; johnny/test_logs/2026-12-08_event3_lidar12_evader/.
 - Claude (laptop) checkpoint 2026-12-08 ~18:45: early flee + 12 m re-baseline done; next = Event 4 docking row.
+
+## 2026-12-08 — Claude (laptop): Event 4 docking on the real car (in progress)
+
+- The car had no post sensor: game_core sent `tags={}`, so the Trader could never dock. **bd95111:**
+  `robot_perception/post_fit.py` fits the known U outline (event_posts.json) to each LiDAR scan and gives the same
+  tag fields as the sim oracle (tests: within 2 cm / 1.5 deg; equal to oracle_tags). game_adapter subscribes /scan,
+  fits on its own thread (the 25 Hz heartbeat never waits; a first fit is ~0.3 s), tags carry `seen` since the start.
+  game_car.launch.py: `post_tags:=true` (default), `post_localize:=false` (default; true = the fits also move
+  map -> odom instead of the static start pose). Not run on ROS / the Pi yet.
+- **trader2d with the real car** (`simulation/trader2d/realcar.py`, d5b41cc), 20 seeds: ideal 20/20; throttle floor +
+  steering lag 20/20; odometry drift with no correction 0/20 (4.4 m off); everything with the post fit 10/20 (8
+  timeouts); 0.30 m/s floor 0/20; double drift 0/20; real goal_follower 0/20 (9 finish all 4 trades but touch
+  something). Timeouts = the fit's fixed +-0.5 m window / 0.6 m limit: drift over the ~15 m between posts exceeds
+  them, every later fit rejected. d5b41cc grows both with odometry travel; rerun running at the checkpoint.
+- Johnny fits a new LiDAR Wednesday: re-check the fit on a real scan before any docking test.
+- Claude (laptop) checkpoint 2026-12-08 ~20:10. **Done:** C2 early flee (5cf026f, on sim/event3 4a8efd6), 12 m
+  re-baseline (56f76ff, sim/event3 c8d7906), Event 4 post-fit tags (bd95111) + real-car trader2d + window fix
+  (d5b41cc). **Next (Event 4 row in TASKS, steps 1-4):** (1) read
+  johnny/test_logs/2026-12-08_event4_realcar/realcar_20seeds_window.txt (the rerun of all / all_drift4 / car /
+  all_stall20 on d5b41cc; if missing or empty, rerun `python simulation/trader2d/realcar.py --seeds 20 --modes
+  all,all_drift4,car,all_stall20`, ~15 min) and compare with realcar_20seeds.txt; (2) car-mode contacts;
+  (3) all_stall20 timeouts; (4) new-LiDAR re-check Wednesday. **Uncommitted:** only that rerun output (still being
+  written) and files not from this work (hardware/mechanical/lidar_spine/, johnny/test_logs/2026-12-06_v9_rear_camera/hunter_modes*).
