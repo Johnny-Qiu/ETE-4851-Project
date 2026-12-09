@@ -43,11 +43,13 @@ from .event_common import Decision, distance, inside, wrap, zone
 # 2026-12-08 every LiDAR at 12 m (Johnny 2026-12-06), our car at 1.5 m/s: typical told 6 m 66 / 63 % short / tall ->
 # told 12 m (hunter_range) 81 / 84 % (paired 61 vs 15, p < 0.001); strong 48 / 52 % either way (left as it was).
 # johnny/test_logs/2026-12-08_event3_lidar12_evader/.
+# 2026-12-08 19:40 typical open hides 11-13 -> 12.5-13 m (outside a 12 m LiDAR at its spawn): CoppeliaSim 12 m opponent
+# MPPI typical s3-s6: all 8 hides at 11-12 m discovered at 63-64 s, 7 tagged by 77 s; match2d 84.1 vs 82.5 % (p = 0.71).
 _V8 = dict(wide_routes=True, stealth=True, stall=True, stall_hold_undiscovered=True, stall_min_cover_m=.7,
            stall_retreat=False)
 EVADER_PROFILES = {
     'typical': dict(leave_mode='early', hunter_range=12., hunter_speed=1.25, **_V8, cover_hides=False,
-                    open_hide_r=(11., 12., 13.), max_escape=15., discover_cap_m=-.5, discover_s=.6, hide_pick='random'),
+                    open_hide_r=(12.5, 13.), max_escape=15., discover_cap_m=-.5, discover_s=.6, hide_pick='random'),
     'strong_short': dict(leave_mode='early', hunter_fov_deg=180., hunter_speed=1.6875, discover_cap_m=-.5,
                          hide_pick='random'),
     'strong_tall': dict(leave_mode='early', hunter_fov_deg=180., hunter_speed=1.6875, discover_cap_m=-.5,

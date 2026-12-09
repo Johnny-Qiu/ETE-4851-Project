@@ -20,6 +20,14 @@ Before a --sim job (the default) the runner makes sure CoppeliaSim answers on po
 native_pacer.py runs; it starts them if not. It waits (does not start a job) while ROS processes it did not start are
 running in WSL, or while the simulator runs outside a job: someone is using it by hand.
 Stdlib only for submit/status/wait; the runner needs coppeliasim_zmqremoteapi_client (Codex's agv-python has it).
+
+Two lanes (2026-12-08, the desktop has 16 GB shared by CoppeliaSim, WSL, Codex and three Claude sessions):
+  heavy (default): CoppeliaSim and WSL ROS jobs, one at a time, as before.
+  light (--light): jobs that use neither the simulator nor ROS (match2d benches, big pytest runs, log crunching).
+         Up to LIGHT_MAX run at once, next to the heavy job.
+Memory gates: a heavy job starts only with >= HEAVY_MIN_FREE_MB free, a light job only with >= LIGHT_MIN_FREE_MB
+free. While a heavy job waits for memory, no new light job starts, so the simulator line is never starved.
+The runner reloads itself (new code) when this file changes and no job is running.
 """
 import argparse
 import json
@@ -28,6 +36,7 @@ import re
 import socket
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -42,6 +51,28 @@ SIM_ARGS = ['-h', f'-GzmqRemoteApi.rpcPort={PORT}', '-GwsRemoteApi.port=23060']
 AGV_PY = r'C:\Users\johnn\.codex\tools\agv-python\python.exe'
 PACER = REPO / 'simulation/coppeliasim/runtime/native_pacer.py'
 DIRS = ('pending', 'running', 'done', 'logs', 'jobs')
+LIGHT_MAX = int(os.environ.get('SIMQ_LIGHT_MAX', 2))
+HEAVY_MIN_FREE_MB = int(os.environ.get('SIMQ_HEAVY_MIN_FREE_MB', 2500))
+LIGHT_MIN_FREE_MB = int(os.environ.get('SIMQ_LIGHT_MIN_FREE_MB', 2500))
+
+
+def free_mb():
+    """Available physical memory in MB (Windows: GlobalMemoryStatusEx; Linux: MemAvailable)."""
+    if not WIN:
+        return int(Path('/proc/meminfo').read_text().split('MemAvailable:')[1].split()[0]) // 1024
+    import ctypes
+
+    class MEM(ctypes.Structure):
+        _fields_ = [('dwLength', ctypes.c_ulong), ('dwMemoryLoad', ctypes.c_ulong)] + \
+                   [(n, ctypes.c_ulonglong) for n in ('total', 'avail', 'tpage', 'apage', 'tvirt', 'avirt', 'aext')]
+    m = MEM()
+    m.dwLength = ctypes.sizeof(MEM)
+    ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+    return m.avail // 2 ** 20
+
+
+def lane(j):
+    return j.get('lane', 'heavy')
 
 
 def now():
@@ -104,7 +135,8 @@ def cmd_submit(a):
         n += 1
         job_id = f'{base}-{n}'
     job = dict(id=job_id, owner=owner, name=name, kind='wsl' if a.wsl else 'win', cmd=a.wsl or a.win,
-               timeout_s=a.timeout, needs_sim=not a.no_sim, priority=a.priority, note=a.note,
+               timeout_s=a.timeout, needs_sim=not (a.no_sim or a.light), priority=a.priority, note=a.note,
+               lane='light' if a.light else 'heavy',
                submitted=now(), submitted_s=time.time())
     save(QDIR / 'pending' / f'{job_id}.json', job)
     print(job_id)
@@ -122,13 +154,14 @@ def runner_info():
 def cmd_status(a):
     setup()
     _, msg = runner_info()
-    print(msg)
+    print(f'{msg}  (free RAM {free_mb()} MB; heavy starts >= {HEAVY_MIN_FREE_MB}, light >= {LIGHT_MIN_FREE_MB}, '
+          f'light max {LIGHT_MAX})')
     for j in jobs('running'):
-        print(f"RUNNING  {j['id']}  {time.time() - j['started_s']:.0f} s / {j['timeout_s']} s")
+        print(f"RUNNING  {lane(j):5}  {j['id']}  {time.time() - j['started_s']:.0f} s / {j['timeout_s']} s")
     pend = order(jobs('pending'), jobs('done'))
     print(f'PENDING  {len(pend)}')
     for j in pend:
-        print(f"  {j['id']}  {'sim' if j['needs_sim'] else 'no-sim'} {j['kind']} prio {j['priority']}")
+        print(f"  {lane(j):5}  {j['id']}  {'sim' if j['needs_sim'] else 'no-sim'} {j['kind']} prio {j['priority']}")
     done = sorted(jobs('done'), key=lambda j: j.get('ended_s', 0))[-a.n:]
     print(f'LAST {len(done)} DONE')
     for j in done:
@@ -307,7 +340,6 @@ def run_job(j, log):
     result = 'finished'
     while proc.poll() is None:
         time.sleep(2)
-        beat('running ' + j['id'])
         if time.time() - t0 > j['timeout_s']:
             result = 'timeout'
         elif (jdir / 'CANCEL').exists():
@@ -374,41 +406,18 @@ def cmd_run(a):
         j.update(result='interrupted', ended=now(), ended_s=time.time(), wall_s=time.time() - j.get('started_s', time.time()))
         save(QDIR / 'done' / f"{j['id']}.json", j)
         (QDIR / 'running' / f"{j['id']}.json").unlink()
-    log(f'runner started, queue {QDIR}')
-    waiting_msg = ''
-    while True:
-        pend = order(jobs('pending'), jobs('done'))
-        if not pend:
-            beat('idle')
-            time.sleep(5)
-            continue
-        j = pend[0]
-        ext = external_wsl()
-        if not ext and j['needs_sim'] and sim_running_outside():
-            ext = ['the simulation is running outside the queue']
-        if ext:
-            msg = 'waiting: someone else is using WSL ROS / the sim: ' + ' | '.join(e[:100] for e in ext[:3])
-            if msg != waiting_msg:
-                log(msg)
-                waiting_msg = msg
-            beat(msg[:300])
-            time.sleep(20)
-            continue
-        waiting_msg = ''
-        if j['needs_sim']:
-            err = ensure_sim(log)
-            if err:
-                log(f"sim not ready for {j['id']}: {err}; retrying in 60 s")
-                beat('sim not ready: ' + err[:200])
-                time.sleep(60)
-                continue
-        src = QDIR / 'pending' / f"{j['id']}.json"
-        if not src.exists():
-            continue                                  # cancelled meanwhile
-        j.update(started=now(), started_s=time.time())
-        save(QDIR / 'running' / f"{j['id']}.json", j)
-        src.unlink()
-        log(f"start {j['id']} ({len(pend) - 1} more pending)")
+    log(f'runner started, queue {QDIR} (light max {LIGHT_MAX}, heavy >= {HEAVY_MIN_FREE_MB} MB free, '
+        f'light >= {LIGHT_MIN_FREE_MB} MB free)')
+    code_mtime = Path(__file__).stat().st_mtime
+    heavy, light = None, {}               # running threads
+    heavy_next_try, last_msg = 0., {}
+
+    def note(key, msg):                   # log a waiting reason once, not every tick
+        if last_msg.get(key) != msg:
+            log(msg)
+            last_msg[key] = msg
+
+    def finish(j):
         try:
             result, rc, wall = run_job(j, log)
         except Exception as e:
@@ -418,7 +427,74 @@ def cmd_run(a):
         j.update(result=result, rc=rc, wall_s=wall, ended=now(), ended_s=time.time())
         save(QDIR / 'done' / f"{j['id']}.json", j)
         (QDIR / 'running' / f"{j['id']}.json").unlink(missing_ok=True)
-        log(f"done  {j['id']}: {result} rc={rc} {wall:.0f} s")
+        log(f"done  {lane(j)} {j['id']}: {result} rc={rc} {wall:.0f} s")
+
+    def start(j, more):
+        src = QDIR / 'pending' / f"{j['id']}.json"
+        if not src.exists():
+            return None                   # cancelled meanwhile
+        j.update(started=now(), started_s=time.time())
+        save(QDIR / 'running' / f"{j['id']}.json", j)
+        src.unlink()
+        log(f"start {lane(j)} {j['id']} ({more} more pending, free RAM {free_mb()} MB)")
+        t = threading.Thread(target=finish, args=(j,), daemon=False)
+        t.start()
+        return t
+
+    while True:
+        if heavy and not heavy.is_alive():
+            heavy = None
+        light = {k: t for k, t in light.items() if t.is_alive()}
+        if heavy is None and not light and Path(__file__).stat().st_mtime != code_mtime:
+            log('simq.py changed and no job is running: restarting the runner with the new code')
+            _beat_state.update(beat_s=0, state='reloading')
+            save(QDIR / 'runner.json', _beat_state)
+            out, err = open(QDIR / 'runner.out', 'a'), open(QDIR / 'runner.err', 'a')
+            subprocess.Popen([sys.executable, str(Path(__file__).resolve()), 'run'], cwd=str(REPO), stdout=out,
+                             stderr=err, stdin=subprocess.DEVNULL,
+                             creationflags=(0x00000008 | 0x00000200) if WIN else 0)
+            return
+        pend = order(jobs('pending'), jobs('done'))
+        ph = [j for j in pend if lane(j) == 'heavy']
+        pl = [j for j in pend if lane(j) == 'light']
+        heavy_mem_wait = False
+        if heavy is None and ph and time.time() >= heavy_next_try:
+            j = ph[0]
+            ext = external_wsl()
+            if not ext and j['needs_sim'] and sim_running_outside():
+                ext = ['the simulation is running outside the queue']
+            free = free_mb()
+            if ext:
+                note('heavy', 'waiting: someone else is using WSL ROS / the sim: ' + ' | '.join(e[:100] for e in ext[:3]))
+                heavy_next_try = time.time() + 20
+            elif free < HEAVY_MIN_FREE_MB:
+                heavy_mem_wait = True
+                note('heavy', f"waiting for memory: {free} MB free < {HEAVY_MIN_FREE_MB} for {j['id']}")
+                heavy_next_try = time.time() + 15
+            else:
+                err = ensure_sim(log) if j['needs_sim'] else ''
+                if err:
+                    log(f"sim not ready for {j['id']}: {err}; retrying in 60 s")
+                    heavy_next_try = time.time() + 60
+                else:
+                    last_msg.pop('heavy', None)
+                    heavy = start(j, len(pend) - 1)
+        elif heavy is None and ph:
+            heavy_mem_wait = last_msg.get('heavy', '').startswith('waiting for memory')
+        while pl and len(light) < LIGHT_MAX and not heavy_mem_wait:
+            free = free_mb()
+            if free < LIGHT_MIN_FREE_MB:
+                note('light', f"light lane waiting for memory: {free} MB free < {LIGHT_MIN_FREE_MB}")
+                break
+            last_msg.pop('light', None)
+            j = pl.pop(0)
+            t = start(j, len(pend) - 1)
+            if t:
+                light[j['id']] = t
+        state = ('heavy ' + (jobs('running') and next((r['id'] for r in jobs('running') if lane(r) == 'heavy'), '-') or '-')
+                 + f' | light {len(light)}/{LIGHT_MAX} | pending {len(ph)} heavy, {len(pl)} light | free {free_mb()} MB')
+        beat(('running ' if heavy or light else 'idle ') + state)
+        time.sleep(5)
 
 
 def main():
@@ -431,6 +507,8 @@ def main():
     s.add_argument('--win', help='Windows command (cmd.exe) run from the repo root')
     s.add_argument('--timeout', type=int, default=2700, help='seconds (default 45 min)')
     s.add_argument('--no-sim', action='store_true', help='does not need CoppeliaSim (still exclusive in WSL)')
+    s.add_argument('--light', action='store_true',
+                   help='light lane: no simulator, no ROS (match2d, pytest, log crunching); runs next to the heavy job')
     s.add_argument('--priority', type=int, default=0)
     s.add_argument('--note', default='')
     s.set_defaults(f=cmd_submit)

@@ -2576,3 +2576,9 @@ integral KI 0.2 / clamp 2 deg; gate chi2 11.8; re-lock 5 frames / 1 s / 0.10 m, 
 filter_rear_lane_jumps true; DAYLIGHT only. If the car weaves (> +-10 deg, period 2-3 s) at 50 % in daylight:
 add `lane_lookahead_per_mps:=1.7` (needs the launch arg passed by start_race.sh, J32). Pi needs a pull + build for the
 unwrap fix (lane_filter.py) and the new arg.
+
+## 2026-12-08 — C7 stuck audit (Codex)
+
+The raw trace has an absolute simulator clock. The audit already subtracts referee_start_s when writing stuck_intervals.start_s. Subtracting it twice makes DEPLOY stalls appear to coincide with startup. Across the original planner, evgap and C7 traces, ten valid Evader spells in nine matches began 21.82–32.90 s into the match. SCAN ended by 4.9 s. During the spells the goals were 0.44–2.17 m away, the maximum centre excursions were 0.078–0.149 m, and the maximum yaw changes were 9.08–14.21 degrees. All remained below the existing progress thresholds (0.15 m translation or 0.25 rad yaw). Retain the original per-run stuck flags and give no startup grace. A run may reach HIDE or win after a stall.
+
+At 17/30 cm respectively the historical planner MPPI Evader had 1/6 and 2/6 stuck; evgap had 2/6 at 17 cm. C7 12 m seeds 3–6 had 2/4 and 1/4 (seed 06/17 cm had two spells but counts once). Evidence: /opt/agv-lyrical/runs/event3_friday_codex_1208e_evader_mppi_typical_s3/mppi_evader_typical_seed06_opp17/{trace.json,result.json,failure.gif}. Exclude the interrupted 6 m cohort from the final comparison, including seed 02/30 cm, which lost pose updates under host load.
