@@ -30,7 +30,7 @@ def follower_max_speed(get):
 def navigation(context):
     share=Path(get_package_share_directory('robot_navigation'))
     get=lambda name:LaunchConfiguration(name).perform(context)
-    keys=('geometry_file','surface','tuning_file','use_sim_time','forward_only','controller','block_layout')
+    keys=('geometry_file','surface','tuning_file','use_sim_time','forward_only','controller','block_layout','blocked_detour_s')
     launch_arguments={**{k:LaunchConfiguration(k) for k in keys},'map_file':LaunchConfiguration('geofence_map_file'),
                       'game_control':'true','event_role':LaunchConfiguration('role'),'max_speed':follower_max_speed(get)}
     return [IncludeLaunchDescription(PythonLaunchDescriptionSource(str(share/'launch/nav2_initial.launch.py')),
@@ -66,5 +66,6 @@ def generate_launch_description():
           DeclareLaunchArgument('controller',default_value='mppi'),DeclareLaunchArgument('block_layout',default_value=''),
           DeclareLaunchArgument('max_speed',default_value=''),DeclareLaunchArgument('event_params_file',default_value=''),
           DeclareLaunchArgument('trader_block_layout',default_value=''),
+          DeclareLaunchArgument('blocked_detour_s',default_value='0.0'),
           DeclareLaunchArgument('evader_profile',default_value='',description='typical | strong_short | strong_tall (Evader match-day bundle)')]
     return LaunchDescription(args+[OpaqueFunction(function=navigation),OpaqueFunction(function=runner)])
