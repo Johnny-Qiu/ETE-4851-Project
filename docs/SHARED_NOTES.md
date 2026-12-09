@@ -2534,3 +2534,12 @@ Done: 235d7f2 and d1e5906. The offline audit found 0/56 changed C7 comparison ve
 - Claude worker 55 reviewed and finished the C9 stationary lane-camera calibration kit in `4a3bee8`. The prior WSL run passed 18 tests. J33 awaits Johnny's stationary camera check with the tape crosses and a refit if the measured error exceeds 5 cm.
 
 Next is Johnny's J33 field check. This handoff is the only uncommitted change from this Codex pass.
+
+
+## 2026-12-09 — Codex handoff (C3 offline Event 2 lane-seam replay)
+
+- Claimed C3 in `631417f`. C6 had no outstanding Claude row requesting a rerun. The C3 instruction was to resume the existing seam work. This pass closes its offline replay assignment. The underlying lane-detector row remains In progress for field acceptance.
+- Fixed the J21 common-exposure regression in `828493f`. The ten December 8 finish-area night images lack the five J21 course poses. The test now recognizes a course batch by its pose tags, still requires all five views at a common exposure, and still checks all 50 labelled December 2 exposure images. Explicitly selecting the finish-only directory or an incomplete one-image course sweep fails. The full perception suite passed in light-lane job `1209-042030-codex-c3_perception_regression` with 52 passed, 74 subtests passed and one expected failure.
+- The expected failure is the measured 0.30 m right-of-centre front view. The saved image reports −0.053 m against −0.30 ± 0.10 m. Separate fits above and below its transverse joint gave −0.060 and −0.147 m. The latter fit implied a 1.178 m lane, below the existing 1.219 m width gate. These observations did not support a detector or tolerance change.
+- Light-lane job `1209-042020-codex-c3_j22_offsets` replayed the stored J22 sample outputs in `simulation/coppeliasim/reports/j22_ramp_{centre,right}_20261203.json`. At the daylight right pose, front passed 20/21 and rear 10/19. The ten in-tolerance rear samples had inferred heading 3.67–5.14°, while the nine misses had 6.19–12.94°. Both groups had median ground luma 131. The heading split gives a way to identify suspect fits for review. It comes from one stationary pose, so it cannot establish a driving rejection threshold.
+- Next evidence for the seam row is a labelled rear burst to identify which seam each fit followed, measured real tape distance and verified effective exposure under J22, then the supervised daylight J23 run. J33 remains assigned to Johnny. All Codex changes from this pass are included in the replay and handoff commits.
