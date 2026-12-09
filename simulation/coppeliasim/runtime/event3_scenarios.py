@@ -7,9 +7,12 @@ import random
 
 ROOT = Path(__file__).resolve().parents[3]
 CONFIG = ROOT / 'ros2_ws/src/robot_navigation/config'
-# match2d OPPONENTS['strong'] Hunter: 1.35 m/s, 10 m front 180 deg LiDAR (its 8 m 90 deg camera lies inside it),
-# chases the last seen position (pushed 1.5 s along the last velocity) for 8 s (MemoryHunter). 'typical' adds nothing.
-STRONG_HUNTER = dict(speed_mps=1.35, sensing_range_m=10., sensing_fov_deg=180., memory_s=8., memory_lead_s=1.5)
+# match2d OPPONENTS['strong'] Hunter: 1.35 m/s, 12 m front 180 deg LiDAR (its 8 m 90 deg stereo camera lies inside
+# it), chases the last seen position (pushed 1.5 s along the last velocity) for 8 s (MemoryHunter). 'typical' adds
+# nothing. Every LiDAR is 12 m since match2d c8d7906 (Johnny 2026-12-06: assume every team has a 12 m LiDAR):
+# typical 6 -> 12 m, strong front 10 -> 12 m.
+OPPONENT_LIDAR_RANGE_M = 12.
+STRONG_HUNTER = dict(speed_mps=1.35, sensing_range_m=OPPONENT_LIDAR_RANGE_M, sensing_fov_deg=180., memory_s=8., memory_lead_s=1.5)
 
 
 def friday_scenario(role: str, seed: int, opponent_height_m: float, opponent_kind: str = 'typical') -> dict:
@@ -64,7 +67,7 @@ def friday_scenario(role: str, seed: int, opponent_height_m: float, opponent_kin
         points=[start], parked_yaw=hunter_yaw if opponent_role == 'hunter' else evader_yaw,
         spawn_at_s=60. if opponent_role == 'hunter' else 0., move_at_s=63. if opponent_role == 'hunter' else 0.,
         length_m=.4, width_m=.25, height_m=opponent_height_m, speed_mps=1., yaw_rate_rps=2.5,
-        sensing_range_m=6., sensing_height_m=opponent_height_m - .02,
+        sensing_range_m=OPPONENT_LIDAR_RANGE_M, sensing_height_m=opponent_height_m - .02,
         obstacles=obstacles, sensor_obstacles=sensor_obstacles, patrol=patrol, hide=hide,
         escape=[-4. * sx, -4. * sy], field_limit_m=14.74,
     )
