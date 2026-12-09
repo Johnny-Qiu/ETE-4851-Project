@@ -70,10 +70,24 @@ Ctrl+C = /game/reset + disarm. Hunter: car stands still for the 60 s deployment 
 
 Car on its start pose, then Start (stack up DISARMED, waits for READY), **GO - referee start**, Stop = disarm [event_runner.py
 EVENTS['trader']]. Card settings: start x / y / heading (default 0, 0, 0: **confirm the field start with Johnny**), LiDAR safety
-`creep` (default, 0.10 m/s through the reflex) or `off` (only if J38 says creep fails). The card runs exactly the lines below
+`creep` (default, 0.10 m/s through the reflex) or `off` (only if J38 says creep fails), and Known blocks layout `none` / `proposal`
+(see below). The card runs exactly the lines below
 (`test_friday_runbook.py` compares them); its log is `~/logs/event_trader.log`. `post_localize:=true` is required for Event 4
 (odometry only = 0/40 in sim) [game_car.launch.py]; `safety_creep_mps:=0.10` lets the reflex pass dock speeds, log line
 `safety True (creep 0.10 m/s)` [car.launch.py].
+
+**Blocks:** set Known blocks layout to the organisers' announced layout **if it matches one** (today only `proposal`, from
+`config/event4_blocks.json` = docs/RULES_CHANGES.md); otherwise leave `none` (= the Trader is not told, today's car behaviour). It
+adds `trader_block_layout:=proposal` to the Trader line, and the Trader keeps its prestage waypoints and departure clear of those
+blocks. Evidence: every trader2d run behind the numbers in this runbook knew the proposal blocks (`blocks='proposal'`,
+`tell_trader_blocks=True` are the defaults in simulation/trader2d/trader2d.py): traffic seeds 0-39 38/40 four trades + exit
+(docs/TRADER_ROADMAP.md car_creep table) and held-out seeds 100-199 99/100 (johnny/event4/test_logs/2026-12-09_event4_localization/README.md,
+`fri`). No run measured the car blind of the blocks on this stack, and none on a layout other than `proposal`. With the proposal
+layout the by-hand Trader line is:
+
+```
+ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple trader_block_layout:=proposal
+```
 
 **Backup if the dashboard misbehaves: the same stack by hand, four terminals** (start pose = where the car stands when `game_car`
 starts), everything also into one log file:

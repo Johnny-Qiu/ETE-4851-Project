@@ -5,6 +5,8 @@ the repo checkout at ~/ETE-4851-Project, as race_car.launch.py does.
 
     ros2 launch robot_navigation events_car.launch.py role:=hunter
     ros2 launch robot_navigation events_car.launch.py role:=evader block_layout:=ccw evader_profile:=typical
+    ros2 launch robot_navigation events_car.launch.py role:=trader trader_block_layout:=proposal   # blocks known to the
+                                                     # Trader (config/event4_blocks.json); '' (default) = none known
     TRADER_MIN_REQUEST=0.25 ros2 launch robot_navigation events_car.launch.py role:=trader   # only if 15 % throttle
                                                                      # stalls on grass (DOCK asks 0.08 m/s; trader.py)
 """
@@ -27,7 +29,7 @@ def generate_launch_description():
               'exit_map_file':os.path.join(maps,'events34.yaml'),
               'role':'evader','surface':'grass','tuning_file':str(share/'config/mppi_tuned.json'),
               'controller':'simple','block_layout':'','max_speed':'1.0','event_params_file':'','evader_profile':'',
-              'blocked_detour_s':'0.0','evader_deploy_speed':'0.0','evader_flee_away_deg':'0.0'}
+              'blocked_detour_s':'0.0','evader_deploy_speed':'0.0','evader_flee_away_deg':'0.0','trader_block_layout':''}
     args={name:LaunchConfiguration(name) for name in defaults}
     args['use_sim_time']='false'
     return LaunchDescription([DeclareLaunchArgument(name,default_value=value) for name,value in defaults.items()]+

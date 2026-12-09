@@ -1,6 +1,7 @@
 """EventRunner with fake processes: no car, no ROS, no serial port.
 Run: python3 -m unittest johnny/drive_dashboard/test_event_runner.py"""
 import io
+import json
 import signal
 import sys
 import tempfile
@@ -106,7 +107,7 @@ class EventRunnerTests(unittest.TestCase):
         self.assertTrue(event_runner.EVENTS['trader']['ready'])
         self.assertIn('J38 pending', event_runner.EVENTS['trader']['label'])
         d = check_settings('trader', {})
-        self.assertEqual(d, {'start_x': 0.0, 'start_y': 0.0, 'start_yaw_deg': 0, 'safety': 'creep'})
+        self.assertEqual(d, {'start_x': 0.0, 'start_y': 0.0, 'start_yaw_deg': 0, 'safety': 'creep', 'blocks': 'none'})
         main, go = event_runner.commands('trader', d)
         for part in ('ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10 &',
                      'ros2 launch robot_bringup game_car.launch.py start_x:=0.0 start_y:=0.0 start_yaw:=0.0000 '
@@ -119,7 +120,12 @@ class EventRunnerTests(unittest.TestCase):
         self.assertIn('car.launch.py surface:=grass safety:=false &', off)
         self.assertNotIn('safety_creep_mps', off)
         self.assertIn('start_x:=-1.5 start_y:=0.0 start_yaw:=1.5708 post_localize:=true', off)
-        for bad in ({'safety': 'maybe'}, {'start_x': 99}, {'start_yaw_deg': 400}, {'start_y': 'a'}):
+        self.assertNotIn('trader_block_layout', main)            # default = today's car behaviour
+        blk, _ = event_runner.commands('trader', check_settings('trader', {'blocks': 'proposal'}))
+        self.assertIn('role:=trader controller:=simple trader_block_layout:=proposal &', blk)
+        cfg = json.loads((Path(__file__).resolve().parents[2] / 'ros2_ws/src/robot_navigation/config/event4_blocks.json').read_text())
+        self.assertEqual(event_runner.EVENTS['trader']['settings']['blocks']['choices'], ['none'] + list(cfg['layouts']))
+        for bad in ({'blocks': 'loop'}, {'safety': 'maybe'}, {'start_x': 99}, {'start_yaw_deg': 400}, {'start_y': 'a'}):
             with self.assertRaises(ValueError):
                 check_settings('trader', bad)
 
