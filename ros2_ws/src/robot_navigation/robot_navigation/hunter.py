@@ -65,6 +65,11 @@ class Hunter:
         # earliest point on its line we can reach, cap 2 s), with no
         # goal hold (a 2 s hold at ~1 m/s let it slip past at 0.5 m).
         self.guard_away=False;self.evader_speed=1.2;self.close_m=3.;self.close_lead_s=-1.
+        # Shot gap from a LiDAR track: the track centre is the centroid of the faces we see (nearer than the body
+        # centre) and its PCA yaw is off for a corner view, so the gap reads 0.09-0.14 m short head-on (laptop T2,
+        # SHARED_NOTES 2026-12-08). shot_back_m pushes the box back along the line of sight (0.07 = 0 misses vs the
+        # Friday twin; default 0 until the desktop decides). shot_yaw_vel (yaw from velocity) is worse: keep 0.
+        self.shot_back_m=0.;self.shot_yaw_vel=0.
         # Close-range goals are replaced at most this often (Nav2 replans each one).
         self.close_replan_s=.2
         # Close pursuit only for a target at least this fast: a noisy track of a
@@ -169,7 +174,7 @@ class Hunter:
         self.hidden_zone.setdefault(target.id,zone(target.xy))
         self.lost=replace(target);self.chased=True;self.guard_index=None
         own=corners(o.pose,self.length,self.width)
-        gap=exterior_gap(own,corners((*target.xy,target.yaw),target.length,target.width))
+        gap=self.shot_gap(o,own,target)
         previous=self.previous.get(target.id);self.previous[target.id]=(o.now,gap)
         if holding:return Decision('SHOT_WAIT',velocity=(0.,0.))
         closing=previous is not None and o.now>previous[0] and gap<previous[1]-.001
@@ -255,6 +260,15 @@ class Hunter:
             self.guard_index+=self.guard_dir;q=pts[self.guard_index%n]
         a=math.atan2(q[1],q[0])+self.guard_dir*math.pi/2
         return Decision('GUARD',goal=(*q,a))
+
+    def shot_gap(self,o,own,target):
+        x,y,yaw,L,W=target.x,target.y,target.yaw,target.length,target.width
+        if self.shot_yaw_vel and math.hypot(target.vx,target.vy)>.3:
+            yaw=math.atan2(target.vy,target.vx);L,W=max(L,W,.4),max(min(L,W),.25)
+        if self.shot_back_m:
+            d=math.hypot(x-o.pose[0],y-o.pose[1])
+            if d>1e-6:x+=self.shot_back_m*(x-o.pose[0])/d;y+=self.shot_back_m*(y-o.pose[1])/d
+        return exterior_gap(own,corners((x,y,yaw),L,W))
 
     def predicted(self,track,now):
         """Dead-reckoned copy of a lost track at `now`, kept inside the field."""

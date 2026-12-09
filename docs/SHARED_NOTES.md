@@ -2634,3 +2634,31 @@ Per-match outcomes, revisions, faults and relative evidence paths are in simulat
   still 0/20 (timeouts). **Next = the Event 4 row's Next list in TASKS, step (1):** `python simulation/trader2d/realcar.py
   --seed 0 -v --modes car`, find which reverse gate the follower breaks and why. **Uncommitted:** nothing of this work.
 - Claude (laptop) checkpoint 2026-12-08 ~21:30 (supersedes ~20:30). Event 4 steps (1)+(3) investigated, no code change yet; results + tools in johnny/test_logs/2026-12-08_event4_realcar/ (README.md). **Car mode 0/20 = the `far` reverse gate only** (contacts gone since d5b41cc): prestage heading mismatch (follower 0.6 rad vs Trader PRESTAGE_HEADING_RAD 0.35) -> event_node re-send -> follower backs up 0.6 m at the prestage, 2.2-2.7 m from staging. PRESTAGE_HEADING_RAD 0.6: car 14/20, stand-in 17/20 (was 18); TRADER_PRESTAGE=off: car 15/20, stand-in 13/20. **all_stall20** = DOCK requests 0.08 m/s, a car that stalls below 0.25 never moves; with a 0.30 m/s request floor 14/20 pass, 20/20 four trades. **Next:** Johnny's call on the prestage fix (heading 0.6 for simple, or accept one follower back-up) and on a 0.25 m/s Trader request floor; then the all / all_drift4 failures. **Uncommitted:** none of this work (hardware/mechanical/lidar_spine/ and 2026-12-06_v9_rear_camera/hunter_modes* are not mine).
+
+## 2026-12-08 — Claude (laptop T2): Hunter vs the 12 m Friday scripted Evader (match2d twin)
+
+The laptop has no WSL ROS, so planner_1208g traces (3 escapes: seed02 x2, seed04_opp30) are not readable here
+(asked the desktop for them in TASKS). Instead: **match2d twin of lua/opponent.lua typical_diff** (f3c1e6b,
+`--opponent friday17,friday30`): same friday_scenario hide/escape per seed (test checks equality), 360 deg 12 m,
+flees after 0.35 s of the Hunter closing, < 1.1 m, or 60 s after parking; friday30 = both cars see over cover.
+- Bench (pinwheel, Hunter 1.0 m/s, seeds 1-120 x 17/30 cm, 3-block rng stream): Hunter 237/240; 255 shots, **18 misses,
+  all head-on** (bearing ~0, closing ~1.85 m/s) at a true gap 0.46-0.53 m. (The 4-block stream of hunter_bench: 200/200.)
+- **Cause 1, shot gap reads short:** Hunter estimate vs truth at every shot: +0.09..+0.14 m short, also on hits and when
+  opening (not latency). The tracker (robot_perception tracking.shape, the same code on the car) puts the centre at the
+  centroid of the faces it sees (~0.07 m too near) and its PCA yaw is ~45 deg off for a corner view, so the box corner
+  pokes toward us. Head-on the first ladder shot (est < 0.40) lands at 0.47-0.53 true = miss. In CoppeliaSim (latency +
+  plant) a few more of these = 3 misses / extraction: likely the planner_1208g escapes (s02/s04 both hide at post_1).
+- **Fix candidate (hunter.py hook, default 0, committed):** `shot_back_m` pushes the target box back along the line of
+  sight for the shot gap. 0.07: Friday twin misses 18 -> 0, losses 3 -> 2; league (30 seeds x 12, seeds 9000+): mean
+  82.5 -> 84.7 %, hits 289 -> 297 (ours 77 -> 83, v10 37 -> 50, juker/reverser 93 -> 97, v10diff 97 -> 93 = one match);
+  0.05: 83.1 %. Rejected: lead the target by a shot lead (0.3 s: 74 %, head-on targets come toward us) and yaw from
+  velocity `shot_yaw_vel` (227 misses). Decision left to the desktop (hunter.py owner): Open row in TASKS.
+- **Cause 2, GUARD faces away from the flee lane** (the 2 remaining losses, seeds 18/112 friday17, no shot at all): at 75 s
+  the Hunter is ON the Evader's escape diagonal 4-5 m from the post hide; GUARD pulls it back to orbit the centre with its
+  180 deg LiDAR facing away while the Evader runs down the diagonal behind it; first sight at 2-3 m, 1.5 s before
+  extraction. Proposal for the desktop: in GUARD face outward toward the diagonals, or hold the search point when GUARD
+  starts if it lies on a diagonal.
+- Claude (laptop T2) checkpoint 2026-12-08 ~21:10. **Done:** f3c1e6b (twin), hunter.py `shot_back_m` hook (default 0) +
+  this note. **Next (if the desktop wants):** with the planner_1208g traces, check est vs true gap at the CoppeliaSim
+  beeps; CoppeliaSim re-run s02/s04 with shot_back_m 0.07. **Uncommitted:** nothing. Scratch scripts:
+  C:\Users\johnn\Projects\_scratch\t2_friday_replay.py, t2_shots.py.
