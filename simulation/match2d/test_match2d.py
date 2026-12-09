@@ -277,3 +277,36 @@ def test_friday_twin_parks_then_flees_on_its_timer():
     e = m.evader_sm
     assert e.arrive is not None and e.arrive < 30 and e.flee_reason is not None
     assert not m.result.startswith('hunter_wins_rule')
+
+
+def _hybrid_sees(evader_xy, block_xy, profile='strong_hybrid', seconds=1.5):
+    """Hunter at the origin facing +x; an Evader at evader_xy behind a cinder block at block_xy (both on +x)."""
+    import random as _random
+    from match2d import MultiScanTracker, OPPONENTS
+    cfg = opponent_config(profile, seed=0)
+    hunter = Car('hunter', cfg.hunter, pose=(0., 0., 0.))
+    evader = Car('evader', CarConfig(), pose=(*evader_xy, math.pi / 2))
+    block = (*block_xy, math.pi / 2, .4064, .2032)
+    sens = OPPONENTS[profile]['hunter_sensors']
+    rng = _random.Random(1)
+    if any(s.see_over is not None for s in sens):
+        tr = MultiScanTracker(ScanTracker(rng, cfg, cfg.hunter, [], range_m=s.range, fov_deg=s.fov_deg,
+                                          see_over=bool(s.see_over)) for s in sens)
+    else:
+        tr = ScanTracker(rng, cfg, cfg.hunter, [], range_m=12., fov_deg=180.)
+    seen, t = False, 0.
+    while t < seconds:
+        tracks = tr.observe(t, hunter, evader, [], [block], False)
+        seen = seen or any(not (x.known_post or x.grey_block) for x in tracks)
+        t += .1
+    return seen
+
+
+def test_strong_hybrid_camera_sees_over_a_block_lidar_does_not():
+    from match2d import Match, MultiScanTracker, ScanTracker as ST
+    assert _hybrid_sees((5.5, 0.), (5., 0.))                         # behind a block, 5.5 m: the high camera sees it
+    assert not _hybrid_sees((10., 0.), (9.5, 0.))                    # behind a block, 10 m: beyond the 8 m camera
+    assert _hybrid_sees((10., 0.), (9.5, 3.))                        # open, 10 m: the LiDAR sees it
+    assert not _hybrid_sees((5.5, 0.), (5., 0.), profile='strong')   # old strong (short): blocked for every sensor
+    assert isinstance(Match(opponent_config('strong_hybrid', seed=3)).trackers['hunter'], MultiScanTracker)
+    assert isinstance(Match(opponent_config('strong', seed=3)).trackers['hunter'], ST)   # existing profiles unchanged
