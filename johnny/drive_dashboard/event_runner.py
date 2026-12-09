@@ -14,7 +14,7 @@ closes the port), runs the event's own program(s), and reopens the bridge when t
           arm + /game/start, prints the game; Stop = Ctrl+C = /game/reset + disarm, then the stack goes down.
   trader  (2026-12-09) Event 4, the J38 stack: car.launch.py surface:=grass safety_creep_mps:=0.10 (or safety:=false, the
           J38 fallback) + game_car.launch.py post_localize:=true (post fits move map->odom; Event 4 needs it) +
-          events_car.launch.py role:=trader controller:=simple, then game_go.py --check. GO = game_go.py --go as event3.
+          events_car.launch.py role:=trader controller:=simple [trader_block_layout:=<layout>], then game_go.py --check. GO = game_go.py --go as event3.
           J38 (dock with LiDAR safety on, grass) is still pending: the card says so. Hand-typed backup: docs/FRIDAY_RUNBOOK.md.
 
 Safety: stop() sends SIGINT to each program's process group (the programs disarm on Ctrl+C), then SIGTERM /
@@ -82,7 +82,12 @@ EVENTS = {
                                                    default=0, min=-180, max=180),
                              # J38 (TASKS): (1) creep passes the dock with the LiDAR reflex on; (2) only if it fails,
                              # safety off (no reflex: a marshal watches the back wall).
-                             'safety': dict(label='LiDAR safety (J38 pending)', default='creep', choices=['creep', 'off'])},
+                             'safety': dict(label='LiDAR safety (J38 pending)', default='creep', choices=['creep', 'off']),
+                             # config/event4_blocks.json layouts ('proposal' = the docs/RULES_CHANGES.md block proposal);
+                             # none = the Trader is not told where blocks are (today's car behaviour). Set it to the
+                             # organisers' announced layout only if it matches one of these.
+                             'blocks': dict(label="Known blocks layout (none unless the organisers' layout matches)",
+                                            default='none', choices=['none', 'proposal'])},
                    note='J38 NOT DONE YET: the dock with LiDAR safety on has not been run on grass. Car ON ITS START POSE '
                         '(the pose you enter; the EKF starts at zero there) before Start: Start brings the stack up DISARMED '
                         'and waits for READY. GO at the referee signal arms and starts the game. Stop disarms. Safety = creep '
@@ -143,7 +148,8 @@ def commands(event, settings):
             f'ros2 launch robot_bringup game_car.launch.py start_x:={settings["start_x"]:.1f} '
             f'start_y:={settings["start_y"]:.1f} start_yaw:={math.radians(settings["start_yaw_deg"]):.4f} '
             'post_localize:=true beeper_dry_run:=false',
-            'ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple']
+            'ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple'
+            + (f' trader_block_layout:={settings["blocks"]}' if settings['blocks'] != 'none' else '')]
         check = f'python3 -u "{REPO}/johnny/event3/game_go.py" --check --wait 150'
         return (ROS_SETUP + ' & '.join(launches) + f' & sleep 3; {check}; wait',
                 ROS_SETUP + f'exec python3 -u "{REPO}/johnny/event3/game_go.py" --go')
