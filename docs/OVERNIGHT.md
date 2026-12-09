@@ -179,3 +179,4 @@ work): write a "Codex handoff" in SHARED_NOTES (done / next / uncommitted), push
   test. Fix d80d434: lane-width unwrap (neighbour-lane frames correct the estimate; no re-lock one lane over).
   50 % sim runs never stop (drivetrain odometry under-reads downhill, known sim artifact). Friday parameters + J31
   in SHARED_NOTES / TASKS.
+- 19:10 planner: **Evader never reached HIDE before 50 s in CoppeliaSim (all 12 planner_1208d runs, time_to_hide 50.6-50.8 s)**: re-sent reached goal -> follower backed up every ~4 s. Fixed both sides (e966c4f: Evader DEPLOY_SETTLE, 55; follower succeeds on a re-sent goal it sits on), live before c7_hu_mppi_typ. 55 (match2d split): FLEE 1.5 beats 1.2 (strong short 25 vs 14 %); deploy at 1.5 too would add ~20 pts short -> decided by J31. C5 done (93): lane filter calm at the measured 0.52 s delay, lane-width unwrap fix; daylight test = J32. 93 next: scripted CoppeliaSim opponents at 12 m (worktree; live after C7).
