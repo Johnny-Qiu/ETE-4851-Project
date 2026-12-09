@@ -2777,3 +2777,9 @@ Next is Johnny's J33 field check. This handoff is the only uncommitted change fr
   **Desktop: trader.py + test_trader_prestage.py changed on johnny/dev (13dc17b), cherry-pick to sim/event3 if CoppeliaSim Trader runs
   should use it.** Earlier: post_fit_check.py + J37 (a767bca, 2bfb696), realcar `car_drift4` mode (46f863d). **Next:** car_drift4 route
   failures (2.0-2.2 m reverse budget after drift); replay J37 scans when Johnny sends them. **Uncommitted:** none.
+- Claude (laptop T1) checkpoint 2026-12-09 ~04:55 (the ~02:00 session ended without one). **Done 02:02:** cdb2d2c goal_follower.py
+  (tight re-approach only after SUCCEEDED; a yaw-goal back-up steers onto the goal axis, `reverse_axis_m` 2.0): trader2d car_drift4
+  s20-39 15 -> 19/20, car unchanged; already merged into sim/event3 by the desktop (f2db0b5) = live for Event 3 CoppeliaSim too.
+  **Now:** the 4 remaining car/car_drift4 failures (s0-19) are the follower's yaw retry AT the corner prestage (1.8-2.3 m from staging,
+  heading 0.9-1.2 rad off; staging reverse zone 1.10 m): sweeping PRESTAGE_HEADING_SIMPLE_RAD 1.0 / 1.2 / any on seeds 0-39.
+  **Uncommitted:** none.
