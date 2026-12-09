@@ -19,6 +19,15 @@ Daylight is ~07:00-16:45: J32 (cameras) must be done before dark, so start it by
 | 6 | **J29** Evader, then **J30** Hunter from the dashboard, ~13 m open grass | 40 min | The Friday Event 3 stack end to end |
 | 7 | **J32** Event 2 lane-filter runs (section below), DAYLIGHT | 1 h | Friday Event 2 mode |
 
+**Report after each event run (Pi, no ROS needed; paste the J.. PASS/FAIL block to Claude).** GO = `game_go.py --go`
+now writes `~/logs/game_go_<date_time>.jsonl` (needs the 75d6fba pull):
+- J29: `python3 johnny/diagnostics/event_run_report.py --test J29 --out ~/logs/report_j29.txt`
+- J30: `python3 johnny/diagnostics/event_run_report.py --test J30 --out ~/logs/report_j30.txt`
+- J38: start the Trader with GO too, logging both into one file:
+  `car.launch.py surface:=grass safety_creep_mps:=0.10 2>&1 | tee ~/logs/event_trader.log`, then
+  `python3 johnny/event3/game_go.py --go | tee -a ~/logs/event_trader.log`; afterwards
+  `python3 johnny/diagnostics/event_run_report.py --test J38 --event-log ~/logs/event_trader.log --out ~/logs/report_j38.txt`
+
 Skip J28 (MPPI): Friday is `controller:=simple` for both roles. If a step fails, send the log and move to the next
 step that does not depend on it (for example, J32 only needs steps 1-3).
 
