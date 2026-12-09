@@ -1,0 +1,5 @@
+beep keys: ['completed', 'duration_s', 'elapsed_s', 'post', 'role', 'valid']
+trader_01_seed20261201: success=True outcome=exited; visited=4; score=pending_penalty trades=4 contacts=0 time=None restart-like=0 [] beep_gaps=[0.064, 0.065, 0.059, 0.065] dock_mean_speed=[0.079, 0.079, 0.078, 0.078]
+trader_02_seed20261201: success=True outcome=exited; visited=4; score=pending_penalty trades=4 contacts=0 time=None restart-like=0 [] beep_gaps=[0.063, 0.064, 0.065, 0.059] dock_mean_speed=[0.079, 0.078, 0.079, 0.078]
+trader_03_seed20261201: success=True outcome=exited; visited=4; score=pending_penalty trades=4 contacts=0 time=None restart-like=0 [] beep_gaps=[0.064, 0.063, 0.059, 0.065] dock_mean_speed=[0.079, 0.079, 0.078, 0.079]
+trader_04_seed20261201: success=True outcome=exited; visited=4; score=pending_penalty trades=4 contacts=0 time=None restart-like=0 [] beep_gaps=[0.064, 0.063, 0.064, 0.064] dock_mean_speed=[0.079, 0.079, 0.079, 0.08]

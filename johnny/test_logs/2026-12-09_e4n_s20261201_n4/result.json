@@ -1,0 +1,3312 @@
+{
+  "completed": 4,
+  "required": 4,
+  "complete": true,
+  "roles": {
+    "trader": {
+      "completed": 4,
+      "required": 4,
+      "acceptance_passes": 4,
+      "objective_completions": 4,
+      "policy_valid_wins": 4,
+      "out_of_bounds": 0,
+      "collision_runs": 0,
+      "time_used_s": [
+        273.8,
+        272.14000000000004,
+        271.92,
+        270.84000000000003
+      ],
+      "valid_trades": [
+        4,
+        4,
+        4,
+        4
+      ]
+    }
+  },
+  "runs": [
+    {
+      "name": "trader_01_seed20261201",
+      "role": "trader",
+      "acceptance_passed": true,
+      "objective_complete": true,
+      "policy_valid_win": true,
+      "time_used_s": 273.8,
+      "collision_steps": 0,
+      "out_of_bounds": false,
+      "policy_passed": true,
+      "score": {
+        "points": null,
+        "valid_trades": 4,
+        "valid_hit": false,
+        "extraction_verified": false,
+        "shots_requested": 0,
+        "note": "Organizer point/penalty formula unconfirmed; actual achievements and policy validity reported separately"
+      },
+      "maximum_departure_reverse_m": 0.8051647765768167,
+      "outcome": "exited; visited=4; score=pending_penalty",
+      "error": null,
+      "timing_passed": true,
+      "delivery_passed": true
+    },
+    {
+      "name": "trader_02_seed20261201",
+      "role": "trader",
+      "acceptance_passed": true,
+      "objective_complete": true,
+      "policy_valid_win": true,
+      "time_used_s": 272.14000000000004,
+      "collision_steps": 0,
+      "out_of_bounds": false,
+      "policy_passed": true,
+      "score": {
+        "points": null,
+        "valid_trades": 4,
+        "valid_hit": false,
+        "extraction_verified": false,
+        "shots_requested": 0,
+        "note": "Organizer point/penalty formula unconfirmed; actual achievements and policy validity reported separately"
+      },
+      "maximum_departure_reverse_m": 0.7956159669141329,
+      "outcome": "exited; visited=4; score=pending_penalty",
+      "error": null,
+      "timing_passed": true,
+      "delivery_passed": true
+    },
+    {
+      "name": "trader_03_seed20261201",
+      "role": "trader",
+      "acceptance_passed": true,
+      "objective_complete": true,
+      "policy_valid_win": true,
+      "time_used_s": 271.92,
+      "collision_steps": 0,
+      "out_of_bounds": false,
+      "policy_passed": true,
+      "score": {
+        "points": null,
+        "valid_trades": 4,
+        "valid_hit": false,
+        "extraction_verified": false,
+        "shots_requested": 0,
+        "note": "Organizer point/penalty formula unconfirmed; actual achievements and policy validity reported separately"
+      },
+      "maximum_departure_reverse_m": 0.8064424778328414,
+      "outcome": "exited; visited=4; score=pending_penalty",
+      "error": null,
+      "timing_passed": true,
+      "delivery_passed": true
+    },
+    {
+      "name": "trader_04_seed20261201",
+      "role": "trader",
+      "acceptance_passed": true,
+      "objective_complete": true,
+      "policy_valid_win": true,
+      "time_used_s": 270.84000000000003,
+      "collision_steps": 0,
+      "out_of_bounds": false,
+      "policy_passed": true,
+      "score": {
+        "points": null,
+        "valid_trades": 4,
+        "valid_hit": false,
+        "extraction_verified": false,
+        "shots_requested": 0,
+        "note": "Organizer point/penalty formula unconfirmed; actual achievements and policy validity reported separately"
+      },
+      "maximum_departure_reverse_m": 0.7952031905545968,
+      "outcome": "exited; visited=4; score=pending_penalty",
+      "error": null,
+      "timing_passed": true,
+      "delivery_passed": true
+    }
+  ],
+  "scope": "Fixed-seed QA variations, oracle observations/truth localization, native real-time plant. Small N cannot establish win probability. Failed scenarios retained. Points unconfirmed.",
+  "seed": 20261201,
+  "full_results": [
+    {
+      "success": true,
+      "scenario": {
+        "name": "trader_01_seed20261201",
+        "role": "trader",
+        "start_pose": [
+          0.060189920785120476,
+          -0.21075685498051033,
+          1.6013370452174573
+        ],
+        "maximum_wall_s": 450.0,
+        "tag_fixture_range_m": 1.5,
+        "benchmark": {
+          "seed": 20261201,
+          "role_index": 1,
+          "start_position_range_m": [
+            -0.25,
+            0.25
+          ],
+          "start_yaw_range_rad": [
+            -3.141592653589793,
+            3.141592653589793
+          ],
+          "note": "Explicit QA staging variation around prescribed centre; not a measured start distribution or competition randomization rule"
+        }
+      },
+      "truth_localization": true,
+      "perception_mode": "oracle",
+      "forward_only": false,
+      "align_deployment": false,
+      "tag_source": "oracle geometry gated by real front scan; not image detection",
+      "surface": "grass",
+      "controller": "simple",
+      "evader_profile": "default",
+      "friday": false,
+      "camera_rendering": true,
+      "tuning": null,
+      "scene_sha256": "89638ffda31b07c13bdecc994144e533cb0fb372e9dc0d9ef57500ced445d9cf",
+      "source_revision": "a6a7f94c456472ae22b40061f5d0a9aaa36cabd5",
+      "source_sha256": {
+        "simulation/coppeliasim/runtime/event_match.py": "a1a99a7b537bc4ad0edb2ae660c8be80d6a11314e2fd243544e5810447e873a3",
+        "simulation/coppeliasim/lua/opponent.lua": "c3d417be966c6011ad366bb07500ee30d130488330b28814c6bde2783fbb552f",
+        "simulation/coppeliasim/lua/trader_opponent.lua": "763a5333a11f28528a2df1f5eacbc1b629029ca76254666b24ccab93e444ba82",
+        "ros2_ws/src/robot_navigation/robot_navigation/events.py": "2aa3fffff2377a620a1bc852d1d36a4df49c6e180eaddc6f760a9ae112c279f5",
+        "ros2_ws/src/robot_navigation/robot_navigation/event_node.py": "2ff2a8cfce4ebf230ffbdbc1da714c1bbfd8ce1ee1d113e83758d4b7aaa213f6",
+        "ros2_ws/src/robot_navigation/robot_navigation/sim_game_inputs.py": "4867d3f92ca65a8398f94902072d1a48c15ae3ea4e85fc7d112b573a3dcefc40",
+        "ros2_ws/src/robot_navigation/robot_navigation/parameters.py": "946be93ca36d52ce8ec5e97b69e19e0bd7158940dc314ce2922ab4bf956dc0f1",
+        "ros2_ws/src/robot_navigation/robot_navigation/simulation_fixtures.py": "7c0c7994dce01badb473cd9f6de9527666f334ea9af5f33c44cf09c8278bd77a",
+        "ros2_ws/src/robot_navigation/robot_navigation/bridge.py": "d7bd7ae2d6e2a39943e9f18efe2b794017909962a5f169929f1de1d4b14995d2",
+        "ros2_ws/src/robot_navigation/robot_navigation/trader.py": "51323d9804aa93deb8bab7f382c25e1767857117acfd35e400f3683232ab5ac5"
+      },
+      "launch_to_ready_wall_s": 2.618497434000002,
+      "prestart_motion_passed": true,
+      "controller_parameters": {
+        "use_sim_time": true,
+        "plan_radius": 0.7,
+        "max_speed": 1.0,
+        "block_layout": ""
+      },
+      "planner_model": "nav2_navfn_planner::NavfnPlanner",
+      "real_time_factor": 0.9999910248778361,
+      "terminal_reached": true,
+      "referee": {
+        "referee_start_s": 3.8000000000000003,
+        "elapsed_s": 274.6,
+        "perception_mode": "oracle",
+        "tag_source": "geometry fixture gated by front LiDAR, not image detection",
+        "valid_hit": false,
+        "referee_visited": [
+          "post_1",
+          "post_2",
+          "post_3",
+          "post_4"
+        ],
+        "beeps": [
+          {
+            "elapsed_s": 36.88,
+            "duration_s": 0.5,
+            "role": "trader",
+            "valid": true,
+            "post": "post_3",
+            "completed": true
+          },
+          {
+            "elapsed_s": 103.019999999,
+            "duration_s": 0.5,
+            "role": "trader",
+            "valid": true,
+            "post": "post_1",
+            "completed": true
+          },
+          {
+            "elapsed_s": 170.08,
+            "duration_s": 0.5,
+            "role": "trader",
+            "valid": true,
+            "post": "post_2",
+            "completed": true
+          },
+          {
+            "elapsed_s": 236.92000000000002,
+            "duration_s": 0.5,
+            "role": "trader",
+            "valid": true,
+            "post": "post_4",
+            "completed": true
+          }
+        ],
+        "opponent_move_at_s": null,
+        "collision_steps": 0,
+        "out_of_bounds": false,
+        "core": {
+          "state": "DONE",
+          "result": "exited; visited=4; score=pending_penalty",
+          "goal": null,
+          "elapsed_s": 273.78000000000003,
+          "visited": [
+            "post_1",
+            "post_2",
+            "post_3",
+            "post_4"
+          ],
+          "attempted": [],
+          "shots": 0,
+          "departure_policy": {
+            "reverse_target_m": 0.8,
+            "reverse_cutoff_m": 0.785,
+            "reverse_limit_m": 0.85,
+            "turn_speed_mps": 0.08,
+            "turn_radius_m": 0.39650978421644145,
+            "turn_angle_rad": 1.5707963267948966,
+            "turn_stop_lead_rad": 0.01614083751463357,
+            "stopped_hold_s": 0.29,
+            "minimum_audited_turn_rad": 1.4707963267948965,
+            "route_reverse_limit_m": 1.6,
+            "staging_reverse_zone_m": 1.0994352391109647,
+            "tangent_distance_m": 0.7,
+            "tangent_speed_mps": 0.2,
+            "handoff_heading_tolerance_rad": 0.05,
+            "handoff_audit_heading_rad": 0.1,
+            "handoff_clearance_m": 0.8450353825670565,
+            "footprint_radius_m": 0.22086461535501117,
+            "worst_effective_turn_radius_m": 0.41428531187797674,
+            "dock_center_min_m": -0.0040200355322377035,
+            "heading_error_bound_rad": 0.21010711757585915,
+            "clearance_margin_m": 0.05,
+            "authorization": "Former0.25m explicitly confirmed as retunable strategy target by user,2026-12-01; geometry/J6 unchanged"
+          },
+          "flee_reason": null,
+          "hunter_seen": null
+        }
+      },
+      "transitions": [
+        {
+          "elapsed_s": 0.1200000000000001,
+          "state": "GO_TO_POST",
+          "pose": [
+            0.06019741304099467,
+            -0.2107564011538333,
+            1.6013438630231056
+          ],
+          "result": "prestage"
+        },
+        {
+          "elapsed_s": 24.099999999,
+          "state": "STAGE_STOP",
+          "pose": [
+            8.637014746857117,
+            -8.636228830114293,
+            2.3128494368912644
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 24.259999999,
+          "state": "DOCK",
+          "pose": [
+            8.625466413416275,
+            -8.623657596706446,
+            2.3146038697460183
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 36.92000000000001,
+          "state": "BEEP",
+          "pose": [
+            7.929190413786751,
+            -7.929618958327995,
+            2.355856701509174
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 37.400000000000006,
+          "state": "UNDOCK",
+          "pose": [
+            7.925494817392383,
+            -7.9259244893630125,
+            2.355770393393344
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 47.720000000000006,
+          "state": "UNDOCK_STOP",
+          "pose": [
+            8.469237129475273,
+            -8.49894921623877,
+            2.30436286604758
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 48.120000000000005,
+          "state": "DEPART_TURN",
+          "pose": [
+            8.472693347314157,
+            -8.502797536419559,
+            2.304077733389734
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 56.60000000000001,
+          "state": "DEPART_STOP",
+          "pose": [
+            8.495534924721357,
+            -7.912864344107862,
+            0.7482050478912388
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 57.260000000000005,
+          "state": "DEPART_PULL",
+          "pose": [
+            8.5074504799031,
+            -7.90228785867659,
+            0.7239762562116069
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 61.2,
+          "state": "DEPART_ALIGN",
+          "pose": [
+            9.034157009203282,
+            -7.414577483249476,
+            0.770046512645634
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 65.36000000000001,
+          "state": "DEPART_CLEAR_STOP",
+          "pose": [
+            9.180608731297243,
+            -7.101934018880744,
+            1.5716552164789905
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 65.80000000000001,
+          "state": "DEPART_COMPLETE",
+          "pose": [
+            9.180716990183473,
+            -7.094499617485951,
+            1.588372760352786
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 65.86000000000001,
+          "state": "GO_TO_POST",
+          "pose": [
+            9.180716990183473,
+            -7.094499617485951,
+            1.588372760352786
+          ],
+          "result": "prestage"
+        },
+        {
+          "elapsed_s": 89.85999999900001,
+          "state": "STAGE_STOP",
+          "pose": [
+            8.651861209007565,
+            8.66069347718875,
+            -2.299778106871881
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 90.019999999,
+          "state": "DOCK",
+          "pose": [
+            8.637220043520742,
+            8.64426481719088,
+            -2.302614215112546
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 103.05999999900001,
+          "state": "BEEP",
+          "pose": [
+            7.930064306284313,
+            7.929664092626675,
+            -2.3560216463720494
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 103.55999999900001,
+          "state": "UNDOCK",
+          "pose": [
+            7.925334894933389,
+            7.924934813362448,
+            -2.356181250085225
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 113.89999999900002,
+          "state": "UNDOCK_STOP",
+          "pose": [
+            8.497618827761613,
+            8.466107564763007,
+            -2.4118432927318425
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 114.379999999,
+          "state": "DEPART_TURN",
+          "pose": [
+            8.501430813656254,
+            8.46952830373676,
+            -2.4122464944379387
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 123.019999999,
+          "state": "DEPART_STOP",
+          "pose": [
+            7.914321309698731,
+            8.49727330009396,
+            2.314747644549897
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 123.739999999,
+          "state": "DEPART_PULL",
+          "pose": [
+            7.903899002940655,
+            8.50845530313315,
+            2.2929786970079777
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 127.69999999900001,
+          "state": "DEPART_ALIGN",
+          "pose": [
+            7.416130813489738,
+            9.035716095244833,
+            2.3416950236048453
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 131.859999999,
+          "state": "DEPART_CLEAR_STOP",
+          "pose": [
+            7.108662159431168,
+            9.179611047982476,
+            3.137639893169504
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 132.359999999,
+          "state": "DEPART_COMPLETE",
+          "pose": [
+            7.097553735281263,
+            9.17970183789309,
+            -3.123339901524752
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 132.419999999,
+          "state": "GO_TO_POST",
+          "pose": [
+            7.097551351095472,
+            9.17970183789309,
+            -3.123339901524752
+          ],
+          "result": "prestage"
+        },
+        {
+          "elapsed_s": 156.68,
+          "state": "STAGE_STOP",
+          "pose": [
+            -8.666776593643487,
+            8.653989393830765,
+            -0.7255831718312828
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 156.85999999999999,
+          "state": "DOCK",
+          "pose": [
+            -8.650384815313057,
+            8.639468237127248,
+            -0.7290223663376421
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 170.12,
+          "state": "BEEP",
+          "pose": [
+            -7.927675942016189,
+            7.92809786077527,
+            -0.7852894256691688
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 170.6,
+          "state": "UNDOCK",
+          "pose": [
+            -7.924108096433649,
+            7.924526000523744,
+            -0.7853297945080695
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 181.08,
+          "state": "UNDOCK_STOP",
+          "pose": [
+            -8.465864959613159,
+            8.497017322447942,
+            -0.8403600431694401
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 181.48,
+          "state": "DEPART_TURN",
+          "pose": [
+            -8.470335161823256,
+            8.502002191171492,
+            -0.8408664376358592
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 190.2,
+          "state": "DEPART_STOP",
+          "pose": [
+            -8.500446034179767,
+            7.915687069718912,
+            -2.4003178405440124
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 190.8,
+          "state": "DEPART_PULL",
+          "pose": [
+            -8.499677020460126,
+            7.916453854154873,
+            -2.4062078896452332
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 194.8,
+          "state": "DEPART_ALIGN",
+          "pose": [
+            -9.017215944545917,
+            7.424574112765425,
+            -2.3560432481644535
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 198.92,
+          "state": "DEPART_CLEAR_STOP",
+          "pose": [
+            -9.16073237215658,
+            7.118331087074345,
+            -1.5719666267699108
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 199.32,
+          "state": "DEPART_COMPLETE",
+          "pose": [
+            -9.160866511806594,
+            7.1172821833213895,
+            -1.5634282803288813
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 199.36,
+          "state": "GO_TO_POST",
+          "pose": [
+            -9.160866511806594,
+            7.117283136995706,
+            -1.5634282803288813
+          ],
+          "result": "prestage"
+        },
+        {
+          "elapsed_s": 223.64000000000001,
+          "state": "STAGE_STOP",
+          "pose": [
+            -8.640170576397177,
+            -8.649412278869606,
+            0.8384771786149595
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 223.8,
+          "state": "DOCK",
+          "pose": [
+            -8.631118626685675,
+            -8.639307713769508,
+            0.8367284069424512
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 236.96,
+          "state": "BEEP",
+          "pose": [
+            -7.930271319713882,
+            -7.929770004374877,
+            0.785346074493974
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 237.5,
+          "state": "UNDOCK",
+          "pose": [
+            -7.926605702740236,
+            -7.926123073417596,
+            0.7853418386978431
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 248.06,
+          "state": "UNDOCK_STOP",
+          "pose": [
+            -8.505256122615098,
+            -8.46799178567606,
+            0.7183332473519447
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 248.4,
+          "state": "DEPART_TURN",
+          "pose": [
+            -8.506742787868033,
+            -8.46933308589376,
+            0.7179985553019397
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 256.72,
+          "state": "DEPART_STOP",
+          "pose": [
+            -8.46492573635885,
+            -7.91551504844446,
+            2.2730807654271086
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 257.4,
+          "state": "DEPART_PULL",
+          "pose": [
+            -8.472637393789002,
+            -7.905923021005447,
+            2.2865000682449583
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 261.36,
+          "state": "DEPART_ALIGN",
+          "pose": [
+            -8.952709133623738,
+            -7.387968669521289,
+            2.3507219180260557
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 266.32,
+          "state": "DEPART_CLEAR_STOP",
+          "pose": [
+            -9.319947843017276,
+            -7.25052468622595,
+            -2.9896992507056472
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 266.92,
+          "state": "DEPART_COMPLETE",
+          "pose": [
+            -9.330366598827476,
+            -7.251578017454163,
+            -2.971113747163173
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 267.0,
+          "state": "EXIT",
+          "pose": [
+            -9.330366598827476,
+            -7.251578017454163,
+            -2.971113747163173
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 273.8,
+          "state": "DONE",
+          "pose": [
+            -15.148205884749192,
+            -7.295691390763517,
+            -3.141112457135961
+          ],
+          "result": "exited; visited=4; score=pending_penalty"
+        }
+      ],
+      "extraction_verified_from_truth_pose": false,
+      "outcome": "exited; visited=4; score=pending_penalty",
+      "won": true,
+      "collision_steps": 0,
+      "final_pose": [
+        -15.251201220707598,
+        -7.295785904233999,
+        -3.1384713632728647
+      ],
+      "departure_policy": {
+        "reverse_target_m": 0.8,
+        "reverse_cutoff_m": 0.785,
+        "reverse_limit_m": 0.85,
+        "turn_speed_mps": 0.08,
+        "turn_radius_m": 0.39650978421644145,
+        "turn_angle_rad": 1.5707963267948966,
+        "turn_stop_lead_rad": 0.01614083751463357,
+        "stopped_hold_s": 0.29,
+        "minimum_audited_turn_rad": 1.4707963267948965,
+        "route_reverse_limit_m": 1.6,
+        "staging_reverse_zone_m": 1.0994352391109647,
+        "tangent_distance_m": 0.7,
+        "tangent_speed_mps": 0.2,
+        "handoff_heading_tolerance_rad": 0.05,
+        "handoff_audit_heading_rad": 0.1,
+        "handoff_clearance_m": 0.8450353825670565,
+        "footprint_radius_m": 0.22086461535501117,
+        "worst_effective_turn_radius_m": 0.41428531187797674,
+        "dock_center_min_m": -0.0040200355322377035,
+        "heading_error_bound_rad": 0.21010711757585915,
+        "clearance_margin_m": 0.05,
+        "authorization": "Former0.25m explicitly confirmed as retunable strategy target by user,2026-12-01; geometry/J6 unchanged"
+      },
+      "undock_checks": [
+        {
+          "post": "post_3",
+          "reverse_distance_m": 0.7953112062124894,
+          "forward_departure_verified": true,
+          "stopped_turn_verified": true,
+          "minimum_turn_rad": 1.4707963267948965,
+          "observed_stopped_turn_rad": 1.5765686406857173,
+          "clearance_stop_verified": true,
+          "departure_verified_at_s": 70.0,
+          "route_target_xy": [
+            8.472771002341817,
+            8.472771002341817
+          ],
+          "additional_route_reverse_max_target_distance_m": null,
+          "total_reverse_until_next_trade_or_end_m": 0.7953112062124894,
+          "additional_route_reverse_m": 0.0,
+          "limit_m": 0.85,
+          "passed": true
+        },
+        {
+          "post": "post_1",
+          "reverse_distance_m": 0.7932891597462193,
+          "forward_departure_verified": true,
+          "stopped_turn_verified": true,
+          "minimum_turn_rad": 1.4707963267948965,
+          "observed_stopped_turn_rad": 1.5776112924654877,
+          "clearance_stop_verified": true,
+          "departure_verified_at_s": 136.46,
+          "route_target_xy": [
+            -8.472771002341817,
+            8.472771002341817
+          ],
+          "additional_route_reverse_max_target_distance_m": null,
+          "total_reverse_until_next_trade_or_end_m": 0.7933434748577759,
+          "additional_route_reverse_m": 5.4315111556624274e-05,
+          "limit_m": 0.85,
+          "passed": true
+        },
+        {
+          "post": "post_2",
+          "reverse_distance_m": 0.8051647765768167,
+          "forward_departure_verified": true,
+          "stopped_turn_verified": true,
+          "minimum_turn_rad": 1.4707963267948965,
+          "observed_stopped_turn_rad": 1.5685306849620506,
+          "clearance_stop_verified": true,
+          "departure_verified_at_s": 203.46,
+          "route_target_xy": [
+            -8.472771002341817,
+            -8.472771002341817
+          ],
+          "additional_route_reverse_max_target_distance_m": null,
+          "total_reverse_until_next_trade_or_end_m": 0.8051647765768167,
+          "additional_route_reverse_m": 0.0,
+          "limit_m": 0.85,
+          "passed": true
+        },
+        {
+          "post": "post_4",
+          "reverse_distance_m": 0.7948959284037698,
+          "forward_departure_verified": true,
+          "stopped_turn_verified": true,
+          "minimum_turn_rad": 1.4707963267948965,
+          "observed_stopped_turn_rad": 1.5685993545941082,
+          "clearance_stop_verified": true,
+          "departure_verified_at_s": 271.16,
+          "route_target_xy": [
+            -15.540000000000001,
+            -8.46933308589376
+          ],
+          "additional_route_reverse_max_target_distance_m": null,
+          "total_reverse_until_next_trade_or_end_m": 0.7948959284037698,
+          "additional_route_reverse_m": 0.0,
+          "limit_m": 0.85,
+          "passed": true
+        }
+      ],
+      "undock_passed": true,
+      "route_reverse_passed": true,
+      "sensor_hz": {
+        "front": 29.999281454336426,
+        "rear": 29.999281454336426,
+        "wheel": 25.0,
+        "imu": 25.0,
+        "scan": 10.0
+      },
+      "arrival_gap_p95_wall_s": {
+        "front": 0.04982577900000251,
+        "rear": 0.049851493000005576,
+        "wheel": 0.06701388999999836,
+        "imu": 0.06733723599998598,
+        "scan": 0.11442875299999855
+      },
+      "timing_passed": true,
+      "delivery_passed": true,
+      "nav_command_range": {
+        "vx": [
+          0.0,
+          0.9999999999981865
+        ],
+        "vy": [
+          0.0,
+          0.0
+        ],
+        "wz": [
+          -1.179158664595014,
+          1.100988946192881
+        ]
+      }
+    },
+    {
+      "success": true,
+      "scenario": {
+        "name": "trader_02_seed20261201",
+        "role": "trader",
+        "start_pose": [
+          0.18105260273210627,
+          0.09051863397557236,
+          1.8470457218899927
+        ],
+        "maximum_wall_s": 450.0,
+        "tag_fixture_range_m": 1.5,
+        "benchmark": {
+          "seed": 20261201,
+          "role_index": 2,
+          "start_position_range_m": [
+            -0.25,
+            0.25
+          ],
+          "start_yaw_range_rad": [
+            -3.141592653589793,
+            3.141592653589793
+          ],
+          "note": "Explicit QA staging variation around prescribed centre; not a measured start distribution or competition randomization rule"
+        }
+      },
+      "truth_localization": true,
+      "perception_mode": "oracle",
+      "forward_only": false,
+      "align_deployment": false,
+      "tag_source": "oracle geometry gated by real front scan; not image detection",
+      "surface": "grass",
+      "controller": "simple",
+      "evader_profile": "default",
+      "friday": false,
+      "camera_rendering": true,
+      "tuning": null,
+      "scene_sha256": "89638ffda31b07c13bdecc994144e533cb0fb372e9dc0d9ef57500ced445d9cf",
+      "source_revision": "8f0b26de0fac353dfe6a4b4be6f263e4b07dfae5",
+      "source_sha256": {
+        "simulation/coppeliasim/runtime/event_match.py": "a1a99a7b537bc4ad0edb2ae660c8be80d6a11314e2fd243544e5810447e873a3",
+        "simulation/coppeliasim/lua/opponent.lua": "c3d417be966c6011ad366bb07500ee30d130488330b28814c6bde2783fbb552f",
+        "simulation/coppeliasim/lua/trader_opponent.lua": "763a5333a11f28528a2df1f5eacbc1b629029ca76254666b24ccab93e444ba82",
+        "ros2_ws/src/robot_navigation/robot_navigation/events.py": "2aa3fffff2377a620a1bc852d1d36a4df49c6e180eaddc6f760a9ae112c279f5",
+        "ros2_ws/src/robot_navigation/robot_navigation/event_node.py": "2ff2a8cfce4ebf230ffbdbc1da714c1bbfd8ce1ee1d113e83758d4b7aaa213f6",
+        "ros2_ws/src/robot_navigation/robot_navigation/sim_game_inputs.py": "4867d3f92ca65a8398f94902072d1a48c15ae3ea4e85fc7d112b573a3dcefc40",
+        "ros2_ws/src/robot_navigation/robot_navigation/parameters.py": "946be93ca36d52ce8ec5e97b69e19e0bd7158940dc314ce2922ab4bf956dc0f1",
+        "ros2_ws/src/robot_navigation/robot_navigation/simulation_fixtures.py": "7c0c7994dce01badb473cd9f6de9527666f334ea9af5f33c44cf09c8278bd77a",
+        "ros2_ws/src/robot_navigation/robot_navigation/bridge.py": "d7bd7ae2d6e2a39943e9f18efe2b794017909962a5f169929f1de1d4b14995d2",
+        "ros2_ws/src/robot_navigation/robot_navigation/trader.py": "51323d9804aa93deb8bab7f382c25e1767857117acfd35e400f3683232ab5ac5"
+      },
+      "launch_to_ready_wall_s": 2.616415511000014,
+      "prestart_motion_passed": true,
+      "controller_parameters": {
+        "use_sim_time": true,
+        "plan_radius": 0.7,
+        "max_speed": 1.0,
+        "block_layout": ""
+      },
+      "planner_model": "nav2_navfn_planner::NavfnPlanner",
+      "real_time_factor": 1.00011735769758,
+      "terminal_reached": true,
+      "referee": {
+        "referee_start_s": 3.7800000000000002,
+        "elapsed_s": 272.94000000000005,
+        "perception_mode": "oracle",
+        "tag_source": "geometry fixture gated by front LiDAR, not image detection",
+        "valid_hit": false,
+        "referee_visited": [
+          "post_1",
+          "post_2",
+          "post_3",
+          "post_4"
+        ],
+        "beeps": [
+          {
+            "elapsed_s": 35.620000000000005,
+            "duration_s": 0.5,
+            "role": "trader",
+            "valid": true,
+            "post": "post_1",
+            "completed": true
+          },
+          {
+            "elapsed_s": 102.039999999,
+            "duration_s": 0.5,
+            "role": "trader",
+            "valid": true,
+            "post": "post_2",
+            "completed": true
+          },
+          {
+            "elapsed_s": 168.82000000000002,
+            "duration_s": 0.5,
+            "role": "trader",
+            "valid": true,
+            "post": "post_4",
+            "completed": true
+          },
+          {
+            "elapsed_s": 235.42000000000002,
+            "duration_s": 0.5,
+            "role": "trader",
+            "valid": true,
+            "post": "post_3",
+            "completed": true
+          }
+        ],
+        "opponent_move_at_s": null,
+        "collision_steps": 0,
+        "out_of_bounds": false,
+        "core": {
+          "state": "DONE",
+          "result": "exited; visited=4; score=pending_penalty",
+          "goal": null,
+          "elapsed_s": 272.12000000000006,
+          "visited": [
+            "post_1",
+            "post_2",
+            "post_3",
+            "post_4"
+          ],
+          "attempted": [],
+          "shots": 0,
+          "departure_policy": {
+            "reverse_target_m": 0.8,
+            "reverse_cutoff_m": 0.785,
+            "reverse_limit_m": 0.85,
+            "turn_speed_mps": 0.08,
+            "turn_radius_m": 0.39650978421644145,
+            "turn_angle_rad": 1.5707963267948966,
+            "turn_stop_lead_rad": 0.01614083751463357,
+            "stopped_hold_s": 0.29,
+            "minimum_audited_turn_rad": 1.4707963267948965,
+            "route_reverse_limit_m": 1.6,
+            "staging_reverse_zone_m": 1.0994352391109647,
+            "tangent_distance_m": 0.7,
+            "tangent_speed_mps": 0.2,
+            "handoff_heading_tolerance_rad": 0.05,
+            "handoff_audit_heading_rad": 0.1,
+            "handoff_clearance_m": 0.8450353825670565,
+            "footprint_radius_m": 0.22086461535501117,
+            "worst_effective_turn_radius_m": 0.41428531187797674,
+            "dock_center_min_m": -0.0040200355322377035,
+            "heading_error_bound_rad": 0.21010711757585915,
+            "clearance_margin_m": 0.05,
+            "authorization": "Former0.25m explicitly confirmed as retunable strategy target by user,2026-12-01; geometry/J6 unchanged"
+          },
+          "flee_reason": null,
+          "hunter_seen": null
+        }
+      },
+      "transitions": [
+        {
+          "elapsed_s": 0.08000000000000007,
+          "state": "GO_TO_POST",
+          "pose": [
+            0.1810499088469457,
+            0.09053161581162317,
+            1.847119000121624
+          ],
+          "result": "prestage"
+        },
+        {
+          "elapsed_s": 22.319999999,
+          "state": "STAGE_STOP",
+          "pose": [
+            8.66348412339937,
+            8.659419858830974,
+            -2.4028304527339865
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 22.439999999,
+          "state": "DOCK",
+          "pose": [
+            8.653935262010124,
+            8.650711382571469,
+            -2.4014699498225545
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 35.660000000000004,
+          "state": "BEEP",
+          "pose": [
+            7.928395672979191,
+            7.928029806923176,
+            -2.3560503480110304
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 36.18,
+          "state": "UNDOCK",
+          "pose": [
+            7.925827245642953,
+            7.925453681726722,
+            -2.356133302299128
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 46.46,
+          "state": "UNDOCK_STOP",
+          "pose": [
+            8.499286743082692,
+            8.470450568347088,
+            -2.4069568659800047
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 46.9,
+          "state": "DEPART_TURN",
+          "pose": [
+            8.501956983337355,
+            8.472853236677965,
+            -2.407124064889079
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 55.34,
+          "state": "DEPART_STOP",
+          "pose": [
+            7.911494798297006,
+            8.496728294077476,
+            2.3134652324858576
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 55.940000000000005,
+          "state": "DEPART_PULL",
+          "pose": [
+            7.901880441922398,
+            8.50758154705026,
+            2.2924834387819124
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 59.88,
+          "state": "DEPART_ALIGN",
+          "pose": [
+            7.421037830955881,
+            9.029682793535459,
+            2.337721388971887
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 64.08,
+          "state": "DEPART_CLEAR_STOP",
+          "pose": [
+            7.105449977318167,
+            9.176969842341153,
+            -3.131721473125738
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 64.46000000000001,
+          "state": "DEPART_COMPLETE",
+          "pose": [
+            7.099864791270352,
+            9.177022164729728,
+            -3.122403600872578
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 64.5,
+          "state": "GO_TO_POST",
+          "pose": [
+            7.099862407084561,
+            9.177022164729728,
+            -3.122403600872578
+          ],
+          "result": "prestage"
+        },
+        {
+          "elapsed_s": 88.519999999,
+          "state": "STAGE_STOP",
+          "pose": [
+            -8.672940432092119,
+            8.659210646758691,
+            -0.729234768987719
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 88.63999999900001,
+          "state": "DOCK",
+          "pose": [
+            -8.662810311979415,
+            8.650263265539163,
+            -0.7313240595998804
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 102.07999999900001,
+          "state": "BEEP",
+          "pose": [
+            -7.929423301932246,
+            7.929646847332473,
+            -0.7835765273478646
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 102.57999999900001,
+          "state": "UNDOCK",
+          "pose": [
+            -7.924562552600295,
+            7.924823881295974,
+            -0.7837283116347951
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 113.039999999,
+          "state": "UNDOCK_STOP",
+          "pose": [
+            -8.466366087599507,
+            8.498711745690327,
+            -0.8521322050369609
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 113.43999999900001,
+          "state": "DEPART_TURN",
+          "pose": [
+            -8.468687893857169,
+            8.501379790309729,
+            -0.8524462893612357
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 122.039999999,
+          "state": "DEPART_STOP",
+          "pose": [
+            -8.503505189033438,
+            7.903789117765412,
+            -2.4173793578661233
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 122.63999999900001,
+          "state": "DEPART_PULL",
+          "pose": [
+            -8.510354603875184,
+            7.8973237022939955,
+            -2.4349235752224905
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 126.639999999,
+          "state": "DEPART_ALIGN",
+          "pose": [
+            -9.039016899401886,
+            7.415026537380488,
+            -2.3642437722265384
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 130.839999999,
+          "state": "DEPART_CLEAR_STOP",
+          "pose": [
+            -9.17884885674277,
+            7.106338645213692,
+            -1.5656999532784146
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 131.439999999,
+          "state": "DEPART_COMPLETE",
+          "pose": [
+            -9.178806319713827,
+            7.093553085447361,
+            -1.538603419309585
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 131.479999999,
+          "state": "GO_TO_POST",
+          "pose": [
+            -9.178806319713827,
+            7.093553085447361,
+            -1.538603419309585
+          ],
+          "result": "prestage"
+        },
+        {
+          "elapsed_s": 155.66,
+          "state": "STAGE_STOP",
+          "pose": [
+            -8.640175750470668,
+            -8.667919354225038,
+            0.8496387678513386
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 155.82000000000002,
+          "state": "DOCK",
+          "pose": [
+            -8.631782224749573,
+            -8.658331879136682,
+            0.84774843420232
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 168.88,
+          "state": "BEEP",
+          "pose": [
+            -7.930064277633353,
+            -7.929687786029019,
+            0.7854296964026086
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 169.34,
+          "state": "UNDOCK",
+          "pose": [
+            -7.928605581141582,
+            -7.928206312003427,
+            0.7853824450675941
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 179.66,
+          "state": "UNDOCK_STOP",
+          "pose": [
+            -8.499976919113513,
+            -8.471790887981838,
+            0.7357980913476706
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 180.08,
+          "state": "DEPART_TURN",
+          "pose": [
+            -8.502632344532648,
+            -8.474186946559884,
+            0.7355771605746665
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 188.54000000000002,
+          "state": "DEPART_STOP",
+          "pose": [
+            -7.910609425012421,
+            -8.498088860693608,
+            -0.8307300515705666
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 189.18,
+          "state": "DEPART_PULL",
+          "pose": [
+            -7.9005745053920835,
+            -8.50936146709901,
+            -0.8574697029144264
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 193.02,
+          "state": "DEPART_ALIGN",
+          "pose": [
+            -7.430002219236769,
+            -9.029111980103623,
+            -0.8125480296610094
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 197.36,
+          "state": "DEPART_CLEAR_STOP",
+          "pose": [
+            -7.1044992746264,
+            -9.186558210718472,
+            0.006988075011821738
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 197.82000000000002,
+          "state": "DEPART_COMPLETE",
+          "pose": [
+            -7.095201546060638,
+            -9.1865305223276,
+            0.027521810948429988
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 197.86,
+          "state": "GO_TO_POST",
+          "pose": [
+            -7.095199638975794,
+            -9.186530506633515,
+            0.027519389566537586
+          ],
+          "result": "prestage"
+        },
+        {
+          "elapsed_s": 221.94000000000003,
+          "state": "STAGE_STOP",
+          "pose": [
+            8.669535904036717,
+            -8.658374776681546,
+            2.4141062027771625
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 222.10000000000002,
+          "state": "DOCK",
+          "pose": [
+            8.656154151273808,
+            -8.646508970646643,
+            2.411947312743253
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 235.46,
+          "state": "BEEP",
+          "pose": [
+            7.925848414581793,
+            -7.926102642666481,
+            2.357844865902776
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 235.98000000000002,
+          "state": "UNDOCK",
+          "pose": [
+            7.923213443760762,
+            -7.923486603831156,
+            2.357781077596793
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 246.48000000000002,
+          "state": "UNDOCK_STOP",
+          "pose": [
+            8.465436729514948,
+            -8.498523419277145,
+            2.286615260850145
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 246.94000000000003,
+          "state": "DEPART_TURN",
+          "pose": [
+            8.46877722734583,
+            -8.502365261324906,
+            2.2861479705963896
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 255.22,
+          "state": "DEPART_STOP",
+          "pose": [
+            7.909071064368427,
+            -8.45700219354855,
+            -2.4287020960765546
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 255.82000000000002,
+          "state": "DEPART_PULL",
+          "pose": [
+            7.899670915950063,
+            -8.464666648210274,
+            -2.4173073467170925
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 259.74000000000007,
+          "state": "DEPART_ALIGN",
+          "pose": [
+            7.390973254426835,
+            -8.951833658668319,
+            -2.331184156616621
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 264.54,
+          "state": "DEPART_CLEAR_STOP",
+          "pose": [
+            7.25876723433912,
+            -9.317181413164466,
+            -1.4227729820676347
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 265.08000000000004,
+          "state": "DEPART_COMPLETE",
+          "pose": [
+            7.260033414817671,
+            -9.32773512444887,
+            -1.4029865016828853
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 265.14000000000004,
+          "state": "EXIT",
+          "pose": [
+            7.260033414817671,
+            -9.32773512444887,
+            -1.4029865016828853
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 272.14000000000004,
+          "state": "DONE",
+          "pose": [
+            7.307010443826001,
+            -15.168751848721838,
+            -1.5718876129899948
+          ],
+          "result": "exited; visited=4; score=pending_penalty"
+        }
+      ],
+      "extraction_verified_from_truth_pose": false,
+      "outcome": "exited; visited=4; score=pending_penalty",
+      "won": true,
+      "collision_steps": 0,
+      "final_pose": [
+        7.306946072249681,
+        -15.28218943982941,
+        -1.5690071589405223
+      ],
+      "departure_policy": {
+        "reverse_target_m": 0.8,
+        "reverse_cutoff_m": 0.785,
+        "reverse_limit_m": 0.85,
+        "turn_speed_mps": 0.08,
+        "turn_radius_m": 0.39650978421644145,
+        "turn_angle_rad": 1.5707963267948966,
+        "turn_stop_lead_rad": 0.01614083751463357,
+        "stopped_hold_s": 0.29,
+        "minimum_audited_turn_rad": 1.4707963267948965,
+        "route_reverse_limit_m": 1.6,
+        "staging_reverse_zone_m": 1.0994352391109647,
+        "tangent_distance_m": 0.7,
+        "tangent_speed_mps": 0.2,
+        "handoff_heading_tolerance_rad": 0.05,
+        "handoff_audit_heading_rad": 0.1,
+        "handoff_clearance_m": 0.8450353825670565,
+        "footprint_radius_m": 0.22086461535501117,
+        "worst_effective_turn_radius_m": 0.41428531187797674,
+        "dock_center_min_m": -0.0040200355322377035,
+        "heading_error_bound_rad": 0.21010711757585915,
+        "clearance_margin_m": 0.05,
+        "authorization": "Former0.25m explicitly confirmed as retunable strategy target by user,2026-12-01; geometry/J6 unchanged"
+      },
+      "undock_checks": [
+        {
+          "post": "post_1",
+          "reverse_distance_m": 0.7948021918864878,
+          "forward_departure_verified": true,
+          "stopped_turn_verified": true,
+          "minimum_turn_rad": 1.4707963267948965,
+          "observed_stopped_turn_rad": 1.5756040952287338,
+          "clearance_stop_verified": true,
+          "departure_verified_at_s": 68.56,
+          "route_target_xy": [
+            -8.472771002341817,
+            8.472771002341817
+          ],
+          "additional_route_reverse_max_target_distance_m": null,
+          "total_reverse_until_next_trade_or_end_m": 0.7948021918864878,
+          "additional_route_reverse_m": 0.0,
+          "limit_m": 0.85,
+          "passed": true
+        },
+        {
+          "post": "post_2",
+          "reverse_distance_m": 0.7931328849645479,
+          "forward_departure_verified": true,
+          "stopped_turn_verified": true,
+          "minimum_turn_rad": 1.4707963267948965,
+          "observed_stopped_turn_rad": 1.577009583706542,
+          "clearance_stop_verified": true,
+          "departure_verified_at_s": 135.56,
+          "route_target_xy": [
+            -8.472771002341817,
+            -8.472771002341817
+          ],
+          "additional_route_reverse_max_target_distance_m": null,
+          "total_reverse_until_next_trade_or_end_m": 0.7931328849645479,
+          "additional_route_reverse_m": 0.0,
+          "limit_m": 0.85,
+          "passed": true
+        },
+        {
+          "post": "post_4",
+          "reverse_distance_m": 0.792366028024536,
+          "forward_departure_verified": true,
+          "stopped_turn_verified": true,
+          "minimum_turn_rad": 1.4707963267948965,
+          "observed_stopped_turn_rad": 1.5870175490655445,
+          "clearance_stop_verified": true,
+          "departure_verified_at_s": 201.96,
+          "route_target_xy": [
+            8.472771002341817,
+            -8.472771002341817
+          ],
+          "additional_route_reverse_max_target_distance_m": null,
+          "total_reverse_until_next_trade_or_end_m": 0.792366028024536,
+          "additional_route_reverse_m": 0.0,
+          "limit_m": 0.85,
+          "passed": true
+        },
+        {
+          "post": "post_3",
+          "reverse_distance_m": 0.7956159669141329,
+          "forward_departure_verified": true,
+          "stopped_turn_verified": true,
+          "minimum_turn_rad": 1.4707963267948965,
+          "observed_stopped_turn_rad": 1.5814504206290654,
+          "clearance_stop_verified": true,
+          "departure_verified_at_s": 269.2,
+          "route_target_xy": [
+            8.468725137920309,
+            -15.540000000000001
+          ],
+          "additional_route_reverse_max_target_distance_m": null,
+          "total_reverse_until_next_trade_or_end_m": 0.7956159669141329,
+          "additional_route_reverse_m": 0.0,
+          "limit_m": 0.85,
+          "passed": true
+        }
+      ],
+      "undock_passed": true,
+      "route_reverse_passed": true,
+      "sensor_hz": {
+        "front": 30.0,
+        "rear": 30.0,
+        "wheel": 24.999999999999996,
+        "imu": 24.999999999999996,
+        "scan": 10.0
+      },
+      "arrival_gap_p95_wall_s": {
+        "front": 0.04975141400001348,
+        "rear": 0.04976201499999888,
+        "wheel": 0.06677615400002423,
+        "imu": 0.06701602900000125,
+        "scan": 0.11462569199989048
+      },
+      "timing_passed": true,
+      "delivery_passed": true,
+      "nav_command_range": {
+        "vx": [
+          0.0,
+          0.9999999999999942
+        ],
+        "vy": [
+          0.0,
+          0.0
+        ],
+        "wz": [
+          -1.1486018926141575,
+          1.077324330717553
+        ]
+      }
+    },
+    {
+      "success": true,
+      "scenario": {
+        "name": "trader_03_seed20261201",
+        "role": "trader",
+        "start_pose": [
+          0.10520116449359013,
+          -0.08814627852050555,
+          -1.917406310995237
+        ],
+        "maximum_wall_s": 450.0,
+        "tag_fixture_range_m": 1.5,
+        "benchmark": {
+          "seed": 20261201,
+          "role_index": 3,
+          "start_position_range_m": [
+            -0.25,
+            0.25
+          ],
+          "start_yaw_range_rad": [
+            -3.141592653589793,
+            3.141592653589793
+          ],
+          "note": "Explicit QA staging variation around prescribed centre; not a measured start distribution or competition randomization rule"
+        }
+      },
+      "truth_localization": true,
+      "perception_mode": "oracle",
+      "forward_only": false,
+      "align_deployment": false,
+      "tag_source": "oracle geometry gated by real front scan; not image detection",
+      "surface": "grass",
+      "controller": "simple",
+      "evader_profile": "default",
+      "friday": false,
+      "camera_rendering": true,
+      "tuning": null,
+      "scene_sha256": "89638ffda31b07c13bdecc994144e533cb0fb372e9dc0d9ef57500ced445d9cf",
+      "source_revision": "8f0b26de0fac353dfe6a4b4be6f263e4b07dfae5",
+      "source_sha256": {
+        "simulation/coppeliasim/runtime/event_match.py": "a1a99a7b537bc4ad0edb2ae660c8be80d6a11314e2fd243544e5810447e873a3",
+        "simulation/coppeliasim/lua/opponent.lua": "c3d417be966c6011ad366bb07500ee30d130488330b28814c6bde2783fbb552f",
+        "simulation/coppeliasim/lua/trader_opponent.lua": "763a5333a11f28528a2df1f5eacbc1b629029ca76254666b24ccab93e444ba82",
+        "ros2_ws/src/robot_navigation/robot_navigation/events.py": "2aa3fffff2377a620a1bc852d1d36a4df49c6e180eaddc6f760a9ae112c279f5",
+        "ros2_ws/src/robot_navigation/robot_navigation/event_node.py": "2ff2a8cfce4ebf230ffbdbc1da714c1bbfd8ce1ee1d113e83758d4b7aaa213f6",
+        "ros2_ws/src/robot_navigation/robot_navigation/sim_game_inputs.py": "4867d3f92ca65a8398f94902072d1a48c15ae3ea4e85fc7d112b573a3dcefc40",
+        "ros2_ws/src/robot_navigation/robot_navigation/parameters.py": "946be93ca36d52ce8ec5e97b69e19e0bd7158940dc314ce2922ab4bf956dc0f1",
+        "ros2_ws/src/robot_navigation/robot_navigation/simulation_fixtures.py": "7c0c7994dce01badb473cd9f6de9527666f334ea9af5f33c44cf09c8278bd77a",
+        "ros2_ws/src/robot_navigation/robot_navigation/bridge.py": "d7bd7ae2d6e2a39943e9f18efe2b794017909962a5f169929f1de1d4b14995d2",
+        "ros2_ws/src/robot_navigation/robot_navigation/trader.py": "51323d9804aa93deb8bab7f382c25e1767857117acfd35e400f3683232ab5ac5"
+      },
+      "launch_to_ready_wall_s": 2.5176466660000187,
+      "prestart_motion_passed": true,
+      "controller_parameters": {
+        "use_sim_time": true,
+        "plan_radius": 0.7,
+        "max_speed": 1.0,
+        "block_layout": ""
+      },
+      "planner_model": "nav2_navfn_planner::NavfnPlanner",
+      "real_time_factor": 0.9999805560934096,
+      "terminal_reached": true,
+      "referee": {
+        "referee_start_s": 3.68,
+        "elapsed_s": 272.72,
+        "perception_mode": "oracle",
+        "tag_source": "geometry fixture gated by front LiDAR, not image detection",
+        "valid_hit": false,
+        "referee_visited": [
+          "post_1",
+          "post_2",
+          "post_3",
+          "post_4"
+        ],
+        "beeps": [
+          {
+            "elapsed_s": 35.52,
+            "duration_s": 0.5,
+            "role": "trader",
+            "valid": true,
+            "post": "post_3",
+            "completed": true
+          },
+          {
+            "elapsed_s": 101.399999999,
+            "duration_s": 0.5,
+            "role": "trader",
+            "valid": true,
+            "post": "post_1",
+            "completed": true
+          },
+          {
+            "elapsed_s": 168.4,
+            "duration_s": 0.5,
+            "role": "trader",
+            "valid": true,
+            "post": "post_2",
+            "completed": true
+          },
+          {
+            "elapsed_s": 234.72,
+            "duration_s": 0.5,
+            "role": "trader",
+            "valid": true,
+            "post": "post_4",
+            "completed": true
+          }
+        ],
+        "opponent_move_at_s": null,
+        "collision_steps": 0,
+        "out_of_bounds": false,
+        "core": {
+          "state": "DONE",
+          "result": "exited; visited=4; score=pending_penalty",
+          "goal": null,
+          "elapsed_s": 271.88,
+          "visited": [
+            "post_1",
+            "post_2",
+            "post_3",
+            "post_4"
+          ],
+          "attempted": [],
+          "shots": 0,
+          "departure_policy": {
+            "reverse_target_m": 0.8,
+            "reverse_cutoff_m": 0.785,
+            "reverse_limit_m": 0.85,
+            "turn_speed_mps": 0.08,
+            "turn_radius_m": 0.39650978421644145,
+            "turn_angle_rad": 1.5707963267948966,
+            "turn_stop_lead_rad": 0.01614083751463357,
+            "stopped_hold_s": 0.29,
+            "minimum_audited_turn_rad": 1.4707963267948965,
+            "route_reverse_limit_m": 1.6,
+            "staging_reverse_zone_m": 1.0994352391109647,
+            "tangent_distance_m": 0.7,
+            "tangent_speed_mps": 0.2,
+            "handoff_heading_tolerance_rad": 0.05,
+            "handoff_audit_heading_rad": 0.1,
+            "handoff_clearance_m": 0.8450353825670565,
+            "footprint_radius_m": 0.22086461535501117,
+            "worst_effective_turn_radius_m": 0.41428531187797674,
+            "dock_center_min_m": -0.0040200355322377035,
+            "heading_error_bound_rad": 0.21010711757585915,
+            "clearance_margin_m": 0.05,
+            "authorization": "Former0.25m explicitly confirmed as retunable strategy target by user,2026-12-01; geometry/J6 unchanged"
+          },
+          "flee_reason": null,
+          "hunter_seen": null
+        }
+      },
+      "transitions": [
+        {
+          "elapsed_s": 0.1200000000000001,
+          "state": "GO_TO_POST",
+          "pose": [
+            0.10520729642113133,
+            -0.08813068217565678,
+            -1.9174669774133852
+          ],
+          "result": "prestage"
+        },
+        {
+          "elapsed_s": 22.539999999000003,
+          "state": "STAGE_STOP",
+          "pose": [
+            8.650520608162509,
+            -8.644933587897404,
+            2.4033914104904435
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 22.699999999000003,
+          "state": "DOCK",
+          "pose": [
+            8.637631732447538,
+            -8.633228624282095,
+            2.4015189505141015
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 35.56,
+          "state": "BEEP",
+          "pose": [
+            7.928825864442822,
+            -7.92919036829271,
+            2.3562480406393562
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 36.080000000000005,
+          "state": "UNDOCK",
+          "pose": [
+            7.926246825532514,
+            -7.926627358804386,
+            2.356186950669747
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 46.38,
+          "state": "UNDOCK_STOP",
+          "pose": [
+            8.471689898487877,
+            -8.500323603866045,
+            2.305995306119013
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 46.760000000000005,
+          "state": "DEPART_TURN",
+          "pose": [
+            8.473042276528005,
+            -8.501824835640507,
+            2.305915143930858
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 55.18000000000001,
+          "state": "DEPART_STOP",
+          "pose": [
+            8.496821324040829,
+            -7.913192706311164,
+            0.7474689093851434
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 55.82000000000001,
+          "state": "DEPART_PULL",
+          "pose": [
+            8.504603291972339,
+            -7.905776817469831,
+            0.7372933070954653
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 59.720000000000006,
+          "state": "DEPART_ALIGN",
+          "pose": [
+            9.022195889167941,
+            -7.414226495132298,
+            0.7819539496384785
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 63.84000000000001,
+          "state": "DEPART_CLEAR_STOP",
+          "pose": [
+            9.167191440969962,
+            -7.101952929415406,
+            1.5749894802757036
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 64.24,
+          "state": "DEPART_COMPLETE",
+          "pose": [
+            9.1672979984935,
+            -7.094836957848211,
+            1.5886860244280963
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 64.28,
+          "state": "GO_TO_POST",
+          "pose": [
+            9.167297974034511,
+            -7.0948346199457575,
+            1.5886883009963708
+          ],
+          "result": "prestage"
+        },
+        {
+          "elapsed_s": 88.419999999,
+          "state": "STAGE_STOP",
+          "pose": [
+            8.63785770828198,
+            8.646011839839835,
+            -2.2981188468033014
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 88.539999999,
+          "state": "DOCK",
+          "pose": [
+            8.629387320026334,
+            8.636324342107962,
+            -2.3008686095150916
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 101.419999999,
+          "state": "BEEP",
+          "pose": [
+            7.928665796711727,
+            7.928352022847719,
+            -2.3552896886603674
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 101.939999999,
+          "state": "UNDOCK",
+          "pose": [
+            7.925074320039249,
+            7.924751586863511,
+            -2.3554848552816647
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 112.299999999,
+          "state": "UNDOCK_STOP",
+          "pose": [
+            8.499628015535976,
+            8.470946026840185,
+            -2.4065197782365
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 112.699999999,
+          "state": "DEPART_TURN",
+          "pose": [
+            8.501178125969421,
+            8.472340170226964,
+            -2.4066262528346383
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 121.339999999,
+          "state": "DEPART_STOP",
+          "pose": [
+            7.914054523527504,
+            8.502113363606165,
+            2.3139831306070864
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 121.939999999,
+          "state": "DEPART_PULL",
+          "pose": [
+            7.9157655555715465,
+            8.499452775000458,
+            2.3077337160756617
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 125.819999999,
+          "state": "DEPART_ALIGN",
+          "pose": [
+            7.432222096036715,
+            9.008675159534661,
+            2.3524892729225786
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 130.099999999,
+          "state": "DEPART_CLEAR_STOP",
+          "pose": [
+            7.119667116111787,
+            9.151215118105485,
+            -3.1295907271996852
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 130.499999999,
+          "state": "DEPART_COMPLETE",
+          "pose": [
+            7.117984743556083,
+            9.15116972237828,
+            -3.123246707923568
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 130.539999999,
+          "state": "GO_TO_POST",
+          "pose": [
+            7.117989983914206,
+            9.151169692910239,
+            -3.123244160341846
+          ],
+          "result": "prestage"
+        },
+        {
+          "elapsed_s": 154.72,
+          "state": "STAGE_STOP",
+          "pose": [
+            -8.678058733525525,
+            8.66141092797861,
+            -0.7197570858898584
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 154.84,
+          "state": "DOCK",
+          "pose": [
+            -8.671096510372088,
+            8.655449296460661,
+            -0.7211148591222578
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 168.44,
+          "state": "BEEP",
+          "pose": [
+            -7.927992299752716,
+            7.928428554361491,
+            -0.785330727655139
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 168.98,
+          "state": "UNDOCK",
+          "pose": [
+            -7.924283546838208,
+            7.924719739278989,
+            -0.7854254101020567
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 179.38,
+          "state": "UNDOCK_STOP",
+          "pose": [
+            -8.465870683894904,
+            8.498523333558085,
+            -0.8434449543235399
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 179.76,
+          "state": "DEPART_TURN",
+          "pose": [
+            -8.467178228678753,
+            8.49999450243962,
+            -0.8435630553913639
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 188.38,
+          "state": "DEPART_STOP",
+          "pose": [
+            -8.496740567826144,
+            7.903686319426107,
+            -2.4108936748615672
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 188.92000000000002,
+          "state": "DEPART_PULL",
+          "pose": [
+            -8.50403009654936,
+            7.897111940087819,
+            -2.4204890744271967
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 192.84,
+          "state": "DEPART_ALIGN",
+          "pose": [
+            -9.018778739105118,
+            7.418733326843205,
+            -2.362005725608752
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 197.08,
+          "state": "DEPART_CLEAR_STOP",
+          "pose": [
+            -9.167214410263561,
+            7.104953262070448,
+            -1.5760590415099633
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 197.52,
+          "state": "DEPART_COMPLETE",
+          "pose": [
+            -9.16737175146226,
+            7.095654620392596,
+            -1.5587263912572416
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 197.56,
+          "state": "GO_TO_POST",
+          "pose": [
+            -9.167376590823219,
+            7.0956228843730775,
+            -1.5587574522153116
+          ],
+          "result": "prestage"
+        },
+        {
+          "elapsed_s": 221.72,
+          "state": "STAGE_STOP",
+          "pose": [
+            -8.632107585315731,
+            -8.657426461976497,
+            0.849564917518976
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 221.84,
+          "state": "DOCK",
+          "pose": [
+            -8.626389694861995,
+            -8.650872391786242,
+            0.8476241435313975
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 234.76000000000002,
+          "state": "BEEP",
+          "pose": [
+            -7.930378932530744,
+            -7.930013964187691,
+            0.7855723762783392
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 235.28,
+          "state": "UNDOCK",
+          "pose": [
+            -7.927818539441187,
+            -7.92744749302579,
+            0.785552855895807
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 245.56,
+          "state": "UNDOCK_STOP",
+          "pose": [
+            -8.501581254360397,
+            -8.472654310814818,
+            0.7344446011635087
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 245.98000000000002,
+          "state": "DEPART_TURN",
+          "pose": [
+            -8.50426023399723,
+            -8.475061145653932,
+            0.7343199203085073
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 254.32,
+          "state": "DEPART_STOP",
+          "pose": [
+            -8.474599192577896,
+            -7.910135500356071,
+            2.307519683324167
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 254.88,
+          "state": "DEPART_PULL",
+          "pose": [
+            -8.479901745558,
+            -7.9034348620194,
+            2.312162061036134
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 258.82,
+          "state": "DEPART_ALIGN",
+          "pose": [
+            -8.970954705801427,
+            -7.3936610832866085,
+            2.362896984288797
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 263.64,
+          "state": "DEPART_CLEAR_STOP",
+          "pose": [
+            -9.345873653798135,
+            -7.248740146336449,
+            -2.9912266956506715
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 264.18,
+          "state": "DEPART_COMPLETE",
+          "pose": [
+            -9.35913377557092,
+            -7.250025105776152,
+            -2.970671594646833
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 264.24,
+          "state": "EXIT",
+          "pose": [
+            -9.35913377557092,
+            -7.250025105776152,
+            -2.970671594646833
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 271.92,
+          "state": "DONE",
+          "pose": [
+            -15.20042482150051,
+            -7.240505979502407,
+            3.133915260520809
+          ],
+          "result": "exited; visited=4; score=pending_penalty"
+        }
+      ],
+      "extraction_verified_from_truth_pose": false,
+      "outcome": "exited; visited=4; score=pending_penalty",
+      "won": true,
+      "collision_steps": 0,
+      "final_pose": [
+        -15.273667899181849,
+        -7.239970489896207,
+        3.135669285940182
+      ],
+      "departure_policy": {
+        "reverse_target_m": 0.8,
+        "reverse_cutoff_m": 0.785,
+        "reverse_limit_m": 0.85,
+        "turn_speed_mps": 0.08,
+        "turn_radius_m": 0.39650978421644145,
+        "turn_angle_rad": 1.5707963267948966,
+        "turn_stop_lead_rad": 0.01614083751463357,
+        "stopped_hold_s": 0.29,
+        "minimum_audited_turn_rad": 1.4707963267948965,
+        "route_reverse_limit_m": 1.6,
+        "staging_reverse_zone_m": 1.0994352391109647,
+        "tangent_distance_m": 0.7,
+        "tangent_speed_mps": 0.2,
+        "handoff_heading_tolerance_rad": 0.05,
+        "handoff_audit_heading_rad": 0.1,
+        "handoff_clearance_m": 0.8450353825670565,
+        "footprint_radius_m": 0.22086461535501117,
+        "worst_effective_turn_radius_m": 0.41428531187797674,
+        "dock_center_min_m": -0.0040200355322377035,
+        "heading_error_bound_rad": 0.21010711757585915,
+        "clearance_margin_m": 0.05,
+        "authorization": "Former0.25m explicitly confirmed as retunable strategy target by user,2026-12-01; geometry/J6 unchanged"
+      },
+      "undock_checks": [
+        {
+          "post": "post_3",
+          "reverse_distance_m": 0.793706108832276,
+          "forward_departure_verified": true,
+          "stopped_turn_verified": true,
+          "minimum_turn_rad": 1.4707963267948965,
+          "observed_stopped_turn_rad": 1.571988695489488,
+          "clearance_stop_verified": true,
+          "departure_verified_at_s": 68.26,
+          "route_target_xy": [
+            8.472771002341817,
+            8.472771002341817
+          ],
+          "additional_route_reverse_max_target_distance_m": null,
+          "total_reverse_until_next_trade_or_end_m": 0.7937811858701368,
+          "additional_route_reverse_m": 7.507703786080455e-05,
+          "limit_m": 0.85,
+          "passed": true
+        },
+        {
+          "post": "post_1",
+          "reverse_distance_m": 0.8064424778328414,
+          "forward_departure_verified": true,
+          "stopped_turn_verified": true,
+          "minimum_turn_rad": 1.4707963267948965,
+          "observed_stopped_turn_rad": 1.5707691550387166,
+          "clearance_stop_verified": true,
+          "departure_verified_at_s": 134.56,
+          "route_target_xy": [
+            -8.472771002341817,
+            8.472771002341817
+          ],
+          "additional_route_reverse_max_target_distance_m": null,
+          "total_reverse_until_next_trade_or_end_m": 0.8064424778328414,
+          "additional_route_reverse_m": 0.0,
+          "limit_m": 0.85,
+          "passed": true
+        },
+        {
+          "post": "post_2",
+          "reverse_distance_m": 0.791106555493907,
+          "forward_departure_verified": true,
+          "stopped_turn_verified": true,
+          "minimum_turn_rad": 1.4707963267948965,
+          "observed_stopped_turn_rad": 1.5719961594515617,
+          "clearance_stop_verified": true,
+          "departure_verified_at_s": 201.56,
+          "route_target_xy": [
+            -8.472771002341817,
+            -8.472771002341817
+          ],
+          "additional_route_reverse_max_target_distance_m": null,
+          "total_reverse_until_next_trade_or_end_m": 0.791106555493907,
+          "additional_route_reverse_m": 0.0,
+          "limit_m": 0.85,
+          "passed": true
+        },
+        {
+          "post": "post_4",
+          "reverse_distance_m": 0.7951766581113108,
+          "forward_departure_verified": true,
+          "stopped_turn_verified": true,
+          "minimum_turn_rad": 1.4707963267948965,
+          "observed_stopped_turn_rad": 1.5791110885679314,
+          "clearance_stop_verified": true,
+          "departure_verified_at_s": 268.2,
+          "route_target_xy": [
+            -15.540000000000001,
+            -8.474993752799907
+          ],
+          "additional_route_reverse_max_target_distance_m": null,
+          "total_reverse_until_next_trade_or_end_m": 0.7951766581113108,
+          "additional_route_reverse_m": 0.0,
+          "limit_m": 0.85,
+          "passed": true
+        }
+      ],
+      "undock_passed": true,
+      "route_reverse_passed": true,
+      "sensor_hz": {
+        "front": 29.99855271727332,
+        "rear": 29.99855271727332,
+        "wheel": 25.0,
+        "imu": 25.0,
+        "scan": 10.0
+      },
+      "arrival_gap_p95_wall_s": {
+        "front": 0.049817452999946,
+        "rear": 0.04978852300007475,
+        "wheel": 0.06710227899998245,
+        "imu": 0.06742061599993576,
+        "scan": 0.11131219100002454
+      },
+      "timing_passed": true,
+      "delivery_passed": true,
+      "nav_command_range": {
+        "vx": [
+          0.0,
+          0.9999999999999533
+        ],
+        "vy": [
+          0.0,
+          0.0
+        ],
+        "wz": [
+          -0.5233117923028524,
+          1.1260152069388574
+        ]
+      }
+    },
+    {
+      "success": true,
+      "scenario": {
+        "name": "trader_04_seed20261201",
+        "role": "trader",
+        "start_pose": [
+          -0.19859227788406658,
+          0.1032009924566415,
+          0.45997356348327667
+        ],
+        "maximum_wall_s": 450.0,
+        "tag_fixture_range_m": 1.5,
+        "benchmark": {
+          "seed": 20261201,
+          "role_index": 4,
+          "start_position_range_m": [
+            -0.25,
+            0.25
+          ],
+          "start_yaw_range_rad": [
+            -3.141592653589793,
+            3.141592653589793
+          ],
+          "note": "Explicit QA staging variation around prescribed centre; not a measured start distribution or competition randomization rule"
+        }
+      },
+      "truth_localization": true,
+      "perception_mode": "oracle",
+      "forward_only": false,
+      "align_deployment": false,
+      "tag_source": "oracle geometry gated by real front scan; not image detection",
+      "surface": "grass",
+      "controller": "simple",
+      "evader_profile": "default",
+      "friday": false,
+      "camera_rendering": true,
+      "tuning": null,
+      "scene_sha256": "89638ffda31b07c13bdecc994144e533cb0fb372e9dc0d9ef57500ced445d9cf",
+      "source_revision": "8f0b26de0fac353dfe6a4b4be6f263e4b07dfae5",
+      "source_sha256": {
+        "simulation/coppeliasim/runtime/event_match.py": "a1a99a7b537bc4ad0edb2ae660c8be80d6a11314e2fd243544e5810447e873a3",
+        "simulation/coppeliasim/lua/opponent.lua": "c3d417be966c6011ad366bb07500ee30d130488330b28814c6bde2783fbb552f",
+        "simulation/coppeliasim/lua/trader_opponent.lua": "763a5333a11f28528a2df1f5eacbc1b629029ca76254666b24ccab93e444ba82",
+        "ros2_ws/src/robot_navigation/robot_navigation/events.py": "2aa3fffff2377a620a1bc852d1d36a4df49c6e180eaddc6f760a9ae112c279f5",
+        "ros2_ws/src/robot_navigation/robot_navigation/event_node.py": "2ff2a8cfce4ebf230ffbdbc1da714c1bbfd8ce1ee1d113e83758d4b7aaa213f6",
+        "ros2_ws/src/robot_navigation/robot_navigation/sim_game_inputs.py": "4867d3f92ca65a8398f94902072d1a48c15ae3ea4e85fc7d112b573a3dcefc40",
+        "ros2_ws/src/robot_navigation/robot_navigation/parameters.py": "946be93ca36d52ce8ec5e97b69e19e0bd7158940dc314ce2922ab4bf956dc0f1",
+        "ros2_ws/src/robot_navigation/robot_navigation/simulation_fixtures.py": "7c0c7994dce01badb473cd9f6de9527666f334ea9af5f33c44cf09c8278bd77a",
+        "ros2_ws/src/robot_navigation/robot_navigation/bridge.py": "d7bd7ae2d6e2a39943e9f18efe2b794017909962a5f169929f1de1d4b14995d2",
+        "ros2_ws/src/robot_navigation/robot_navigation/trader.py": "51323d9804aa93deb8bab7f382c25e1767857117acfd35e400f3683232ab5ac5"
+      },
+      "launch_to_ready_wall_s": 2.5150623989999303,
+      "prestart_motion_passed": true,
+      "controller_parameters": {
+        "use_sim_time": true,
+        "plan_radius": 0.7,
+        "max_speed": 1.0,
+        "block_layout": ""
+      },
+      "planner_model": "nav2_navfn_planner::NavfnPlanner",
+      "real_time_factor": 0.9999399519295966,
+      "terminal_reached": true,
+      "referee": {
+        "referee_start_s": 3.68,
+        "elapsed_s": 271.6,
+        "perception_mode": "oracle",
+        "tag_source": "geometry fixture gated by front LiDAR, not image detection",
+        "valid_hit": false,
+        "referee_visited": [
+          "post_1",
+          "post_2",
+          "post_3",
+          "post_4"
+        ],
+        "beeps": [
+          {
+            "elapsed_s": 36.0,
+            "duration_s": 0.5,
+            "role": "trader",
+            "valid": true,
+            "post": "post_2",
+            "completed": true
+          },
+          {
+            "elapsed_s": 102.079999999,
+            "duration_s": 0.5,
+            "role": "trader",
+            "valid": true,
+            "post": "post_1",
+            "completed": true
+          },
+          {
+            "elapsed_s": 168.72,
+            "duration_s": 0.5,
+            "role": "trader",
+            "valid": true,
+            "post": "post_3",
+            "completed": true
+          },
+          {
+            "elapsed_s": 234.72,
+            "duration_s": 0.5,
+            "role": "trader",
+            "valid": true,
+            "post": "post_4",
+            "completed": true
+          }
+        ],
+        "opponent_move_at_s": null,
+        "collision_steps": 0,
+        "out_of_bounds": false,
+        "core": {
+          "state": "DONE",
+          "result": "exited; visited=4; score=pending_penalty",
+          "goal": null,
+          "elapsed_s": 270.8,
+          "visited": [
+            "post_1",
+            "post_2",
+            "post_3",
+            "post_4"
+          ],
+          "attempted": [],
+          "shots": 0,
+          "departure_policy": {
+            "reverse_target_m": 0.8,
+            "reverse_cutoff_m": 0.785,
+            "reverse_limit_m": 0.85,
+            "turn_speed_mps": 0.08,
+            "turn_radius_m": 0.39650978421644145,
+            "turn_angle_rad": 1.5707963267948966,
+            "turn_stop_lead_rad": 0.01614083751463357,
+            "stopped_hold_s": 0.29,
+            "minimum_audited_turn_rad": 1.4707963267948965,
+            "route_reverse_limit_m": 1.6,
+            "staging_reverse_zone_m": 1.0994352391109647,
+            "tangent_distance_m": 0.7,
+            "tangent_speed_mps": 0.2,
+            "handoff_heading_tolerance_rad": 0.05,
+            "handoff_audit_heading_rad": 0.1,
+            "handoff_clearance_m": 0.8450353825670565,
+            "footprint_radius_m": 0.22086461535501117,
+            "worst_effective_turn_radius_m": 0.41428531187797674,
+            "dock_center_min_m": -0.0040200355322377035,
+            "heading_error_bound_rad": 0.21010711757585915,
+            "clearance_margin_m": 0.05,
+            "authorization": "Former0.25m explicitly confirmed as retunable strategy target by user,2026-12-01; geometry/J6 unchanged"
+          },
+          "flee_reason": null,
+          "hunter_seen": null
+        }
+      },
+      "transitions": [
+        {
+          "elapsed_s": 0.1200000000000001,
+          "state": "GO_TO_POST",
+          "pose": [
+            -0.19857279892723648,
+            0.10320792623251288,
+            0.4600619027458979
+          ],
+          "result": "prestage"
+        },
+        {
+          "elapsed_s": 23.139999999,
+          "state": "STAGE_STOP",
+          "pose": [
+            -8.64226618100223,
+            8.63730450736368,
+            -0.7354880640760635
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 23.299999999,
+          "state": "DOCK",
+          "pose": [
+            -8.629124060813888,
+            8.625459597507552,
+            -0.7373026473366252
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 36.040000000000006,
+          "state": "BEEP",
+          "pose": [
+            -7.928929420387499,
+            7.929292470235371,
+            -0.7852403353928217
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 36.52,
+          "state": "UNDOCK",
+          "pose": [
+            -7.926356141333269,
+            7.926721408312761,
+            -0.7852720734704819
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 46.800000000000004,
+          "state": "UNDOCK_STOP",
+          "pose": [
+            -8.471426420019036,
+            8.500287085289477,
+            -0.836216614110152
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 47.24,
+          "state": "DEPART_TURN",
+          "pose": [
+            -8.472775543046806,
+            8.501786271649452,
+            -0.8362931420515766
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 55.56,
+          "state": "DEPART_STOP",
+          "pose": [
+            -7.907013913450205,
+            8.466042443202678,
+            0.7348032283826732
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 56.18000000000001,
+          "state": "DEPART_PULL",
+          "pose": [
+            -7.899757079069696,
+            8.47183937363199,
+            0.7416771713841429
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 60.040000000000006,
+          "state": "DEPART_ALIGN",
+          "pose": [
+            -7.3933523808446155,
+            8.958999234830946,
+            0.7904189326710762
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 64.24,
+          "state": "DEPART_CLEAR_STOP",
+          "pose": [
+            -7.069355538398542,
+            9.108403196509999,
+            2.550161637000479e-06
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 64.92,
+          "state": "GO_TO_POST",
+          "pose": [
+            -7.060929769939607,
+            9.108151349827784,
+            -0.013431685549908355
+          ],
+          "result": "prestage"
+        },
+        {
+          "elapsed_s": 88.939999999,
+          "state": "STAGE_STOP",
+          "pose": [
+            8.65492854925168,
+            8.64336312515701,
+            -2.4037976401227588
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 89.099999999,
+          "state": "DOCK",
+          "pose": [
+            8.64189211792574,
+            8.631562794944067,
+            -2.401468026144047
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 102.099999999,
+          "state": "BEEP",
+          "pose": [
+            7.928506991475498,
+            7.928216711069465,
+            -2.3549348270258146
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 102.619999999,
+          "state": "UNDOCK",
+          "pose": [
+            7.926993570536521,
+            7.926665361910158,
+            -2.355076634200268
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 113.139999999,
+          "state": "UNDOCK_STOP",
+          "pose": [
+            8.501274285579367,
+            8.468678608294924,
+            -2.420889608175781
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 113.539999999,
+          "state": "DEPART_TURN",
+          "pose": [
+            8.50506527764842,
+            8.472019777130331,
+            -2.4213076636262483
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 121.859999999,
+          "state": "DEPART_STOP",
+          "pose": [
+            8.459569195506209,
+            7.911187475884406,
+            -0.853066637470739
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 122.499999999,
+          "state": "DEPART_PULL",
+          "pose": [
+            8.46755630046369,
+            7.901694610508437,
+            -0.8437826608861497
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 126.419999999,
+          "state": "DEPART_ALIGN",
+          "pose": [
+            8.960699444308364,
+            7.390133932280118,
+            -0.7563128924442154
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 130.739999999,
+          "state": "DEPART_CLEAR_STOP",
+          "pose": [
+            9.125604770492137,
+            7.0557473573731455,
+            -1.5674184260278163
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 131.339999999,
+          "state": "DEPART_COMPLETE",
+          "pose": [
+            9.125299220224193,
+            7.045086035081126,
+            -1.5869109233417682
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 131.379999999,
+          "state": "GO_TO_POST",
+          "pose": [
+            9.125299220224193,
+            7.045086035081126,
+            -1.5869109233417682
+          ],
+          "result": "prestage"
+        },
+        {
+          "elapsed_s": 155.24,
+          "state": "STAGE_STOP",
+          "pose": [
+            8.666180125697437,
+            -8.672263887968393,
+            2.311850598597257
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 155.38,
+          "state": "DOCK",
+          "pose": [
+            8.657367771856595,
+            -8.662537004129456,
+            2.3139885925205523
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 168.76,
+          "state": "BEEP",
+          "pose": [
+            7.929114911743942,
+            -7.929670252408138,
+            2.355617902505829
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 169.28,
+          "state": "UNDOCK",
+          "pose": [
+            7.927489253709482,
+            -7.928119187217354,
+            2.3554212767416067
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 179.76,
+          "state": "UNDOCK_STOP",
+          "pose": [
+            8.483549146154022,
+            -8.492882649498256,
+            2.348933252128663
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 180.18,
+          "state": "DEPART_TURN",
+          "pose": [
+            8.484953563111056,
+            -8.49430995696976,
+            2.348736072083443
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 188.44,
+          "state": "DEPART_STOP",
+          "pose": [
+            7.908535703513524,
+            -8.47447862612244,
+            -2.3732498949031684
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 189.04,
+          "state": "DEPART_PULL",
+          "pose": [
+            7.899301348131952,
+            -8.482854129342039,
+            -2.361078102042191
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 192.92000000000002,
+          "state": "DEPART_ALIGN",
+          "pose": [
+            7.403401627151673,
+            -8.988319678091907,
+            -2.3459651938801835
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 197.12,
+          "state": "DEPART_CLEAR_STOP",
+          "pose": [
+            7.07646980801663,
+            -9.137947003665994,
+            3.1350561467898177
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 197.76000000000002,
+          "state": "DEPART_COMPLETE",
+          "pose": [
+            7.062121582357597,
+            -9.137889197117612,
+            3.1126408069785167
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 197.8,
+          "state": "GO_TO_POST",
+          "pose": [
+            7.062121582357597,
+            -9.137889197117612,
+            3.1126408069785167
+          ],
+          "result": "prestage"
+        },
+        {
+          "elapsed_s": 221.52,
+          "state": "STAGE_STOP",
+          "pose": [
+            -8.665539159199167,
+            -8.653422230366637,
+            0.7271654798338347
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 221.64000000000001,
+          "state": "DOCK",
+          "pose": [
+            -8.65617039463477,
+            -8.645080962923261,
+            0.7287231163763915
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 234.76000000000002,
+          "state": "BEEP",
+          "pose": [
+            -7.929513659229402,
+            -7.929130112323058,
+            0.7854351970811807
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 235.24,
+          "state": "UNDOCK",
+          "pose": [
+            -7.928065242584409,
+            -7.927683906348546,
+            0.7854265894281329
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 245.56,
+          "state": "UNDOCK_STOP",
+          "pose": [
+            -8.501206139643243,
+            -8.471714611388215,
+            0.7334415103403985
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 245.98000000000002,
+          "state": "DEPART_TURN",
+          "pose": [
+            -8.503883254233273,
+            -8.474119245528044,
+            0.733236679423206
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 254.16000000000003,
+          "state": "DEPART_STOP",
+          "pose": [
+            -8.471006062119864,
+            -7.910181627966603,
+            2.296658484065893
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 254.64,
+          "state": "DEPART_PULL",
+          "pose": [
+            -8.475469861745113,
+            -7.904793283288135,
+            2.307485282019128
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 258.58,
+          "state": "DEPART_ALIGN",
+          "pose": [
+            -8.967411139533217,
+            -7.38962523604237,
+            2.3589588136549486
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 263.38,
+          "state": "DEPART_CLEAR_STOP",
+          "pose": [
+            -9.33257105385502,
+            -7.253294291408036,
+            -2.9891955388251796
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 263.92,
+          "state": "DEPART_COMPLETE",
+          "pose": [
+            -9.337800958737631,
+            -7.253819771983997,
+            -2.978279493229115
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 263.98,
+          "state": "EXIT",
+          "pose": [
+            -9.337800958737631,
+            -7.253819771983997,
+            -2.978279493229115
+          ],
+          "result": ""
+        },
+        {
+          "elapsed_s": 270.84000000000003,
+          "state": "DONE",
+          "pose": [
+            -15.13177393761979,
+            -7.277654767548514,
+            3.1387009575356024
+          ],
+          "result": "exited; visited=4; score=pending_penalty"
+        }
+      ],
+      "extraction_verified_from_truth_pose": false,
+      "outcome": "exited; visited=4; score=pending_penalty",
+      "won": true,
+      "collision_steps": 0,
+      "final_pose": [
+        -15.240728779268347,
+        -7.277413383364655,
+        -3.141532454364509
+      ],
+      "departure_policy": {
+        "reverse_target_m": 0.8,
+        "reverse_cutoff_m": 0.785,
+        "reverse_limit_m": 0.85,
+        "turn_speed_mps": 0.08,
+        "turn_radius_m": 0.39650978421644145,
+        "turn_angle_rad": 1.5707963267948966,
+        "turn_stop_lead_rad": 0.01614083751463357,
+        "stopped_hold_s": 0.29,
+        "minimum_audited_turn_rad": 1.4707963267948965,
+        "route_reverse_limit_m": 1.6,
+        "staging_reverse_zone_m": 1.0994352391109647,
+        "tangent_distance_m": 0.7,
+        "tangent_speed_mps": 0.2,
+        "handoff_heading_tolerance_rad": 0.05,
+        "handoff_audit_heading_rad": 0.1,
+        "handoff_clearance_m": 0.8450353825670565,
+        "footprint_radius_m": 0.22086461535501117,
+        "worst_effective_turn_radius_m": 0.41428531187797674,
+        "dock_center_min_m": -0.0040200355322377035,
+        "heading_error_bound_rad": 0.21010711757585915,
+        "clearance_margin_m": 0.05,
+        "authorization": "Former0.25m explicitly confirmed as retunable strategy target by user,2026-12-01; geometry/J6 unchanged"
+      },
+      "undock_checks": [
+        {
+          "post": "post_2",
+          "reverse_distance_m": 0.7938419149262588,
+          "forward_departure_verified": true,
+          "stopped_turn_verified": true,
+          "minimum_turn_rad": 1.4707963267948965,
+          "observed_stopped_turn_rad": 1.5818430588097765,
+          "clearance_stop_verified": true,
+          "departure_verified_at_s": 68.9,
+          "route_target_xy": [
+            8.472771002341817,
+            8.472771002341817
+          ],
+          "additional_route_reverse_max_target_distance_m": null,
+          "total_reverse_until_next_trade_or_end_m": 0.7938419149262588,
+          "additional_route_reverse_m": 0.0,
+          "limit_m": 0.85,
+          "passed": true
+        },
+        {
+          "post": "post_1",
+          "reverse_distance_m": 0.7950980532349401,
+          "forward_departure_verified": true,
+          "stopped_turn_verified": true,
+          "minimum_turn_rad": 1.4707963267948965,
+          "observed_stopped_turn_rad": 1.5804766347257084,
+          "clearance_stop_verified": true,
+          "departure_verified_at_s": 135.4,
+          "route_target_xy": [
+            8.472771002341817,
+            -8.472771002341817
+          ],
+          "additional_route_reverse_max_target_distance_m": null,
+          "total_reverse_until_next_trade_or_end_m": 0.7950980532349401,
+          "additional_route_reverse_m": 0.0,
+          "limit_m": 0.85,
+          "passed": true
+        },
+        {
+          "post": "post_3",
+          "reverse_distance_m": 0.794567941995682,
+          "forward_departure_verified": true,
+          "stopped_turn_verified": true,
+          "minimum_turn_rad": 1.4707963267948965,
+          "observed_stopped_turn_rad": 1.571233698575566,
+          "clearance_stop_verified": true,
+          "departure_verified_at_s": 201.76,
+          "route_target_xy": [
+            -8.472771002341817,
+            -8.472771002341817
+          ],
+          "additional_route_reverse_max_target_distance_m": null,
+          "total_reverse_until_next_trade_or_end_m": 0.794567941995682,
+          "additional_route_reverse_m": 0.0,
+          "limit_m": 0.85,
+          "passed": true
+        },
+        {
+          "post": "post_4",
+          "reverse_distance_m": 0.7952031905545968,
+          "forward_departure_verified": true,
+          "stopped_turn_verified": true,
+          "minimum_turn_rad": 1.4707963267948965,
+          "observed_stopped_turn_rad": 1.5732133894122542,
+          "clearance_stop_verified": true,
+          "departure_verified_at_s": 267.96,
+          "route_target_xy": [
+            -15.540000000000001,
+            -8.47404623734076
+          ],
+          "additional_route_reverse_max_target_distance_m": null,
+          "total_reverse_until_next_trade_or_end_m": 0.7952031905545968,
+          "additional_route_reverse_m": 0.0,
+          "limit_m": 0.85,
+          "passed": true
+        }
+      ],
+      "undock_passed": true,
+      "route_reverse_passed": true,
+      "sensor_hz": {
+        "front": 29.99854693403081,
+        "rear": 29.99854693403081,
+        "wheel": 25.000000000000004,
+        "imu": 25.000000000000004,
+        "scan": 10.0
+      },
+      "arrival_gap_p95_wall_s": {
+        "front": 0.04975251299993033,
+        "rear": 0.04977086600001712,
+        "wheel": 0.06712113900016448,
+        "imu": 0.0674078050000162,
+        "scan": 0.11110959400002685
+      },
+      "timing_passed": true,
+      "delivery_passed": true,
+      "nav_command_range": {
+        "vx": [
+          0.0,
+          0.9999999999999633
+        ],
+        "vy": [
+          0.0,
+          0.0
+        ],
+        "wz": [
+          -1.1423999736894308,
+          1.1207639363261437
+        ]
+      }
+    }
+  ]
+}
