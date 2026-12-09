@@ -1,0 +1,121 @@
+# Friday match-day runbook (Events 1-4)
+
+Written 2026-12-09 from the code on johnny/dev. Every command below is checked against the launch files by
+`johnny/diagnostics/test_friday_runbook.py`, so if a launch argument is renamed that test fails. Source of each value in
+brackets. Pi shell = ROS sourced (`source /opt/ros/lyrical/setup.bash && source ~/ETE-4851-Project/ros2_ws/install/setup.bash`).
+
+## 0. Pre-heat (15 min before the first heat, car on the stand, DISARMED)
+
+1. Code: `cd ~/ETE-4851-Project && git checkout johnny/dev && git pull && git log -1 --oneline` (say the hash out loud), then
+   `cd ros2_ws && colcon build --packages-select robot_description robot_navigation robot_hardware robot_perception robot_bringup`
+   [TASKS J24]. Build prints no error. Buzzer needs `which gpioset` (else `sudo apt install gpiod`) [beeper_node.py].
+2. Battery: `python3 ~/ETE-4851-Project/johnny/diagnostics/ups_status.py` shows a charged pack [ups_status.py].
+3. Sensors up: `NO_DASHBOARD=1 bash ~/ETE-4851-Project/johnny/start_all.sh` (cameras + LiDAR, serial port left free for
+   the ROS base node), then `python3 ~/ETE-4851-Project/johnny/diagnostics/sensor_bringup.py` = PASS lines for LiDAR and both
+   cameras [sensor_bringup.py]. Use plain `bash ~/ETE-4851-Project/johnny/start_all.sh` instead if you start Events 1-3
+   from the dashboard (it releases and reopens the port itself) [event_runner.py].
+4. Before every Event 3 / 4 heat, car already on its start pose: `python3 ~/ETE-4851-Project/johnny/event3/game_go.py --check --wait 150`
+   until it prints **READY** (never arms) [game_go.py]. Not READY = do not GO; read the FAIL line.
+
+## 1. Event 1: tug of war
+
+- Dashboard card "1. Tug of war", Pull power 100: **Start arms and pulls at once**, Stop = disarm [event_runner.py EVENTS['tug']].
+- By hand: `bash ~/ETE-4851-Project/johnny/stop_all.sh` (the dashboard must not hold the serial port), then
+  `python3 ~/ETE-4851-Project/johnny/tug_of_war/high_school_demo.py` (pulls at once, rope end = physical rear locked,
+  front steers). Stop = Ctrl+C [high_school_demo.py]. Start pose: pointing along the pull, rope attached.
+
+## 2. Event 2: speed race
+
+- Dashboard card "2. Speed race": Course length 28.96 m, Speed fraction 0.5; Start brings the stack up DISARMED, stage the
+  car on the start line pointing up the lane, **GO - race** (runs race_go.py, 90 s limit), Stop = disarm [event_runner.py].
+  The dashboard line does NOT pass `lane_filter`: the lane-filter mode below is hand-typed.
+- Lane-filter mode (J32, hand-typed; start cameras with `NO_DASHBOARD=1 NO_LIDAR=1 bash ~/ETE-4851-Project/johnny/start_all.sh`):
+
+```
+ros2 launch robot_bringup race_car.launch.py course_length_m:=28.96 speed_fraction:=0.5 lane_filter:=true finish_odom_extension_m:=0.10 filter_rear_lane_jumps:=true lane_lookahead_per_mps:=1.4
+python3 ~/ETE-4851-Project/johnny/race/race_go.py --check
+python3 ~/ETE-4851-Project/johnny/race/race_go.py
+```
+
+  `--check` never arms. GO = the last line; Ctrl+C = disarm at any time. Logs `~/test_logs/race_<time>.csv/.json` [race_go.py].
+
+## 3. Event 3: Evader / Hunter (dashboard card "3. Evader / Hunter")
+
+Car on the field origin facing the heading you enter (the EKF starts at zero there), then Start, wait for READY in the log
+(simple ~15 s), **GO - referee start** at the referee signal, Stop = disarm [event_runner.py EVENTS['event3']].
+
+| Setting | Evader | Hunter | Source |
+|---|---|---|---|
+| Role / Controller | evader / simple | hunter / simple | event_runner.py; simple 12/12 vs MPPI 5/12 (TASKS J30) |
+| Evader vs | typical (every team, also the strong stereo-camera robot) | n/a | evader.py EVADER_PROFILES, TASKS J29 |
+| Max speed | **1.5 once J31 passes** (dashboard default is 1.0 = 0/12 in sim) | 1.0 | events.launch.py follower_max_speed, TASKS J31 |
+| Hunter LiDAR tracker reach | n/a | 12 (needs J36) | event_runner.py hunter_tracker_m |
+| Blocks | coin flip, ccw or cw as announced | same | event_runner.py |
+
+By hand (three terminals, same as the dashboard; `start_yaw` is radians, 0 = facing +x):
+
+```
+ros2 launch robot_bringup car.launch.py surface:=grass
+ros2 launch robot_bringup game_car.launch.py start_yaw:=0.0 beeper_dry_run:=false
+ros2 launch robot_navigation events_car.launch.py role:=evader block_layout:=ccw controller:=simple max_speed:=1.5 evader_profile:=typical
+ros2 launch robot_bringup game_car.launch.py start_yaw:=0.0 beeper_dry_run:=false tracker_max_range:=12.0 tracker_far_min_points:=2 tracker_field_half_m:=15.24
+ros2 launch robot_navigation events_car.launch.py role:=hunter block_layout:=ccw controller:=simple max_speed:=1.0
+python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go
+```
+
+(Lines 3 and 4-5 are alternatives: Evader uses the plain game_car line, Hunter the tracker line.) `--go` arms and starts the game;
+Ctrl+C = /game/reset + disarm. Hunter: car stands still for the 60 s deployment minute.
+
+## 4. Event 4: Trader (not on the dashboard: hand-typed, four terminals, car on its start pose)
+
+Start pose = where the car stands when `game_car` starts (default x 0, y 0, yaw 0; pass `start_x:=` `start_y:=` `start_yaw:=` if the
+car starts elsewhere) [game_car.launch.py]. This is the **J38 line**; everything also goes to one log file:
+
+```
+L=~/logs/event_trader.log
+ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10 2>&1 | tee $L
+ros2 launch robot_bringup game_car.launch.py post_localize:=true beeper_dry_run:=false 2>&1 | tee -a $L
+ros2 launch robot_navigation events_car.launch.py role:=trader 2>&1 | tee -a $L
+python3 ~/ETE-4851-Project/johnny/event3/game_go.py --check --wait 150 | tee -a $L
+python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go | tee -a $L
+```
+
+`--check` until READY, then `--go` at the start; Ctrl+C = stop. `post_localize:=true` is required for Event 4 (odometry only = 0/40
+in sim) [game_car.launch.py]. `safety_creep_mps:=0.10` lets the reflex pass dock speeds (log line `safety True (creep 0.10 m/s)`) [car.launch.py].
+
+## 5. Friday defaults (what the code does without any override)
+
+| Value | Where | Notes |
+|---|---|---|
+| Evader profile typical (v10), FLEE 1.5 m/s | evader.py, events.launch.py | the launch default for the Evader is 1.5, but the dashboard and events_car pass 1.0 unless you set Max speed |
+| Hunter simple, tracker 12 m, 2 far points, field gate 15.24 | event_runner.py | code default of game_car is 8.0 / 3 / 0.0: the Hunter needs the three tracker args |
+| Turn guard `post_fix_max_turn_rad_s` 0.2 | game_car.launch.py | ignore post fits while turning faster than this |
+| PERCEPTION_WAIT_S 6 s, OCCUPIED_WAIT_S 25 s | trader.py | wait for a fresh tag / an occupied post before replanning |
+| Trader prestage heading 0.8 rad with controller simple | trader.py PRESTAGE_HEADING_SIMPLE_RAD | event_node.py picks it when controller is simple |
+| `safety_creep_mps` 0.0, `post_localize` false, `TRADER_MIN_REQUEST` off | car.launch.py, game_car.launch.py, trader.py | **Event 4 must override the first two** (section 4) |
+
+## 6. Decisions still waiting on grass tests, with the fallback for each
+
+| Test | If it passes | If it fails |
+|---|---|---|
+| J31 follower speed 1.2 / 1.5 | Evader Max speed = the highest passing value | keep 1.0 only as a last resort (sim 0/12 at 1.0, 7/12 at 1.2, 10/12 at 1.5) |
+| J32 lane filter weave | run section 2 as typed | weave with a 2-3 s period: relaunch with `lane_lookahead_per_mps:=1.7`; no weave fix: use the dashboard race (no lane filter) |
+| J35 car moves at 0.08 m/s | Trader as typed | does not move: `TRADER_MIN_REQUEST=0.25 ros2 launch robot_navigation events_car.launch.py role:=trader` (sim 0/20 -> 17/20) |
+| J36 tracker 12 m on grass | Hunter reach 12 | a, c fail: dashboard "Hunter LiDAR tracker reach" = 8 (hand-typed: drop the three tracker args) |
+| J37 post fit on the new LiDAR | `python3 ~/ETE-4851-Project/johnny/event4/post_fit_check.py --ahead 2.00` prints PASS post_fit twice | no verified fallback: send ~/test_logs/postfit_<time>/scans.json to Claude before any Trader run |
+| J38 dock with the creep | section 4 as typed | creep fails: `ros2 launch robot_bringup car.launch.py surface:=grass safety:=false` (no LiDAR reflex, a marshal watches the back wall); map pose jumps: `post_localize:=false` and report |
+
+## 7. After each run: logs and the report
+
+- Dashboard runs: `~/logs/event_tug.log`, `event_race.log`, `event_event3.log` (settings + all output) [event_runner.py].
+  Event 4: `~/logs/event_trader.log` (the `tee` above). `--go` also writes `~/logs/game_go_<date_time>.jsonl`; the simple follower
+  writes `~/test_logs/goal_follower_<time>.csv`; the race writes `~/test_logs/race_<time>.csv/.json`.
+- Report, paste the PASS/FAIL block to Claude [event_run_report.py]:
+
+```
+python3 ~/ETE-4851-Project/johnny/diagnostics/event_run_report.py --test J29 --out ~/logs/report_j29.txt
+python3 ~/ETE-4851-Project/johnny/diagnostics/event_run_report.py --test J30 --out ~/logs/report_j30.txt
+python3 ~/ETE-4851-Project/johnny/diagnostics/event_run_report.py --test J38 --event-log ~/logs/event_trader.log --out ~/logs/report_j38.txt
+```
+
+  (J29 = Evader, J30 = Hunter, J38 = Trader; the tag only picks which checks run, it works for the real heat too.)
