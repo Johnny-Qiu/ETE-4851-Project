@@ -107,8 +107,7 @@ def test_hunter_tracker_args_equal_the_dashboard():
     tail = 'tracker_max_range:=12.0 tracker_far_min_points:=2 tracker_field_half_m:=15.24'
     assert tail in main and tail in text
     assert 'ros2 launch robot_bringup car.launch.py surface:=grass' in main
-    assert 'event_runner.py EVENTS' in text and "'trader'" in Path(event_runner.__file__).read_text(encoding='utf-8')
-    assert event_runner.EVENTS['trader']['ready'] is False       # Event 4 stays hand-typed
+    assert 'event_runner.py EVENTS' in text
     assert event_runner.EVENTS['race']['settings']['course_length_m']['default'] == 28.96
 
 
@@ -134,3 +133,18 @@ def test_event3_max_speed_defaults_match_the_runbook():
     by_role = {dict(h)['role']: float(dict(h)['max_speed']) for h in hand if dict(h)['role'] in ('evader', 'hunter')}
     assert by_role == {'evader': 1.5, 'hunter': 1.0}
     assert 'dashboard Max speed 0 sends 1.5 for the Evader' in text
+
+
+def test_trader_card_equals_the_runbook_j38_lines():
+    import event_runner
+    _, lines = runbook_lines()
+    hand = [(t, dict(a)) for k, t, a in commands(lines) if k == 'launch']
+    main, _ = event_runner.commands('trader', event_runner.check_settings('trader', {}))
+    card = [((m.group(1), m.group(2)), dict(re.findall(r'(\S+?):=(\S+)', m.group(3))))
+            for m in re.finditer(r'ros2 launch (\S+) (\S+)((?:\s+\S+:=\S+)*)', main)]
+    assert len(card) == 3
+    for target, args in card:
+        norm = {k: (float(v) if re.fullmatch(r'-?[\d.]+', v) else v) for k, v in args.items()}
+        assert any(t == target and {k: (float(v) if re.fullmatch(r'-?[\d.]+', v) else v) for k, v in a.items()} == norm
+                   for t, a in hand), f'the Trader card launches {target} {args} but the runbook has no such line'
+    assert event_runner.EVENTS['trader']['ready'] and 'J38 pending' in event_runner.EVENTS['trader']['label']
