@@ -157,3 +157,10 @@ work): write a "Codex handoff" in SHARED_NOTES (done / next / uncommitted), push
   Next: copy ev_simple_typ_d / hu_simple_c summaries to reports/event3_friday/, analyse the 7 Evader hits.
 - 17:55 worker 55: **planner_1208d 7 Evader+simple hits = flee too slow** (all in FLEE at ~0.95 m/s vs the 1.0 m/s Hunter: tailed s02, head-on s05, caught in turns s01/s06); simple follower capped the 1.5 m/s FLEE at 1.0. **5fce9ff**: events.launch max_speed defaults Evader 1.5 / others 1.0
   (match2d typical: car 1.0/1.2/1.5 = 83/95/97 %); events_car keeps 1.0 (7c: grass test). Re-runs queued: simq ev_simple_fix_s1, _s5 (owner claude-evhits, out evhits_1208_s1/_s5).
+- 18:20 planner (7c): **simq runner died 17:59** (WinError 5 renaming runner.json while read; Codex restarted it, pid
+  16180, and re-queued c7_ev_mppi_typ_resume; first 4 MPPI typical results: 1 extracted, 2 hits, 1 not-deployed after
+  5 stuck spells at 29-53 s, seed02_opp30). simq.py hardened (rename retry, non-fatal heartbeat, kill WSL job on runner
+  error): active from the NEXT runner restart, do not restart it mid-job. Laptop early flee on sim/event3 (4a8efd6);
+  its SIM REQUEST + the evhits re-runs re-queued at prio -1 (seeds 1-2/3-4/5-6, all with 5fce9ff + 4a8efd6). Queue:
+  c5 unwrap (running), c5 smoke, c7 hu_mppi, c7 ev_simple_default, c7 ev_mppi resume, then the 3 Evader+simple re-runs.
+  Next: Evader+MPPI stuck at 26-53 s (also in planner_1208 MPPI batch) = look at seed02_opp30 failure.gif.
