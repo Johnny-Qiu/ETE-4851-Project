@@ -1,5 +1,5 @@
 import os, sys, math
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../simulation/trader2d'))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../../simulation/trader2d'))
 import realcar as rc, os
 import robot_navigation.trader as T
 T.PRESTAGE_HEADING_RAD = float(os.environ.get("PH", T.PRESTAGE_HEADING_RAD))

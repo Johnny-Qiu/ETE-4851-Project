@@ -1,6 +1,6 @@
 """Every follower set_goal (Trader goal or event_node re-send) with belief vs truth: MODE=car_drift4 python resend_trace.py 20"""
 import os, sys, math
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../simulation/trader2d'))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../../simulation/trader2d'))
 import realcar as rc
 from trader2d import TraderConfig
 from robot_navigation.goal_follower import Follower

@@ -1,10 +1,10 @@
 """Summarise Trader approach legs from exported bundles (roadmap S1 step 1).
 
-For each bundle (reports/trader_legs/<name>/ from export_trader_leg.py) prints, from the route start to the
+For each bundle (reports/event4/trader_legs/<name>/ from export_trader_leg.py) prints, from the route start to the
 first capture: a time table of pose, distance to staging, heading error to the staging yaw, measured speed,
 MPPI vx and plan changes; then where every reverse command run starts. Prints summaries only, never the trace.
 
-    python simulation/coppeliasim/runtime/trader_leg_analysis.py simulation/coppeliasim/reports/trader_legs/*
+    python simulation/coppeliasim/runtime/trader_leg_analysis.py simulation/coppeliasim/reports/event4/trader_legs/*
 """
 import argparse
 import gzip

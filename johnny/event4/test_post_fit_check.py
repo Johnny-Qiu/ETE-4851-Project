@@ -1,6 +1,6 @@
 """Offline tests for post_fit_check.py (no ROS): synthetic C1 scans of a U-post through the real mount maths.
 
-    python -m pytest johnny/diagnostics/test_post_fit_check.py
+    python -m pytest johnny/event4/test_post_fit_check.py
 """
 import json
 import math

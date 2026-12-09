@@ -6,10 +6,10 @@ Setup: car DISARMED, parked facing a real U-post (or a cardboard copy: 0.81 m wi
 x 0.20 m deep) with the opening toward the car. Tape from the car's CENTRE (base_link: midway between the axles,
 on the centreline) straight ahead to the middle of the post's opening, e.g. 2.00 m. Nothing else within 1 m of the U.
 
-  Pi:     python3 ~/ETE-4851-Project/johnny/diagnostics/post_fit_check.py --ahead 2.00
+  Pi:     python3 ~/ETE-4851-Project/johnny/event4/post_fit_check.py --ahead 2.00
           (start_all.sh running = /scan + the base_link -> laser TF; --left 0.3 if the opening is 0.3 m to the left,
            --yaw-deg 10 if the post is turned 10 deg counter-clockwise as seen from above)
-  Laptop: python johnny/diagnostics/post_fit_check.py --ahead 2.00 --scans <saved scans.json>   (replay, no ROS)
+  Laptop: python johnny/event4/post_fit_check.py --ahead 2.00 --scans <saved scans.json>   (replay, no ROS)
 
 Each scan is fitted with the same search window the car uses on its first look (+-0.5 m, +-12 deg).
 PASS = >= 80 % of the scans give a good fit (FitResult.good: >= 15 inliers, rms <= 2.5 cm, <= 3 rays through the U)

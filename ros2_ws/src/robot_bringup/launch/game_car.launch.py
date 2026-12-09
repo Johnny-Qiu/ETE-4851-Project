@@ -7,7 +7,7 @@ Start car.launch.py first (base node + EKF), with the car on its start pose.
 Event 4: the game adapter fits the U posts in each scan and gives the Trader its tags (post_tags:=true, default).
 post_localize:=true also lets those fits move map -> odom (the adapter broadcasts it instead of the static start
 pose); default false (Event 3 shares this launch). Event 4 MUST pass post_localize:=true: trader2d 2026-12-09 traffic
-seeds 0-39 navigating on odometry = 0/40, with the fits 40/40 (johnny/test_logs/2026-12-09_event4_localization).
+seeds 0-39 navigating on odometry = 0/40, with the fits 40/40 (johnny/event4/test_logs/2026-12-09_event4_localization).
 Then: ros2 service call /game/start std_srvs/srv/Trigger    (referee start)
 Codex's Nav2 + event_runner for the real car still need a wall-clock mode (TASKS.md request).
 """
