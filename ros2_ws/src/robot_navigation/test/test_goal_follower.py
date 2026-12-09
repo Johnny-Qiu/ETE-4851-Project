@@ -174,3 +174,56 @@ def test_resent_goal_already_on_it_succeeds_without_backing_up():
     f.set_goal((3., 0.5, 0.3))
     v, w, st = f.command((3.05, 0.48, 0.35), 0., None, 100.)
     assert st == 'SUCCEEDED' and v == 0 and w == 0
+
+
+# ---------------------------------------------------------------- curve speed cap (J31 prep, 2026-12-08)
+def test_curve_speed_cap_formula():
+    from robot_navigation.goal_follower import curve_speed_cap
+    R = 0.7
+    straight = sample_path((0., 0., 0.), [('S', 3.)], R)
+    assert curve_speed_cap(straight, 0, 0., 2.0, 0.6, 3.) == math.inf
+    assert curve_speed_cap(straight, 0, 1 / R, 2.0, 0.6, 3.) == pytest.approx(math.sqrt(2.0 * R))   # commanded
+    arc_now = sample_path((0., 0., 0.), [('L', 2.)], R)
+    assert curve_speed_cap(arc_now, 0, 0., 2.0, 0.6, 3.) == pytest.approx(math.sqrt(2.0 * R), rel=1e-3)
+    arc_1m = sample_path((0., 0., 0.), [('S', 1.), ('R', 2.)], R)   # may still be faster by what it brakes in 1 m
+    assert curve_speed_cap(arc_1m, 0, 0., 2.0, 0.6, 3.) == pytest.approx(math.sqrt(2.0 * R + 2 * 0.6 * 1.), rel=1e-3)
+    assert curve_speed_cap(arc_1m, 0, 0., 2.0, 0.6, 0.5) == math.inf    # beyond the horizon
+    assert curve_speed_cap(arc_now, 0, 2., 0., 0.6, 3.) == math.inf      # 0 = off
+
+
+def lateral_run(lat, goal, v0=0., max_speed=1.5):
+    """Closed loop as drive(), starting at speed v0; returns (state, end pose, peak plant lateral accel v^2 |k|)."""
+    f = Follower(FollowerConfig(max_speed=max_speed, max_lat_accel=lat))
+    f.set_goal(goal)
+    x = y = yaw = k = 0.
+    v = v0
+    queue = [0.] * int(0.5 / DT)
+    peak, state = 0., 'DRIVING'
+    for n in range(int(40 / DT)):
+        vc, kc, state = f.command((x, y, yaw), v, None, n * DT)
+        if state not in ('DRIVING', 'REVERSING'):
+            break
+        queue.append(kc)
+        k += (max(-2.5, min(2.5, queue.pop(0))) - k) * DT / 0.15
+        v += (vc - v) * DT / 0.3
+        x += v * math.cos(yaw) * DT
+        y += v * math.sin(yaw) * DT
+        yaw = wrap(yaw + v * k * DT)
+        peak = max(peak, v * v * abs(k))
+    return state, (x, y, yaw), peak
+
+
+@pytest.mark.parametrize('goal, v0', [((2., 6., math.pi / 2), 1.5), ((3., -6., -math.pi / 2), 0.),
+                                      ((-2., 5., math.pi), 1.5)])
+def test_curve_cap_limits_lateral_accel_at_1p5(goal, v0):
+    s_on, (x, y, _), on = lateral_run(2.0, goal, v0)
+    s_off, _, off = lateral_run(0., goal, v0)
+    assert s_on == 'SUCCEEDED' and math.hypot(x - goal[0], y - goal[1]) < 0.3
+    assert off > 3.0          # uncapped: a 0.7 m plan arc at 1.5 m/s, plus delay overshoot, is well over grass grip
+    assert on < 2.0           # capped, with the 0.65 s steering delay of the plant
+
+
+def test_curve_cap_leaves_straight_line_speed():
+    state, (x, y, _), peak = lateral_run(2.0, (6., 0., 0.))
+    assert state == 'SUCCEEDED' and math.hypot(x - 6., y) < 0.3
+    assert peak < 0.5

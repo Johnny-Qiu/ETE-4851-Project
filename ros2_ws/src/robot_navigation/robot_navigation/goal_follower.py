@@ -14,7 +14,11 @@ under game_control), absolute /speed_limit. A new goal preempts the active one (
 Obstacles for planning: the four U posts (posts_file) and the announced cinder blocks (block_layout). Anything
 else (robots, unknown boxes) is left to the base node's LiDAR safety reflex, which slows and stops the car.
 
-Pure logic (no ROS) is at the top so tests run anywhere: dubins_paths, sample_path, Follower, StallBoost.
+  - curve speed cap (J31 prep, 2026-12-08): v <= sqrt(max_lat_accel / |curvature|) on the commanded curvature and on
+    the planned path ahead (braking at decel), so 1.5 m/s does not take a 0.7 m plan arc at 3.2 m/s^2.
+
+Pure logic (no ROS) is at the top so tests run anywhere: dubins_paths, sample_path, curve_speed_cap, Follower,
+StallBoost.
 """
 import math
 
@@ -92,6 +96,28 @@ def sample_path(start, segs, R, step=0.1):
     return pts
 
 
+def curve_speed_cap(path, i, k_cmd, a_lat, decel, horizon_m):
+    """Highest speed that keeps lateral acceleration <= a_lat (m/s^2): on the commanded curvature now, and on every
+    curved stretch of path[i:] within horizon_m, where the car may still be faster by what it can brake (decel) before
+    getting there: v <= sqrt(a_lat / kappa + 2 * decel * s). path = [(x, y, yaw), ...]. a_lat <= 0: no cap (inf)."""
+    if not a_lat or a_lat <= 0:
+        return math.inf
+    cap = math.sqrt(a_lat / abs(k_cmd)) if abs(k_cmd) > 1e-6 else math.inf
+    s = 0.
+    for j in range(i, len(path) - 1):
+        p, q = path[j], path[j + 1]
+        ds = math.hypot(q[0] - p[0], q[1] - p[1])
+        if ds < 1e-9:
+            continue
+        kappa = abs(wrap(q[2] - p[2])) / ds
+        if kappa > 1e-6:
+            cap = min(cap, math.sqrt(a_lat / kappa + 2 * decel * s))
+        s += ds
+        if s >= horizon_m:
+            break
+    return cap
+
+
 class FollowerConfig:
     def __init__(self, **kw):
         self.max_speed = 1.0        # m/s; event_node's /speed_limit can only lower it
@@ -113,6 +139,8 @@ class FollowerConfig:
         self.pass_tol = 0.5         # m; driven past the goal (along its heading) this close counts as reached
         self.k_integral = 0.3       # 1/(m^2 s); curvature integral on cross-track error (the car pulls left)
         self.integral_max = 0.3     # 1/m (~2 deg of axle angle)
+        self.max_lat_accel = 2.0    # m/s^2; curve speed cap v <= sqrt(a / |curvature|), 0 = off (grass held 2.1 without
+                                    # sliding, SHARED_NOTES 2026-12-08 22:00; 1.5 m/s on the 0.7 m plan arc = 3.2)
         for k, v in kw.items():
             if not hasattr(self, k):
                 raise TypeError('unknown follower setting ' + k)
@@ -138,6 +166,7 @@ class Follower:
         self.last_t = None
         self.done_goal = None   # last goal we reported SUCCEEDED
         self.tight = False      # same goal re-sent after a success: the caller wants it closer (Nav2 checker 0.1 m)
+        self.curve_look = 0.    # lookahead held while the curve cap slows us (else it shrinks with v and weaves)
 
     def set_goal(self, goal):
         """goal = (x, y, yaw or None). Always restarts (the action server decides when a goal is new)."""
@@ -253,7 +282,7 @@ class Follower:
         if abs(v_meas) > 0.2 and abs(cross) < cfg.off_path:
             self.bias = max(-cfg.integral_max, min(cfg.integral_max, self.bias - cfg.k_integral * cross * dt))
         remaining = max(d, (len(self.path) - 1 - self.i) * 0.1)
-        look = max(cfg.lookahead_min, cfg.lookahead_gain * abs(v_meas))
+        look = max(cfg.lookahead_min, cfg.lookahead_gain * abs(v_meas), self.curve_look)
         n_ahead = max(1, int(look / 0.1))
         k_end = min(len(self.path) - 1, self.i + n_ahead)
         tx, ty, _ = self.path[k_end]
@@ -265,7 +294,11 @@ class Follower:
         k = max(-kmax, min(kmax, 2 * math.sin(err) / look + self.bias))
         vmax = min(cfg.max_speed, speed_limit if speed_limit and speed_limit > 0 else cfg.max_speed)
         stop_speed = math.sqrt(2 * cfg.decel * max(0., remaining - cfg.xy_tol * 0.5))
-        v = min(vmax, stop_speed, vmax * max(0.3, math.cos(min(abs(err), 1.2))))
+        curve = curve_speed_cap(self.path, self.i, k, cfg.max_lat_accel, cfg.decel, vmax * vmax / (2 * cfg.decel))
+        free = min(vmax, stop_speed)
+        # slowed only by the curve cap: keep the lookahead of the free speed, so the car drives the same line slower
+        self.curve_look = cfg.lookahead_gain * free if curve < free else 0.
+        v = min(free, curve, vmax * max(0.3, math.cos(min(abs(err), 1.2))))
         v = max(min(cfg.min_speed, vmax), v)
         return v, k, 'DRIVING'
 

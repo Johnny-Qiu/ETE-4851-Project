@@ -40,6 +40,7 @@ sys.path.insert(0, str(ROOT / 'ros2_ws' / 'src' / 'robot_perception'))
 from robot_perception import tracking  # noqa: E402
 from robot_navigation.event_common import BOUND, Decision, Observation, Track, corners, exterior_gap, wrap  # noqa: E402
 from robot_navigation.evader import Evader  # noqa: E402
+from robot_navigation.goal_follower import curve_speed_cap  # noqa: E402
 from robot_navigation.hunter import Hunter  # noqa: E402
 import opponents  # noqa: E402
 from overblock import IN, AmbushHunter, OverBlockCamera  # noqa: E402
@@ -410,6 +411,7 @@ class GoalFollower:
     backoff = 1.0
     clearance = 0.35     # obstacle inflation for planning (half car width + margin)
     goal_move = 0.05     # replan threshold
+    max_lat_accel = 2.0  # m/s^2; curve speed cap as the real goal_follower.py (J31 prep 2026-12-08), 0 = off
 
     def __init__(self, car: CarConfig):
         self.car = car
@@ -516,8 +518,10 @@ class GoalFollower:
         kmax = 1 / self.car.min_turn_radius
         k = max(-kmax, min(kmax, 2 * math.sin(err) / self.lookahead))
         vmax = min(self.car.max_speed, speed_limit or self.car.max_speed)
-        stop_speed = math.sqrt(2 * self.car.accel * 0.8 * max(0., remaining))
-        return min(vmax, stop_speed, max(0.3, vmax * math.cos(min(abs(err), 1.2)))), k
+        decel = self.car.accel * 0.8
+        stop_speed = math.sqrt(2 * decel * max(0., remaining))
+        curve = curve_speed_cap(self.path, self.i, k, self.max_lat_accel, decel, vmax * vmax / (2 * decel))
+        return min(vmax, stop_speed, curve, max(0.3, vmax * math.cos(min(abs(err), 1.2)))), k
 
 
 class DiffFollower(GoalFollower):
