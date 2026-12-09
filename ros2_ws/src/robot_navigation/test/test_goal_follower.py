@@ -227,3 +227,37 @@ def test_curve_cap_leaves_straight_line_speed():
     state, (x, y, _), peak = lateral_run(2.0, (6., 0., 0.))
     assert state == 'SUCCEEDED' and math.hypot(x - 6., y) < 0.3
     assert peak < 0.5
+
+
+def test_resend_after_abort_is_not_tight():
+    """A goal re-sent after a no-progress ABORT drives on; only a re-sent SUCCEEDED goal backs up (tight)."""
+    f = Follower(FollowerConfig())
+    goal = (2., 0., 0.)
+    f.set_goal(goal)
+    f.done_goal, f.state = goal, 'ABORTED: no progress for 10 s'
+    f.set_goal(goal)
+    assert not f.tight and f.state == 'DRIVING'
+    f.done_goal, f.state = goal, 'SUCCEEDED'
+    f.set_goal(goal)
+    assert f.tight and f.state == 'REVERSING'
+
+
+def test_yaw_backup_steers_toward_goal_axis():
+    """Backing up for a yaw goal, left of the goal axis (y > 0) facing it: the back-up curves back toward y = 0."""
+    f = Follower(FollowerConfig())
+    goal = (0., 0., 0.)
+    f.set_goal(goal)
+    f.done_goal, f.state = goal, 'SUCCEEDED'
+    f.set_goal(goal)
+    x, y, yaw = -0.1, 0.3, -0.3
+    for n in range(int(2.0 / DT)):
+        v, k, state = f.command((x, y, yaw), -0.35 if n else 0., None, n * DT)
+        if state != 'REVERSING':
+            break
+        x += v * math.cos(yaw) * DT
+        y += v * math.sin(yaw) * DT
+        yaw = wrap(yaw + v * k * DT)
+    assert abs(yaw) < 0.15 and abs(y) < 0.45       # straight back-up: yaw stays -0.3, y grows to ~0.54
+    f2 = Follower(FollowerConfig(reverse_axis_m=0.))
+    f2.set_goal(goal); f2.done_goal, f2.state = goal, 'SUCCEEDED'; f2.set_goal(goal)
+    assert f2.command((-0.1, 0.3, -0.3), -0.35, None, 0.)[1] == 0.

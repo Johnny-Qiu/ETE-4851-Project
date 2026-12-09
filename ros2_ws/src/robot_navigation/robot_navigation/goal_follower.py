@@ -131,6 +131,7 @@ class FollowerConfig:
         self.xy_tol = 0.25          # m; goal reached (EKF error ~0.1 m on grass)
         self.yaw_tol = 0.6          # rad; else one short reverse and re-approach (max yaw_retries)
         self.yaw_retries = 1
+        self.reverse_axis_m = 2.0   # m; yaw-goal back-ups steer toward the goal axis this far behind the goal, 0 = straight
         self.off_path = 0.5         # m; replan when this far off the path
         self.clearance = 0.35       # m; obstacle inflation for planning
         self.goal_free_m = 0.6      # m; ignore obstacle hits this close to the goal (hides park next to cover)
@@ -174,7 +175,9 @@ class Follower:
         g0 = self.done_goal
         # 2026-12-08 CoppeliaSim: the Evader re-sent a goal we called reached (0.19 m, 20 deg off) every second and
         # the car never moved again. A re-sent reached goal = back up and re-approach with tight tolerances.
-        self.tight = bool(g0 and math.hypot(g0[0] - self.goal[0], g0[1] - self.goal[1]) < 0.05)
+        # Only after a SUCCESS (laptop 2026-12-09, trader2d car_drift4): after a no-progress ABORT 1.8 m from the goal the
+        # re-send backed up another 0.8 m far from it (Trader route reverse 2.0-2.2 m > 1.6 m budget).
+        self.tight = bool(g0 and self.state == 'SUCCEEDED' and math.hypot(g0[0] - self.goal[0], g0[1] - self.goal[1]) < 0.05)
         self.path, self.i, self.state = [], 0, 'DRIVING'
         self.reverse_left, self.retries = 0., 0
         if self.tight:
@@ -255,7 +258,17 @@ class Follower:
             self.reverse_left -= abs(v_meas) * 0.05
             if self.reverse_left <= 0:
                 self.state, self.path = 'DRIVING', []
-            return -cfg.reverse_speed, 0., 'REVERSING'
+            k = 0.
+            if gyaw is not None and cfg.reverse_axis_m > 0:
+                # back up toward the goal axis (a point reverse_axis_m behind the goal), not straight along a wrong
+                # heading: the re-approach is then ~straight instead of a Dubins loop (laptop 2026-12-09, trader2d
+                # car_drift4: straight back-ups left 0.25-0.35 m / 0.3-0.5 rad, the loop hit the 10 s no-progress abort)
+                px, py = gx - cfg.reverse_axis_m * math.cos(gyaw), gy - cfg.reverse_axis_m * math.sin(gyaw)
+                err = wrap(math.atan2(py - y, px - x) - (yaw + math.pi))
+                look = max(1.0, math.hypot(px - x, py - y))
+                kmax = 1 / cfg.min_radius
+                k = max(-kmax, min(kmax, -2 * math.sin(err) / look))   # moving backward: dyaw = -k ds
+            return -cfg.reverse_speed, k, 'REVERSING'
         heading = gyaw if gyaw is not None else (self.path[-1][2] if self.path else None)
         passed = heading is not None and (x - gx) * math.cos(heading) + (y - gy) * math.sin(heading) > 0
         xy_tol, yaw_tol, retries = (0.12, 0.15, 3) if self.tight else (cfg.xy_tol, cfg.yaw_tol, cfg.yaw_retries)
