@@ -207,6 +207,7 @@ MODES = {
     'all_drift4': RealCarConfig(gyro_bias_dpm=4., odo_scale=1.05),
     'car': RealCarConfig(nav='follower'),                              # Friday: everything + controller:=simple
     'car_stall20': RealCarConfig(nav='follower', stall_speed=.25, min_speed=.30),  # car if 15 % stalls (TRADER_MIN_REQUEST)
+    'car_drift4': RealCarConfig(nav='follower', gyro_bias_dpm=4., odo_scale=1.05),  # car with all_drift4's odometry error
 }
 
 
