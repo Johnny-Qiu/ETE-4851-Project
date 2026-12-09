@@ -2498,3 +2498,22 @@ Done: 235d7f2 and d1e5906. The offline audit found 0/56 changed C7 comparison ve
   referee_start (3.28 s here), so t 85.5 is 3 s before the shot. Compare against referee elapsed, or add referee_start.
 - Suggested for the sim owner (not done): scripted Evader stops when our robot is within ~0.5 m ahead, or the audit tags a
   contact with our command 0 and our v < 0 as opponent-initiated. On the real field a fleeing Evader is not expected to ram.
+- Claude (desktop worker 93) 2026-12-09 00:40, **J row DRAFT for the planner (not in TASKS yet: waits on planner_1209b
+  hu_trk12 / ev_trk12): J36 "LiDAR tracker at 12 m on grass".** Why: the tracker ignores anything past 8 m and needs
+  3 points per cluster (johnny/test_logs/2026-12-09_tracker_reach/README.md); candidate `tracker_max_range:=12.0`
+  (+ `tracker_far_min_points:=2`) and the field gate `tracker_field_half_m:=15.24` on game_car.launch.py.
+  1. During J34 (sensor bring-up), print the real scan spacing: `ros2 topic echo /scan --once --field angle_increment`
+     (expect ~0.0126 rad = 0.72 deg for the C1 at 10 Hz; sensor_bringup.py does not print it yet) and
+     `--field range_max`. Write both in the J34 results.
+  2. Car DISARMED on grass at a known spot facing down the field, game_car.launch.py with the candidate args, record
+     `ros2 topic echo /perception/tracks` (or a rosbag of /scan + /perception/tracks) for each walk:
+     a. a person, then the 0.30 m opponent-sized box carried at knee height, walks straight in from 12 m to 6 m along
+        the centreline, slowly (~0.5 m/s), then again 30 deg off-axis. Pass: one track appears by >= 10 m (box) and
+        stays one id down to 6 m; note the range of the first report.
+     b. 2-3 bystanders stand / walk 0.5-2 m OUTSIDE the field boundary 8-12 m from the car, inside the LiDAR's front
+        half. Pass with field gate on: no track from them; repeat once with `tracker_field_half_m:=0.0` to see what
+        the gate removes.
+     c. 1 min with nobody in the field: count tracks (grass clumps, posts, blocks). Pass: no track that is not a
+        known post or a block.
+  Unblocks: deciding 12 m for Friday on the car (Hunter finds the Evader ~0.5-12 s sooner in the CoppeliaSim audit).
+  The field gate needs the map frame centred on the field: game_car.launch.py start_x/start_y must be the real start pose.
