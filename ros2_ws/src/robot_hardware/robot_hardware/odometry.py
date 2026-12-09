@@ -13,9 +13,14 @@ def wrap16(delta):
 
 
 class WheelOdometry:
-    def __init__(self, counts_per_m, forward_sign, slip_ratio=0.10, max_dt=0.5):
+    def __init__(self, counts_per_m, forward_sign, slip_ratio=0.10, max_dt=0.5, encoder='both'):
+        """encoder: 'both' (default: slip rule over E1/E2), or 'e1' / 'e2' to trust one axle only
+        (drive_setup odom_encoder; used while the other encoder is broken, 2026-12-09: E2 A/B shorted)."""
         if counts_per_m <= 0 or forward_sign not in (-1, 1):
             raise ValueError('bad encoder scale or sign')
+        if encoder not in ('both', 'e1', 'e2'):
+            raise ValueError(f'bad odom encoder {encoder!r}: use both, e1 or e2')
+        self.encoder = encoder
         self.cpm = float(counts_per_m)
         self.sign = forward_sign
         self.slip_ratio = slip_ratio
@@ -42,9 +47,13 @@ class WheelOdometry:
         v2 = self.sign * wrap16(e2 - self.prev[2]) / self.cpm / dt
         self.prev = (t, e1, e2)
         self.axle_speeds = (v1, v2)
-        big = max(abs(v1), abs(v2))
-        self.slipping = big > 0.05 and abs(v1 - v2) > self.slip_ratio * big
-        v = min(v1, v2, key=abs) if self.slipping else (v1 + v2) / 2
+        if self.encoder == 'both':
+            big = max(abs(v1), abs(v2))
+            self.slipping = big > 0.05 and abs(v1 - v2) > self.slip_ratio * big
+            v = min(v1, v2, key=abs) if self.slipping else (v1 + v2) / 2
+        else:  # one axle only: no slip check possible
+            self.slipping = False
+            v = v1 if self.encoder == 'e1' else v2
         wz = model.yaw_rate(v, delta)
         mid = self.yaw + wz * dt / 2
         self.x += v * math.cos(mid) * dt

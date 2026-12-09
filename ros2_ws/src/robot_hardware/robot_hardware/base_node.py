@@ -78,7 +78,13 @@ class BaseNode(Node):
         self.hold = (HeadingHold(keep_target_on_stop=self.get_parameter('heading_hold_keep_target').value)
                      if self.get_parameter('heading_hold').value else None)
         self.hold_blend = self.get_parameter('heading_hold_blend').value
-        self.odom = WheelOdometry(self.geometry['encoder_counts_per_meter'], self.setup['encoder_forward_sign'])
+        # odom_encoder / odom_encoder_sign: car-only overrides (sims read encoder_forward_sign, never these).
+        odom_sign = int(self.setup.get('odom_encoder_sign', self.setup['encoder_forward_sign']))
+        self.odom = WheelOdometry(self.geometry['encoder_counts_per_meter'], odom_sign,
+                                  encoder=self.setup.get('odom_encoder', 'both'))
+        if self.odom.encoder != 'both' or odom_sign != self.setup['encoder_forward_sign']:
+            self.get_logger().warning(f'odometry uses {self.odom.encoder.upper()} (drive_setup odom_encoder), sign {odom_sign:+d}'
+                                      f'{"" if self.odom.encoder == "both" else ": no slip check"}')
 
         import serial
         self.port = serial.Serial(self.setup['serial_port'], 115200, timeout=0, write_timeout=0.1, exclusive=True)

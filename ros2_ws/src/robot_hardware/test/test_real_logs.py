@@ -15,7 +15,8 @@ LOGS = T.REPO / 'johnny/test_logs/2026-11-30_outdoor'
 
 def replay(name, t0, t1):
     m = DriveModel(T.GEOMETRY, T.SETUP)
-    o = WheelOdometry(T.GEOMETRY['encoder_counts_per_meter'], T.SETUP['encoder_forward_sign'])
+    # J2 logs were recorded with the 2026-11-30 wiring (forward = negative counts), not today's drive_setup sign.
+    o = WheelOdometry(T.GEOMETRY['encoder_counts_per_meter'], -1)
     with gzip.open(LOGS / f'{name}.csv.gz', 'rt') as f:
         for r in csv.DictReader(f):
             t = float(r['t'])

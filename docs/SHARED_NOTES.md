@@ -3041,3 +3041,48 @@ name; land code through scratch worktrees; write the planner heartbeat every tic
   johnny/diagnostics/event_run_report.py.
 - New Event 4 test data goes to `johnny/event4/test_logs/YYYY-MM-DD_<name>/` (CLAUDE.md updated).
 - Claude (laptop T1) checkpoint 2026-12-09 ~12:00. **Done:** realcar modes `fri` / `fri_detour` / `fri_backup` (4f93ca9; `fri` = the Friday Event 4 launch incl. the turn guard, which `car_creep_blk` lacks). Held-out s100-199: fri 99/100 passed, 100/100 four trades + exit, 0 contacts; both follower blocked recoveries identical (never fire) -> **stay OFF**; James's 85/100 deadlocks = run without the turn guard (planner item 4 closed). s0-79 sweep stopped at the planner's request (laptop CPU for Johnny); heavy runs now go to the desktop as SIM REQUEST rows. **Next (T1):** J35/J37/J38 grass results -> `event_run_report.py`; nothing else queued. **Uncommitted:** none.
+
+## 2026-12-09 — Wed bring-up on the car: J24, J34, J25, J26, J31 + E2 encoder fault, FW11, E1-only odometry (Claude Code, James's laptop)
+
+Data: `johnny/test_logs/2026-12-09_j24_j34_j25_j26_j31/` (README.md has every SUMMARY line).
+
+- **J24 DONE:** pull (141 behind) + build 5/5, import OK; gpioset present, swerve already in the video group.
+- **J34 DONE (rear camera excepted):** `--devices-only` 3/3 PASS first time (the by-id paths were already in the start scripts).
+  LiDAR 10.7-11.1 Hz, tf = lidar_mount.json. Mount direction confirmed: backpack ahead -> +2 deg 0.57 m (front camera
+  shows it centred); backpack on the left -> 90-110 deg, so not mirrored. `sensor_bringup.py --left` reports FAIL anyway:
+  it takes the nearest return anywhere = the car body 5 cm behind the LiDAR -> it needs a min range (~0.15 m) or a
+  side-only window. Outdoors in full sun on an open lot only 15-19 % of points are valid, with phantom returns at sharp
+  ~0.58 m and ~1.11 m in random directions (C1 + sun, unproven; recheck in shade). Driving was not stopped by them
+  (J25/J31 had 0 phantom stops; they only capped speed briefly at 0.8 m/s). Front camera 17-20 Hz, sharp.
+  **Rear camera (Sep_8_2023 serial): moisture inside the lens, white blur. It still PASSes Hz + brightness, so a PASS
+  does not prove the picture is usable.** Front-only until it is replaced.
+- **E2 encoder fault (first J25 attempt: armed, throttle 0.55-0.87 for 10 s, the car moved, odometry 0):** raw telemetry
+  E2=0 with A2 ~= B2 ~= X2 (almost every edge invalid), P2 only ever 0 or 3 -> A and B switch together. Encoder 5 V
+  OK on both motors. Because of the slip rule (slower axle when the axles disagree), one dead axle = v 0.
+  Steps: the swap test at the header seemed to put the fault on PC8/PC9 -> **FW11** (`Updated Files/firmware/fw11_e2_pc6pc7`,
+  E2 moved to PC6/PC7, 305-byte diff vs FW10, flashed; still reports FW=9) -> PC6/PC7 shown working (independent
+  edges, X2 0) -> but with one motor's pair rewired onto them plus new jumper wires, A/B are tied again. **So the
+  fault is in that motor's encoder or its cable (water 12-08), not the Nucleo.** FW11 stays (PC6/PC7 work; FW10 = rollback).
+  Wiring now: one pair on PC10/PC11 (E1, works), the faulty pair on PC6/PC7 (E2). Which physical axle is on E1 after the rewire
+  is not confirmed. New Waiting row J39.
+- **E1-only odometry (James's call, "fix the encoder later"):** `WheelOdometry(..., encoder='both'|'e1'|'e2')`,
+  base_node reads `drive_setup.json` `odom_encoder` (default both; warns when single), test_core 38/38. drive_setup:
+  `odom_encoder: e1` + car-only **`odom_encoder_sign: 1`** (the rewired E1 pair counts the other way: a LiDAR-first hand
+  push read -0.47 m with -1, +0.47 m with +1; raw E1 confirmed 2 x 2729 counts). `encoder_forward_sign` stays -1: the
+  CoppeliaSim encoders count negative forward and the race/heading sims read it. No slip check until J39. Dashboard caveat:
+  heading_hold_bridge.py still uses encoder_forward_sign (-1), so its speed reads reversed with this E1 wiring (manual
+  dashboard only).
+- **J25 DONE:** 3 m SUCCEEDED, EKF error 0.15 m, measured 9 ft 11 in (3.02 m), weave 0.18 m. 4 m + 2 m left SUCCEEDED,
+  error 0.14 m, measured 14 ft 9 in start->stop (4.50 m vs 4.47 m goal). E1-only odometry reads ~3 % short in the turn.
+- **J26 DONE (tight):** backpack ~1.5 m ahead: Safety limit 0.50 -> 0.00 m/s at clear 0.32 m, stopped, ABORTED after 10 s,
+  no contact, but the gap was 1-4 cm (clear_ahead 0.03-0.04 m from 0.83 m/s; design margin 0.10 m -> ~6 cm late).
+  James: too close for comfort. Suggest grass margin 0.15-0.20 m (or more latency_s) + re-run J26; not changed.
+- **J31 PARTIAL:** 1.2 m/s straight x2 PASS (stop error 0.08 / 0.10 m, weave 0.04 / 0.07 m, peak 1.32 / 1.29 m/s; 9 ft 11 in measured).
+  1.5 m/s straight x2 PASS (0.13 / 0.16 m, weave 0.08 / 0.13, peak 1.65 / 1.63 = car top speed). **1.5 turn
+  (`--forward 4 --left 2`) FAIL:** 0.37 m (all lateral), weave 0.40 (p-p 0.78): S-curve overshoot (late, hard
+  correction at speed; the same turn at 0.8 m/s ended 0.05 m off). 1.2 turn **invalid**: a wheel nut came off mid-run
+  (heading +53 deg in 0.3 s, then it curled into an obstacle and the safety stopped it; disregard, goal_test_20261209_115248.csv).
+  **Remaining: 1.2 m/s turn after the wheel is fixed. Candidate Evader Max speed = 1.2 m/s** (1.5 straight-line OK).
+- Misc: `goal_follower_*.csv` are 0 bytes for every nav launch stopped with SIGINT today (the first, 10:33, has data)
+  -> the follower CSV is probably not flushed on shutdown. goal_test's "max_speed n/a" right after a nav restart = param not up yet.
+- Tailscale on James's laptop: SSH timeout + `tailscale status` "starting / NoState" = the tray app (tailscale-ipn.exe) was not running.

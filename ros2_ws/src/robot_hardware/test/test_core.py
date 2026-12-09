@@ -18,6 +18,9 @@ from robot_hardware.safety import SafetyReflex  # noqa: E402
 
 GEOMETRY = json.loads((REPO / 'johnny/config/robot_geometry.json').read_text())
 SETUP = json.loads((REPO / 'johnny/config/drive_setup.json').read_text())
+# J2 (2026-11-30) wiring: forward drive = NEGATIVE counts. The synthetic odometry tests below are written in
+# that convention, so they pin it instead of the live drive_setup sign (+1 since the 2026-12-09 encoder rewire).
+J2_FORWARD_SIGN = -1
 MOUNT = dict(x=0.1397, y=0.0, roll=math.pi, yaw=0.0)  # lidar_mount.json: upside down, yaw unset -> 0
 
 
@@ -147,7 +150,7 @@ class Odometry(unittest.TestCase):
         self.assertEqual(wrap16(65530 - 5), -11)
 
     def test_straight_forward_negative_counts(self):
-        o = WheelOdometry(self.cpm, SETUP['encoder_forward_sign'])
+        o = WheelOdometry(self.cpm, J2_FORWARD_SIGN)
         e = 0
         o.update(0.0, e, e, 0.0, self.m)
         for k in range(1, 26):   # 1 s at 25 Hz, 1 m/s forward = negative counts with wrap
@@ -163,6 +166,21 @@ class Odometry(unittest.TestCase):
         o.update(0.04, round(1.16 * self.cpm * 0.04), round(0.32 * self.cpm * 0.04), 0.0, self.m)  # J5 numbers
         self.assertTrue(o.slipping)
         self.assertAlmostEqual(o.v, 0.32, delta=0.01)
+
+    def test_single_encoder_ignores_dead_axle(self):
+        for enc, live in (('e1', 0), ('e2', 1)):
+            o = WheelOdometry(self.cpm, J2_FORWARD_SIGN, encoder=enc)
+            o.update(0.0, 0, 0, 0.0, self.m)
+            e = 0
+            for k in range(1, 26):   # 1 m/s forward on the live axle, the other reads 0 (shorted A/B)
+                e = (e - round(self.cpm / 25)) % 65536
+                counts = [0, 0]; counts[live] = e
+                o.update(k / 25, counts[0], counts[1], 0.0, self.m)
+            self.assertFalse(o.slipping)
+            self.assertAlmostEqual(o.v, 1.0, delta=0.01)
+            self.assertAlmostEqual(o.x, 1.0, delta=0.02)
+        with self.assertRaises(ValueError):
+            WheelOdometry(self.cpm, 1, encoder='front')
 
     def test_full_lock_circle_closes(self):
         o = WheelOdometry(self.cpm, 1)
