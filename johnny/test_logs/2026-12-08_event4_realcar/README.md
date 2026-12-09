@@ -109,3 +109,21 @@ Tried and dropped: Trader re-prestage when the car reverses near staging (forwar
 
 Tests: test_goal_follower 26 (2 new), nav suite 293 passed. match2d has its own follower twin (not changed), so the
 Evader/Hunter effect needs CoppeliaSim (SIM REQUEST row).
+
+## Prestage capture heading on the axis-back-up follower (laptop 2026-12-09 ~05:30)
+
+The 4 failures left at PHS 0.8 (car s5/s18, car_drift4 s4/s19, seeds 0-19) are the follower's own yaw retry AT the
+corner prestage: it arrives 0.9-1.2 rad off, backs up 0.8 m at 1.8-2.3 m from staging (staging reverse zone 1.10 m), so
+any back-up there fails `far`. Looser Trader capture (switch to staging inside 0.6 m at a worse heading), cdb2d2c
+follower, seeds 0-39 (`PHS=<rad> python tools/gates_phs.py --seeds 40 --modes car,car_drift4`), passed of 40:
+
+| PRESTAGE_HEADING_SIMPLE_RAD | car | car_drift4 | total /80 |
+|---|---|---|---|
+| 0.8 (now; earlier runs) | 38 | 37 | 75 |
+| 1.0 | 38 | 38 | 76 |
+| 1.2 | **40** | **39** | **79** |
+| 3.2 (any heading) | 39 | 39 | 78 |
+
+drift4 seed 16 (routed block_2 contact at 48 s, pose err 2.3 m, timeout) appears at every value >= 1.0 = drift, not the
+capture. 1.2 vs 0.8 = 79 vs 75 (not significant, Fisher p ~0.2): **constant NOT changed**. To change it: fresh seeds
+40-79 car + car_drift4 at 0.8 vs 1.2, plus car_stall20 with TRADER_MIN_REQUEST 0.25 at 1.2. File: phs_axis_sweep_seeds0-39.txt.

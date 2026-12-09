@@ -2787,3 +2787,8 @@ The seam row is parked for J22/J23 and C6 has no outstanding requested rerun. C4
   **Now:** the 4 remaining car/car_drift4 failures (s0-19) are the follower's yaw retry AT the corner prestage (1.8-2.3 m from staging,
   heading 0.9-1.2 rad off; staging reverse zone 1.10 m): sweeping PRESTAGE_HEADING_SIMPLE_RAD 1.0 / 1.2 / any on seeds 0-39.
   **Uncommitted:** none.
+- Claude (laptop T1) checkpoint 2026-12-09 ~05:32 (the "~04:55" line above was written at 04:48). **Done:** PRESTAGE_HEADING_SIMPLE_RAD
+  sweep on the cdb2d2c follower, seeds 0-39, car + car_drift4: 0.8 / 1.0 / 1.2 / any = 75 / 76 / 79 / 78 of 80; the remaining failures
+  are the follower's yaw retry at the corner prestage (reverse 1.8-2.3 m from staging, zone 1.10 m). Not significant -> trader.py
+  unchanged (0.8). Table: johnny/test_logs/2026-12-08_event4_realcar/README.md. **Next (T1):** fresh seeds 40-79 at 0.8 vs 1.2 +
+  car_stall20/floor at 1.2; change to 1.2 only if it holds. J35/J37 still wait on Johnny. **Uncommitted:** none.
