@@ -133,6 +133,7 @@ class EventRunnerTests(unittest.TestCase):
                      'events_car.launch.py role:=evader block_layout:=cw controller:=simple max_speed:=1',
                      'evader_profile:=strong_tall', 'game_go.py" --check --wait 150'):
             self.assertIn(part, cmd)
+        self.assertNotIn('tracker_max_range', cmd)   # Evader keeps the 8 m tracker
         self.r.go()
         go = FakePopen.made[1]
         self.assertIn('game_go.py" --go', go.argv[2])
@@ -147,6 +148,12 @@ class EventRunnerTests(unittest.TestCase):
         main, _ = event_runner.commands('event3', check_settings('event3', {'role': 'hunter', 'controller': 'mppi'}))
         self.assertNotIn('evader_profile', main)
         self.assertIn('controller:=mppi', main)
+        self.assertIn('tracker_max_range:=12.0 tracker_far_min_points:=2', main)   # Hunter default 12 m
+        main, _ = event_runner.commands('event3', check_settings('event3', {'role': 'hunter',
+                                                                            'hunter_tracker_m': 8}))
+        self.assertNotIn('tracker_max_range', main)
+        with self.assertRaises(ValueError):
+            check_settings('event3', {'hunter_tracker_m': 10})
 
     def test_stop_order_race_go_before_launch(self):
         self.r.start('race', {})
