@@ -191,3 +191,10 @@ work): write a "Codex handoff" in SHARED_NOTES (done / next / uncommitted), push
   (car = typical). But **typical loses too vs 12 m opponents** (codex_1208e MPPI s03 17/30): 11 m hide is inside the 12 m
   LiDAR and the hide-minute flee waits for 8 m (discover_range). match2d bench discover_range 11.5 running; TASKS row for
   hide radius. Queue: c7 ev_mppi_typ_s3 (running), evhits s1/s5 + laptop s3 (simple typical), mppi s1 rerun, hu_simple_12m.
+- 19:50 planner: **Evader typical hides 12.5-13 m (0282747)**: CoppeliaSim MPPI typical s3-s6 vs 12 m opponents 1/8, all 8
+  hides at 11-12 m = inside the opponent LiDAR, discovered 63-64 s; match2d 84.1 vs 82.5 % (p 0.71, discoveries 216->132);
+  discover_range 11.5 not better. **johnny/dev merged (73a9ce6): Pi pull + build before J29.** J27 in: 24.9 Hz, misses
+  only after disarmed aborts; Friday default simple for both roles. Queue: hu_simple_12m (running), another terminal's
+  runner_reload_placeholder (prio 100, simq 1ff97ec self-reload), then ev_hide13_simple + ev_hide13_mppi (prio 1, seeds 1-6,
+  = the decider for 0282747), then the 4 old prio -1 re-runs (now redundant: they load 0282747 too; cancel if still pending).
+  Next: read planner_1208g (Hunter 12 m) + planner_1208h_hide13*; if hide13 is not better than 1/8 -> revert 0282747 on dev.
