@@ -2446,3 +2446,20 @@ Native grass scene (SHA 89638ff), truth localization, real tracker, typical scri
 The same-seed 6 m Hunter comparison supports the planner's Friday choice of simple. Actual speed caps were 1.0 m/s for the earlier simple Hunter and 1.51 m/s for MPPI. The 12 m simple/default Evader used a 1.5 m/s cap and a different hiding policy from MPPI/typical; those two rows alone cannot select an Evader controller. The original four 6 m MPPI Evader results are preserved separately, including the invalid seed 02/30 cm. Seeds 1–2 at 12 m are queued by the planner (planner_1208f_mppi_s1). Keep comparisons split if Evader source or parameters differ.
 
 Per-match outcomes, revisions, faults and relative evidence paths are in simulation/coppeliasim/reports/event3_friday/{codex_1208e_*,planner_1208c_hunter_simple,planner_1208d_evader_simple_typical}.json. Full logs and GIFs are in the corresponding WSL run directories under /opt/agv-lyrical/runs/. The source revisions changed during the shared-checkout runs. Embedded scenarios confirm every scored Hunter MPPI match used 6 m and all 20 new Evader cases in the table used 12 m. See the C7 stuck audit above.
+
+## 2026-12-08 22:00 — Planner: grass top-speed estimate from existing logs (J31 still decides)
+- **Straights: no measurable slip.** J10 grass_7_fw10 (`johnny/test_logs/2026-12-07_j10_grass/`): EKF closed an 11.7 m lap
+  within 9 cm (tape). Only slip seen anywhere = front-axle spin at launch at >= 75 % throttle (J5: ~7 cm in 0.15 s; odometry
+  prefers the rear encoder). Turning scrub is large (wheel yaw 174 vs IMU 363 deg per lap) but that is corners, not straights.
+- **Top speed is throttle-limited, not grip-limited.** square_drive 23:31, 50 % throttle open loop: 0.76 / 0.79 / 0.74 / 0.73 m/s on
+  the 4 legs (J5 wet grass: 0.72). Speed differs by heading about +-4 %: the gentle field slope (est. 2-3 deg; J5-style
+  scaling). 100 % throttle -> ~1.51 flat, ~1.45 uphill, ~1.6 downhill. So max_speed 1.5 = flat out; 1.2 = ~80 %.
+- **Grip: mu ~0.3-0.5 (estimate).** Lower bound: 0.22 g cornering without a slide (circle_slip 2.32 rad/s at the 0.40 m lock) and
+  ~0.3 g launch with front spin; coast-down 1.51 m/s -> 0 in 0.23 m (avg ~3.4-5 m/s^2, drivetrain + grass drag).
+- **Stopping at 1.5 m/s is not the problem:** goal_follower slows at only 0.6 m/s^2 (starts ~2.0 m out at 1.5, 1.3 m at 1.2),
+  about 1/5 of the coast decel; a 3 deg decline takes 0.5 m/s^2 of it. Safety reflex at 1.5 needs 0.71 m clear (0.25 s x v +
+  0.23 m coast + 0.10 margin); a decline adds ~0.07 m of coast, inside the margin.
+- **Real risk at 1.5 = corners:** speed drops only with heading error, not curvature. 1.5 m/s on the 0.7 m plan radius = 3.2 m/s^2
+  commanded, above the 2.1 shown without sliding (scrub slows the car to ~1.3 -> ~2.4 m/s^2). Expect a wider turn, not a spin.
+  Untested at any speed: weave at 1.2-1.5 with the 0.52 s steering delay (C5 sim says calm at lookahead 1.4 x v). That is what J31 measures.
+- Verdict: simulations at 1.5 are the likely case; planner_1208j_cap10 (1.0 m/s) is the floor if J31 fails.
