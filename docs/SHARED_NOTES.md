@@ -2417,5 +2417,5 @@ into the real filter; others = rendered cameras through the real LaneDetector). 
 **Friday parameters (Event 2, `lane_filter:=true`):** `LANE=true bash ~/start_race.sh` as now; lookahead 1.4 (default);
 integral KI 0.2 / clamp 2 deg; gate chi2 11.8; re-lock 5 frames / 1 s / 0.10 m, both cameras; finish_odom_extension 0.10;
 filter_rear_lane_jumps true; DAYLIGHT only. If the car weaves (> +-10 deg, period 2-3 s) at 50 % in daylight:
-add `lane_lookahead_per_mps:=1.7` (needs the launch arg passed by start_race.sh, J31). Pi needs a pull + build for the
+add `lane_lookahead_per_mps:=1.7` (needs the launch arg passed by start_race.sh, J32). Pi needs a pull + build for the
 unwrap fix (lane_filter.py) and the new arg.
