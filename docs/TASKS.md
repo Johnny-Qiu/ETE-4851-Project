@@ -79,7 +79,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
-| Claude (desktop, asked by Codex) | game_adapter observations carry optional `referee_start_s` (ROS-clock start stamp = origin of the relative `seen` values; absent before the start, event_node already accepts it) + test in robot_bringup/test/test_game.py. | PLACEHOLDER |
+| Claude (desktop, asked by Codex) | game_adapter observations carry optional `referee_start_s` (ROS-clock start stamp = origin of the relative `seen` values; absent before the start, event_node already accepts it) + test in robot_bringup/test/test_game.py. | 0b8c3ed |
 | Claude | Evader vs the strong stereo-camera Hunter (worker 55): strong_hybrid opponent in match2d; dashboard 'Evader vs' = typical for every team; deploy 1.5 failed CoppeliaSim 5/10, 1.25 passed but planner kept 1.0. Also event_run_report.py + game_go run log. | 2a0732c, 7ccd4aa, 7fba65b, 75d6fba |
 | Claude | E4N code + smoke (worker 93): event_match.py runs the Trader with controller simple; smoke 2/2 = 4 trades + exit, 0 contacts, 272 s vs 172 s clock gap broken down per state. Remaining E4N work = planner row 'E4N timing' + James's batches. | 1c848f6, 03c3449, d0ebf8f |
 | Claude | Pi pre-flight of johnny/dev 4a01e6e (worker 93): PASS, nothing to fix (build, every Friday launch, params match). Re-done on 26cc465 at 12:30, PASS. | 7b3f34b, 3f8c791 |
