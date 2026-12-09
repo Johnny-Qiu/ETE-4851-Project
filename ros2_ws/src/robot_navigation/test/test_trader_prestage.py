@@ -118,16 +118,18 @@ class SimpleFollowerSettings(unittest.TestCase):
     """controller:=simple (2026-12-08 trader2d realcar car mode): the prestage heading follows goal_follower's yaw_tol,
     and an optional speed floor keeps a car whose minimum throttle stalls moving in DOCK / the departure."""
 
-    def test_simple_heading_equals_follower_yaw_tol(self):
+    def test_simple_heading_covers_follower_yaw_tol(self):
         from robot_navigation.goal_follower import FollowerConfig
-        self.assertEqual(trader.PRESTAGE_HEADING_SIMPLE_RAD,FollowerConfig().yaw_tol)
+        self.assertGreaterEqual(trader.PRESTAGE_HEADING_SIMPLE_RAD,FollowerConfig().yaw_tol)
 
     def test_simple_heading_captures_what_the_follower_calls_reached(self):
-        off=.5   # follower SUCCEEDED (< 0.6), default Trader kept the waypoint and event_node re-sent it
-        for heading,expected in ((trader.PRESTAGE_HEADING_RAD,'prestage'),(trader.PRESTAGE_HEADING_SIMPLE_RAD,'')):
-            t=core(prestage_heading_rad=heading);t.tick(Observation(0,(0.,0.,0.)))
-            wx,wy,wyaw=t.prestage_pose(POST4)
-            self.assertEqual(t.tick(Observation(5,(wx,wy,wyaw+off))).result,expected)
+        # 0.5: follower SUCCEEDED (< 0.6), default Trader kept the waypoint and event_node re-sent it;
+        # 0.7: follower would back up for its own yaw retry, the simple Trader moves on to staging first
+        for off in (.5,.7):
+            for heading,expected in ((trader.PRESTAGE_HEADING_RAD,'prestage'),(trader.PRESTAGE_HEADING_SIMPLE_RAD,'')):
+                t=core(prestage_heading_rad=heading);t.tick(Observation(0,(0.,0.,0.)))
+                wx,wy,wyaw=t.prestage_pose(POST4)
+                self.assertEqual(t.tick(Observation(5,(wx,wy,wyaw+off))).result,expected)
 
     def floored(self,velocity,floor):
         t=core(min_request_mps=floor)

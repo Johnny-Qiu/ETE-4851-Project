@@ -65,3 +65,47 @@ Every remaining car failure is the `far` gate: the follower's own heading retry 
 rad off, backs up 0.6 m once), 2.1-2.7 m from staging, 4+ m inside the field. Johnny chose not to loosen that gate.
 Friday: `TRADER_MIN_REQUEST=0.25 ros2 launch robot_navigation events_car.launch.py role:=trader` only if J35 shows
 15 % throttle stalls on grass.
+
+## Prestage heading for controller:=simple 0.6 -> 0.8 (laptop 2026-12-09 ~01:05)
+
+The remaining car failures were the follower's own yaw retry (arrives > 0.6 rad off at a corner prestage, backs up once).
+Capturing the prestage at a looser heading switches the Trader to the staging goal before that retry
+(`PHS=<rad> python tools/gates_phs.py --seeds 20 [--first-seed 20] --modes car,car_drift4`; car_stall20 with
+`TRADER_MIN_REQUEST=0.25`). Passed of 20:
+
+| PRESTAGE_HEADING_SIMPLE_RAD | car s0-19 | car s20-39 | car_drift4 s20-39 | car_stall20 + floor 0.25, s20-39 |
+|---|---|---|---|---|
+| 0.6 (was) | 14 | 12 | 13 | 9 |
+| **0.8 (now)** | 18 | 20 | 15 | 20 |
+| 1.0 | 20 | 19 | 16 | 20 |
+
+0.8 and 1.0 tie within noise (73 vs 75 / 80); 0.8 = the smaller change and a straighter staging run-in. Four trades + exit
+in every run of every variant; car_drift4 failures at 0.8 = `route` 2.02-2.19 m (reverse budget 1.60) and one routed block
+contact (seed 34): odometry drift, not the prestage. Files: phs_sweep_seeds0-19.txt, phs_fresh_seeds20-39.txt.
+
+## car_drift4 `route` failures: follower re-approach at staging (laptop 2026-12-09 ~02:00)
+
+Class (seeds 20, 22, 26, 33, 34; `tools/resend_trace.py <seed>` prints every follower set_goal with belief vs truth):
+a post-fit pose jump on the run-in leaves the follower ending at staging 0.25-0.35 m / 0.2-0.5 rad off (pass_tol),
+outside the Trader's capture corridor; event_node re-sends staging, the follower's re-sent-goal rule (tight) backs up
+0.8 m STRAIGHT along the wrong heading, the re-approach from there is a Dubins loop, the 10 s no-progress watchdog
+aborts it ~1.8 m out, and the re-send after the ABORT backed up another 0.8 m (done_goal was still set): route reverse
+2.0-2.2 m > 1.6 m.
+
+Fix in goal_follower.py (default on, `reverse_axis_m` 2.0; 0 = old straight back-up):
+- tight (back up + 0.12 m / 0.15 rad) only when the previous end was SUCCEEDED, not after an ABORT;
+- a back-up for a yaw goal steers toward a point on the goal axis 2.0 m behind the goal (reverse pure pursuit,
+  lookahead >= 1 m), so the re-approach is ~straight. 1.0 m overshot heading under the test plant's 0.5 s steering delay.
+
+Tried and dropped: Trader re-prestage when the car reverses near staging (forward U-turn hit post_3 on seed 20).
+
+| Bench (PHS 0.8) | before | after | file |
+|---|---|---|---|
+| car s0-19 | 18/20 | 18/20 | axis_backup_seeds0-39.txt |
+| car s20-39 | 20/20 | 20/20 | |
+| car_drift4 s20-39 | 15/20 | **19/20** (seed 26 route 2.10 left) | |
+| car_drift4 s0-19 | (not run at 0.8) | 18/20 (2 x `far` 1.9-2.0 m) | |
+| car_stall20 + floor 0.25, s20-39 | 20/20 | 20/20 | |
+
+Tests: test_goal_follower 26 (2 new), nav suite 293 passed. match2d has its own follower twin (not changed), so the
+Evader/Hunter effect needs CoppeliaSim (SIM REQUEST row).

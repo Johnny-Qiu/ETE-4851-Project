@@ -1,0 +1,10 @@
+origin     standin  extracted 40/40  deadlock>15s 0/40  contacts 0 runs  aborts 0  results {'evader_wins_extracted': 40}
+origin     car      extracted 40/40  deadlock>15s 0/40  contacts 0 runs  aborts 0  results {'evader_wins_extracted': 40}
+route:2.5  standin  extracted 40/40  deadlock>15s 0/40  contacts 0 runs  aborts 0  results {'evader_wins_extracted': 40}
+route:2.5  car      extracted 38/40  deadlock>15s 2/40  contacts 0 runs  aborts 16  results {'evader_wins_extracted': 38, 'hunter_wins_timeout': 2}
+    seed  22 hunter_wins_timeout          t  180.0 flee 81.6 placed (81.6, 1.52, 12.17) stall (92.9, 87.1, 'FLEE_STALL') contacts 0 aborts {'ABORTED: no progress for 10 s': 8} safety 87.2 s  minute over, Hunter not in view
+    seed  23 hunter_wins_timeout          t  180.0 flee 82.1 placed (82.1, 1.49, 12.68) stall (92.2, 87.8, 'FLEE') contacts 0 aborts {'ABORTED: no progress for 10 s': 8} safety 87.7 s  minute over, Hunter not in view
+route:4    standin  extracted 40/40  deadlock>15s 0/40  contacts 0 runs  aborts 0  results {'evader_wins_extracted': 40}
+route:4    car      extracted 38/40  deadlock>15s 2/40  contacts 0 runs  aborts 16  results {'evader_wins_extracted': 38, 'hunter_wins_timeout': 2}
+    seed  29 hunter_wins_timeout          t  180.0 flee 82.1 placed (82.1, -3.15, 12.44) stall (96.3, 83.7, 'FLEE') contacts 0 aborts {'ABORTED: no progress for 10 s': 8} safety 83.8 s  minute over, Hunter not in view
+    seed  33 hunter_wins_timeout          t  180.0 flee 82.45 placed (82.45, -12.2, 3.11) stall (93.7, 86.3, 'FLEE') contacts 0 aborts {'ABORTED: no progress for 10 s': 8} safety 87.1 s  minute over, Hunter not in view

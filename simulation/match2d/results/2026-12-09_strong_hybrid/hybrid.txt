@@ -1,0 +1,160 @@
+Evader wins vs ['strong_hybrid:1.35', 'strong_hybrid:1.5'], seeds 5000..5059, cameras True
+  strong_hybrid:1.35   strong_short                 split    7/60 ( 11.7 %)  hide r median 6.7 m  losses {'hunter_wins_hit': 53}  HIDE ended {'discovered': 49, 'minute over, Hunter not in view': 11}
+  strong_hybrid:1.35   strong_short                 all15   14/60 ( 23.3 %)  hide r median 6.7 m  losses {'hunter_wins_hit': 46}  HIDE ended {'discovered': 38, 'minute over, Hunter not in view': 22}
+  strong_hybrid:1.35   strong_tall                  split    6/60 ( 10.0 %)  hide r median 6.7 m  losses {'hunter_wins_hit': 54}  HIDE ended {'discovered': 49, 'minute over, Hunter not in view': 11}
+  strong_hybrid:1.35   strong_tall                  all15   13/60 ( 21.7 %)  hide r median 6.7 m  losses {'hunter_wins_hit': 47}  HIDE ended {'discovered': 38, 'minute over, Hunter not in view': 22}
+  strong_hybrid:1.35   typical                      split   26/60 ( 43.3 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 34}  HIDE ended {'discovered': 42, 'minute over, Hunter not in view': 18}
+  strong_hybrid:1.35   typical                      all15   32/60 ( 53.3 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 28}  HIDE ended {'discovered': 35, 'minute over, Hunter not in view': 25}
+  strong_hybrid:1.35   far9                         split    7/60 ( 11.7 %)  hide r median 11.7 m  losses {'hunter_wins_hit': 53}  HIDE ended {'minute over, Hunter not in view': 44, 'discovered': 16}
+  strong_hybrid:1.35   far9                         all15   10/60 ( 16.7 %)  hide r median 11.7 m  losses {'hunter_wins_hit': 50}  HIDE ended {'minute over, Hunter not in view': 47, 'discovered': 13}
+  strong_hybrid:1.35   rear0                        split    7/60 ( 11.7 %)  hide r median 6.7 m  losses {'hunter_wins_hit': 53}  HIDE ended {'discovered': 49, 'minute over, Hunter not in view': 11}
+  strong_hybrid:1.35   rear0                        all15   14/60 ( 23.3 %)  hide r median 6.7 m  losses {'hunter_wins_hit': 46}  HIDE ended {'discovered': 38, 'minute over, Hunter not in view': 22}
+  strong_hybrid:1.35   rear40                       split    7/60 ( 11.7 %)  hide r median 6.7 m  losses {'hunter_wins_hit': 53}  HIDE ended {'discovered': 49, 'minute over, Hunter not in view': 11}
+  strong_hybrid:1.35   rear40                       all15   14/60 ( 23.3 %)  hide r median 6.7 m  losses {'hunter_wins_hit': 46}  HIDE ended {'discovered': 38, 'minute over, Hunter not in view': 22}
+  strong_hybrid:1.5    strong_short                 split    4/60 (  6.7 %)  hide r median 6.7 m  losses {'hunter_wins_hit': 56}  HIDE ended {'discovered': 50, 'minute over, Hunter not in view': 10}
+  strong_hybrid:1.5    strong_short                 all15   12/60 ( 20.0 %)  hide r median 6.7 m  losses {'hunter_wins_hit': 48}  HIDE ended {'discovered': 41, 'minute over, Hunter not in view': 19}
+  strong_hybrid:1.5    strong_tall                  split    3/60 (  5.0 %)  hide r median 6.7 m  losses {'hunter_wins_hit': 57}  HIDE ended {'discovered': 50, 'minute over, Hunter not in view': 10}
+  strong_hybrid:1.5    strong_tall                  all15    8/60 ( 13.3 %)  hide r median 6.7 m  losses {'hunter_wins_hit': 52}  HIDE ended {'discovered': 41, 'minute over, Hunter not in view': 19}
+  strong_hybrid:1.5    typical                      split   30/60 ( 50.0 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 30}  HIDE ended {'discovered': 46, 'minute over, Hunter not in view': 14}
+  strong_hybrid:1.5    typical                      all15   35/60 ( 58.3 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 25}  HIDE ended {'discovered': 36, 'minute over, Hunter not in view': 24}
+  strong_hybrid:1.5    far9                         split    6/60 ( 10.0 %)  hide r median 11.7 m  losses {'hunter_wins_hit': 54}  HIDE ended {'minute over, Hunter not in view': 44, 'discovered': 16}
+  strong_hybrid:1.5    far9                         all15    4/60 (  6.7 %)  hide r median 11.7 m  losses {'hunter_wins_hit': 56}  HIDE ended {'minute over, Hunter not in view': 46, 'discovered': 13, 'Hunter within 4 m': 1}
+  strong_hybrid:1.5    rear0                        split    4/60 (  6.7 %)  hide r median 6.7 m  losses {'hunter_wins_hit': 56}  HIDE ended {'discovered': 50, 'minute over, Hunter not in view': 10}
+  strong_hybrid:1.5    rear0                        all15   12/60 ( 20.0 %)  hide r median 6.7 m  losses {'hunter_wins_hit': 48}  HIDE ended {'discovered': 41, 'minute over, Hunter not in view': 19}
+  strong_hybrid:1.5    rear40                       split    4/60 (  6.7 %)  hide r median 6.7 m  losses {'hunter_wins_hit': 56}  HIDE ended {'discovered': 50, 'minute over, Hunter not in view': 10}
+  strong_hybrid:1.5    rear40                       all15   12/60 ( 20.0 %)  hide r median 6.7 m  losses {'hunter_wins_hit': 48}  HIDE ended {'discovered': 41, 'minute over, Hunter not in view': 19}
+
+Paired (same cell, same seeds): A vs B  only-A / only-B  sign test p
+  strong_hybrid:1.35   strong_short/split             vs strong_short/all15               3 /  10  p = 0.092
+  strong_hybrid:1.35   strong_short/split             vs strong_tall/split                1 /   0  p = 1.000
+  strong_hybrid:1.35   strong_short/split             vs strong_tall/all15                3 /   9  p = 0.146
+  strong_hybrid:1.35   strong_short/split             vs typical/split                    2 /  21  p = 0.000
+  strong_hybrid:1.35   strong_short/split             vs typical/all15                    4 /  29  p = 0.000
+  strong_hybrid:1.35   strong_short/split             vs far9/split                       6 /   6  p = 1.000
+  strong_hybrid:1.35   strong_short/split             vs far9/all15                       5 /   8  p = 0.581
+  strong_hybrid:1.35   strong_short/split             vs rear0/split                      0 /   0  p = 1.000
+  strong_hybrid:1.35   strong_short/split             vs rear0/all15                      3 /  10  p = 0.092
+  strong_hybrid:1.35   strong_short/split             vs rear40/split                     0 /   0  p = 1.000
+  strong_hybrid:1.35   strong_short/split             vs rear40/all15                     3 /  10  p = 0.092
+  strong_hybrid:1.35   strong_short/all15             vs strong_tall/split               11 /   3  p = 0.057
+  strong_hybrid:1.35   strong_short/all15             vs strong_tall/all15                2 /   1  p = 1.000
+  strong_hybrid:1.35   strong_short/all15             vs typical/split                    6 /  18  p = 0.023
+  strong_hybrid:1.35   strong_short/all15             vs typical/all15                    6 /  24  p = 0.001
+  strong_hybrid:1.35   strong_short/all15             vs far9/split                      11 /   4  p = 0.118
+  strong_hybrid:1.35   strong_short/all15             vs far9/all15                      10 /   6  p = 0.454
+  strong_hybrid:1.35   strong_short/all15             vs rear0/split                     10 /   3  p = 0.092
+  strong_hybrid:1.35   strong_short/all15             vs rear0/all15                      0 /   0  p = 1.000
+  strong_hybrid:1.35   strong_short/all15             vs rear40/split                    10 /   3  p = 0.092
+  strong_hybrid:1.35   strong_short/all15             vs rear40/all15                     0 /   0  p = 1.000
+  strong_hybrid:1.35   strong_tall/split              vs strong_tall/all15                3 /  10  p = 0.092
+  strong_hybrid:1.35   strong_tall/split              vs typical/split                    2 /  22  p = 0.000
+  strong_hybrid:1.35   strong_tall/split              vs typical/all15                    4 /  30  p = 0.000
+  strong_hybrid:1.35   strong_tall/split              vs far9/split                       5 /   6  p = 1.000
+  strong_hybrid:1.35   strong_tall/split              vs far9/all15                       4 /   8  p = 0.388
+  strong_hybrid:1.35   strong_tall/split              vs rear0/split                      0 /   1  p = 1.000
+  strong_hybrid:1.35   strong_tall/split              vs rear0/all15                      3 /  11  p = 0.057
+  strong_hybrid:1.35   strong_tall/split              vs rear40/split                     0 /   1  p = 1.000
+  strong_hybrid:1.35   strong_tall/split              vs rear40/all15                     3 /  11  p = 0.057
+  strong_hybrid:1.35   strong_tall/all15              vs typical/split                    4 /  17  p = 0.007
+  strong_hybrid:1.35   strong_tall/all15              vs typical/all15                    5 /  24  p = 0.001
+  strong_hybrid:1.35   strong_tall/all15              vs far9/split                      10 /   4  p = 0.180
+  strong_hybrid:1.35   strong_tall/all15              vs far9/all15                       9 /   6  p = 0.607
+  strong_hybrid:1.35   strong_tall/all15              vs rear0/split                      9 /   3  p = 0.146
+  strong_hybrid:1.35   strong_tall/all15              vs rear0/all15                      1 /   2  p = 1.000
+  strong_hybrid:1.35   strong_tall/all15              vs rear40/split                     9 /   3  p = 0.146
+  strong_hybrid:1.35   strong_tall/all15              vs rear40/all15                     1 /   2  p = 1.000
+  strong_hybrid:1.35   typical/split                  vs typical/all15                   11 /  17  p = 0.345
+  strong_hybrid:1.35   typical/split                  vs far9/split                      22 /   3  p = 0.000
+  strong_hybrid:1.35   typical/split                  vs far9/all15                      21 /   5  p = 0.002
+  strong_hybrid:1.35   typical/split                  vs rear0/split                     21 /   2  p = 0.000
+  strong_hybrid:1.35   typical/split                  vs rear0/all15                     18 /   6  p = 0.023
+  strong_hybrid:1.35   typical/split                  vs rear40/split                    21 /   2  p = 0.000
+  strong_hybrid:1.35   typical/split                  vs rear40/all15                    18 /   6  p = 0.023
+  strong_hybrid:1.35   typical/all15                  vs far9/split                      27 /   2  p = 0.000
+  strong_hybrid:1.35   typical/all15                  vs far9/all15                      27 /   5  p = 0.000
+  strong_hybrid:1.35   typical/all15                  vs rear0/split                     29 /   4  p = 0.000
+  strong_hybrid:1.35   typical/all15                  vs rear0/all15                     24 /   6  p = 0.001
+  strong_hybrid:1.35   typical/all15                  vs rear40/split                    29 /   4  p = 0.000
+  strong_hybrid:1.35   typical/all15                  vs rear40/all15                    24 /   6  p = 0.001
+  strong_hybrid:1.35   far9/split                     vs far9/all15                       1 /   4  p = 0.375
+  strong_hybrid:1.35   far9/split                     vs rear0/split                      6 /   6  p = 1.000
+  strong_hybrid:1.35   far9/split                     vs rear0/all15                      4 /  11  p = 0.118
+  strong_hybrid:1.35   far9/split                     vs rear40/split                     6 /   6  p = 1.000
+  strong_hybrid:1.35   far9/split                     vs rear40/all15                     4 /  11  p = 0.118
+  strong_hybrid:1.35   far9/all15                     vs rear0/split                      8 /   5  p = 0.581
+  strong_hybrid:1.35   far9/all15                     vs rear0/all15                      6 /  10  p = 0.454
+  strong_hybrid:1.35   far9/all15                     vs rear40/split                     8 /   5  p = 0.581
+  strong_hybrid:1.35   far9/all15                     vs rear40/all15                     6 /  10  p = 0.454
+  strong_hybrid:1.35   rear0/split                    vs rear0/all15                      3 /  10  p = 0.092
+  strong_hybrid:1.35   rear0/split                    vs rear40/split                     0 /   0  p = 1.000
+  strong_hybrid:1.35   rear0/split                    vs rear40/all15                     3 /  10  p = 0.092
+  strong_hybrid:1.35   rear0/all15                    vs rear40/split                    10 /   3  p = 0.092
+  strong_hybrid:1.35   rear0/all15                    vs rear40/all15                     0 /   0  p = 1.000
+  strong_hybrid:1.35   rear40/split                   vs rear40/all15                     3 /  10  p = 0.092
+  strong_hybrid:1.5    strong_short/split             vs strong_short/all15               1 /   9  p = 0.021
+  strong_hybrid:1.5    strong_short/split             vs strong_tall/split                2 /   1  p = 1.000
+  strong_hybrid:1.5    strong_short/split             vs strong_tall/all15                3 /   7  p = 0.344
+  strong_hybrid:1.5    strong_short/split             vs typical/split                    2 /  28  p = 0.000
+  strong_hybrid:1.5    strong_short/split             vs typical/all15                    1 /  32  p = 0.000
+  strong_hybrid:1.5    strong_short/split             vs far9/split                       4 /   6  p = 0.754
+  strong_hybrid:1.5    strong_short/split             vs far9/all15                       4 /   4  p = 1.000
+  strong_hybrid:1.5    strong_short/split             vs rear0/split                      0 /   0  p = 1.000
+  strong_hybrid:1.5    strong_short/split             vs rear0/all15                      1 /   9  p = 0.021
+  strong_hybrid:1.5    strong_short/split             vs rear40/split                     0 /   0  p = 1.000
+  strong_hybrid:1.5    strong_short/split             vs rear40/all15                     1 /   9  p = 0.021
+  strong_hybrid:1.5    strong_short/all15             vs strong_tall/split               11 /   2  p = 0.022
+  strong_hybrid:1.5    strong_short/all15             vs strong_tall/all15                4 /   0  p = 0.125
+  strong_hybrid:1.5    strong_short/all15             vs typical/split                    5 /  23  p = 0.001
+  strong_hybrid:1.5    strong_short/all15             vs typical/all15                    4 /  27  p = 0.000
+  strong_hybrid:1.5    strong_short/all15             vs far9/split                       9 /   3  p = 0.146
+  strong_hybrid:1.5    strong_short/all15             vs far9/all15                      11 /   3  p = 0.057
+  strong_hybrid:1.5    strong_short/all15             vs rear0/split                      9 /   1  p = 0.021
+  strong_hybrid:1.5    strong_short/all15             vs rear0/all15                      0 /   0  p = 1.000
+  strong_hybrid:1.5    strong_short/all15             vs rear40/split                     9 /   1  p = 0.021
+  strong_hybrid:1.5    strong_short/all15             vs rear40/all15                     0 /   0  p = 1.000
+  strong_hybrid:1.5    strong_tall/split              vs strong_tall/all15                2 /   7  p = 0.180
+  strong_hybrid:1.5    strong_tall/split              vs typical/split                    1 /  28  p = 0.000
+  strong_hybrid:1.5    strong_tall/split              vs typical/all15                    1 /  33  p = 0.000
+  strong_hybrid:1.5    strong_tall/split              vs far9/split                       3 /   6  p = 0.508
+  strong_hybrid:1.5    strong_tall/split              vs far9/all15                       3 /   4  p = 1.000
+  strong_hybrid:1.5    strong_tall/split              vs rear0/split                      1 /   2  p = 1.000
+  strong_hybrid:1.5    strong_tall/split              vs rear0/all15                      2 /  11  p = 0.022
+  strong_hybrid:1.5    strong_tall/split              vs rear40/split                     1 /   2  p = 1.000
+  strong_hybrid:1.5    strong_tall/split              vs rear40/all15                     2 /  11  p = 0.022
+  strong_hybrid:1.5    strong_tall/all15              vs typical/split                    2 /  24  p = 0.000
+  strong_hybrid:1.5    strong_tall/all15              vs typical/all15                    2 /  29  p = 0.000
+  strong_hybrid:1.5    strong_tall/all15              vs far9/split                       5 /   3  p = 0.727
+  strong_hybrid:1.5    strong_tall/all15              vs far9/all15                       7 /   3  p = 0.344
+  strong_hybrid:1.5    strong_tall/all15              vs rear0/split                      7 /   3  p = 0.344
+  strong_hybrid:1.5    strong_tall/all15              vs rear0/all15                      0 /   4  p = 0.125
+  strong_hybrid:1.5    strong_tall/all15              vs rear40/split                     7 /   3  p = 0.344
+  strong_hybrid:1.5    strong_tall/all15              vs rear40/all15                     0 /   4  p = 0.125
+  strong_hybrid:1.5    typical/split                  vs typical/all15                    9 /  14  p = 0.405
+  strong_hybrid:1.5    typical/split                  vs far9/split                      25 /   1  p = 0.000
+  strong_hybrid:1.5    typical/split                  vs far9/all15                      28 /   2  p = 0.000
+  strong_hybrid:1.5    typical/split                  vs rear0/split                     28 /   2  p = 0.000
+  strong_hybrid:1.5    typical/split                  vs rear0/all15                     23 /   5  p = 0.001
+  strong_hybrid:1.5    typical/split                  vs rear40/split                    28 /   2  p = 0.000
+  strong_hybrid:1.5    typical/split                  vs rear40/all15                    23 /   5  p = 0.001
+  strong_hybrid:1.5    typical/all15                  vs far9/split                      30 /   1  p = 0.000
+  strong_hybrid:1.5    typical/all15                  vs far9/all15                      32 /   1  p = 0.000
+  strong_hybrid:1.5    typical/all15                  vs rear0/split                     32 /   1  p = 0.000
+  strong_hybrid:1.5    typical/all15                  vs rear0/all15                     27 /   4  p = 0.000
+  strong_hybrid:1.5    typical/all15                  vs rear40/split                    32 /   1  p = 0.000
+  strong_hybrid:1.5    typical/all15                  vs rear40/all15                    27 /   4  p = 0.000
+  strong_hybrid:1.5    far9/split                     vs far9/all15                       3 /   1  p = 0.625
+  strong_hybrid:1.5    far9/split                     vs rear0/split                      6 /   4  p = 0.754
+  strong_hybrid:1.5    far9/split                     vs rear0/all15                      3 /   9  p = 0.146
+  strong_hybrid:1.5    far9/split                     vs rear40/split                     6 /   4  p = 0.754
+  strong_hybrid:1.5    far9/split                     vs rear40/all15                     3 /   9  p = 0.146
+  strong_hybrid:1.5    far9/all15                     vs rear0/split                      4 /   4  p = 1.000
+  strong_hybrid:1.5    far9/all15                     vs rear0/all15                      3 /  11  p = 0.057
+  strong_hybrid:1.5    far9/all15                     vs rear40/split                     4 /   4  p = 1.000
+  strong_hybrid:1.5    far9/all15                     vs rear40/all15                     3 /  11  p = 0.057
+  strong_hybrid:1.5    rear0/split                    vs rear0/all15                      1 /   9  p = 0.021
+  strong_hybrid:1.5    rear0/split                    vs rear40/split                     0 /   0  p = 1.000
+  strong_hybrid:1.5    rear0/split                    vs rear40/all15                     1 /   9  p = 0.021
+  strong_hybrid:1.5    rear0/all15                    vs rear40/split                     9 /   1  p = 0.021
+  strong_hybrid:1.5    rear0/all15                    vs rear40/all15                     0 /   0  p = 1.000
+  strong_hybrid:1.5    rear40/split                   vs rear40/all15                     1 /   9  p = 0.021
+  1270 s wall

@@ -227,3 +227,78 @@ def test_curve_cap_leaves_straight_line_speed():
     state, (x, y, _), peak = lateral_run(2.0, (6., 0., 0.))
     assert state == 'SUCCEEDED' and math.hypot(x - 6., y) < 0.3
     assert peak < 0.5
+
+
+def test_resend_after_abort_is_not_tight():
+    """A goal re-sent after a no-progress ABORT drives on; only a re-sent SUCCEEDED goal backs up (tight)."""
+    f = Follower(FollowerConfig())
+    goal = (2., 0., 0.)
+    f.set_goal(goal)
+    f.done_goal, f.state = goal, 'ABORTED: no progress for 10 s'
+    f.set_goal(goal)
+    assert not f.tight and f.state == 'DRIVING'
+    f.done_goal, f.state = goal, 'SUCCEEDED'
+    f.set_goal(goal)
+    assert f.tight and f.state == 'REVERSING'
+
+
+def test_yaw_backup_steers_toward_goal_axis():
+    """Backing up for a yaw goal, left of the goal axis (y > 0) facing it: the back-up curves back toward y = 0."""
+    f = Follower(FollowerConfig())
+    goal = (0., 0., 0.)
+    f.set_goal(goal)
+    f.done_goal, f.state = goal, 'SUCCEEDED'
+    f.set_goal(goal)
+    x, y, yaw = -0.1, 0.3, -0.3
+    for n in range(int(2.0 / DT)):
+        v, k, state = f.command((x, y, yaw), -0.35 if n else 0., None, n * DT)
+        if state != 'REVERSING':
+            break
+        x += v * math.cos(yaw) * DT
+        y += v * math.sin(yaw) * DT
+        yaw = wrap(yaw + v * k * DT)
+    assert abs(yaw) < 0.15 and abs(y) < 0.45       # straight back-up: yaw stays -0.3, y grows to ~0.54
+    f2 = Follower(FollowerConfig(reverse_axis_m=0.))
+    f2.set_goal(goal); f2.done_goal, f2.state = goal, 'SUCCEEDED'; f2.set_goal(goal)
+    assert f2.command((-0.1, 0.3, -0.3), -0.35, None, 0.)[1] == 0.
+
+
+def drive_with_reflex(follower, goal, robot=(2.0, 0.0), seconds=60.):
+    """A robot (0.4 m) on the straight line that the follower does not know about. A base_node-like reflex stops
+    forward motion 0.10 m before it and reports clear_ahead through note_blocked (drive/status safety_stop)."""
+    follower.set_goal(goal)
+    x = y = yaw = v = 0.
+    blocked = None
+    min_gap = math.inf
+    state = 'DRIVING'
+    for n in range(int(seconds / DT)):
+        t = n * DT
+        follower.note_blocked(t, blocked)
+        vc, kc, state = follower.command((x, y, yaw), v, None, t)
+        if state not in ('DRIVING', 'REVERSING'):
+            break
+        ax, ay = robot[0] - x, robot[1] - y
+        along, lateral = ax * math.cos(yaw) + ay * math.sin(yaw), abs(-ax * math.sin(yaw) + ay * math.cos(yaw))
+        clear = along - 0.2 - 0.17 if along > 0 and lateral < 0.17 + 0.2 else math.inf
+        blocked = None
+        if vc > 0 and clear <= 0.10:
+            vc, blocked = 0., clear
+        v = vc
+        x += v * math.cos(yaw) * DT
+        y += v * math.sin(yaw) * DT
+        yaw = wrap(yaw + v * max(-2.5, min(2.5, kc)) * DT)
+        min_gap = min(min_gap, math.hypot(robot[0] - x, robot[1] - y) - 0.2 - 0.17)
+    return state, (x, y, yaw), min_gap
+
+
+def test_blocked_detour_off_by_default_sits_until_no_progress():
+    state, _, _ = drive_with_reflex(Follower(), (5., 0., 0.))
+    assert state.startswith('ABORTED')
+
+
+def test_blocked_detour_goes_round_a_parked_robot():
+    f = Follower(FollowerConfig(blocked_detour_s=2.0))
+    state, (x, y, _), min_gap = drive_with_reflex(f, (5., 0., 0.))
+    assert state == 'SUCCEEDED' and math.hypot(x - 5., y) < 0.3
+    assert f.detours >= 1 and min_gap > 0.
+    assert not f.temp_obstacles or all(e > 0 for e, _ in f.temp_obstacles)

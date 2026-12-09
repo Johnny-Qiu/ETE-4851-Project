@@ -1,0 +1,716 @@
+{
+  "complete": true,
+  "planned": 12,
+  "completed": 12,
+  "wins": 8,
+  "passes": 8,
+  "outcomes": {
+    "hunter_wins_hit": 4,
+    "evader_wins_extracted": 8
+  },
+  "seeds": [
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+  ],
+  "surface": "grass",
+  "truth_localization": true,
+  "perception": "Native front LiDAR on the real tracker; oracle tag geometry gated by scan",
+  "runs": [
+    {
+      "run": "simple_evader_typical_seed13_opp17",
+      "controller": "simple",
+      "evader_profile": "typical",
+      "role": "evader",
+      "seed": 13,
+      "opponent_kind": "typical",
+      "opponent_height_m": 0.17,
+      "block_layout": "cw",
+      "start_pose": [
+        0.0,
+        0.0,
+        -2.383785756694052
+      ],
+      "result": "hunter_wins_hit",
+      "core_outcome": "hunter_hit",
+      "won": false,
+      "terminal_reached": true,
+      "success": false,
+      "delivery_passed": true,
+      "perception_input": {
+        "track_messages": 848,
+        "max_tracks_per_message": 3,
+        "opponent_pose_samples": 434
+      },
+      "launch_to_ready_wall_s": 2.763657544000125,
+      "source_revision": "7b3f34b67dd649c15319081ea82e6c2e63cc51e1",
+      "scene_sha256": "89638ffda31b07c13bdecc994144e533cb0fb372e9dc0d9ef57500ced445d9cf",
+      "error": null,
+      "audit": {
+        "referee_result": "hunter_wins_hit",
+        "elapsed_s": 80.90000000100001,
+        "collision_steps": 0,
+        "block_contacts": 0,
+        "post_contacts": 0,
+        "unclassified_collision_steps": 0,
+        "contact_episodes": [],
+        "reversing_into_cover": false,
+        "stuck_over_5_s": false,
+        "stuck_intervals": [],
+        "out_of_bounds": false,
+        "stationary_minute_violation": false,
+        "time_to_hide_s": 21.32,
+        "evader_subject": "our_robot",
+        "truth_sample_count": 1618,
+        "failures": [
+          {
+            "kind": "match_loss",
+            "elapsed_s": 80.90000000100001,
+            "detail": "hunter_wins_hit"
+          }
+        ],
+        "failure_clip": "failure.gif",
+        "clip": {
+          "path": "failure.gif",
+          "source": "recorded_trace",
+          "intervals_s": [
+            [
+              72.90000000100001,
+              80.90000000100001
+            ]
+          ],
+          "samples": 1618
+        }
+      },
+      "result_path": "simple_evader_typical_seed13_opp17/result.json",
+      "trace_path": "simple_evader_typical_seed13_opp17/trace.json",
+      "clip_path": "simple_evader_typical_seed13_opp17/failure.gif"
+    },
+    {
+      "run": "simple_evader_typical_seed13_opp30",
+      "controller": "simple",
+      "evader_profile": "typical",
+      "role": "evader",
+      "seed": 13,
+      "opponent_kind": "typical",
+      "opponent_height_m": 0.3,
+      "block_layout": "cw",
+      "start_pose": [
+        0.0,
+        0.0,
+        -2.383785756694052
+      ],
+      "result": "hunter_wins_hit",
+      "core_outcome": "hunter_hit",
+      "won": false,
+      "terminal_reached": true,
+      "success": false,
+      "delivery_passed": true,
+      "perception_input": {
+        "track_messages": 848,
+        "max_tracks_per_message": 3,
+        "opponent_pose_samples": 435
+      },
+      "launch_to_ready_wall_s": 2.5449675080003544,
+      "source_revision": "7b3f34b67dd649c15319081ea82e6c2e63cc51e1",
+      "scene_sha256": "89638ffda31b07c13bdecc994144e533cb0fb372e9dc0d9ef57500ced445d9cf",
+      "error": null,
+      "audit": {
+        "referee_result": "hunter_wins_hit",
+        "elapsed_s": 80.980000001,
+        "collision_steps": 0,
+        "block_contacts": 0,
+        "post_contacts": 0,
+        "unclassified_collision_steps": 0,
+        "contact_episodes": [],
+        "reversing_into_cover": false,
+        "stuck_over_5_s": false,
+        "stuck_intervals": [],
+        "out_of_bounds": false,
+        "stationary_minute_violation": false,
+        "time_to_hide_s": 21.34,
+        "evader_subject": "our_robot",
+        "truth_sample_count": 1620,
+        "failures": [
+          {
+            "kind": "match_loss",
+            "elapsed_s": 80.980000001,
+            "detail": "hunter_wins_hit"
+          }
+        ],
+        "failure_clip": "failure.gif",
+        "clip": {
+          "path": "failure.gif",
+          "source": "recorded_trace",
+          "intervals_s": [
+            [
+              72.980000001,
+              80.980000001
+            ]
+          ],
+          "samples": 1620
+        }
+      },
+      "result_path": "simple_evader_typical_seed13_opp30/result.json",
+      "trace_path": "simple_evader_typical_seed13_opp30/trace.json",
+      "clip_path": "simple_evader_typical_seed13_opp30/failure.gif"
+    },
+    {
+      "run": "simple_evader_typical_seed14_opp17",
+      "controller": "simple",
+      "evader_profile": "typical",
+      "role": "evader",
+      "seed": 14,
+      "opponent_kind": "typical",
+      "opponent_height_m": 0.17,
+      "block_layout": "ccw",
+      "start_pose": [
+        0.0,
+        0.0,
+        0.1299293696232553
+      ],
+      "result": "evader_wins_extracted",
+      "core_outcome": "extracted",
+      "won": true,
+      "terminal_reached": true,
+      "success": true,
+      "delivery_passed": true,
+      "perception_input": {
+        "track_messages": 1010,
+        "max_tracks_per_message": 3,
+        "opponent_pose_samples": 765
+      },
+      "launch_to_ready_wall_s": 2.6384202080007526,
+      "source_revision": "7b3f34b67dd649c15319081ea82e6c2e63cc51e1",
+      "scene_sha256": "89638ffda31b07c13bdecc994144e533cb0fb372e9dc0d9ef57500ced445d9cf",
+      "error": null,
+      "audit": {
+        "referee_result": "evader_wins_extracted",
+        "elapsed_s": 97.48,
+        "collision_steps": 0,
+        "block_contacts": 0,
+        "post_contacts": 0,
+        "unclassified_collision_steps": 0,
+        "contact_episodes": [],
+        "reversing_into_cover": false,
+        "stuck_over_5_s": false,
+        "stuck_intervals": [],
+        "out_of_bounds": false,
+        "stationary_minute_violation": false,
+        "time_to_hide_s": 20.96,
+        "evader_subject": "our_robot",
+        "truth_sample_count": 1950,
+        "failures": [],
+        "failure_clip": null
+      },
+      "result_path": "simple_evader_typical_seed14_opp17/result.json",
+      "trace_path": "simple_evader_typical_seed14_opp17/trace.json",
+      "clip_path": null
+    },
+    {
+      "run": "simple_evader_typical_seed14_opp30",
+      "controller": "simple",
+      "evader_profile": "typical",
+      "role": "evader",
+      "seed": 14,
+      "opponent_kind": "typical",
+      "opponent_height_m": 0.3,
+      "block_layout": "ccw",
+      "start_pose": [
+        0.0,
+        0.0,
+        0.1299293696232553
+      ],
+      "result": "evader_wins_extracted",
+      "core_outcome": "extracted",
+      "won": true,
+      "terminal_reached": true,
+      "success": true,
+      "delivery_passed": true,
+      "perception_input": {
+        "track_messages": 1014,
+        "max_tracks_per_message": 3,
+        "opponent_pose_samples": 774
+      },
+      "launch_to_ready_wall_s": 2.447417889999997,
+      "source_revision": "7b3f34b67dd649c15319081ea82e6c2e63cc51e1",
+      "scene_sha256": "89638ffda31b07c13bdecc994144e533cb0fb372e9dc0d9ef57500ced445d9cf",
+      "error": null,
+      "audit": {
+        "referee_result": "evader_wins_extracted",
+        "elapsed_s": 97.92,
+        "collision_steps": 0,
+        "block_contacts": 0,
+        "post_contacts": 0,
+        "unclassified_collision_steps": 0,
+        "contact_episodes": [],
+        "reversing_into_cover": false,
+        "stuck_over_5_s": false,
+        "stuck_intervals": [],
+        "out_of_bounds": false,
+        "stationary_minute_violation": false,
+        "time_to_hide_s": 21.060000000000002,
+        "evader_subject": "our_robot",
+        "truth_sample_count": 1959,
+        "failures": [],
+        "failure_clip": null
+      },
+      "result_path": "simple_evader_typical_seed14_opp30/result.json",
+      "trace_path": "simple_evader_typical_seed14_opp30/trace.json",
+      "clip_path": null
+    },
+    {
+      "run": "simple_evader_typical_seed15_opp17",
+      "controller": "simple",
+      "evader_profile": "typical",
+      "role": "evader",
+      "seed": 15,
+      "opponent_kind": "typical",
+      "opponent_height_m": 0.17,
+      "block_layout": "cw",
+      "start_pose": [
+        0.0,
+        0.0,
+        -2.735933418086053
+      ],
+      "result": "evader_wins_extracted",
+      "core_outcome": "extracted",
+      "won": true,
+      "terminal_reached": true,
+      "success": true,
+      "delivery_passed": true,
+      "perception_input": {
+        "track_messages": 950,
+        "max_tracks_per_message": 3,
+        "opponent_pose_samples": 630
+      },
+      "launch_to_ready_wall_s": 3.0692273690001457,
+      "source_revision": "7b3f34b67dd649c15319081ea82e6c2e63cc51e1",
+      "scene_sha256": "89638ffda31b07c13bdecc994144e533cb0fb372e9dc0d9ef57500ced445d9cf",
+      "error": null,
+      "audit": {
+        "referee_result": "evader_wins_extracted",
+        "elapsed_s": 90.72,
+        "collision_steps": 0,
+        "block_contacts": 0,
+        "post_contacts": 0,
+        "unclassified_collision_steps": 0,
+        "contact_episodes": [],
+        "reversing_into_cover": false,
+        "stuck_over_5_s": false,
+        "stuck_intervals": [],
+        "out_of_bounds": false,
+        "stationary_minute_violation": false,
+        "time_to_hide_s": 21.520000000000003,
+        "evader_subject": "our_robot",
+        "truth_sample_count": 1815,
+        "failures": [],
+        "failure_clip": null
+      },
+      "result_path": "simple_evader_typical_seed15_opp17/result.json",
+      "trace_path": "simple_evader_typical_seed15_opp17/trace.json",
+      "clip_path": null
+    },
+    {
+      "run": "simple_evader_typical_seed15_opp30",
+      "controller": "simple",
+      "evader_profile": "typical",
+      "role": "evader",
+      "seed": 15,
+      "opponent_kind": "typical",
+      "opponent_height_m": 0.3,
+      "block_layout": "cw",
+      "start_pose": [
+        0.0,
+        0.0,
+        -2.735933418086053
+      ],
+      "result": "evader_wins_extracted",
+      "core_outcome": "extracted",
+      "won": true,
+      "terminal_reached": true,
+      "success": true,
+      "delivery_passed": true,
+      "perception_input": {
+        "track_messages": 964,
+        "max_tracks_per_message": 3,
+        "opponent_pose_samples": 674
+      },
+      "launch_to_ready_wall_s": 2.550702782999906,
+      "source_revision": "7b3f34b67dd649c15319081ea82e6c2e63cc51e1",
+      "scene_sha256": "89638ffda31b07c13bdecc994144e533cb0fb372e9dc0d9ef57500ced445d9cf",
+      "error": null,
+      "audit": {
+        "referee_result": "evader_wins_extracted",
+        "elapsed_s": 92.919999999,
+        "collision_steps": 0,
+        "block_contacts": 0,
+        "post_contacts": 0,
+        "unclassified_collision_steps": 0,
+        "contact_episodes": [],
+        "reversing_into_cover": false,
+        "stuck_over_5_s": false,
+        "stuck_intervals": [],
+        "out_of_bounds": false,
+        "stationary_minute_violation": false,
+        "time_to_hide_s": 21.519999999000003,
+        "evader_subject": "our_robot",
+        "truth_sample_count": 1858,
+        "failures": [],
+        "failure_clip": null
+      },
+      "result_path": "simple_evader_typical_seed15_opp30/result.json",
+      "trace_path": "simple_evader_typical_seed15_opp30/trace.json",
+      "clip_path": null
+    },
+    {
+      "run": "simple_evader_typical_seed16_opp17",
+      "controller": "simple",
+      "evader_profile": "typical",
+      "role": "evader",
+      "seed": 16,
+      "opponent_kind": "typical",
+      "opponent_height_m": 0.17,
+      "block_layout": "cw",
+      "start_pose": [
+        0.0,
+        0.0,
+        2.1702291438589825
+      ],
+      "result": "hunter_wins_hit",
+      "core_outcome": "hunter_hit",
+      "won": false,
+      "terminal_reached": true,
+      "success": false,
+      "delivery_passed": true,
+      "perception_input": {
+        "track_messages": 786,
+        "max_tracks_per_message": 3,
+        "opponent_pose_samples": 312
+      },
+      "launch_to_ready_wall_s": 2.655578704999243,
+      "source_revision": "7b3f34b67dd649c15319081ea82e6c2e63cc51e1",
+      "scene_sha256": "89638ffda31b07c13bdecc994144e533cb0fb372e9dc0d9ef57500ced445d9cf",
+      "error": null,
+      "audit": {
+        "referee_result": "hunter_wins_hit",
+        "elapsed_s": 74.82000000100001,
+        "collision_steps": 0,
+        "block_contacts": 0,
+        "post_contacts": 0,
+        "unclassified_collision_steps": 0,
+        "contact_episodes": [],
+        "reversing_into_cover": false,
+        "stuck_over_5_s": false,
+        "stuck_intervals": [],
+        "out_of_bounds": false,
+        "stationary_minute_violation": false,
+        "time_to_hide_s": 22.66,
+        "evader_subject": "our_robot",
+        "truth_sample_count": 1497,
+        "failures": [
+          {
+            "kind": "match_loss",
+            "elapsed_s": 74.82000000100001,
+            "detail": "hunter_wins_hit"
+          }
+        ],
+        "failure_clip": "failure.gif",
+        "clip": {
+          "path": "failure.gif",
+          "source": "recorded_trace",
+          "intervals_s": [
+            [
+              66.82000000100001,
+              74.82000000100001
+            ]
+          ],
+          "samples": 1497
+        }
+      },
+      "result_path": "simple_evader_typical_seed16_opp17/result.json",
+      "trace_path": "simple_evader_typical_seed16_opp17/trace.json",
+      "clip_path": "simple_evader_typical_seed16_opp17/failure.gif"
+    },
+    {
+      "run": "simple_evader_typical_seed16_opp30",
+      "controller": "simple",
+      "evader_profile": "typical",
+      "role": "evader",
+      "seed": 16,
+      "opponent_kind": "typical",
+      "opponent_height_m": 0.3,
+      "block_layout": "cw",
+      "start_pose": [
+        0.0,
+        0.0,
+        2.1702291438589825
+      ],
+      "result": "hunter_wins_hit",
+      "core_outcome": "hunter_hit",
+      "won": false,
+      "terminal_reached": true,
+      "success": false,
+      "delivery_passed": true,
+      "perception_input": {
+        "track_messages": 775,
+        "max_tracks_per_message": 3,
+        "opponent_pose_samples": 295
+      },
+      "launch_to_ready_wall_s": 2.348205388999304,
+      "source_revision": "7b3f34b67dd649c15319081ea82e6c2e63cc51e1",
+      "scene_sha256": "89638ffda31b07c13bdecc994144e533cb0fb372e9dc0d9ef57500ced445d9cf",
+      "error": null,
+      "audit": {
+        "referee_result": "hunter_wins_hit",
+        "elapsed_s": 73.96,
+        "collision_steps": 0,
+        "block_contacts": 0,
+        "post_contacts": 0,
+        "unclassified_collision_steps": 0,
+        "contact_episodes": [],
+        "reversing_into_cover": false,
+        "stuck_over_5_s": false,
+        "stuck_intervals": [],
+        "out_of_bounds": false,
+        "stationary_minute_violation": false,
+        "time_to_hide_s": 22.739999999000002,
+        "evader_subject": "our_robot",
+        "truth_sample_count": 1480,
+        "failures": [
+          {
+            "kind": "match_loss",
+            "elapsed_s": 73.96,
+            "detail": "hunter_wins_hit"
+          }
+        ],
+        "failure_clip": "failure.gif",
+        "clip": {
+          "path": "failure.gif",
+          "source": "recorded_trace",
+          "intervals_s": [
+            [
+              65.96,
+              73.96
+            ]
+          ],
+          "samples": 1480
+        }
+      },
+      "result_path": "simple_evader_typical_seed16_opp30/result.json",
+      "trace_path": "simple_evader_typical_seed16_opp30/trace.json",
+      "clip_path": "simple_evader_typical_seed16_opp30/failure.gif"
+    },
+    {
+      "run": "simple_evader_typical_seed17_opp17",
+      "controller": "simple",
+      "evader_profile": "typical",
+      "role": "evader",
+      "seed": 17,
+      "opponent_kind": "typical",
+      "opponent_height_m": 0.17,
+      "block_layout": "cw",
+      "start_pose": [
+        0.0,
+        0.0,
+        1.2210578078259156
+      ],
+      "result": "evader_wins_extracted",
+      "core_outcome": "extracted",
+      "won": true,
+      "terminal_reached": true,
+      "success": true,
+      "delivery_passed": true,
+      "perception_input": {
+        "track_messages": 930,
+        "max_tracks_per_message": 3,
+        "opponent_pose_samples": 605
+      },
+      "launch_to_ready_wall_s": 2.436194801000056,
+      "source_revision": "7b3f34b67dd649c15319081ea82e6c2e63cc51e1",
+      "scene_sha256": "89638ffda31b07c13bdecc994144e533cb0fb372e9dc0d9ef57500ced445d9cf",
+      "error": null,
+      "audit": {
+        "referee_result": "evader_wins_extracted",
+        "elapsed_s": 89.479999999,
+        "collision_steps": 0,
+        "block_contacts": 0,
+        "post_contacts": 0,
+        "unclassified_collision_steps": 0,
+        "contact_episodes": [],
+        "reversing_into_cover": false,
+        "stuck_over_5_s": false,
+        "stuck_intervals": [],
+        "out_of_bounds": false,
+        "stationary_minute_violation": false,
+        "time_to_hide_s": 21.859999999000003,
+        "evader_subject": "our_robot",
+        "truth_sample_count": 1790,
+        "failures": [],
+        "failure_clip": null
+      },
+      "result_path": "simple_evader_typical_seed17_opp17/result.json",
+      "trace_path": "simple_evader_typical_seed17_opp17/trace.json",
+      "clip_path": null
+    },
+    {
+      "run": "simple_evader_typical_seed17_opp30",
+      "controller": "simple",
+      "evader_profile": "typical",
+      "role": "evader",
+      "seed": 17,
+      "opponent_kind": "typical",
+      "opponent_height_m": 0.3,
+      "block_layout": "cw",
+      "start_pose": [
+        0.0,
+        0.0,
+        1.2210578078259156
+      ],
+      "result": "evader_wins_extracted",
+      "core_outcome": "extracted",
+      "won": true,
+      "terminal_reached": true,
+      "success": true,
+      "delivery_passed": true,
+      "perception_input": {
+        "track_messages": 940,
+        "max_tracks_per_message": 3,
+        "opponent_pose_samples": 620
+      },
+      "launch_to_ready_wall_s": 2.766489999999976,
+      "source_revision": "7b3f34b67dd649c15319081ea82e6c2e63cc51e1",
+      "scene_sha256": "89638ffda31b07c13bdecc994144e533cb0fb372e9dc0d9ef57500ced445d9cf",
+      "error": null,
+      "audit": {
+        "referee_result": "evader_wins_extracted",
+        "elapsed_s": 90.24000000000001,
+        "collision_steps": 0,
+        "block_contacts": 0,
+        "post_contacts": 0,
+        "unclassified_collision_steps": 0,
+        "contact_episodes": [],
+        "reversing_into_cover": false,
+        "stuck_over_5_s": false,
+        "stuck_intervals": [],
+        "out_of_bounds": false,
+        "stationary_minute_violation": false,
+        "time_to_hide_s": 22.04,
+        "evader_subject": "our_robot",
+        "truth_sample_count": 1805,
+        "failures": [],
+        "failure_clip": null
+      },
+      "result_path": "simple_evader_typical_seed17_opp30/result.json",
+      "trace_path": "simple_evader_typical_seed17_opp30/trace.json",
+      "clip_path": null
+    },
+    {
+      "run": "simple_evader_typical_seed18_opp17",
+      "controller": "simple",
+      "evader_profile": "typical",
+      "role": "evader",
+      "seed": 18,
+      "opponent_kind": "typical",
+      "opponent_height_m": 0.17,
+      "block_layout": "ccw",
+      "start_pose": [
+        0.0,
+        0.0,
+        1.4762423250525707
+      ],
+      "result": "evader_wins_extracted",
+      "core_outcome": "extracted",
+      "won": true,
+      "terminal_reached": true,
+      "success": true,
+      "delivery_passed": true,
+      "perception_input": {
+        "track_messages": 936,
+        "max_tracks_per_message": 3,
+        "opponent_pose_samples": 610
+      },
+      "launch_to_ready_wall_s": 2.802135308999823,
+      "source_revision": "7b3f34b67dd649c15319081ea82e6c2e63cc51e1",
+      "scene_sha256": "89638ffda31b07c13bdecc994144e533cb0fb372e9dc0d9ef57500ced445d9cf",
+      "error": null,
+      "audit": {
+        "referee_result": "evader_wins_extracted",
+        "elapsed_s": 89.74,
+        "collision_steps": 0,
+        "block_contacts": 0,
+        "post_contacts": 0,
+        "unclassified_collision_steps": 0,
+        "contact_episodes": [],
+        "reversing_into_cover": false,
+        "stuck_over_5_s": false,
+        "stuck_intervals": [],
+        "out_of_bounds": false,
+        "stationary_minute_violation": false,
+        "time_to_hide_s": 21.060000000000002,
+        "evader_subject": "our_robot",
+        "truth_sample_count": 1795,
+        "failures": [],
+        "failure_clip": null
+      },
+      "result_path": "simple_evader_typical_seed18_opp17/result.json",
+      "trace_path": "simple_evader_typical_seed18_opp17/trace.json",
+      "clip_path": null
+    },
+    {
+      "run": "simple_evader_typical_seed18_opp30",
+      "controller": "simple",
+      "evader_profile": "typical",
+      "role": "evader",
+      "seed": 18,
+      "opponent_kind": "typical",
+      "opponent_height_m": 0.3,
+      "block_layout": "ccw",
+      "start_pose": [
+        0.0,
+        0.0,
+        1.4762423250525707
+      ],
+      "result": "evader_wins_extracted",
+      "core_outcome": "extracted",
+      "won": true,
+      "terminal_reached": true,
+      "success": true,
+      "delivery_passed": true,
+      "perception_input": {
+        "track_messages": 916,
+        "max_tracks_per_message": 3,
+        "opponent_pose_samples": 582
+      },
+      "launch_to_ready_wall_s": 2.331841901000189,
+      "source_revision": "7b3f34b67dd649c15319081ea82e6c2e63cc51e1",
+      "scene_sha256": "89638ffda31b07c13bdecc994144e533cb0fb372e9dc0d9ef57500ced445d9cf",
+      "error": null,
+      "audit": {
+        "referee_result": "evader_wins_extracted",
+        "elapsed_s": 88.319999999,
+        "collision_steps": 0,
+        "block_contacts": 0,
+        "post_contacts": 0,
+        "unclassified_collision_steps": 0,
+        "contact_episodes": [],
+        "reversing_into_cover": false,
+        "stuck_over_5_s": false,
+        "stuck_intervals": [],
+        "out_of_bounds": false,
+        "stationary_minute_violation": false,
+        "time_to_hide_s": 21.139999999000004,
+        "evader_subject": "our_robot",
+        "truth_sample_count": 1766,
+        "failures": [],
+        "failure_clip": null
+      },
+      "result_path": "simple_evader_typical_seed18_opp30/result.json",
+      "trace_path": "simple_evader_typical_seed18_opp30/trace.json",
+      "clip_path": null
+    }
+  ]
+}

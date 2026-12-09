@@ -88,17 +88,23 @@ class TileSeamTests(unittest.TestCase):
         self.assertAlmostEqual(result['tape_distance_m'], 3., delta=0.15)
 
     def test_j21_course_frames_at_a_common_exposure(self):
-        batches = sorted(directory for directory in FRAMES.glob('*') if directory.is_dir())
-        if 'J21_FRAMES' in os.environ and not batches and not list(FRAMES.glob('*.png')):
-            self.fail(f'No J21 images at {FRAMES}')
-        if list(FRAMES.glob('*.png')):
-            batches.append(FRAMES)
+        expected = {'start_centre': 0., 'start_left03': 0.30, 'mid_ramp': 0., 'before_tape': None}
+        course_tags = expected.keys() | {'bottom_rear'}
+        directories = sorted(directory for directory in FRAMES.glob('*') if directory.is_dir())
+        batches = []
+        for batch in [*directories, FRAMES]:
+            # Other sessions use the same exposure/gain filename format with different pose tags.
+            frames = sorted(path for path in batch.glob('*_e*_g*.png')
+                            if path.name.rsplit('_', 3)[0] in course_tags)
+            if frames:
+                batches.append((batch, frames))
         if not batches:
+            if 'J21_FRAMES' in os.environ:
+                self.fail(f'No J21 course-pose images at {FRAMES}')
             self.skipTest('J21 course frames have not been captured or supplied')
         front = CameraModel.from_config(CONFIG, 'front')
         rear = CameraModel.from_config(CONFIG, 'rear')
-        expected = {'start_centre': 0., 'start_left03': 0.30, 'mid_ramp': 0., 'before_tape': None}
-        for batch in batches:
+        for batch, frames in batches:
             with self.subTest(batch=batch.name):
                 settings = []
                 for path in sorted(batch.glob('start_centre_front_e*_g*.png')):
@@ -115,7 +121,7 @@ class TileSeamTests(unittest.TestCase):
                         results[tag] = LaneDetector(camera, tile_seams=True).detect(image)
                     settings.append((suffix, results))
                 def passes(results):
-                    if results.keys() != expected.keys() | {'bottom_rear'}:
+                    if results.keys() != course_tags:
                         return False
                     for tag, result in results.items():
                         if result['confidence'] < 0.5 or not 1.47 <= result['lane_width_m'] <= 1.57:
@@ -132,7 +138,7 @@ class TileSeamTests(unittest.TestCase):
                     continue
                 # Exposure-sweep labels apply to the original J21 filenames.
                 # Later field/occlusion captures have separate labelled tests.
-                for path in sorted(batch.glob('*_e*_g*.png')):
+                for path in frames:
                     name = path.stem.rsplit('_', 3)[1]
                     detector = LaneDetector(front if name == 'front' else rear, tile_seams=True)
                     result = detector.detect(cv2.imread(str(path)))

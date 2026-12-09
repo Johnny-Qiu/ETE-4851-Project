@@ -131,6 +131,7 @@ class FollowerConfig:
         self.xy_tol = 0.25          # m; goal reached (EKF error ~0.1 m on grass)
         self.yaw_tol = 0.6          # rad; else one short reverse and re-approach (max yaw_retries)
         self.yaw_retries = 1
+        self.reverse_axis_m = 2.0   # m; yaw-goal back-ups steer toward the goal axis this far behind the goal, 0 = straight
         self.off_path = 0.5         # m; replan when this far off the path
         self.clearance = 0.35       # m; obstacle inflation for planning
         self.goal_free_m = 0.6      # m; ignore obstacle hits this close to the goal (hides park next to cover)
@@ -139,6 +140,9 @@ class FollowerConfig:
         self.pass_tol = 0.5         # m; driven past the goal (along its heading) this close counts as reached
         self.k_integral = 0.3       # 1/(m^2 s); curvature integral on cross-track error (the car pulls left)
         self.integral_max = 0.3     # 1/m (~2 deg of axle angle)
+        self.blocked_detour_s = 0.0  # s; base_node's LiDAR safety has held us stopped this long while DRIVING -> mark
+                                     # what it sees ahead as a temporary obstacle, back up, re-plan round it. 0 = off
+                                     # (2026-12-09 trader2d: 0.9 m odometry drift drove the planned line into a block)
         self.max_lat_accel = 2.0    # m/s^2; curve speed cap v <= sqrt(a / |curvature|), 0 = off (grass held 2.1 without
                                     # sliding, SHARED_NOTES 2026-12-08 22:00; 1.5 m/s on the 0.7 m plan arc = 3.2)
         for k, v in kw.items():
@@ -167,6 +171,12 @@ class Follower:
         self.done_goal = None   # last goal we reported SUCCEEDED
         self.tight = False      # same goal re-sent after a success: the caller wants it closer (Nav2 checker 0.1 m)
         self.curve_look = 0.    # lookahead held while the curve cap slows us (else it shrinks with v and weaves)
+        self.base_obstacles = list(self.obstacles)
+        self.temp_obstacles = []  # (expires_t, box) from blocked_detour_s
+        self.blocked_since = None
+        self.blocked_clear = None
+        self.detour_reverse = False
+        self.detours = 0
 
     def set_goal(self, goal):
         """goal = (x, y, yaw or None). Always restarts (the action server decides when a goal is new)."""
@@ -174,7 +184,9 @@ class Follower:
         g0 = self.done_goal
         # 2026-12-08 CoppeliaSim: the Evader re-sent a goal we called reached (0.19 m, 20 deg off) every second and
         # the car never moved again. A re-sent reached goal = back up and re-approach with tight tolerances.
-        self.tight = bool(g0 and math.hypot(g0[0] - self.goal[0], g0[1] - self.goal[1]) < 0.05)
+        # Only after a SUCCESS (laptop 2026-12-09, trader2d car_drift4): after a no-progress ABORT 1.8 m from the goal the
+        # re-send backed up another 0.8 m far from it (Trader route reverse 2.0-2.2 m > 1.6 m budget).
+        self.tight = bool(g0 and self.state == 'SUCCEEDED' and math.hypot(g0[0] - self.goal[0], g0[1] - self.goal[1]) < 0.05)
         self.path, self.i, self.state = [], 0, 'DRIVING'
         self.reverse_left, self.retries = 0., 0
         if self.tight:
@@ -183,6 +195,27 @@ class Follower:
 
     def clear(self):
         self.goal, self.path, self.state = None, [], 'IDLE'
+
+    def note_blocked(self, t, clear_m):
+        """Each tick from base_node's drive/status: clear_m = clear_ahead while safety_stop is set, else None."""
+        if clear_m is None:
+            self.blocked_since = None
+        elif self.blocked_since is None:
+            self.blocked_since = t
+        self.blocked_clear = clear_m
+
+    def _detour(self, pose, t):
+        """Whatever stopped us (LiDAR, straight ahead) becomes a 0.4 m box for 20 s; back up on full lock so the nose
+        swings toward the goal (up to REAR_LIDAR_FREE_M), then re-plan."""
+        x, y, yaw = pose
+        ahead = 0.17 + max(0., self.blocked_clear or 0.) + 0.2
+        box = (x + ahead * math.cos(yaw), y + ahead * math.sin(yaw), yaw, 0.4, 0.4)
+        self.temp_obstacles = [(e, b) for e, b in self.temp_obstacles if e > t] + [(t + 20., box)]
+        self.obstacles = self.base_obstacles + [b for _, b in self.temp_obstacles]
+        self.state, self.reverse_left, self.path = 'REVERSING', REAR_LIDAR_FREE_M, []
+        self.detour_reverse, self.blocked_since = True, None
+        self.best_d, self.best_t = math.inf, None        # the detour is progress: restart the watchdog
+        self.detours += 1
 
     def _collides(self, pts):
         g = self.goal
@@ -239,6 +272,12 @@ class Follower:
         x, y, yaw = pose
         gx, gy, gyaw = self.goal
         d = math.hypot(gx - x, gy - y)
+        if self.temp_obstacles and min(e for e, _ in self.temp_obstacles) <= t:
+            self.temp_obstacles = [(e, b) for e, b in self.temp_obstacles if e > t]
+            self.obstacles = self.base_obstacles + [b for _, b in self.temp_obstacles]
+        if (cfg.blocked_detour_s > 0 and self.state == 'DRIVING' and self.blocked_since is not None
+                and t - self.blocked_since >= cfg.blocked_detour_s):
+            self._detour(pose, t)
         # progress watchdog (stuck behind a robot the LiDAR safety stopped us for, or stalled in a corner)
         if d < self.best_d - cfg.progress_m or self.best_t is None:
             self.best_d, self.best_t = min(self.best_d, d), t
@@ -253,9 +292,27 @@ class Follower:
                 self.state, self.done_goal = 'SUCCEEDED', self.goal
                 return 0., 0., self.state
             self.reverse_left -= abs(v_meas) * 0.05
+            if self.detour_reverse:
+                err = wrap(math.atan2(gy - y, gx - x) - yaw)
+                if self.reverse_left <= 0 or (abs(err) < 0.4 and self.reverse_left < REAR_LIDAR_FREE_M - 0.3):
+                    self.state, self.path, self.detour_reverse, self.reverse_left = 'DRIVING', [], False, 0.
+                    return 0., 0., 'DRIVING'
+                kmax = 1 / cfg.min_radius
+                return -cfg.reverse_speed, (-math.copysign(kmax, err) if abs(err) > 0.2 else 0.), 'REVERSING'
             if self.reverse_left <= 0:
                 self.state, self.path = 'DRIVING', []
-            return -cfg.reverse_speed, 0., 'REVERSING'
+                self.detour_reverse = False
+            k = 0.
+            if gyaw is not None and cfg.reverse_axis_m > 0 and not self.detour_reverse:
+                # back up toward the goal axis (a point reverse_axis_m behind the goal), not straight along a wrong
+                # heading: the re-approach is then ~straight instead of a Dubins loop (laptop 2026-12-09, trader2d
+                # car_drift4: straight back-ups left 0.25-0.35 m / 0.3-0.5 rad, the loop hit the 10 s no-progress abort)
+                px, py = gx - cfg.reverse_axis_m * math.cos(gyaw), gy - cfg.reverse_axis_m * math.sin(gyaw)
+                err = wrap(math.atan2(py - y, px - x) - (yaw + math.pi))
+                look = max(1.0, math.hypot(px - x, py - y))
+                kmax = 1 / cfg.min_radius
+                k = max(-kmax, min(kmax, -2 * math.sin(err) / look))   # moving backward: dyaw = -k ds
+            return -cfg.reverse_speed, k, 'REVERSING'
         heading = gyaw if gyaw is not None else (self.path[-1][2] if self.path else None)
         passed = heading is not None and (x - gx) * math.cos(heading) + (y - gy) * math.sin(heading) > 0
         xy_tol, yaw_tol, retries = (0.12, 0.15, 3) if self.tight else (cfg.xy_tol, cfg.yaw_tol, cfg.yaw_retries)
@@ -507,6 +564,8 @@ def main():
                     self.stop()
                     self.state_pub.publish(String(data=json.dumps(dict(state='NO_POSE', why=str(exc)))))
                     return
+                st = self.status
+                self.follower.note_blocked(now, (st.get('clear_ahead') or 0.) if st.get('safety_stop') else None)
                 v, k, state = self.follower.command((x, y, yaw), self.v_meas, self.speed_limit, now)
                 v_out = v
                 safety = str(self.status.get('reason', '')).startswith('Safety')

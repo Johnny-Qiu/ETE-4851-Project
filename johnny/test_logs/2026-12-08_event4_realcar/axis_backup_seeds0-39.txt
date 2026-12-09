@@ -1,0 +1,21 @@
+== follower: axis back-up 2.0 m + tight only after SUCCEEDED; PHS 0.8; seeds 20-39
+PHS 0.8
+car         passed 20/20  4 trades 20/20  exited 20/20  restarts 0  invalid beeps 0  own contacts 0  median time 174 s  max pose err 1.27 m
+            results {'exited': 20}
+car_drift4  passed 19/20  4 trades 20/20  exited 20/20  restarts 0  invalid beeps 0  own contacts 0  median time 178 s  max pose err 1.68 m
+            results {'exited': 20}
+car_drift4 26 exited; visited=4; score=pending_penalty trades 4 contacts {} restarts 0 ['route 2.10'] 194.84
+== same, seeds 0-19
+PHS 0.8
+car         passed 18/20  4 trades 20/20  exited 20/20  restarts 0  invalid beeps 0  own contacts 0  median time 175 s  max pose err 1.29 m
+            results {'exited': 20}
+car_drift4  passed 18/20  4 trades 20/20  exited 20/20  restarts 0  invalid beeps 0  own contacts 0  median time 175 s  max pose err 1.61 m
+            results {'exited': 20}
+car 5 exited; visited=4; score=pending_penalty trades 4 contacts {} restarts 0 ['far 1.95'] 174.72
+car 18 exited; visited=4; score=pending_penalty trades 4 contacts {} restarts 0 ['far 2.34'] 175.36
+car_drift4 4 exited; visited=4; score=pending_penalty trades 4 contacts {} restarts 0 ['far 1.87'] 173.12
+car_drift4 19 exited; visited=4; score=pending_penalty trades 4 contacts {} restarts 0 ['far 1.99'] 178.44
+== TRADER_MIN_REQUEST=0.25, seeds 20-39
+PHS 0.8
+car_stall20 passed 20/20  4 trades 20/20  exited 20/20  restarts 0  invalid beeps 0  own contacts 0  median time 157 s  max pose err 1.34 m
+            results {'exited': 20}

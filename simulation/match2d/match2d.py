@@ -31,7 +31,7 @@ import json
 import math
 import random
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -140,6 +140,10 @@ class Sensor:
     range: float = 10.
     fov_deg: float = 360.
     confirm_s: float = 0.
+    # Scan sensing only: True = mounted above the 8 in cover (a car behind a block or post still returns), False =
+    # below it, None = follow MatchConfig.hunter_tall (every profile before 2026-12-09). Mixed values give the Hunter
+    # one tracker per sensor (MultiScanTracker) instead of one merged LiDAR.
+    see_over: object = None
 
 
 # Opponents for the v6 scorecard (Johnny 2026-12-05: all four other teams use differential drive; three are a bit
@@ -156,6 +160,12 @@ OPPONENTS = {
     'strong': dict(hunter=dict(drive='diff', length=.30, width=.30, max_speed=1.35, min_turn_radius=.15,
                                max_yaw_rate=2.5, lat_accel=1.5, lidar_fov_deg=180., lidar_offset=0.),
                    hunter_sensors=(Sensor(12., 180.), Sensor(8., 90.)), hunter_memory=True),
+    # 2026-12-09 (Johnny): Friday's strong team = low front 180 deg LiDAR (blocked by the 8 in blocks) + a high
+    # forward stereo camera trained on robots (sees over the blocks). Both face forward: its rear is blind.
+    'strong_hybrid': dict(hunter=dict(drive='diff', length=.30, width=.30, max_speed=1.35, min_turn_radius=.15,
+                                      max_yaw_rate=2.5, lat_accel=1.5, lidar_fov_deg=180., lidar_offset=0.),
+                          hunter_sensors=(Sensor(12., 180., see_over=False), Sensor(8., 90., see_over=True)),
+                          hunter_memory=True),
 }
 
 
@@ -771,6 +781,29 @@ class ScanTracker:
         return self.tracks
 
 
+class MultiScanTracker:
+    """One ScanTracker per sensor (e.g. a low LiDAR + a high camera that sees over cover). The first sensor gives
+    the posts and blocks; the other car comes from the first sensor that reports it (ids of later sensors get a
+    prefix so the strategy never sees two ids for one car at once)."""
+
+    def __init__(self, trackers):
+        self.trackers = list(trackers)
+        self.points = []
+
+    def observe(self, now, me, other, posts, blocks, include_blocks):
+        out, car = [], False
+        for i, tr in enumerate(self.trackers):
+            for t in tr.observe(now, me, other, posts, blocks, include_blocks):
+                if t.known_post or t.grey_block:
+                    if i == 0:
+                        out.append(t)
+                elif not car or i == 0:
+                    out.append(t if i == 0 else replace(t, id=f's{i}:{t.id}'))
+            car = car or any(not (t.known_post or t.grey_block) for t in out)
+        self.points = [p for tr in self.trackers for p in tr.points]
+        return out
+
+
 @dataclass
 class RearCamConfig:
     """Our rear camera as a chaser detector (EVADER_TUNING_LOG.md v9 step 1). Geometry is measured
@@ -998,9 +1031,15 @@ class Match:
         self.nav = {n: (DiffFollower if c.drive == 'diff' else GoalFollower)(c)
                     for n, c in (('evader', cfg.evader), ('hunter', cfg.hunter))}
         if cfg.sensing == 'scan':
+            if sens and any(s.see_over is not None for s in sens):
+                hunter_tr = MultiScanTracker(
+                    ScanTracker(self.rng, cfg, cfg.hunter, self.posts, range_m=s.range, fov_deg=s.fov_deg,
+                                see_over=cfg.hunter_tall if s.see_over is None else s.see_over) for s in sens)
+            else:
+                hunter_tr = ScanTracker(self.rng, cfg, cfg.hunter, self.posts, range_m=h_range, fov_deg=h_fov,
+                                        see_over=cfg.hunter_tall)
             self.trackers = {'evader': ScanTracker(self.rng, cfg, cfg.evader, self.posts, see_over=cfg.evader_tall),
-                             'hunter': ScanTracker(self.rng, cfg, cfg.hunter, self.posts, range_m=h_range, fov_deg=h_fov,
-                                                   see_over=cfg.hunter_tall)}
+                             'hunter': hunter_tr}
         else:
             self.trackers = {'evader': Tracker(self.rng, cfg), 'hunter': Tracker(self.rng, cfg, cfg.hunter_sensors)}
         # Own rng, so switching the camera on leaves every other noise stream of the seed unchanged.

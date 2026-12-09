@@ -1,0 +1,46 @@
+Evader wins vs ['strong_hybrid:1.35', 'strong_hybrid:1.5'], seeds 5000..5059, cameras True
+  strong_hybrid:1.35   typical                      split   26/60 ( 43.3 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 34}  HIDE ended {'discovered': 42, 'minute over, Hunter not in view': 18}
+  strong_hybrid:1.35   typical                      all15   32/60 ( 53.3 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 28}  HIDE ended {'discovered': 35, 'minute over, Hunter not in view': 25}
+  strong_hybrid:1.35   typ_fast                     split   16/60 ( 26.7 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 44}  HIDE ended {'discovered': 42, 'minute over, Hunter not in view': 18}
+  strong_hybrid:1.35   typ_fast                     all15   21/60 ( 35.0 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 39}  HIDE ended {'discovered': 35, 'minute over, Hunter not in view': 25}
+  strong_hybrid:1.35   typ_fast_fov                 split   12/60 ( 20.0 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 48}  HIDE ended {'discovered': 42, 'minute over, Hunter not in view': 16, 'Hunter facing away': 2}
+  strong_hybrid:1.35   typ_fast_fov                 all15   19/60 ( 31.7 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 41}  HIDE ended {'discovered': 35, 'minute over, Hunter not in view': 25}
+  strong_hybrid:1.5    typical                      split   30/60 ( 50.0 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 30}  HIDE ended {'discovered': 46, 'minute over, Hunter not in view': 14}
+  strong_hybrid:1.5    typical                      all15   35/60 ( 58.3 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 25}  HIDE ended {'discovered': 36, 'minute over, Hunter not in view': 24}
+  strong_hybrid:1.5    typ_fast                     split   17/60 ( 28.3 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 43}  HIDE ended {'discovered': 46, 'minute over, Hunter not in view': 14}
+  strong_hybrid:1.5    typ_fast                     all15   20/60 ( 33.3 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 40}  HIDE ended {'discovered': 36, 'minute over, Hunter not in view': 24}
+  strong_hybrid:1.5    typ_fast_fov                 split   12/60 ( 20.0 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 48}  HIDE ended {'discovered': 46, 'minute over, Hunter not in view': 13, 'Hunter facing away': 1}
+  strong_hybrid:1.5    typ_fast_fov                 all15   15/60 ( 25.0 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 45}  HIDE ended {'discovered': 36, 'minute over, Hunter not in view': 24}
+
+Paired (same cell, same seeds): A vs B  only-A / only-B  sign test p
+  strong_hybrid:1.35   typical/split                  vs typical/all15                   11 /  17  p = 0.345
+  strong_hybrid:1.35   typical/split                  vs typ_fast/split                  14 /   4  p = 0.031
+  strong_hybrid:1.35   typical/split                  vs typ_fast/all15                  14 /   9  p = 0.405
+  strong_hybrid:1.35   typical/split                  vs typ_fast_fov/split              18 /   4  p = 0.004
+  strong_hybrid:1.35   typical/split                  vs typ_fast_fov/all15              15 /   8  p = 0.210
+  strong_hybrid:1.35   typical/all15                  vs typ_fast/split                  19 /   3  p = 0.001
+  strong_hybrid:1.35   typical/all15                  vs typ_fast/all15                  14 /   3  p = 0.013
+  strong_hybrid:1.35   typical/all15                  vs typ_fast_fov/split              23 /   3  p = 0.000
+  strong_hybrid:1.35   typical/all15                  vs typ_fast_fov/all15              14 /   1  p = 0.001
+  strong_hybrid:1.35   typ_fast/split                 vs typ_fast/all15                   5 /  10  p = 0.302
+  strong_hybrid:1.35   typ_fast/split                 vs typ_fast_fov/split               6 /   2  p = 0.289
+  strong_hybrid:1.35   typ_fast/split                 vs typ_fast_fov/all15               3 /   6  p = 0.508
+  strong_hybrid:1.35   typ_fast/all15                 vs typ_fast_fov/split              14 /   5  p = 0.064
+  strong_hybrid:1.35   typ_fast/all15                 vs typ_fast_fov/all15               4 /   2  p = 0.688
+  strong_hybrid:1.35   typ_fast_fov/split             vs typ_fast_fov/all15               4 /  11  p = 0.118
+  strong_hybrid:1.5    typical/split                  vs typical/all15                    9 /  14  p = 0.405
+  strong_hybrid:1.5    typical/split                  vs typ_fast/split                  16 /   3  p = 0.004
+  strong_hybrid:1.5    typical/split                  vs typ_fast/all15                  17 /   7  p = 0.064
+  strong_hybrid:1.5    typical/split                  vs typ_fast_fov/split              20 /   2  p = 0.000
+  strong_hybrid:1.5    typical/split                  vs typ_fast_fov/all15              19 /   4  p = 0.003
+  strong_hybrid:1.5    typical/all15                  vs typ_fast/split                  20 /   2  p = 0.000
+  strong_hybrid:1.5    typical/all15                  vs typ_fast/all15                  16 /   1  p = 0.000
+  strong_hybrid:1.5    typical/all15                  vs typ_fast_fov/split              25 /   2  p = 0.000
+  strong_hybrid:1.5    typical/all15                  vs typ_fast_fov/all15              21 /   1  p = 0.000
+  strong_hybrid:1.5    typ_fast/split                 vs typ_fast/all15                   2 /   5  p = 0.453
+  strong_hybrid:1.5    typ_fast/split                 vs typ_fast_fov/split               6 /   1  p = 0.125
+  strong_hybrid:1.5    typ_fast/split                 vs typ_fast_fov/all15               4 /   2  p = 0.688
+  strong_hybrid:1.5    typ_fast/all15                 vs typ_fast_fov/split               9 /   1  p = 0.021
+  strong_hybrid:1.5    typ_fast/all15                 vs typ_fast_fov/all15               5 /   0  p = 0.062
+  strong_hybrid:1.5    typ_fast_fov/split             vs typ_fast_fov/all15               2 /   5  p = 0.453
+  606 s wall

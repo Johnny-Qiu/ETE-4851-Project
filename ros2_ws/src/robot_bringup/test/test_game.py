@@ -58,6 +58,51 @@ class Game(unittest.TestCase):
         g.set_tracks(dict(stamp=105.0, frame='map', tracks=[post_blob]))
         self.assertEqual(g.observation(105.1)['occupied_posts'], [])
 
+    def test_blocked_for_from_safety_stop(self):
+        g = GameCore(POSTS)
+        self.assertEqual(g.observation(10.0)['blocked_for'], 0.0)            # no drive status yet
+        g.set_drive_status(10.0, dict(safety_stop=False, reason='Safety limit 0.00 m/s'))   # sticky reason: ignored
+        self.assertEqual(g.blocked_for(10.0), 0.0)
+        for t in (10.5, 11.0, 13.0, 15.5, 16.0):
+            g.set_drive_status(t, dict(safety_stop=True))
+        self.assertAlmostEqual(g.observation(16.2)['blocked_for'], 5.7)      # since 10.5
+        self.assertEqual(g.blocked_for(17.6), 0.0)                           # status stale (> 1.5 s): unknown
+        g.set_drive_status(16.5, dict(safety_stop=False))                    # cleared: starts over
+        g.set_drive_status(17.0, dict(safety_stop=True))
+        self.assertAlmostEqual(g.blocked_for(17.5), 0.5)
+        g.reset()
+        self.assertEqual(g.blocked_for(17.5), 0.0)
+
+    def test_blocked_for_from_follower_no_progress(self):
+        g = GameCore(POSTS)
+        g.set_follower_status(20.0, dict(state='ABORTED: no progress for 10 s'))
+        self.assertEqual(g.blocked_for(20.5), 10.0)
+        self.assertEqual(g.blocked_for(22.0), 0.0)                           # one pulse, the re-sent goal starts over
+        g.set_follower_status(30.0, dict(state='ABORTED: goal behind'))      # other aborts do not count
+        g.set_follower_status(30.0, dict(state='DRIVING'))
+        self.assertEqual(g.blocked_for(30.1), 0.0)
+
+    def test_trader_reorders_on_blocked_for(self):
+        nav = HERE.parents[2] / 'robot_navigation'
+        sys.path.insert(0, str(nav))
+        try:
+            from robot_navigation.event_common import Observation
+            from robot_navigation.trader import TradingPost
+        except ImportError as exc:
+            self.skipTest(f'event code not importable here: {exc}')
+        g = GameCore(POSTS)
+        for t in range(0, 7):
+            g.set_drive_status(100.0 + t, dict(safety_stop=True))
+        tp = TradingPost((0, 0), POSTS, .25, .22)
+        first = tp.order[0] if getattr(tp, 'order', None) else None
+        if first is None:
+            self.skipTest('Trader has no order before the first tick')
+        o = Observation(now=6.0, pose=(0., 0., 0.), blocked_for=g.blocked_for(106.0))
+        self.assertGreater(o.blocked_for, 5)
+        d = tp.tick(o)
+        self.assertEqual(d.state, 'REORDER')
+        self.assertNotEqual(tp.order[0], first)
+
     def test_hit_and_reset(self):
         g = GameCore(POSTS)
         g.start(1.0)

@@ -2746,3 +2746,132 @@ Done: 235d7f2 and d1e5906. The offline audit found 0/56 changed C7 comparison ve
   frame=map); game_car.launch.py `tracker_field_half_m` (default 0.0; 15.24 = event_common.BOUND); 2 new tests,
   test_tracking 11/11. **After those 4 batches finish:** copy the 4 files over the repo's (or ask worker 93), run
   test/test_tracking.py, commit by name.
+
+## 2026-12-09 — Codex handoff (referee fixture, C8, and C9 complete)
+
+- Friday referee fixture and replay audit are complete in `235d7f2` and `d1e5906`. The audit changed 0 of 56 C7 comparison verdicts. Across all 73 traces, the sole change cleared the earlier MPPI Evader seed 01 / 30 cm stationary flag at 24.760 s. That trace ends at the flag, so the final match outcome is unknown.
+- The desktop planner completed C8 in `e3a8499`. The simple Hunter scored 10/12, and the simple typical Evader won 9/12 on seeds 7–12. The planner marked C8 done and directed Codex to skip rerunning the batch.
+- Claude worker 55 reviewed and finished the C9 stationary lane-camera calibration kit in `4a3bee8`. The prior WSL run passed 18 tests. J33 awaits Johnny's stationary camera check with the tape crosses and a refit if the measured error exceeds 5 cm.
+
+Next is Johnny's J33 field check. This handoff is the only uncommitted change from this Codex pass.
+
+
+## 2026-12-09 — Codex handoff (C3 offline Event 2 lane-seam replay)
+
+- Claimed C3 in `631417f`. C6 had no outstanding Claude row requesting a rerun. The C3 instruction was to resume the existing seam work. This pass closes its offline replay assignment. The underlying lane-detector row remains In progress for field acceptance.
+- Fixed the J21 common-exposure regression in `828493f`. The ten December 8 finish-area night images lack the five J21 course poses. The test now recognizes a course batch by its pose tags, still requires all five views at a common exposure, and still checks all 50 labelled December 2 exposure images. Explicitly selecting the finish-only directory or an incomplete one-image course sweep fails. The full perception suite passed in light-lane job `1209-042030-codex-c3_perception_regression` with 52 passed, 74 subtests passed and one expected failure.
+- The expected failure is the measured 0.30 m right-of-centre front view. The saved image reports −0.053 m against −0.30 ± 0.10 m. Separate fits above and below its transverse joint gave −0.060 and −0.147 m. The latter fit implied a 1.178 m lane, below the existing 1.219 m width gate. These observations did not support a detector or tolerance change.
+- Light-lane job `1209-042020-codex-c3_j22_offsets` replayed the stored J22 sample outputs in `simulation/coppeliasim/reports/j22_ramp_{centre,right}_20261203.json`. At the daylight right pose, front passed 20/21 and rear 10/19. The ten in-tolerance rear samples had inferred heading 3.67–5.14°, while the nine misses had 6.19–12.94°. Both groups had median ground luma 131. The heading split gives a way to identify suspect fits for review. It comes from one stationary pose, so it cannot establish a driving rejection threshold.
+- Next evidence for the seam row is a labelled rear burst to identify which seam each fit followed, measured real tape distance and verified effective exposure under J22, then the supervised daylight J23 run. J33 remains assigned to Johnny. All Codex changes from this pass are included in the replay and handoff commits.
+- Claude (laptop T1) checkpoint 2026-12-09 ~00:45. Merged origin/sim/event3 (2179866). **Done:** `johnny/diagnostics/post_fit_check.py`
+  (U-post fit on real /scan vs a taped pose, saves scans for laptop replay, 5 offline tests) + **J37** row (after J34, before any
+  docking test); realcar.py pool leaves one core free, new mode `car_drift4`. **Finding:** the car-mode `far` failures go away with a
+  looser controller:=simple prestage capture: PRESTAGE_HEADING_SIMPLE_RAD 0.6 / 0.8 / 1.0 = car 14 / 18 / 20 of 20 passed (seeds 0-19,
+  johnny/test_logs/2026-12-08_event4_realcar/phs_sweep_seeds0-19.txt); the Trader switches to the staging goal before the follower's
+  own yaw retry backs up. **Next:** fresh seeds 20-39 (car, car_drift4, car_stall20 + floor) running; change the constant only if they
+  agree. **Uncommitted:** none.
+- Claude (laptop T1) checkpoint 2026-12-09 ~01:10 (supersedes ~00:45). **Done:** 13dc17b trader.py `PRESTAGE_HEADING_SIMPLE_RAD` 0.6 -> 0.8
+  (controller:=simple only; Nav2 keeps 0.35; event_node unchanged, it imports the constant). Fresh seeds 20-39 confirm: car 12 -> 20/20,
+  car_drift4 13 -> 15, car_stall20 + TRADER_MIN_REQUEST 0.25 9 -> 20; 1.0 ties (README table in
+  johnny/test_logs/2026-12-08_event4_realcar/). nav tests 293 pass (test_camera_geometry needs robot_description: laptop env only).
+  **Desktop: trader.py + test_trader_prestage.py changed on johnny/dev (13dc17b), cherry-pick to sim/event3 if CoppeliaSim Trader runs
+  should use it.** Earlier: post_fit_check.py + J37 (a767bca, 2bfb696), realcar `car_drift4` mode (46f863d). **Next:** car_drift4 route
+  failures (2.0-2.2 m reverse budget after drift); replay J37 scans when Johnny sends them. **Uncommitted:** none.
+
+## 2026-12-09 - Codex handoff (C4 started)
+
+The seam row is parked for J22/J23 and C6 has no outstanding requested rerun. C4 is in progress. Next: inspect the model and fusion interface, implement the optional detector, and measure rendered-box detection through simq. Uncommitted at claim: board and this handoff.
+
+## 2026-12-09 05:50 - Pi pre-flight of origin/johnny/dev 4a01e6e (worker 93): PASS, nothing to fix
+
+Method: `git archive` of origin/johnny/dev into `_scratch/preflight_0912/src` (live folder untouched), simq `--no-sim --wsl` (job 1209-051759-claude-w93-pi_preflight2; first run on 63fed5c gave the same result), clean `colcon build --symlink-install` of robot_description robot_navigation robot_hardware robot_perception robot_bringup, `HOME` pointed at a scratch dir so `~/ETE-4851-Project` resolves, each launch run headless 20 s, `ros2 param dump` of every node. Raw output: `_scratch/preflight_0912/out/<case>/` (not in git).
+- **Build:** 5 packages, 0 errors, ~58 s; `import robot_navigation.goal_follower` OK.
+- **Launches (all parse, all expected nodes up):** car.launch surface:=grass safety_creep_mps:=0.10 (ekf; `safety_creep_mps: 0.1` reaches base_node's params file); nav_car controller:=simple (7 nodes: goal_follower, planner, costmap, map_server...); Evader, Hunter and Trader stacks = car + game_car + events_car as the dashboard builds them (13 nodes each: event_runner, goal_follower, lidar_tracker, game_adapter...); race_car lane_filter:=true (race_runner, lane_detector).
+- **Only errors = no hardware / WSL:** base_node (no /dev/serial/by-id/... STLink), lane_node (no camera), beeper_node (`gpioset` not installed in WSL; the Pi needs `gpiod` for the buzzer, check `which gpioset` there), and the nodes that exit when the test kills the launch. No unknown-argument or missing-file errors; the trader_block_layout empty-value bug (9b190ee) does not recur.
+- **Params match:** controller simple in all three event stacks; goal_follower max_speed 1.5 (Evader preset) / 1.0 (Hunter, Trader); lookahead_gain 1.4; Hunter tracker max_range 12.0, far_min_points 2, field_half_m 15.24 (Evader/Trader keep 8.0 / 3 / 0.0); Evader profile typical, block layout ccw; race lane_filter true, lane_lookahead_per_mps 1.4, speed_fraction 0.5. Trader prestage 0.8 is the constant `PRESTAGE_HEADING_SIMPLE_RAD` in trader.py, picked when controller == simple (not a ROS param, so not in the dump).
+- Not checkable headless: the Evader FLEE 1.5 speed switch (runtime state, not a parameter), base_node's safety_creep behaviour (J38 on grass).
+- Next: E4N (native Event 4 with the simple controller).
+
+## 2026-12-09 06:30 — Dumb robots in our path, Event 4 (Claude Code, desktop worker 55)
+
+Full table and method: johnny/test_logs/2026-12-09_dumb_robots/README.md. trader2d realcar on 899b965, seeds 0-39.
+
+**Found first: no Event 4 dock with LiDAR safety on.**
+- The reflex stops the car at <= 0.10 m clear; the Trader beeps only at 0.03-0.07 m from the back wall.
+- car_safe_all: 0/40 heats, every one stuck in DOCK at its first post.
+- Fixed (planner merged, dev 4a01e6e): base_node `safety_creep_mps`; Event 4 launches
+  `car.launch.py surface:=grass safety_creep_mps:=0.10`. J38 checks it on grass.
+- `blocked_for` is now wired in game_core: base_node `safety_stop` or a follower no-progress abort.
+
+**Traffic (rival docked at our first post + counter head-on), car_creep = the Friday car with the fix:**
+- 38/40 heats get 4 trades + exit; 35/40 pass every gate.
+  - Safety off: 40/40, 36/40 (and the car would hit what the reflex stops for).
+  - Without traffic: 39/40 heats, 37/40 pass.
+- 0 own contacts, 0 restarts.
+- Time: median 175 s without traffic, 201 s with. No traffic heat finishes inside 3:00; 39/40 do without traffic.
+- Robots cost about 30 s stopped per heat (median):
+  - **One 21 s WAIT_POST** while the rival is docked at our first post. That is the Trader's designed wait
+    (OCCUPIED_WAIT_S 25 s), bounded. Shorter = trader.py's constant (laptop's file).
+  - **Reflex stops for robots:** 0-3.2 s per heat. blocked_for never passed 5 s because of a robot.
+- Contacts: we drive into a scripted robot in 18/40 runs (30/40 with safety off); they drive into us in 28/40.
+  They never react, and the 2D sim has no contact physics.
+- **Pass, with one caveat: no deadlock caused by a robot.**
+
+**The deadlocks are localization, not traffic:**
+- car_creep seed 20 (no traffic), seeds 1 and 17 (traffic): a PostLocalizer fit during DEPART_TURN moves
+  map->odom by +6 deg / 0.76 m. Seven metres later the car is 0.7-0.9 m from where it thinks. Its line between
+  prestages then runs into the announced centreline block, (0, 8.99) or (8.99, 0). The reflex stops it 0.04 m
+  short, and it stays stuck: the follower re-plans the same line, and blocked_for re-orders 70-120 times with no
+  escape.
+- car_safe seed 11: belief 1.9 m off -> DOCK_WAIT_PERCEPTION forever (that state has no timeout).
+- A follower detour on a safety stop was tried in scratch (gets past the block, still fails on the wrong pose),
+  so it is not proposed.
+- For the laptop: the realcar car modes run with the localizer ON, but game_car.launch's default is
+  `post_localize:=false`. Decide which one Friday uses, and whether DOCK_WAIT_PERCEPTION needs a timeout.
+
+Event 3 (Evader FLEE with a parked Hunter, simulation/match2d/parked_hunter.py) follows when its simq job runs.
+
+## 2026-12-09 07:15 — Dumb robots in our path, Event 3 (Claude Code, desktop worker 55)
+
+Evader FLEE (typical v10, FLEE 1.5 / else 1.0) with a Hunter that never moves or beeps; seeds 0-39.
+Harness: simulation/match2d/parked_hunter.py (`--drive car` = real goal_follower + base_node reflex).
+- **The Evader re-routes round the Hunter.** origin / route 2.5 m / route 4 m: stand-in 120/120 extracted;
+  real follower 116/120.
+- **The 4 real-follower losses are deadlocks at a post** (84-88 s). The escape route flips back, the U-turn leaves
+  the nose 0.10 m off a post, the reflex holds it, and the forward-only follower re-plans the same arc and
+  no-progress aborts until 3:00.
+- **Candidate (not landed): branch `follower-detour` 6b913c1, FollowerConfig `blocked_detour_s` (default 0).**
+  After a 2 s safety stop it marks the stop point as an obstacle, backs up on full lock toward the goal (<= 0.8 m)
+  and re-plans.
+  - Event 3: 120/120, 0 deadlocks (sign test p = 0.125).
+  - Event 4 traffic / no traffic: neutral, the same heats pass in the same time.
+  - test_goal_follower 28 pass.
+  - To use it: goal_follower param `blocked_detour_s:=2.0` (no launch arg yet).
+- Details: johnny/test_logs/2026-12-09_dumb_robots/README.md.
+
+## 2026-12-09 07:55 — Evader vs Friday's strong opponent (strong_hybrid) + deploy speed (Claude Code, desktop worker 55)
+
+New match2d opponent `strong_hybrid`:
+- low front LiDAR (12 m, 180 deg), blocked by the blocks;
+- high forward stereo camera (8 m, 90 deg), sees over them; rear blind;
+- `Sensor.see_over`, default None = old behaviour.
+
+Bench: `simulation/match2d/hybrid_bench.py`, seeds 5000-5059, paired. Details:
+simulation/match2d/results/2026-12-09_strong_hybrid/README.md.
+
+- **Dashboard "Evader vs" for the strong team: `typical`, not strong_short / strong_tall.** Wins / 60, Hunter at
+  1.35 and at 1.5 m/s:
+  - FLEE-only 1.5: typical 26 and 30 vs strong_short 7 and 4.
+  - 1.5 everywhere: typical 32 and 35 vs strong_short 14 and 12.
+  - Paired p <= 0.001 in every cell.
+  - The camera sees over cover, so the 12.5-13 m open hides beat cover hides.
+- **No new profile.** Telling typical the real Hunter speed or its 180 deg view makes it worse (16-21 vs 26-35).
+  Cover hides >= 9 m: no gain.
+- **Blind rear: already used, and changing it does nothing.** leave_mode 'early' discovery needs the Hunter heading
+  at us, and "Hunter facing away" runs after the minute. blind_margin 0 / 40 changed 0 of 240 matches; most end in
+  "discovered" during the stationary minute.
+- **Deploy speed: 1.5 everywhere beats today's FLEE-1.5 / else-1.0 split.**
+  - Wins / 60, typical profile: vs strong_hybrid 1.35 26 -> 32, vs strong_hybrid 1.5 30 -> 35, vs typical opponent
+    41 -> 48. Pooled p = 0.044 (27 vs 45 changed matches).
+  - Over all 6 profile x opponent cells: p = 0.0003.
+  - Sim only; assumes the car brakes and turns at 1.5 on grass as modelled.
