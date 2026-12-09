@@ -77,7 +77,7 @@ class MjpegCamera(Node):
         self.get_logger().info(f'{self.device}: {fourcc} {w}x{h} @{cap.get(cv2.CAP_PROP_FPS):.0f}, '
                                f'decode 1/{self.scale} -> {w // self.scale}x{h // self.scale} bgr8, rotate {self.rotate}')
         if fourcc != 'MJPG' or (w, h) != (self.width, self.height):
-            self.get_logger().warn(f'camera did not accept MJPG {self.width}x{self.height}')
+            self.get_logger().warning(f'camera did not accept MJPG {self.width}x{self.height}')
         return cap
 
     def _loop(self):

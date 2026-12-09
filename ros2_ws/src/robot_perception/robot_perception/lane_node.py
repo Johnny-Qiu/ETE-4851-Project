@@ -48,7 +48,7 @@ class LaneNode(Node):
 
         def f(msg):
             if msg.encoding not in ('bgr8', 'rgb8', 'mono8'):
-                self.get_logger().warn(f'unsupported encoding {msg.encoding}', throttle_duration_sec=5)
+                self.get_logger().warning(f'unsupported encoding {msg.encoding}', throttle_duration_sec=5)
                 return
             ch = 1 if msg.encoding == 'mono8' else 3
             img = np.frombuffer(msg.data, np.uint8).reshape(msg.height, msg.step // ch, ch)[:, :msg.width]

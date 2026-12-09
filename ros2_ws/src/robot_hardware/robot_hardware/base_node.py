@@ -129,7 +129,7 @@ class BaseNode(Node):
         try:
             self.model.set_mode(mode)
         except ValueError as exc:
-            self.get_logger().warn(str(exc), throttle_duration_sec=2)
+            self.get_logger().warning(str(exc), throttle_duration_sec=2)
             return
         self.control.set_steer_mode(servo_mode(mode, self.setup.get('s1_axle', 'front')))
         if self.hold:
@@ -230,7 +230,7 @@ class BaseNode(Node):
                 jumps = self.yaw_filter.jumps
                 raw = self.yaw_filter.update(now, raw)
                 if self.yaw_filter.jumps > jumps:
-                    self.get_logger().warn(f'IMU heading jump removed (total {self.yaw_filter.jumps})',
+                    self.get_logger().warning(f'IMU heading jump removed (total {self.yaw_filter.jumps})',
                                            throttle_duration_sec=1.0)
             self.yaw = raw
             self.publish_imu(stamp)
