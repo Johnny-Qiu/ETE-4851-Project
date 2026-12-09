@@ -2526,3 +2526,11 @@ Done: 235d7f2 and d1e5906. The offline audit found 0/56 changed C7 comparison ve
   frame=map); game_car.launch.py `tracker_field_half_m` (default 0.0; 15.24 = event_common.BOUND); 2 new tests,
   test_tracking 11/11. **After those 4 batches finish:** copy the 4 files over the repo's (or ask worker 93), run
   test/test_tracking.py, commit by name.
+
+## 2026-12-09 — Codex handoff (referee fixture, C8, and C9 complete)
+
+- Friday referee fixture and replay audit are complete in `235d7f2` and `d1e5906`. The audit changed 0 of 56 C7 comparison verdicts. Across all 73 traces, the sole change cleared the earlier MPPI Evader seed 01 / 30 cm stationary flag at 24.760 s. That trace ends at the flag, so the final match outcome is unknown.
+- The desktop planner completed C8 in `e3a8499`. The simple Hunter scored 10/12, and the simple typical Evader won 9/12 on seeds 7–12. The planner marked C8 done and directed Codex to skip rerunning the batch.
+- Claude worker 55 reviewed and finished the C9 stationary lane-camera calibration kit in `4a3bee8`. The prior WSL run passed 18 tests. J33 awaits Johnny's stationary camera check with the tape crosses and a refit if the measured error exceeds 5 cm.
+
+Next is Johnny's J33 field check. This handoff is the only uncommitted change from this Codex pass.
