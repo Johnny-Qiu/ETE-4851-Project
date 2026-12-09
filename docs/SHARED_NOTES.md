@@ -2425,3 +2425,24 @@ unwrap fix (lane_filter.py) and the new arg.
 The raw trace has an absolute simulator clock. The audit already subtracts referee_start_s when writing stuck_intervals.start_s. Subtracting it twice makes DEPLOY stalls appear to coincide with startup. Across the original planner, evgap and C7 traces, ten valid Evader spells in nine matches began 21.82–32.90 s into the match. SCAN ended by 4.9 s. During the spells the goals were 0.44–2.17 m away, the maximum centre excursions were 0.078–0.149 m, and the maximum yaw changes were 9.08–14.21 degrees. All remained below the existing progress thresholds (0.15 m translation or 0.25 rad yaw). Retain the original per-run stuck flags and give no startup grace. A run may reach HIDE or win after a stall.
 
 At 17/30 cm respectively the historical planner MPPI Evader had 1/6 and 2/6 stuck; evgap had 2/6 at 17 cm. C7 12 m seeds 3–6 had 2/4 and 1/4 (seed 06/17 cm had two spells but counts once). Evidence: /opt/agv-lyrical/runs/event3_friday_codex_1208e_evader_mppi_typical_s3/mppi_evader_typical_seed06_opp17/{trace.json,result.json,failure.gif}. Exclude the interrupted 6 m cohort from the final comparison, including seed 02/30 cm, which lost pose updates under host load.
+
+## 2026-12-08 — Codex C7 controller comparison
+
+Native grass scene (SHA 89638ff), truth localization, real tracker, typical scripted opponent. Each row lists its actual sensing range. Hits are referee-confirmed beep tags, scored by the Hunter. Stuck counts are matches with at least one audited interval, including stalls that recovered. Six seeds per row unless indicated. No physical-car trials are included.
+
+| Our role | Controller | Evader profile | Opponent sensing | Height | Wins / matches | Hits | Timeouts | Stuck | Stationary-minute |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Hunter | simple | default (scripted Evader) | 6 m | 17 cm | 6/6 | 6 | 0 | 0 | 0 |
+| Hunter | MPPI | default (scripted Evader) | 6 m | 17 cm | 3/6 | 3 | 0 | 0 | 0 |
+| Hunter | simple | default (scripted Evader) | 6 m | 30 cm | 6/6 | 6 | 0 | 0 | 0 |
+| Hunter | MPPI | default (scripted Evader) | 6 m | 30 cm | 2/6 | 2 | 0 | 1 | 0 |
+| Evader | simple | typical (historical) | 6 m | 17 cm | 2/6 | 4 | 0 | 0 | 0 |
+| Evader | simple | typical (historical) | 6 m | 30 cm | 3/6 | 3 | 0 | 0 | 0 |
+| Evader | simple | default | 12 m | 17 cm | 5/6 | 1 | 0 | 0 | 0 |
+| Evader | simple | default | 12 m | 30 cm | 0/6 | 6 | 0 | 0 | 0 |
+| Evader | MPPI | typical (seeds 3–6) | 12 m | 17 cm | 1/4 | 3 | 0 | 2 | 0 |
+| Evader | MPPI | typical (seeds 3–6) | 12 m | 30 cm | 0/4 | 4 | 0 | 1 | 0 |
+
+The same-seed 6 m Hunter comparison supports the planner's Friday choice of simple. Actual speed caps were 1.0 m/s for the earlier simple Hunter and 1.51 m/s for MPPI. The 12 m simple/default Evader used a 1.5 m/s cap and a different hiding policy from MPPI/typical; those two rows alone cannot select an Evader controller. The original four 6 m MPPI Evader results are preserved separately, including the invalid seed 02/30 cm. Seeds 1–2 at 12 m are queued by the planner (planner_1208f_mppi_s1). Keep comparisons split if Evader source or parameters differ.
+
+Per-match outcomes, revisions, faults and relative evidence paths are in simulation/coppeliasim/reports/event3_friday/{codex_1208e_*,planner_1208c_hunter_simple,planner_1208d_evader_simple_typical}.json. Full logs and GIFs are in the corresponding WSL run directories under /opt/agv-lyrical/runs/. The source revisions changed during the shared-checkout runs. Embedded scenarios confirm every scored Hunter MPPI match used 6 m and all 20 new Evader cases in the table used 12 m. See the C7 stuck audit above.
