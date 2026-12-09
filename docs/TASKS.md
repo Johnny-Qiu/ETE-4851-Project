@@ -64,6 +64,7 @@ Rules
 
 | # | Test | Unblocks |
 |---|---|---|
+| J33 | After J34, check upright replacement-camera frames against measured 1 m and 2 m tape centres for both lenses. Follow the J33 section in NEXT_TESTS. Refit a camera only if its maximum error exceeds 5 cm. Save frames and check output. | J32 daylight lane tests |
 | J23 | Supervised Event 2 50% repeat with the 10 cm wheel-finish extension and rear jump filter. Record physical tape gap and lane containment. | Acceptance of the field-log corrections staged on the Pi. 2026-12-08 night runs: not a pass, cameras blind while moving (SHARED_NOTES); redo in DAYLIGHT with the lane-filter mode: `LANE=true bash ~/start_race.sh` (SHARED_NOTES 2026-12-08 lane filter), 50 % then 100 %. |
 | J22 | Codex seam acceptance: measured real black-tape example and verified effective exposure. Stationary ramp center/left/right checks collected; no more outdoor positioning requested until right-offset/dropout fix. | Real tape distance and final live delivery. New field failures retained; do not treat the old 50-frame pass as driving acceptance. |
 | J21 | Course frames: car on the race lane, cameras running, `python3 ~/ETE-4851-Project/johnny/race/capture_lane_frames.py --tag start_centre` (also start_left03, mid_ramp, before_tape, bottom_rear); commit + push johnny/race/frames | Lane detector tuning for tile seams (Codex prompt series) |
