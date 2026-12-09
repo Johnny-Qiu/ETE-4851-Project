@@ -24,7 +24,21 @@ class Game(unittest.TestCase):
         obs = g.observation(105.1)
         self.assertTrue(obs['start'])
         self.assertAlmostEqual(obs['tracks'][0]['seen'], 5.0)
-        self.assertEqual(set(obs), {'start', 'tracks', 'occupied_posts', 'tags', 'blocked_for', 'hit_confirmed'})
+        self.assertEqual(set(obs), {'start', 'tracks', 'occupied_posts', 'tags', 'blocked_for', 'hit_confirmed',
+                                    'referee_start_s'})
+
+    def test_referee_start_s_is_the_seen_origin(self):
+        g = GameCore(POSTS)
+        self.assertNotIn('referee_start_s', g.observation(99.0))   # optional: absent until the start
+        g.set_tracks(dict(stamp=105.0, frame='map', tracks=[TRACK]))
+        g.start(100.0)
+        g.start(103.0)
+        obs = g.observation(105.1)
+        self.assertEqual(obs['referee_start_s'], 100.0)
+        self.assertAlmostEqual(obs['tracks'][0]['seen'], TRACK['seen'] - obs['referee_start_s'])
+        json.dumps(obs, allow_nan=False)
+        g.reset()
+        self.assertNotIn('referee_start_s', g.observation(106.0))
 
     def test_event_code_accepts_the_observation(self):
         nav = HERE.parents[2] / 'robot_navigation'
