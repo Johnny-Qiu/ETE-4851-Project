@@ -306,3 +306,16 @@ def test_late_guard_loops_the_centre_and_still_chases_a_seen_target():
     assert d.goal[1] > 0 and math.cos(d.goal[2] - math.atan2(d.goal[1], d.goal[0]) - math.pi / 2) > .99
     target = Track('evader', 6., -6., vx=-.8, vy=.8, seen=82., moving_for=2.)
     assert hunter.tick(Observation(82., pose, tracks=[target])).state == 'INTERCEPT'
+
+
+def test_outward_guard_holds_axis_stations_facing_out():
+    # laptop T3 (off by default): stations on the axes, faced outward, held guard_dwell_s, then the next one
+    hunter = Hunter()
+    hunter.guard_outward, hunter.guard_out_r, hunter.guard_dwell_s = True, 1., 4.
+    d = hunter.tick(Observation(80., (0., 0., 0.)))
+    assert d.state == 'GUARD' and d.goal[:2] == (1., 0.) and d.goal[2] == 0.
+    d = hunter.tick(Observation(81., (1.1, 0., 0.)))          # reached: hold still
+    assert d.state == 'GUARD' and d.goal is None and d.velocity == (0., 0.)
+    d = hunter.tick(Observation(85.2, (1.1, 0., 0.)))         # dwell over: next station, faced outward
+    assert abs(d.goal[0]) < 1e-9 and abs(abs(d.goal[1]) - 1.) < 1e-9 and abs(abs(d.goal[2]) - math.pi / 2) < 1e-9
+    assert Hunter().guard_outward is False

@@ -26,6 +26,7 @@ from nav2_msgs.srv import LoadMap
 from std_msgs.msg import String
 from tf2_ros import Buffer,TransformListener
 from .events import Evader,Hunter,TradingPost,Observation,Track,inside,plan_posts
+from .trader import PRESTAGE_HEADING_RAD,PRESTAGE_HEADING_SIMPLE_RAD
 from .evader import EVADER_PROFILES
 from robot_description.geometry import load_geometry,turning_radius
 from .parameters import render
@@ -108,11 +109,21 @@ class EventNode(Node):
             if profile not in EVADER_PROFILES:raise ValueError(f'evader_profile must be one of {sorted(EVADER_PROFILES)} or empty')
             self.evader_opponent=dict(EVADER_PROFILES[profile],hide_seed=self.evader_opponent['hide_seed'])
             self.get_logger().info(f'Evader profile {profile}: {self.evader_opponent}')
+        # Event 4 blocks (docs/RULES_CHANGES.md proposal; config/event4_blocks.json): trader_block_layout = a layout name
+        # ('proposal'), '' = none known. The Trader keeps its own prestage waypoints and open-loop departure clear of them;
+        # Nav2 still finds them with the LiDAR. Validated only in simulation/trader2d so far.
+        for key,value in [('trader_block_layout',''),('trader_blocks_file','')]:self.declare_parameter(key,value)
+        self.trader_blocks=[]
+        if self.get_parameter('trader_block_layout').value:
+            cfg=json.loads(Path(self.get_parameter('trader_blocks_file').value or share/'config/event4_blocks.json').read_text())
+            size=cfg['block_size_m']
+            self.trader_blocks=[(b['x'],b['y'],b['yaw_rad'],size['length'],size['width']) for b in cfg['layouts'][self.get_parameter('trader_block_layout').value]]
         role=self.get_parameter('role').value
         if role=='trader' and self.forward_only:raise ValueError('Forward-only QA is not a validated Trading Post departure policy')
         self.core_factory={'evader':lambda:Evader([(*p['center'],math.atan2(p['outward'][1],p['outward'][0]),p['depth_m'],p['width_m']) if 'outward' in p and 'depth_m' in p else p['center'] for p in posts]+self.event_blocks+[(t['x'],t['y']) for t in getattr(self,'input',{}).get('tracks',[]) if t.get('grey_block',False) and all(math.hypot(t['x']-b[0],t['y']-b[1])>.6 for b in self.event_blocks)],align_radius=turning_radius(geometry) if self.forward_only or self.align_deployment else None,straight_approach=self.forward_only,blocks=self.hunter_blocks,**self.evader_opponent),
                    'hunter':lambda:Hunter(length=self.own_size[0],width=self.own_size[1],feedback_rate_hz=geometry['telemetry_rate_hz'],covers=posts,blocks=self.hunter_blocks),
-                   'trader':lambda:TradingPost((0,0),posts,geometry['wheelbase_m'],geometry['track_width_m'],departure_policy=self.departure_policy)}[role]
+                   'trader':lambda:TradingPost((0,0),posts,geometry['wheelbase_m'],geometry['track_width_m'],departure_policy=self.departure_policy,obstacles=self.trader_blocks,
+                                               prestage_heading_rad=PRESTAGE_HEADING_SIMPLE_RAD if self.get_parameter('controller').value=='simple' else PRESTAGE_HEADING_RAD)}[role]
         if role=='evader':
             # Evader arrival only after the car has been at rest this long (s): the referee's stationary minute
             # starts at HIDE, and the car still rocks from the stop pulse (CoppeliaSim C2 2026-12-08 seed 1).

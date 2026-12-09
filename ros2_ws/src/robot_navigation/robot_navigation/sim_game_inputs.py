@@ -23,7 +23,7 @@ from .events import Track,TradingPost,corners,wrap,BOUND
 from .parameters import render
 from .game_inputs import tracker_tracks
 from .friday_referee import FridayReferee
-from .simulation_fixtures import oracle_track,oracle_tags,shot_geometry,oracle_detectable,post_rectangles
+from .simulation_fixtures import keyframe_track,oracle_track,oracle_tags,shot_geometry,oracle_detectable,post_rectangles
 
 
 class SimulationGameInputs(Node):
@@ -171,6 +171,13 @@ class SimulationGameInputs(Node):
                 blockers=self.occluders+(self.post_occluders if self.scenario.get('oracle_posts_occlude') else [])
                 if target and oracle_detectable(self.pose,target.xy,self.scenario.get('oracle_detection_range_m'),blockers):
                     data['tracks'].append(asdict(target))
+                # Scripted Event 4 traders: reported within LiDAR range with a clear line (blocks and the 8 in post
+                # walls hide them from our 7.4 in scan plane).
+                stamp=min(self.pose_time,self.freeze_time) if self.freeze_time is not None else self.pose_time
+                for cfg in self.scenario.get('traders',[]):
+                    other=keyframe_track(stamp-self.ref_start,cfg)
+                    if other and oracle_detectable(self.pose,other.xy,self.scenario.get('trader_detection_range_m',12.),self.occluders+self.post_occluders):
+                        data['tracks'].append(asdict(other))
                 for i,cover in enumerate(self.scenario.get('covers',[])):
                     data['tracks'].append(dict(id='cover_'+str(i),x=cover['x'],y=cover['y'],yaw=cover['yaw'],length=cover['length_m'],width=cover['width_m'],seen=elapsed,grey_block=True))
             elif self.tracker and self.tracker.get('frame')=='map' and time.monotonic()-self.tracker_wall<.3:

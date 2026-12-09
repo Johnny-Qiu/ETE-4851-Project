@@ -50,6 +50,7 @@ def runner(context):
              'geofence_map_file':get('geofence_map_file'),
              'exit_map_file':get('exit_map_file')}]
     if get('block_layout'):params[0]['evader_block_layout']=get('block_layout')
+    if get('trader_block_layout'):params[0]['trader_block_layout']=get('trader_block_layout')
     if get('evader_profile'):params[0]['evader_profile']=get('evader_profile')
     if get('event_params_file'):params.append(get('event_params_file'))
     return [Node(package='robot_navigation',executable='event_runner',output='screen',parameters=params)]
@@ -64,5 +65,6 @@ def generate_launch_description():
           DeclareLaunchArgument('align_deployment',default_value='true'),
           DeclareLaunchArgument('controller',default_value='mppi'),DeclareLaunchArgument('block_layout',default_value=''),
           DeclareLaunchArgument('max_speed',default_value=''),DeclareLaunchArgument('event_params_file',default_value=''),
+          DeclareLaunchArgument('trader_block_layout',default_value=''),
           DeclareLaunchArgument('evader_profile',default_value='',description='typical | strong_short | strong_tall (Evader match-day bundle)')]
     return LaunchDescription(args+[OpaqueFunction(function=navigation),OpaqueFunction(function=runner)])

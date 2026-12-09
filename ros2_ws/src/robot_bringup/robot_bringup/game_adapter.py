@@ -6,16 +6,34 @@ robot_navigation's event_runner, from /perception/tracks (frame map) and two ope
     ros2 service call /game/reset std_srvs/srv/Trigger           # back to not started
 
 The 25 Hz heartbeat is what keeps event_runner forwarding Nav2 commands (0.3 s loss -> it stops).
+
+Event 4 tags (post_tags, default on): each /scan near a post is fitted to the known U outline
+(robot_perception.post_fit) and the Trader gets the same tag fields the simulation oracle gives. publish_map_odom
+(default off): also broadcast map -> odom corrected by the post fits (then game_car.launch.py drops its static
+start-pose transform); off = the static transform stays and only the tags use the correction.
+The fit runs on its own thread on the newest scan (older ones are dropped): a first fit searches +-0.5 m / +-12 deg
+(~0.3 s on the laptop), and the 25 Hz heartbeat must never wait for it.
 """
 import json
+import math
+import threading
 from pathlib import Path
 
 import rclpy
+from geometry_msgs.msg import TransformStamped
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from rclpy.time import Time
+from sensor_msgs.msg import LaserScan
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
+from tf2_ros import Buffer, TransformBroadcaster, TransformException, TransformListener
 
 from .game_core import GameCore
+
+
+def _yaw(q):
+    return math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
 
 
 class GameAdapter(Node):
@@ -24,7 +42,28 @@ class GameAdapter(Node):
         self.declare_parameter('posts_file', '')
         pf = self.get_parameter('posts_file').value
         posts = json.loads(Path(pf).expanduser().read_text()) if pf else []
-        self.core = GameCore(posts)
+        for name, default in (('post_tags', True), ('publish_map_odom', False), ('start_x', 0.), ('start_y', 0.),
+                              ('start_yaw', 0.), ('self_box', [-0.30, 0.22, -0.20, 0.20])):
+            self.declare_parameter(name, default)
+        g = lambda n: self.get_parameter(n).value  # noqa: E731
+        localizer = None
+        if g('post_tags') and posts:
+            from robot_perception.post_fit import PostLocalizer
+            localizer = PostLocalizer(posts, start_correction=(float(g('start_x')), float(g('start_y')),
+                                                               float(g('start_yaw'))))
+        self.core = GameCore(posts, localizer=localizer)
+        self.self_box = tuple(g('self_box'))
+        self.publish_map_odom = bool(g('publish_map_odom')) and localizer is not None
+        self.tf = Buffer()
+        self.listener = TransformListener(self.tf, self)
+        self.tf_out = TransformBroadcaster(self) if self.publish_map_odom else None
+        # No lock: the fit thread only replaces whole values (localizer.last[pid], the correction tuple), which the
+        # tick reads atomically; a lock held through a fit would stall the heartbeat.
+        self.latest_scan = None
+        self.scan_ready = threading.Event()
+        if localizer is not None:
+            self.create_subscription(LaserScan, 'scan', self.on_scan, qos_profile_sensor_data)
+            threading.Thread(target=self.fit_loop, daemon=True).start()
         self.pub = self.create_publisher(String, '/simulation/game_observations', 10)
         self.create_subscription(String, 'perception/tracks', self.on_tracks, 10)
         self.create_service(Trigger, '/game/start', self.on_start)
@@ -43,6 +82,48 @@ class GameAdapter(Node):
         except ValueError as exc:
             self.get_logger().error(f'bad tracks JSON: {exc}')
 
+    def _odom_at(self, stamp):
+        try:
+            t = self.tf.lookup_transform('odom', 'base_link', stamp)
+        except TransformException:
+            t = self.tf.lookup_transform('odom', 'base_link', Time())   # EKF a few ms behind the scan (tracker_node)
+        tr = t.transform
+        stamp = t.header.stamp.sec + t.header.stamp.nanosec * 1e-9
+        return (tr.translation.x, tr.translation.y, _yaw(tr.rotation)), stamp
+
+    def on_scan(self, msg):
+        self.latest_scan = msg
+        self.scan_ready.set()
+
+    def fit_loop(self):
+        while rclpy.ok():
+            if not self.scan_ready.wait(1.):
+                continue
+            self.scan_ready.clear()
+            msg, self.latest_scan = self.latest_scan, None
+            if msg is not None:
+                try:
+                    self.fit_scan(msg)
+                except Exception as exc:   # keep the thread alive; the Trader just gets no tags this scan
+                    self.get_logger().error(f'post fit: {exc}', throttle_duration_sec=5.0)
+
+    def fit_scan(self, msg):
+        from robot_perception.post_fit import scan_to_rays
+        stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        try:
+            mount = self.tf.lookup_transform('base_link', msg.header.frame_id, Time())
+            odom, odom_stamp = self._odom_at(Time.from_msg(msg.header.stamp))
+        except TransformException as exc:
+            self.get_logger().warning(f'post fit: no TF: {exc}', throttle_duration_sec=5.0)
+            return
+        if abs(odom_stamp - stamp) > .15:
+            return
+        m = mount.transform
+        angles, ranges, lidar = scan_to_rays(msg.angle_min, msg.angle_increment, msg.ranges, msg.range_min,
+                                             msg.range_max, (m.translation.x, m.translation.y, m.translation.z),
+                                             (m.rotation.x, m.rotation.y, m.rotation.z, m.rotation.w), self.self_box)
+        self.core.set_scan(stamp, odom, angles, ranges, lidar)
+
     def on_start(self, req, res):
         t = self.core.start(self.now())
         res.success, res.message = True, f'started at {t:.3f}'
@@ -60,6 +141,20 @@ class GameAdapter(Node):
         return res
 
     def tick(self):
+        if self.core.localizer is not None:
+            try:
+                odom, odom_stamp = self._odom_at(Time())
+                self.core.set_odom(odom_stamp, odom)
+            except TransformException:
+                pass
+            if self.tf_out is not None:
+                x, y, yaw = self.core.localizer.correction   # a tuple, replaced whole by the fit thread
+                t = TransformStamped()
+                t.header.stamp = self.get_clock().now().to_msg()
+                t.header.frame_id, t.child_frame_id = 'map', 'odom'
+                t.transform.translation.x, t.transform.translation.y = x, y
+                t.transform.rotation.z, t.transform.rotation.w = math.sin(yaw / 2), math.cos(yaw / 2)
+                self.tf_out.sendTransform(t)
         obs = self.core.observation(self.now())
         for w in self.core.warnings:
             if w not in self.warned:

@@ -1,0 +1,27 @@
+  1 s: waiting for base node (drive/status), EKF /odometry/filtered, TF map -> base_link, LiDAR /scan, tracker perception/tracks, game adapter, navigate_to_pose server, global costmap (LOS, geofence), event_runner node
+ 11 s: waiting for base node (drive/status), EKF /odometry/filtered, TF map -> base_link, LiDAR /scan, tracker perception/tracks, global costmap (LOS, geofence)
+ 21 s: waiting for base node (drive/status), EKF /odometry/filtered, TF map -> base_link, LiDAR /scan, tracker perception/tracks, global costmap (LOS, geofence)
+ 32 s: waiting for base node (drive/status), EKF /odometry/filtered, TF map -> base_link, LiDAR /scan, tracker perception/tracks, global costmap (LOS, geofence)
+ 42 s: waiting for base node (drive/status), EKF /odometry/filtered, TF map -> base_link, LiDAR /scan, tracker perception/tracks, global costmap (LOS, geofence)
+ 52 s: waiting for base node (drive/status), EKF /odometry/filtered, TF map -> base_link, LiDAR /scan, tracker perception/tracks, global costmap (LOS, geofence)
+ 63 s: waiting for base node (drive/status), EKF /odometry/filtered, TF map -> base_link, LiDAR /scan, tracker perception/tracks, global costmap (LOS, geofence)
+ 73 s: waiting for base node (drive/status), EKF /odometry/filtered, TF map -> base_link, LiDAR /scan, tracker perception/tracks, global costmap (LOS, geofence)
+ 83 s: waiting for base node (drive/status), EKF /odometry/filtered, TF map -> base_link, LiDAR /scan, tracker perception/tracks, global costmap (LOS, geofence)
+ 94 s: waiting for base node (drive/status), EKF /odometry/filtered, TF map -> base_link, LiDAR /scan, tracker perception/tracks, global costmap (LOS, geofence)
+104 s: waiting for base node (drive/status), EKF /odometry/filtered, TF map -> base_link, LiDAR /scan, tracker perception/tracks, global costmap (LOS, geofence)
+115 s: waiting for base node (drive/status), EKF /odometry/filtered, TF map -> base_link, LiDAR /scan, tracker perception/tracks, global costmap (LOS, geofence)
+125 s: waiting for base node (drive/status), EKF /odometry/filtered, TF map -> base_link, LiDAR /scan, tracker perception/tracks, global costmap (LOS, geofence)
+135 s: waiting for base node (drive/status), EKF /odometry/filtered, TF map -> base_link, LiDAR /scan, tracker perception/tracks, global costmap (LOS, geofence)
+146 s: waiting for base node (drive/status), EKF /odometry/filtered, TF map -> base_link, LiDAR /scan, tracker perception/tracks, global costmap (LOS, geofence)
+  FAIL base node (drive/status)         - FW? clear_ahead None
+  FAIL EKF /odometry/filtered           0 Hz
+  FAIL TF map -> base_link              Could not find a connection between 'map' and 'base_link' be
+  FAIL LiDAR /scan                      0 Hz
+  FAIL tracker perception/tracks        - tracks
+  OK   game adapter                     25 Hz
+  OK   navigate_to_pose server          
+  FAIL global costmap (LOS, geofence)   none yet
+  OK   event_runner node                
+  OK   beeper node                      
+  OK   CPU load per core (1 min)        0.18
+NOT READY: fix the FAIL lines (see SHARED_NOTES / test sheet), then check again.

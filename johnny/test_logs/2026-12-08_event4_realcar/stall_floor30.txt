@@ -1,0 +1,8 @@
+floor30     passed 14/20  4 trades 20/20  exited 20/20  restarts 1  invalid beeps 0  own contacts 0  median time 154 s  max pose err 1.41 m
+            results {'exited': 20}
+floor30 1 exited; visited=4; score=pending_penalty trades 4 contacts {} restarts 0 ['far 2.65'] 161.56
+floor30 2 exited; visited=4; score=pending_penalty trades 4 contacts {'block_3 (routed)': (124.0, 'GO_TO_POST/prestage')} restarts 0 ['far 2.32'] 160.48
+floor30 8 exited; visited=4; score=pending_penalty trades 4 contacts {} restarts 0 ['far 2.60'] 161.28
+floor30 12 exited; visited=4; score=pending_penalty trades 4 contacts {} restarts 0 ['far 2.45'] 160.6
+floor30 15 exited; visited=4; score=pending_penalty trades 4 contacts {} restarts 0 ['far 2.62'] 173.12
+floor30 19 exited; visited=4; score=pending_penalty trades 4 contacts {'block_1 (routed)': (42.84, 'GO_TO_POST/prestage'), 'post_1 (routed)': (58.24, 'GO_TO_POST')} restarts 1 [] 179.88

@@ -143,9 +143,9 @@ def main():
     lidars = tuple(float(x) for x in a.lidar.split(','))
     spawn_yaw = None if a.spawn_yaw == 'random' else float(a.spawn_yaw)
     opps = LEAGUE if a.opponent == 'league' else tuple(a.opponent.split(','))
-    bad = [o for o in opps if o not in LEAGUE]
+    bad = [o for o in opps if o not in LEAGUE + opponents.FRIDAY]
     if bad:
-        ap.error(f'unknown opponent(s) {bad}; choose from {LEAGUE}')
+        ap.error(f'unknown opponent(s) {bad}; choose from {LEAGUE + opponents.FRIDAY}')
     blocks = BLOCKS if a.field == 'random' else (4,)
     jobs = [(s, n, li, bl, a.noise, a.hunter_speed, o, a.sensing, a.field, spawn_yaw) for n in a.variants for o in opps
             for li, bl in itertools.product(lidars, blocks) for s in range(a.first_seed, a.first_seed + a.seeds)]

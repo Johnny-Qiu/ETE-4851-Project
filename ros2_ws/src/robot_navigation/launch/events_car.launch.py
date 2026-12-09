@@ -5,6 +5,8 @@ the repo checkout at ~/ETE-4851-Project, as race_car.launch.py does.
 
     ros2 launch robot_navigation events_car.launch.py role:=hunter
     ros2 launch robot_navigation events_car.launch.py role:=evader block_layout:=ccw evader_profile:=typical
+    TRADER_MIN_REQUEST=0.25 ros2 launch robot_navigation events_car.launch.py role:=trader   # only if 15 % throttle
+                                                                     # stalls on grass (DOCK asks 0.08 m/s; trader.py)
 """
 import os
 from pathlib import Path

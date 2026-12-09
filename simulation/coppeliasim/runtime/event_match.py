@@ -110,6 +110,15 @@ def fixtures(sim,scenario):
         sim.writeCustomDataBlock(box,'SIM_SCENARIO',sim.packTable(cfg))
         script=sim.createScript(sim.scripttype_simulation,(ROOT/'simulation/coppeliasim/lua/opponent.lua').read_text(),0,'lua')
         sim.setObjectParent(script,box,True);sim.setObjectAlias(script,'ScriptedMotion')
+    for i,cfg in enumerate(scenario.get('traders',[])):
+        # Scripted Event 4 traders on fixed timetables (keyframes), hidden until their first keyframe.
+        box=sim.createPrimitiveShape(sim.primitiveshape_cuboid,[cfg['length_m'],cfg['width_m'],cfg['height_m']],0)
+        sim.setObjectAlias(box,'ScriptedTrader'+str(i));sim.setObjectPosition(box,-1,[cfg['keyframes'][0][1],cfg['keyframes'][0][2],-2.])
+        sim.setObjectInt32Param(box,sim.shapeintparam_static,1);sim.setObjectInt32Param(box,sim.shapeintparam_respondable,1)
+        sim.setShapeColor(box,None,sim.colorcomponent_ambient_diffuse,[.8,.4,.1])
+        sim.writeCustomDataBlock(box,'SIM_SCENARIO',sim.packTable(cfg))
+        script=sim.createScript(sim.scripttype_simulation,(ROOT/'simulation/coppeliasim/lua/trader_opponent.lua').read_text(),0,'lua')
+        sim.setObjectParent(script,box,True);sim.setObjectAlias(script,'ScriptedTraderMotion')
 
 
 def main():
@@ -177,8 +186,8 @@ def main():
                 tuning=json.loads(Path(a.tuning_file).read_text()) if a.controller=='mppi' else None,
                 scene_sha256=hashlib.sha256(scene.read_bytes()).hexdigest())
     result['source_revision']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
-    sources=['simulation/coppeliasim/runtime/event_match.py','simulation/coppeliasim/lua/opponent.lua']
-    sources+=['ros2_ws/src/robot_navigation/robot_navigation/'+name+'.py' for name in ('events','event_node','sim_game_inputs','parameters','simulation_fixtures','bridge')]
+    sources=['simulation/coppeliasim/runtime/event_match.py','simulation/coppeliasim/lua/opponent.lua','simulation/coppeliasim/lua/trader_opponent.lua']
+    sources+=['ros2_ws/src/robot_navigation/robot_navigation/'+name+'.py' for name in ('events','event_node','sim_game_inputs','parameters','simulation_fixtures','bridge','trader')]
     if a.friday:
         sources+=['simulation/coppeliasim/lua/sensors.lua','simulation/coppeliasim/runtime/event3_scenarios.py',
                   'simulation/coppeliasim/runtime/event3_friday_evidence.py']
@@ -194,7 +203,7 @@ def main():
             result['tracker_params']=list(a.tracker_param)
         launch([sys.executable,'-m','robot_navigation.sim_game_inputs','--ros-args','-p','use_sim_time:=true','-p',f'scenario_file:={scenario_file}','-p',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json','-p',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json','-p',f'camera_geometry_file:={ROOT}/johnny/config/camera_geometry.json','-p',f'posts_file:={ROOT}/ros2_ws/src/robot_navigation/config/event_posts.json','-p',f'perception_mode:={a.perception_mode}'],'inputs')
         launched=time.monotonic()
-        nav=launch(['ros2','launch','robot_navigation','events.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'geofence_map_file:={geofence_map}',f'exit_map_file:={exit_map}',f'role:={scenario["role"]}',f'surface:={a.surface}',f'tuning_file:={Path(a.tuning_file).resolve()}',f'forward_only:={str(a.forward_only).lower()}',f'align_deployment:={str(a.align_deployment).lower()}',f'controller:={a.controller}',*nav_options],'events')
+        nav=launch(['ros2','launch','robot_navigation','events.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'geofence_map_file:={geofence_map}',f'exit_map_file:={exit_map}',f'role:={scenario["role"]}',f'surface:={a.surface}',f'tuning_file:={Path(a.tuning_file).resolve()}',f'forward_only:={str(a.forward_only).lower()}',f'align_deployment:={str(a.align_deployment).lower()}',f'controller:={a.controller}',f'trader_block_layout:={scenario.get("trader_block_layout","")}',*nav_options],'events')
         try:
             if not monitor.ready(seconds=60,process=nav):raise RuntimeError('Navigation lifecycle did not activate')
             if not monitor.wait(monitor.action.server_is_ready,10):raise RuntimeError('NavigateToPose action server unavailable')

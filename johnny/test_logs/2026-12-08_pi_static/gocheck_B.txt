@@ -1,0 +1,27 @@
+  1 s: waiting for base node (drive/status), EKF /odometry/filtered, TF map -> base_link, LiDAR /scan, tracker perception/tracks, game adapter, global costmap (LOS, geofence)
+ 11 s: waiting for LiDAR /scan, tracker perception/tracks
+ 21 s: waiting for LiDAR /scan, tracker perception/tracks
+ 31 s: waiting for LiDAR /scan, tracker perception/tracks
+ 42 s: waiting for LiDAR /scan, tracker perception/tracks
+ 52 s: waiting for LiDAR /scan, tracker perception/tracks
+ 62 s: waiting for LiDAR /scan, tracker perception/tracks
+ 72 s: waiting for LiDAR /scan, tracker perception/tracks
+ 83 s: waiting for LiDAR /scan, tracker perception/tracks
+ 93 s: waiting for LiDAR /scan, tracker perception/tracks
+103 s: waiting for LiDAR /scan, tracker perception/tracks
+114 s: waiting for LiDAR /scan, tracker perception/tracks
+124 s: waiting for LiDAR /scan, tracker perception/tracks
+134 s: waiting for LiDAR /scan, tracker perception/tracks
+145 s: waiting for LiDAR /scan, tracker perception/tracks
+  OK   base node (drive/status)         disarmed FW9 clear_ahead None
+  OK   EKF /odometry/filtered           25 Hz
+  OK   TF map -> base_link              (-0.00, -0.00) m, +1 deg, age 0.03 s
+  FAIL LiDAR /scan                      0 Hz
+  FAIL tracker perception/tracks        - tracks
+  OK   game adapter                     25 Hz
+  OK   navigate_to_pose server          
+  OK   global costmap (LOS, geofence)   received
+  OK   event_runner node                
+  OK   beeper node                      
+  OK   CPU load per core (1 min)        0.28
+NOT READY: fix the FAIL lines (see SHARED_NOTES / test sheet), then check again.

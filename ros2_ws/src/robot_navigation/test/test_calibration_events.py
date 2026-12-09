@@ -119,6 +119,7 @@ class EventRules(unittest.TestCase):
 
     def test_hunter_requires_fresh_closing_and_clear_sight(self):
         hunter=Hunter()
+        hunter.shot_back_m=0.  # exact track centre here; shot_back_m corrects the LiDAR face-centroid bias
         def observation(now,x,los=True):
             return Observation(now,(0,0,0),tracks=[Track('evader',x,0,seen=now,moving_for=1)],line_of_sight=lambda a,b:los)
         self.assertEqual(hunter.tick(observation(63,.85)).beep_s,0)
@@ -149,6 +150,7 @@ class EventRules(unittest.TestCase):
 
     def test_hunter_stops_through_beep_even_if_target_disappears(self):
         hunter=Hunter()
+        hunter.shot_back_m=0.  # exact track centre here; shot_back_m corrects the LiDAR face-centroid bias
         for now,x in ((63.,.85),(63.1,.75)):
             out=hunter.tick(Observation(now,(0,0,0),tracks=[Track('evader',x,0.,seen=now)],line_of_sight=lambda a,b:True))
         self.assertEqual(out.beep_s,.5)
@@ -225,7 +227,10 @@ class EventRules(unittest.TestCase):
 
     def test_occupied_final_post_attempt_does_not_score(self):
         p=POSTS[0];t=TradingPost((0,0),[p]);pose=tuple(p['staging'])
-        out=t.tick(Observation(10,pose,occupied_posts={p['id']},tracks=[Track('robot',pose[0]+.5,pose[1],seen=10)]))
+        busy=lambda now:Observation(now,pose,occupied_posts={p['id']},tracks=[Track('robot',pose[0]+.5,pose[1],seen=now)])
+        # the Trader first waits OCCUPIED_WAIT_S for the robot to leave (TRADER_ROADMAP K2), then makes the attempt
+        self.assertEqual(t.tick(busy(10)).state,'WAIT_POST')
+        out=t.tick(busy(10+t.occupied_wait_s+.1))
         self.assertEqual(out.result,'blocked_attempt_not_trade');self.assertFalse(t.visited)
 
     def test_exit_goal_fits_map_and_geofence_is_closed(self):

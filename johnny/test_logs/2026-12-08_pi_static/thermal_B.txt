@@ -1,0 +1,990 @@
+=== 20:10:22 sample 1
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2200        4819          17        1098        5731
+Swap:           1023           0        1023
+top - 20:10:22 up 46 min,  2 users,  load average: 1.82, 1.31, 0.85
+Tasks: 242 total,   3 running, 239 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 53.5 us,  7.0 sy,  0.0 ni, 39.5 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4799.3 free,   2219.9 used,   1098.9 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5712.0 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7787 swerve    20   0  196704  40856  16468 R 100.0   0.5   0:00.21 python3
+   7524 swerve    20   0 1345880 117016  45220 R  90.9   1.4   0:12.67 planner+
+   7528 swerve    20   0 1142268 128544  43856 S  18.2   1.6   0:03.34 event_r+
+   7324 swerve    20   0 1195328 112464  39100 S   9.1   1.4   0:02.74 game_ad+
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:02.99 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.34 rcu_pre+
+     16 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+
+     17 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+
+=== 20:10:32 sample 2
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2378        4640          18        1100        5553
+Swap:           1023           0        1023
+top - 20:10:32 up 46 min,  2 users,  load average: 1.85, 1.33, 0.86
+Tasks: 245 total,   1 running, 244 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 16.3 us,  2.3 sy,  0.0 ni, 62.8 id, 18.6 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4639.8 free,   2379.3 used,   1100.2 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5552.6 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7528 swerve    20   0 1145604 132112  44596 S  18.2   1.6   0:04.74 event_r+
+   7263 swerve    20   0 1120228 109288  39504 S   9.1   1.3   0:03.78 base_no+
+   7323 swerve    20   0 1123244 111564  39284 S   9.1   1.4   0:02.56 tracker+
+   7523 swerve    20   0 1476348 108512  46272 S   9.1   1.3   0:01.11 control+
+   7525 swerve    20   0 1163208  82556  39864 S   9.1   1.0   0:00.72 behavio+
+   7861 swerve    20   0    9484   5240   3184 R   9.1   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:02.99 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.34 rcu_pre+
+=== 20:10:42 sample 3
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2402        4616          18        1100        5529
+Swap:           1023           0        1023
+top - 20:10:42 up 46 min,  2 users,  load average: 2.84, 1.58, 0.95
+Tasks: 249 total,   1 running, 248 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 14.0 us,  2.3 sy,  0.0 ni, 83.7 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4616.3 free,   2402.7 used,   1100.2 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5529.2 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+      1 root      20   0   26808  17588  10908 S   9.1   0.2   0:03.01 systemd
+   7263 swerve    20   0 1120228 109288  39504 S   9.1   1.3   0:04.68 base_no+
+   7323 swerve    20   0 1123244 111564  39284 S   9.1   1.4   0:02.91 tracker+
+   7526 swerve    20   0 1199044 107196  57980 S   9.1   1.3   0:01.15 bt_navi+
+   7527 swerve    20   0 1232120  80504  36480 S   9.1   1.0   0:00.92 lifecyc+
+   7528 swerve    20   0 1145604 132116  44596 S   9.1   1.6   0:06.12 event_r+
+   7928 swerve    20   0    8852   5228   3184 R   9.1   0.1   0:00.01 top
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.35 rcu_pre+
+=== 20:10:52 sample 4
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2245        4774          17        1099        5686
+Swap:           1023           0        1023
+top - 20:10:52 up 46 min,  3 users,  load average: 2.56, 1.56, 0.95
+Tasks: 245 total,   1 running, 244 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 11.9 us,  2.4 sy,  0.0 ni, 85.7 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4774.8 free,   2244.3 used,   1099.6 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5687.6 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7263 swerve    20   0 1118940 108952  39168 S   9.1   1.3   0:05.55 base_no+
+   7523 swerve    20   0 1475060 108176  45936 S   9.1   1.3   0:01.83 control+
+   7528 swerve    20   0 1144316 131780  44260 S   9.1   1.6   0:07.49 event_r+
+   8007 swerve    20   0    8976   5228   3184 R   9.1   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.01 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.35 rcu_pre+
+     16 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+
+     17 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+
+=== 20:11:02 sample 5
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2246        4772          17        1099        5685
+Swap:           1023           0        1023
+top - 20:11:03 up 46 min,  4 users,  load average: 2.32, 1.54, 0.95
+Tasks: 250 total,   2 running, 248 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 11.4 us,  4.5 sy,  0.0 ni, 84.1 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4771.6 free,   2247.3 used,   1099.3 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5684.6 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7263 swerve    20   0 1118940 108952  39168 S  18.2   1.3   0:06.42 base_no+
+   7324 swerve    20   0 1195328 113056  39100 S   9.1   1.4   0:05.58 game_ad+
+   7524 swerve    20   0 1574568 131924  46552 S   9.1   1.6   0:20.86 planner+
+   7525 swerve    20   0 1161920  82220  39528 S   9.1   1.0   0:01.27 behavio+
+   7528 swerve    20   0 1144316 131780  44260 S   9.1   1.6   0:08.84 event_r+
+   8085 swerve    20   0    9172   5240   3184 R   9.1   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.03 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.35 rcu_pre+
+=== 20:11:13 sample 6
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2243        4775          17        1099        5688
+Swap:           1023           0        1023
+top - 20:11:13 up 47 min,  4 users,  load average: 2.12, 1.52, 0.95
+Tasks: 250 total,   2 running, 248 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  9.3 us,  4.7 sy,  0.0 ni, 86.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4775.3 free,   2243.6 used,   1099.3 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5688.3 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7263 swerve    20   0 1118940 108952  39168 S   9.1   1.3   0:07.27 base_no+
+   7323 swerve    20   0 1121956 111228  38948 S   9.1   1.4   0:03.95 tracker+
+   7324 swerve    20   0 1195328 113056  39100 S   9.1   1.4   0:06.25 game_ad+
+   7522 swerve    20   0 1100056  81480  40680 S   9.1   1.0   0:01.19 map_ser+
+   7523 swerve    20   0 1475060 108176  45936 S   9.1   1.3   0:02.54 control+
+   7528 swerve    20   0 1144316 131780  44260 S   9.1   1.6   0:10.20 event_r+
+   7984 swerve    20   0    6196   3312   3032 S   9.1   0.0   0:00.01 bash
+   8108 swerve    20   0    8920   5228   3184 R   9.1   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.03 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+=== 20:11:23 sample 7
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2243        4775          17        1099        5688
+Swap:           1023           0        1023
+top - 20:11:23 up 47 min,  4 users,  load average: 2.03, 1.52, 0.96
+Tasks: 251 total,   4 running, 247 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 16.3 us,  9.3 sy,  0.0 ni, 74.4 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4774.6 free,   2244.3 used,   1099.3 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5687.6 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   5452 root      20   0       0      0      0 I   9.1   0.0   0:00.83 kworker+
+   7263 swerve    20   0 1118940 108952  39168 S   9.1   1.3   0:08.14 base_no+
+   7323 swerve    20   0 1121956 111228  38948 S   9.1   1.4   0:04.30 tracker+
+   7527 swerve    20   0 1230832  80168  36144 S   9.1   1.0   0:01.69 lifecyc+
+   7528 swerve    20   0 1144316 131784  44260 R   9.1   1.6   0:11.55 event_r+
+   8132 swerve    20   0    8956   5228   3184 R   9.1   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.03 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.35 rcu_pre+
+=== 20:11:33 sample 8
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2239        4779          17        1099        5692
+Swap:           1023           0        1023
+top - 20:11:33 up 47 min,  4 users,  load average: 2.17, 1.57, 0.98
+Tasks: 251 total,   1 running, 250 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  9.1 us,  4.5 sy,  0.0 ni, 86.4 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4777.0 free,   2241.9 used,   1099.3 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5690.0 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7263 swerve    20   0 1118940 108952  39168 S   9.1   1.3   0:09.00 base_no+
+   7323 swerve    20   0 1121956 111228  38948 S   9.1   1.4   0:04.65 tracker+
+   7324 swerve    20   0 1195328 113056  39100 S   9.1   1.4   0:07.60 game_ad+
+   7523 swerve    20   0 1475060 108176  45936 S   9.1   1.3   0:03.25 control+
+   7528 swerve    20   0 1144316 131784  44260 S   9.1   1.6   0:12.88 event_r+
+   8169 swerve    20   0    8164   5204   3168 R   9.1   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.05 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.36 rcu_pre+
+=== 20:11:43 sample 9
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2240        4777          17        1099        5690
+Swap:           1023           0        1023
+top - 20:11:44 up 47 min,  4 users,  load average: 2.14, 1.58, 0.99
+Tasks: 251 total,   2 running, 249 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  9.3 us,  2.3 sy,  0.0 ni, 88.4 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4775.7 free,   2243.2 used,   1099.3 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5688.7 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7528 swerve    20   0 1144316 131784  44260 S  18.2   1.6   0:14.24 event_r+
+   7263 swerve    20   0 1118940 108952  39168 S   9.1   1.3   0:09.86 base_no+
+   7323 swerve    20   0 1121956 111228  38948 S   9.1   1.4   0:05.00 tracker+
+   7526 swerve    20   0 1197756 106860  57644 S   9.1   1.3   0:02.53 bt_navi+
+   7527 swerve    20   0 1230832  80168  36144 S   9.1   1.0   0:02.07 lifecyc+
+   8192 swerve    20   0    8320   5232   3180 R   9.1   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.05 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.36 rcu_pre+
+=== 20:11:54 sample 10
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2241        4777          17        1099        5690
+Swap:           1023           0        1023
+top - 20:11:54 up 47 min,  4 users,  load average: 1.96, 1.56, 0.99
+Tasks: 251 total,   1 running, 250 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 11.6 us,  4.7 sy,  0.0 ni, 83.7 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4777.4 free,   2241.4 used,   1099.3 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5690.5 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7263 swerve    20   0 1118940 108952  39168 S   9.1   1.3   0:10.72 base_no+
+   7324 swerve    20   0 1195328 113056  39100 S   9.1   1.4   0:08.97 game_ad+
+   7523 swerve    20   0 1475060 108176  45936 S   9.1   1.3   0:03.96 control+
+   7525 swerve    20   0 1161920  82220  39528 S   9.1   1.0   0:02.18 behavio+
+   7528 swerve    20   0 1144316 131784  44260 S   9.1   1.6   0:15.57 event_r+
+   8217 swerve    20   0    9440   5224   3184 R   9.1   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.05 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.36 rcu_pre+
+=== 20:12:04 sample 11
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2240        4778          17        1099        5691
+Swap:           1023           0        1023
+top - 20:12:04 up 47 min,  4 users,  load average: 1.81, 1.54, 1.00
+Tasks: 251 total,   1 running, 250 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 11.4 us,  4.5 sy,  0.0 ni, 81.8 id,  0.0 wa,  0.0 hi,  2.3 si,  0.0 st 
+MiB Mem :   7931.9 total,   4777.5 free,   2241.3 used,   1099.3 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5690.6 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7528 swerve    20   0 1144316 131784  44260 S  18.2   1.6   0:16.92 event_r+
+      1 root      20   0   26808  17588  10908 S   9.1   0.2   0:03.07 systemd
+   7263 swerve    20   0 1118940 108952  39168 S   9.1   1.3   0:11.58 base_no+
+   7323 swerve    20   0 1121956 111228  38948 S   9.1   1.4   0:05.68 tracker+
+   7324 swerve    20   0 1195328 113056  39100 S   9.1   1.4   0:09.65 game_ad+
+   7525 swerve    20   0 1161920  82220  39528 S   9.1   1.0   0:02.36 behavio+
+   7527 swerve    20   0 1230832  80168  36144 S   9.1   1.0   0:02.46 lifecyc+
+   8240 swerve    20   0    8624   5224   3184 R   9.1   0.1   0:00.01 top
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+=== 20:12:14 sample 12
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2244        4773          17        1099        5687
+Swap:           1023           0        1023
+top - 20:12:14 up 48 min,  4 users,  load average: 1.69, 1.53, 1.00
+Tasks: 251 total,   2 running, 249 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 11.6 us,  4.7 sy,  0.0 ni, 83.7 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4773.6 free,   2245.2 used,   1099.4 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5686.7 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7528 swerve    20   0 1144316 131784  44260 R  18.2   1.6   0:18.26 event_r+
+   7324 swerve    20   0 1195328 113056  39100 S   9.1   1.4   0:10.33 game_ad+
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.07 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.36 rcu_pre+
+     16 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+
+     17 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+
+     18 root      rt   0       0      0      0 S   0.0   0.0   0:00.00 migrati+
+     19 root      20   0       0      0      0 S   0.0   0.0   0:00.00 cpuhp/0
+=== 20:12:24 sample 13
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2241        4777          17        1099        5690
+Swap:           1023           0        1023
+top - 20:12:25 up 48 min,  4 users,  load average: 3.12, 1.84, 1.10
+Tasks: 251 total,   1 running, 250 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 13.3 us,  4.4 sy,  0.0 ni, 82.2 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4777.3 free,   2241.5 used,   1099.4 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5690.4 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7263 swerve    20   0 1118940 108952  39168 S   9.1   1.3   0:13.31 base_no+
+   7523 swerve    20   0 1475060 108176  45936 S   9.1   1.3   0:05.02 control+
+   7524 swerve    20   0 1574568 131924  46552 S   9.1   1.6   0:22.72 planner+
+   7528 swerve    20   0 1144316 131784  44260 S   9.1   1.6   0:19.58 event_r+
+   8286 swerve    20   0    8344   5684   3180 R   9.1   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.07 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.37 rcu_pre+
+     16 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+
+=== 20:12:35 sample 14
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2241        4777          17        1099        5690
+Swap:           1023           0        1023
+top - 20:12:35 up 48 min,  4 users,  load average: 2.94, 1.84, 1.11
+Tasks: 251 total,   1 running, 250 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 15.6 us,  2.2 sy,  0.0 ni, 82.2 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4776.3 free,   2242.4 used,   1099.4 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5689.5 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7263 swerve    20   0 1118940 108952  39168 S   9.1   1.3   0:14.18 base_no+
+   7265 swerve    20   0 1142364  75132  33788 S   9.1   0.9   0:04.43 ekf_node
+   7324 swerve    20   0 1195328 113056  39100 S   9.1   1.4   0:11.67 game_ad+
+   7528 swerve    20   0 1144316 131784  44260 S   9.1   1.6   0:20.91 event_r+
+   8309 swerve    20   0    9108   5208   3168 R   9.1   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.07 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.37 rcu_pre+
+     16 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+
+=== 20:12:45 sample 15
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2242        4775          17        1099        5689
+Swap:           1023           0        1023
+top - 20:12:45 up 48 min,  4 users,  load average: 2.64, 1.82, 1.11
+Tasks: 251 total,   4 running, 247 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 11.6 us,  4.7 sy,  0.0 ni, 83.7 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4773.4 free,   2245.2 used,   1099.5 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5686.7 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7528 swerve    20   0 1144316 131784  44260 R  18.2   1.6   0:22.27 event_r+
+   5420 root      20   0       0      0      0 I   9.1   0.0   0:00.12 kworker+
+   7263 swerve    20   0 1118940 108952  39168 S   9.1   1.3   0:15.05 base_no+
+   7323 swerve    20   0 1121956 111228  38948 S   9.1   1.4   0:07.06 tracker+
+   8332 swerve    20   0    8604   5224   3184 R   9.1   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.09 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.37 rcu_pre+
+     16 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+
+=== 20:12:55 sample 16
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2243        4775          17        1099        5688
+Swap:           1023           0        1023
+top - 20:12:55 up 48 min,  4 users,  load average: 2.24, 1.76, 1.10
+Tasks: 250 total,   1 running, 249 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 14.0 us,  2.3 sy,  0.0 ni, 83.7 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4774.1 free,   2244.5 used,   1099.5 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5687.4 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7263 swerve    20   0 1118940 108952  39168 S   9.1   1.3   0:15.91 base_no+
+   7323 swerve    20   0 1121956 111228  38948 S   9.1   1.4   0:07.41 tracker+
+   7528 swerve    20   0 1144316 131784  44260 S   9.1   1.6   0:23.61 event_r+
+   8355 swerve    20   0    9052   5224   3168 R   9.1   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.09 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.37 rcu_pre+
+     16 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+
+     17 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+
+=== 20:13:05 sample 17
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2241        4776          17        1099        5690
+Swap:           1023           0        1023
+top - 20:13:06 up 48 min,  4 users,  load average: 1.89, 1.70, 1.09
+Tasks: 251 total,   2 running, 249 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 14.0 us,  2.3 sy,  0.0 ni, 83.7 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4776.7 free,   2241.9 used,   1099.6 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5690.0 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7263 swerve    20   0 1118940 108952  39168 S  10.0   1.3   0:16.78 base_no+
+   7323 swerve    20   0 1121956 111228  38948 S  10.0   1.4   0:07.75 tracker+
+   7528 swerve    20   0 1144316 131784  44260 S  10.0   1.6   0:24.95 event_r+
+   8379 swerve    20   0   10168   7248   3184 R  10.0   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.09 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.37 rcu_pre+
+     16 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+
+     17 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+
+=== 20:13:16 sample 18
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2236        4782          17        1099        5695
+Swap:           1023           0        1023
+top - 20:13:16 up 49 min,  4 users,  load average: 1.60, 1.64, 1.07
+Tasks: 250 total,   5 running, 245 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 11.6 us,  2.3 sy,  0.0 ni, 86.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4777.8 free,   2240.8 used,   1099.6 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5691.1 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7263 swerve    20   0 1118940 108952  39168 S   9.1   1.3   0:17.64 base_no+
+   7324 swerve    20   0 1195328 113056  39100 R   9.1   1.4   0:14.38 game_ad+
+   7522 swerve    20   0 1100056  81480  40680 S   9.1   1.0   0:02.54 map_ser+
+   7528 swerve    20   0 1144316 131784  44260 S   9.1   1.6   0:26.30 event_r+
+   8402 swerve    20   0   10196   7256   3184 R   9.1   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.09 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.37 rcu_pre+
+     16 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+
+=== 20:13:26 sample 19
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2235        4782          17        1099        5696
+Swap:           1023           0        1023
+top - 20:13:26 up 49 min,  4 users,  load average: 1.43, 1.60, 1.07
+Tasks: 250 total,   1 running, 249 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 13.6 us,  4.5 sy,  0.0 ni, 81.8 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4777.9 free,   2240.7 used,   1099.6 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5691.2 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7324 swerve    20   0 1195328 113056  39100 S  18.2   1.4   0:15.07 game_ad+
+   7263 swerve    20   0 1118940 108952  39168 S   9.1   1.3   0:18.50 base_no+
+   7265 swerve    20   0 1142364  75132  33788 S   9.1   0.9   0:05.64 ekf_node
+   7323 swerve    20   0 1121956 111228  38948 S   9.1   1.4   0:08.45 tracker+
+   7525 swerve    20   0 1161920  82220  39528 S   9.1   1.0   0:03.80 behavio+
+   7528 swerve    20   0 1144316 131784  44260 S   9.1   1.6   0:27.64 event_r+
+   8425 swerve    20   0    8356   5696   3184 R   9.1   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.11 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+=== 20:13:36 sample 20
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2237        4781          17        1099        5694
+Swap:           1023           0        1023
+top - 20:13:36 up 49 min,  4 users,  load average: 2.10, 1.75, 1.12
+Tasks: 250 total,   1 running, 249 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 13.6 us,  4.5 sy,  0.0 ni, 81.8 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4780.7 free,   2237.9 used,   1099.6 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5694.0 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7528 swerve    20   0 1144316 131784  44260 S  20.0   1.6   0:28.99 event_r+
+   7263 swerve    20   0 1118940 108952  39168 S  10.0   1.3   0:19.36 base_no+
+   7323 swerve    20   0 1121956 111228  38948 S  10.0   1.4   0:08.79 tracker+
+   7324 swerve    20   0 1195328 113056  39100 S  10.0   1.4   0:15.74 game_ad+
+   7525 swerve    20   0 1161920  82220  39528 S  10.0   1.0   0:03.98 behavio+
+   8448 swerve    20   0    8348   5220   3184 R  10.0   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.11 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.38 rcu_pre+
+=== 20:13:46 sample 21
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2238        4780          17        1099        5693
+Swap:           1023           0        1023
+top - 20:13:46 up 49 min,  4 users,  load average: 2.00, 1.74, 1.12
+Tasks: 250 total,   1 running, 249 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 11.6 us,  2.3 sy,  0.0 ni, 86.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4780.0 free,   2238.5 used,   1099.6 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5693.4 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7528 swerve    20   0 1144316 131784  44260 S  18.2   1.6   0:30.32 event_r+
+   7263 swerve    20   0 1118940 108952  39168 S   9.1   1.3   0:20.23 base_no+
+   7324 swerve    20   0 1195328 113056  39100 S   9.1   1.4   0:16.42 game_ad+
+   7522 swerve    20   0 1100056  81480  40680 S   9.1   1.0   0:02.88 map_ser+
+   7523 swerve    20   0 1475060 108176  45936 S   9.1   1.3   0:07.84 control+
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.11 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.38 rcu_pre+
+     16 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+
+=== 20:13:56 sample 22
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2238        4779          17        1099        5692
+Swap:           1023           0        1023
+top - 20:13:57 up 49 min,  4 users,  load average: 3.40, 2.06, 1.24
+Tasks: 251 total,   1 running, 250 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  9.1 us,  4.5 sy,  0.0 ni, 86.4 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4779.4 free,   2239.1 used,   1099.7 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5692.8 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7263 swerve    20   0 1118940 108952  39168 S   9.1   1.3   0:21.09 base_no+
+   7523 swerve    20   0 1475060 108176  45936 S   9.1   1.3   0:08.19 control+
+   7526 swerve    20   0 1197756 106860  57644 S   9.1   1.3   0:05.50 bt_navi+
+   7528 swerve    20   0 1144316 131784  44260 S   9.1   1.6   0:31.65 event_r+
+   8497 swerve    20   0    9312   5228   3184 R   9.1   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.12 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.38 rcu_pre+
+     16 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+
+=== 20:14:07 sample 23
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2239        4778          17        1099        5692
+Swap:           1023           0        1023
+top - 20:14:07 up 50 min,  4 users,  load average: 3.11, 2.04, 1.24
+Tasks: 251 total,   2 running, 249 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 11.4 us,  2.3 sy,  0.0 ni, 86.4 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4778.2 free,   2240.3 used,   1099.7 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5691.6 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7526 swerve    20   0 1197756 106860  57644 S  18.2   1.3   0:05.74 bt_navi+
+   7263 swerve    20   0 1118940 108952  39168 S   9.1   1.3   0:21.95 base_no+
+   7323 swerve    20   0 1121956 111228  38948 S   9.1   1.4   0:09.82 tracker+
+   7324 swerve    20   0 1195328 113056  39100 S   9.1   1.4   0:17.78 game_ad+
+   7528 swerve    20   0 1144316 131784  44260 S   9.1   1.6   0:32.99 event_r+
+   8520 swerve    20   0    8948   5240   3184 R   9.1   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.13 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.38 rcu_pre+
+=== 20:14:17 sample 24
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2241        4776          17        1099        5690
+Swap:           1023           0        1023
+top - 20:14:17 up 50 min,  4 users,  load average: 2.64, 1.99, 1.23
+Tasks: 251 total,   1 running, 250 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 11.6 us,  2.3 sy,  0.0 ni, 86.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4777.0 free,   2241.5 used,   1099.7 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5690.4 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7263 swerve    20   0 1118940 108952  39168 S  18.2   1.3   0:22.80 base_no+
+   7528 swerve    20   0 1144316 131784  44260 S  18.2   1.6   0:34.32 event_r+
+   7265 swerve    20   0 1142364  75132  33788 S   9.1   0.9   0:06.86 ekf_node
+   7324 swerve    20   0 1195328 113056  39100 S   9.1   1.4   0:18.46 game_ad+
+   7524 swerve    20   0 1574568 131924  46552 S   9.1   1.6   0:25.28 planner+
+   7525 swerve    20   0 1161920  82220  39528 S   9.1   1.0   0:04.70 behavio+
+   7526 swerve    20   0 1197756 106860  57644 S   9.1   1.3   0:05.96 bt_navi+
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.13 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+=== 20:14:27 sample 25
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2240        4778          17        1099        5691
+Swap:           1023           0        1023
+top - 20:14:27 up 50 min,  4 users,  load average: 2.46, 1.97, 1.24
+Tasks: 250 total,   1 running, 249 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  9.1 us,  4.5 sy,  0.0 ni, 86.4 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4777.0 free,   2241.5 used,   1099.7 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5690.4 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7528 swerve    20   0 1144316 131784  44260 S  18.2   1.6   0:35.67 event_r+
+   7263 swerve    20   0 1118940 108952  39168 S   9.1   1.3   0:23.66 base_no+
+   7324 swerve    20   0 1195328 113056  39100 S   9.1   1.4   0:19.14 game_ad+
+   7525 swerve    20   0 1161920  82220  39528 S   9.1   1.0   0:04.88 behavio+
+   7527 swerve    20   0 1230832  80168  36144 S   9.1   1.0   0:05.13 lifecyc+
+   8567 swerve    20   0    8200   5232   3184 R   9.1   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.13 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.39 rcu_pre+
+=== 20:14:37 sample 26
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2240        4777          17        1099        5691
+Swap:           1023           0        1023
+top - 20:14:38 up 50 min,  4 users,  load average: 2.16, 1.92, 1.23
+Tasks: 250 total,   2 running, 248 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  9.5 us,  2.4 sy,  0.0 ni, 88.1 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4773.9 free,   2244.5 used,   1099.7 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5687.4 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+      1 root      20   0   26808  17588  10908 S   9.1   0.2   0:03.15 systemd
+   7263 swerve    20   0 1118940 108952  39168 R   9.1   1.3   0:24.52 base_no+
+   7323 swerve    20   0 1121956 111228  38948 S   9.1   1.4   0:10.86 tracker+
+   7528 swerve    20   0 1144316 131784  44260 S   9.1   1.6   0:37.01 event_r+
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.39 rcu_pre+
+     16 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+
+     17 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+
+     18 root      rt   0       0      0      0 S   0.0   0.0   0:00.00 migrati+
+=== 20:14:48 sample 27
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2238        4779          17        1099        5693
+Swap:           1023           0        1023
+top - 20:14:48 up 50 min,  4 users,  load average: 2.22, 1.94, 1.24
+Tasks: 250 total,   1 running, 249 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 14.0 us,  2.3 sy,  0.0 ni, 83.7 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4777.7 free,   2240.7 used,   1099.7 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5691.2 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7263 swerve    20   0 1118940 108952  39168 S   9.1   1.3   0:25.37 base_no+
+   7323 swerve    20   0 1121956 111228  38948 S   9.1   1.4   0:11.21 tracker+
+   7523 swerve    20   0 1475060 108176  45936 S   9.1   1.3   0:09.96 control+
+   7525 swerve    20   0 1161920  82220  39528 S   9.1   1.0   0:05.24 behavio+
+   7528 swerve    20   0 1144316 131784  44260 S   9.1   1.6   0:38.35 event_r+
+   8613 swerve    20   0    8992   5228   3184 R   9.1   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.15 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.39 rcu_pre+
+=== 20:14:58 sample 28
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2242        4775          17        1099        5689
+Swap:           1023           0        1023
+top - 20:14:58 up 50 min,  4 users,  load average: 2.04, 1.91, 1.24
+Tasks: 250 total,   1 running, 249 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 11.6 us,  2.3 sy,  0.0 ni, 86.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4775.3 free,   2243.1 used,   1099.7 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5688.8 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7528 swerve    20   0 1144316 131784  44260 S  18.2   1.6   0:39.71 event_r+
+   7324 swerve    20   0 1195328 113056  39100 S   9.1   1.4   0:21.16 game_ad+
+   8636 swerve    20   0    8800   5224   3184 R   9.1   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.15 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.39 rcu_pre+
+     16 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+
+     17 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+
+     18 root      rt   0       0      0      0 S   0.0   0.0   0:00.00 migrati+
+=== 20:15:08 sample 29
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2242        4776          17        1099        5689
+Swap:           1023           0        1023
+top - 20:15:08 up 51 min,  4 users,  load average: 2.32, 1.98, 1.27
+Tasks: 249 total,   2 running, 247 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 11.4 us,  4.5 sy,  0.0 ni, 84.1 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4774.5 free,   2244.0 used,   1099.8 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5687.9 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   7324 swerve    20   0 1195328 113056  39100 S   9.1   1.4   0:21.83 game_ad+
+   7522 swerve    20   0 1100056  81480  40680 S   9.1   1.0   0:03.78 map_ser+
+   7524 swerve    20   0 1574568 131924  46552 S   9.1   1.6   0:26.47 planner+
+   7527 swerve    20   0 1230832  80168  36144 S   9.1   1.0   0:05.89 lifecyc+
+   7528 swerve    20   0 1144316 131784  44260 S   9.1   1.6   0:41.07 event_r+
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.16 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.39 rcu_pre+
+     16 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+
+=== 20:15:18 sample 30
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+Can't open device file: /dev/vcio
+Try creating a device file with: sudo mknod /dev/vcio c 100 0
+               total        used        free      shared  buff/cache   available
+Mem:            7931        2237        4781          17        1099        5694
+Swap:           1023           0        1023
+top - 20:15:19 up 51 min,  4 users,  load average: 3.00, 2.13, 1.33
+Tasks: 249 total,   1 running, 248 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 11.4 us,  4.5 sy,  0.0 ni, 84.1 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7931.9 total,   4779.5 free,   2238.9 used,   1099.8 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   5693.0 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   1959 gdm-gre+  20   0 4053352 228788 118152 S  18.2   2.8   0:05.62 gnome-s+
+   7528 swerve    20   0 1144316 131784  44260 S  18.2   1.6   0:42.44 event_r+
+     57 root      20   0       0      0      0 I   9.1   0.0   0:01.65 kworker+
+   7263 swerve    20   0 1118940 108952  39168 S   9.1   1.3   0:27.93 base_no+
+   8682 swerve    20   0    8476   5228   3184 R   9.1   0.1   0:00.01 top
+      1 root      20   0   26808  17588  10908 S   0.0   0.2   0:03.17 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      8 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     11 root      20   0       0      0      0 I   0.0   0.0   0:01.21 kworker+
+     13 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+     14 root      20   0       0      0      0 S   0.0   0.0   0:00.02 ksoftir+
+     15 root      20   0       0      0      0 I   0.0   0.0   0:00.40 rcu_pre+
+     16 root      20   0       0      0      0 S   0.0   0.0   0:00.00 rcu_exp+

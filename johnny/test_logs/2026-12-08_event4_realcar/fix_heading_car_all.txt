@@ -1,0 +1,12 @@
+car         passed 14/20  4 trades 20/20  exited 20/20  restarts 0  invalid beeps 0  own contacts 0  median time 175 s  max pose err 1.31 m
+            results {'exited': 20}
+all         passed 18/20  4 trades 20/20  exited 20/20  restarts 0  invalid beeps 0  own contacts 0  median time 172 s  max pose err 1.96 m
+            results {'exited': 20}
+car 0 exited; visited=4; score=pending_penalty trades 4 contacts {} restarts 0 ['far 2.69'] 177.36
+car 5 exited; visited=4; score=pending_penalty trades 4 contacts {} restarts 0 ['far 2.57'] 185.08
+car 6 exited; visited=4; score=pending_penalty trades 4 contacts {} restarts 0 ['far 2.47'] 190.8
+car 8 exited; visited=4; score=pending_penalty trades 4 contacts {} restarts 0 ['far 2.53'] 188.32
+car 10 exited; visited=4; score=pending_penalty trades 4 contacts {} restarts 0 ['far 2.52'] 185.96
+car 11 exited; visited=4; score=pending_penalty trades 4 contacts {} restarts 0 ['far 2.58'] 191.04
+all 3 exited; visited=4; score=pending_penalty trades 4 contacts {} restarts 0 ['far 2.68'] 175.76
+all 15 exited; visited=4; score=pending_penalty trades 4 contacts {} restarts 0 ['far 2.64'] 178.12
