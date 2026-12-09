@@ -152,3 +152,4 @@ goal_follower blocked recovery dced78e (**default OFF**, `blocked_backup_s` 3.0 
 **out_of_bounds** with pose error 8-9 m and route reverse 3.7-4.7 m. NOTE: that run had the other laptop terminal's
 uncommitted trader.py PERCEPTION_WAIT_S (on) + post_fit.py in the working tree. Next: trace s65 _bk (where does the pose
 jump: a post fit after the back-up?) once the PostLocalizer jump gate lands, then pair car_creep_blk vs _bk on seeds 0-79.
+s56 (PHS 1.2) _bk: un-sticks too (safety 389.5 -> 6.5 s) but still times out (stopped 358 s, longest stall 116 s in GO_TO_POST, route reverse 3.79 m, far 9.44 m): same pattern.
