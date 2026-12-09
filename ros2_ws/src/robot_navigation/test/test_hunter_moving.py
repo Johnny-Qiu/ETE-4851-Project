@@ -172,6 +172,7 @@ def test_moving_closing_gap_with_occlusion_and_track_dropout():
     # Scenario dimensions, not new robot measurements. For these aligned
     # rectangles the independently known exterior gap is centre distance-.37.
     hunter = Hunter(length=.34, width=.24, feedback_rate_hz=25)
+    hunter.shot_back_m = 0.  # exact track centre here; shot_back_m corrects the LiDAR face-centroid bias
     shots = []
     saw_blocked_closing_gap = saw_dropout_hold = False
     for step in range(201):
