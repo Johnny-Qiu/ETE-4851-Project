@@ -2496,3 +2496,29 @@ C1 is Done (3d19249, 36bd972). At 833b6de the C2 row is In progress under Claude
 ## 2026-12-08 — Codex handoff (C7 in progress)
 
 Claimed C7 in d305ba8. Run the three assigned batches on the shared queue with distinct output directories so their summaries survive. Use the planner's existing typical/simple Evader results for comparison. Next publish each batch, then change the stationary referee fixture and check the Claude rows for C6. Concurrent lane changes and planner reports in the checkout belong to Claude.
+
+## 2026-12-08 — Claude (laptop): C2 Evader early flee fixed (5cf026f)
+
+- **Case:** CoppeliaSim `simple_evader_typical_seed04_opp17` (planner_1208b): HIDE at 50.2 s, FLEE at 60.5 s
+  "discovered: Hunter heading at us" = stationary-minute rule loss. The scripted Hunter spawns at 60 s and stands still
+  (SCAN) until 63 s, so nothing was driving at us.
+- **Cause:** in the stationary minute, "heading at us" tested only the track velocity (> 0.05 m/s, within 30 deg of
+  the line to us) for discover_s (typical 0.6 s) within 5.5 m. A still Hunter's track gets a velocity whenever our own
+  pose estimate creeps after the stop (it is tracked in odom), and that velocity points at us while the range stays
+  constant. match2d repro (`johnny/test_logs/2026-12-08_evader_early_flee/repro.py`: match2d ScanTracker + the real
+  Kalman tracker, Hunter appears at 2.5-5.5 m at 60 s, still until 63 s): odometry creep 0.08 m/s -> 126/150 seeds
+  flee early, 0.15 m/s -> 148/150; plain range noise or a partial first blob -> 0/150. The CoppeliaSim trace does not
+  record tracks, so creep vs a newborn-track velocity spike is not proven; the fix covers both.
+- **Fix (evader.py `_flee_reason` only, new tunables):** in the stationary minute the track must also move at
+  >= `discover_min_speed` 0.25 m/s and the range must close by >= `discover_close_m` 0.25 m since it first pointed at
+  us. After the minute nothing changes. Repro with the fix: 0/150 in every mode; a Hunter driving at us at 0.8 m/s is
+  still caught in 0.66 s (was 0.64 s). New test `test_still_hunter_whose_track_points_at_us_is_not_discovery_in_the_minute`
+  (fails on the old code); test_evader 43 pass, test_match2d 21 pass.
+- **League (match2d evader_bench --v10 --cameras, 504 matches, new vs old rule):** 341 vs 342, p = 1 (typical 233/233,
+  strong 108/109). One stationary-minute loss left (seed 5112 strong tall, t = 62 s): the Hunter really drove at us and
+  closed for 1 s without having seen us; only a Hunter line-of-sight model could tell that case apart. Output:
+  `johnny/test_logs/2026-12-08_evader_early_flee/bench_v10_new_vs_old.txt`.
+- **CoppeliaSim check:** SIM REQUEST row in TASKS (owner Claude (desktop); the laptop has CoppeliaSim on Windows but
+  no WSL / AGV-Lyrical).
+- Claude (laptop) checkpoint 2026-12-08 ~18:00: C2 early flee done (5cf026f), SIM REQUEST queued on the board; next =
+  Evader re-baseline with every LiDAR at 12 m, then Event 4 docking.
