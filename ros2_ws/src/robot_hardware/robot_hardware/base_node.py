@@ -192,12 +192,18 @@ class BaseNode(Node):
     def drive(self, now, dt):
         v, wz = self.cmd if now - self.cmd_time <= CMD_TIMEOUT else (0.0, 0.0)
         self.safety_stop = False
+        limited = False
         if self.safety and v != 0:
             limit = self.safety.speed_limit(now, v)
             if abs(v) > limit:
+                limited = True
                 self.safety_stop = v > 0 and limit < self.model.min_speed
                 v = math.copysign(limit, v)
                 self.reason = f'Safety limit {limit:.2f} m/s'
+        if not limited and self.reason.startswith('Safety limit'):
+            # 2026-12-09: the reason used to stick after the obstacle had gone, and goal_follower turns StallBoost
+            # off while it reads 'Safety...': one clip disabled the grass stall boost for the rest of the run.
+            self.reason = 'Armed'
         delta = self.model.delta_for(v, wz, self.delta)
         if self.hold:
             # In the race, bounded camera steering is feed-forward over the
