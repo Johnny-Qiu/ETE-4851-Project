@@ -2753,3 +2753,10 @@ Done: 235d7f2 and d1e5906. The offline audit found 0/56 changed C7 comparison ve
   johnny/test_logs/2026-12-08_event4_realcar/phs_sweep_seeds0-19.txt); the Trader switches to the staging goal before the follower's
   own yaw retry backs up. **Next:** fresh seeds 20-39 (car, car_drift4, car_stall20 + floor) running; change the constant only if they
   agree. **Uncommitted:** none.
+- Claude (laptop T1) checkpoint 2026-12-09 ~01:10 (supersedes ~00:45). **Done:** 13dc17b trader.py `PRESTAGE_HEADING_SIMPLE_RAD` 0.6 -> 0.8
+  (controller:=simple only; Nav2 keeps 0.35; event_node unchanged, it imports the constant). Fresh seeds 20-39 confirm: car 12 -> 20/20,
+  car_drift4 13 -> 15, car_stall20 + TRADER_MIN_REQUEST 0.25 9 -> 20; 1.0 ties (README table in
+  johnny/test_logs/2026-12-08_event4_realcar/). nav tests 293 pass (test_camera_geometry needs robot_description: laptop env only).
+  **Desktop: trader.py + test_trader_prestage.py changed on johnny/dev (13dc17b), cherry-pick to sim/event3 if CoppeliaSim Trader runs
+  should use it.** Earlier: post_fit_check.py + J37 (a767bca, 2bfb696), realcar `car_drift4` mode (46f863d). **Next:** car_drift4 route
+  failures (2.0-2.2 m reverse budget after drift); replay J37 scans when Johnny sends them. **Uncommitted:** none.
