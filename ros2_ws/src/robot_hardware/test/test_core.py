@@ -248,6 +248,42 @@ class Safety(unittest.TestCase):
         from robot_hardware.safety import to_base
         self.assertLess(to_base(MOUNT, 1.0, math.radians(30))[1], 0)
 
+    def test_margin_stops_without_creep(self):
+        """Default (creep 0): a wall 0.08 m ahead of the bumper (inside the 0.10 m margin) stops even a 0.08 m/s dock."""
+        s = SafetyReflex(MOUNT)
+        s.update_scan(0.0, *self.scan_with([(0.25, 0.0)]))
+        self.assertAlmostEqual(s.clear_distance, 0.08, delta=0.01)
+        self.assertEqual(s.speed_limit(0.0, 0.08), 0.0)
+
+    def test_creep_lets_the_dock_through(self):
+        s = SafetyReflex(MOUNT, creep_mps=0.10)
+        for clear in (0.5, 0.15, 0.08, 0.04):        # bumper -> wall
+            s.update_scan(0.0, *self.scan_with([(0.17 + clear, 0.0)]))
+            self.assertGreaterEqual(s.speed_limit(0.0, 0.08), 0.08, clear)
+        s.update_scan(0.0, *self.scan_with([(0.18, 0.10)]))    # 0.01 m ahead of the bumper, off-axis (seen past range_min): stop
+        self.assertAlmostEqual(s.clear_distance, 0.01, delta=0.005)
+        self.assertEqual(s.speed_limit(0.0, 0.08), 0.0)
+        s.update_scan(0.0, *self.scan_with([(0.25, 0.0)]))
+        self.assertEqual(s.speed_limit(0.0, 0.3), 0.0)                 # faster than the creep: old rule (stop)
+
+    def test_creep_robot_at_cruise_still_stops(self):
+        """A robot 0.3 m ahead: a 1.0 m/s request is still cut to what can stop (creep only covers <= 0.10)."""
+        s0, s1 = SafetyReflex(MOUNT), SafetyReflex(MOUNT, creep_mps=0.10)
+        for s in (s0, s1):
+            s.update_scan(0.0, *self.scan_with([(0.47, 0.0)]))
+        self.assertEqual(s0.speed_limit(0.0, 1.0), s1.speed_limit(0.0, 1.0))
+        self.assertLess(s1.speed_limit(0.0, 1.0), 0.5)
+        for s in (s0, s1):
+            s.update_scan(0.0, *self.scan_with([(0.25, 0.0)]))
+        self.assertEqual(s1.speed_limit(0.0, 1.0), 0.0)
+
+    def test_creep_stale_scan_and_reverse_unchanged(self):
+        s = SafetyReflex(MOUNT, creep_mps=0.10)
+        self.assertEqual(s.speed_limit(0.0, 0.08), 0.0)                # never saw a scan
+        s.update_scan(0.0, *self.scan_with([]))
+        self.assertEqual(s.speed_limit(1.0, 0.08), 0.0)                # 1 s old
+        self.assertEqual(s.speed_limit(1.0, -0.08), s.reverse_cap)
+
     def test_stale_scan_and_reverse(self):
         s = SafetyReflex(MOUNT)
         self.assertEqual(s.speed_limit(0.0, 1.0), 0.0)  # never saw a scan

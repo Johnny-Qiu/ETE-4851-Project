@@ -10,11 +10,15 @@ Builds the /simulation/game_observations JSON from what the real car has:
   every LiDAR scan near a post fits the known U outline and gives the same fields the simulation oracle does
   (back_wall_distance_m, lateral_m, yaw_error_rad, lidar_clear); `seen` in seconds since the start, as tracks.
   Without a localizer: {} (the Trader then never docks).
-- blocked_for: 0 (Nav2 blocked time not wired yet).
+- blocked_for (2026-12-09): seconds we have wanted to drive forward while base_node's LiDAR safety reflex held the car
+  at a stop (drive/status `safety_stop`, continuously), or NO_PROGRESS_S right after the simple follower aborted
+  with "no progress". The Trader re-orders its posts when this passes 5 s (a robot parked in our way).
 - hit_confirmed: latched by the operator/referee service /game/hit_confirmed.
 """
 import math
 
+NO_PROGRESS_S = 10.0     # goal_follower progress_s: an abort for no progress means at least this long stuck
+STATUS_MAX_AGE_S = 1.5   # drive/status comes at 2 Hz; older = unknown = not blocked
 
 class GameCore:
     def __init__(self, posts, occupied_radius=0.45, max_track_age=0.5, localizer=None):
@@ -27,6 +31,9 @@ class GameCore:
         self.hit = False
         self.tracks_msg = None
         self.warnings = []
+        self.safety_since = None  # first drive/status time of the current continuous safety stop
+        self.status_time = None
+        self.no_progress_at = None
 
     def start(self, now):
         if self.start_time is None:
@@ -36,9 +43,33 @@ class GameCore:
     def reset(self):
         self.start_time = None
         self.hit = False
+        self.safety_since = self.status_time = self.no_progress_at = None
 
     def confirm_hit(self):
         self.hit = True
+
+    def set_drive_status(self, now, status):
+        """base_node /drive/status (dict). `safety_stop`: the reflex cut a forward request to a stop this tick."""
+        self.status_time = now
+        if status.get('safety_stop'):
+            if self.safety_since is None:
+                self.safety_since = now
+        else:
+            self.safety_since = None
+
+    def set_follower_status(self, now, status):
+        """goal_follower/status (dict, controller:=simple). Only a no-progress abort counts."""
+        state = str(status.get('state', ''))
+        if state.startswith('ABORTED') and 'progress' in state:
+            self.no_progress_at = now
+
+    def blocked_for(self, now):
+        b = 0.0
+        if self.safety_since is not None and self.status_time is not None and now - self.status_time <= STATUS_MAX_AGE_S:
+            b = now - self.safety_since
+        if self.no_progress_at is not None and now - self.no_progress_at <= STATUS_MAX_AGE_S:
+            b = max(b, NO_PROGRESS_S)
+        return round(b, 2)
 
     def set_tracks(self, msg):
         """msg: dict from /perception/tracks ({'stamp', 'frame', 'tracks'})."""
@@ -97,4 +128,4 @@ class GameCore:
     def observation(self, now):
         tracks = self.tracks(now)
         return dict(start=self.start_time is not None, tracks=tracks, occupied_posts=self.occupied(tracks),
-                    tags=self.tags(now), blocked_for=0.0, hit_confirmed=self.hit)
+                    tags=self.tags(now), blocked_for=self.blocked_for(now), hit_confirmed=self.hit)
