@@ -2976,3 +2976,52 @@ Top 3 sinks: DOCK, UNDOCK, DEPART_TURN (about 19 of the ~25 s per post).
 - Next lever after that, not built: a hide yaw tangential to the boundary.
 - Also waiting: Johnny's J29/J30/J38 logs. Run `python3 johnny/diagnostics/event_run_report.py --test J..` on them
   (usage in NEXT_TESTS).
+
+## 2026-12-09 11:30 - Desktop planner (7c) checkpoint + HANDOVER: the laptop session is master planner from now on
+
+Johnny is at school ~12:00-19:00 and clears the desktop terminals. Master planner = laptop session
+(autonomous-ground-vehicle-47). Desktop simq runner stays up (pid 14944, idle, both lanes empty at 11:25).
+
+**Done today (all on sim/event3 and johnny/dev):**
+- Pi code: dev = sim/event3 lineage; 202 tests pass at b83cb3d; pre-flight of every Friday launch PASS (93, 7b3f34b).
+- base_node `safety_creep_mps` (Event 4 = 0.10) + game_core blocked_for wired (55, 75fbfb8); 'Safety limit' reason now
+  clears (StallBoost was off after the first clip, f91847e). J38 = full hand-started Event 4 stack incl.
+  `game_car.launch.py post_localize:=true` (REQUIRED) + game_go --go + `johnny/diagnostics/event_run_report.py` (55).
+- Event 4 localization (laptop T1): PERCEPTION_WAIT_S 6 s (8f3b968), PostLocalizer turn guard 0.2 rad/s default
+  (a3b810f): trader2d traffic s0-39 38/40 passed, 40/40 four trades.
+- Evader decisions: "Evader vs" = typical for every team incl. the strong stereo-camera robot (55, 2a0732c match2d
+  strong_hybrid); deploy stays 1.0, FLEE 1.5 (deploy 1.5 5/10 vs 7/10 in CoppeliaSim, 1.25 no gain; 498a543 option off);
+  FLEE clearance audit clean (7fba65b). Follower detour/back-up recoveries landed default OFF, not on the Friday path.
+- E4N: Trader runs natively with controller:=simple (93, 1c848f6/03c3449). James: s20261201 n4 4/4, s20261202 n10
+  10/10 (40/40 trades, beeps 0.055-0.067 m, 0 contacts) but every heat 270-274 s.
+
+**Open, in priority order (for the laptop planner):**
+1. **Johnny's grass results** (J24 -> J34 -> J36/J37/J35 -> J38 -> J31 -> J29/J30 -> J32 at the Event 2 slot): after each
+   J29/J30/J38 run, `python3 johnny/diagnostics/event_run_report.py --test J..` on the Pi (or on the pushed
+   ~/logs/game_go_*.jsonl + event log). J38 decides Friday's Event 4 launch (creep 0.10 vs safety:=false).
+2. **E4N 272 s vs trader2d ~172 s** (93 PARTIAL, SHARED_NOTES ~10:00): uniform ~25 s/post in DOCK/UNDOCK/DEPART_TURN;
+   hypothesis = the CoppeliaSim base honours 0.08 m/s requests while the real car's 15 % throttle floor makes them
+   ~0.2 m/s -> verify with `johnny/test_logs/2026-12-09_e4n_timing/legs.py` / `dock.py`; if confirmed, fix the SIM base
+   (harness only), not trader.py. J35 measures the real DOCK speed.
+3. **E4N traffic 0/4 (James 7bd1040):** we drive into the slower rival on the shared first-post leg: the native harness
+   has no base_node LiDAR reflex (trader2d with the reflex: 0 own contacts). Next: emulate the reflex in the native harness
+   (or accept trader2d as the traffic evidence) - planner decides.
+4. **trader2d held-out s100-199 (James 97f5e50/96243a1):** car_creep 85/100, 9 timeouts = centreline-block deadlock
+   (reflex holds 230-400 s; blocked_for fires but the Trader never backs off the block). Laptop's next: pair the follower
+   blocked recovery (`blocked_backup_s` / `blocked_detour_s`, both default off) with turn guard 0.2 on seeds 0-79 +
+   100-199; enabling either on the car needs a grass check.
+5. **T5 Evader flee-direction lever (unowned; 55 hit its usage limit before building it):** losses s4/s7/s13/s16 = flee
+   leg within 6-11 deg of the Hunter bearing (wins 32-47 deg). Design (55): evader.py FLEE branch (~l.957), kwarg
+   `flee_away_deg` (0 = off, try 45): on the FIRST FLEE route, if |bearing(first leg) - bearing(Hunter)| < flee_away_deg,
+   insert a waypoint ~2.5 m out at Hunter bearing +-90 deg (across) or +-135 deg (away-across), inside(p, 0.6), clear of
+   covers, pick the lower plan_escape cost side, HOLD it (no replan) until within 0.5 m or ~3 s. Plumbing like
+   evader_deploy_speed (498a543: kwarg + event_node `evader_flee_away_deg` + events/events_car arg + CoppeliaSim env).
+   Bench: friday_hunter_twin.py --forced-hide s13 `13.19,0.76,-158`, s16 `-13.17,0.97,15`, seed04 `12.69,-0.93,-164`,
+   seed07 `-0.8,13.2,-68`; hybrid_bench.py `--cell typical --setting typical --setting "away=typical:flee_away_deg=45"`
+   s5000-5059; CoppeliaSim 17 cm seeds 4,7,13,16 + 1,3,15,17 with/without. Logic freeze Thu 20:00.
+6. **Waiting on Johnny:** Event 4 heat length + missed-post penalty (traffic heats ~201 s in trader2d; OCCUPIED_WAIT_S 25 s
+   stays until known); J38 creep vs safety off; J31 confirms 1.5 m/s; J33 is a REFIT (cameras moved higher).
+
+**Rules that held up today:** one simulator owner per machine (James's desktop = Event 4 native, this desktop = Event 3 +
+benches via simq); CoppeliaSim cannot test anything that needs base_node (reflex, creep, blocked detour); stage files by
+name; land code through scratch worktrees; write the planner heartbeat every tick or the watchdog starts a second planner.
