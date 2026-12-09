@@ -1,0 +1,252 @@
+"""trader2d with the real car's imperfections: can the Trader dock on Friday with what the car really has?
+
+trader2d.py gives the Trader a perfect pose and oracle tags and drives an ideal car. The real car (2026-12-08) has:
+- no tag detector: game_core sent tags={}. New: robot_perception/post_fit.py fits the known U-post outline to the
+  LiDAR scan (PostLocalizer) and fills the same tag fields;
+- odometry-only pose in the map (map -> odom is static at the start pose; wheel scale error, gyro-only heading
+  drift). New: PostLocalizer corrects map -> odom from every good post fit;
+- open-loop throttle: a 0.08 m/s request gets the 15 % minimum throttle = ~0.22 m/s on grass (drive_model.py);
+  steering lag (J6 0.21 s), command latency, LiDAR at 10 Hz with ~0.1 s latency.
+
+Switches (RealCarConfig): `plant` (the drive), `pose` (odometry drift), `fit` (LiDAR fit tags instead of the oracle),
+`localize` (post-fit map correction; the fit's tags come from the corrected pose, so `fit` needs it). MODES below:
+oracle = trader2d as is; plant = drive only; drift = odometry drift with oracle tags and no fix; all = Friday's car.
+
+    python simulation/trader2d/realcar.py --seeds 20                  # oracle vs real car, side by side
+    python simulation/trader2d/realcar.py --seed 3 -v --modes all     # one heat, state log
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import math
+import multiprocessing as mp
+import random
+import sys
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(ROOT / 'ros2_ws' / 'src' / 'robot_perception'))
+sys.path.insert(0, str(ROOT / 'ros2_ws' / 'src' / 'robot_navigation'))
+
+import trader2d  # noqa: E402
+from trader2d import POSTS, SIZE, TraderConfig, TraderRun  # noqa: E402
+from robot_navigation.goal_follower import Follower, FollowerConfig, field_obstacles  # noqa: E402
+from robot_perception.post_fit import PostLocalizer, compose, invert, simulate_scan, wrap  # noqa: E402
+
+GRASS_MIN_MPS = .216      # drive_model: speed_for(min_moving_throttle 0.15) on grass (0.5 -> 0.72 m/s, linear)
+
+
+@dataclass
+class RealCarConfig:
+    plant: bool = True              # minimum throttle, steering lag, command latency
+    pose: bool = True               # Trader / navigation see odometry (drifting), not the truth
+    fit: bool = True                # tags from the LiDAR post fit (else the oracle, on the believed pose)
+    localize: bool = True           # post fits correct map -> odom
+    min_speed: float = GRASS_MIN_MPS   # any request 0.05 .. min_speed becomes min_speed (open-loop 15 % throttle)
+    stall_speed: float = 0.         # requests below this do not move the car at all (15 % stalls on grass?)
+    steer_lag_s: float = .21        # first-order curvature lag (J6)
+    cmd_delay_steps: int = 2        # 2 x 40 ms command path (event_node -> base node -> MCU)
+    odo_scale: float = 1.03         # wheel odometry reads 3 % long (grass slip)
+    yaw_scale: float = 1.02         # gyro scale error
+    gyro_bias_dpm: float = 2.       # heading drift, deg per minute (FW10 gyro-only BNO055; not measured)
+    scan_hz: float = 10.
+    scan_latency_s: float = .1
+    noise_m: float = .015           # LiDAR range noise, 1 sigma
+    gain: float = .5                # PostLocalizer correction gain per good scan
+    nav: str = 'stand_in'           # 'stand_in' = trader2d's TraderFollower; 'follower' = the real car's
+                                    # goal_follower.Follower (controller:=simple) with event_node's goal re-send
+    follower: dict = field(default_factory=dict)   # FollowerConfig overrides
+
+
+class FollowerNav:
+    """goal_follower.Follower behind trader2d's nav interface, with event_node's action semantics: a goal that ends
+    (SUCCEEDED / ABORTED) is re-sent by event_node at most once a second while the Trader still asks for it."""
+
+    def __init__(self, run, obstacles, cfg):
+        self.run = run
+        self.f = Follower(FollowerConfig(**cfg), obstacles)
+        self.goal = None
+        self.sent = -math.inf
+        self.path = []
+        self.reverse_left = 0.
+        self.ends = collections.Counter()
+
+    def set_goal(self, goal):
+        self.goal = goal
+        if goal is None:
+            self.f.clear()
+        else:
+            self.f.set_goal(goal)
+            self.sent = self.run.t
+
+    def command(self, pose, v, speed_limit, obstacles):
+        if self.goal is None:
+            return 0., 0.
+        out_v, k, state = self.f.command(pose, v, speed_limit, self.run.t)
+        if state == 'SUCCEEDED' or state.startswith('ABORTED'):
+            if self.f.state != getattr(self, '_last', None):
+                self.ends[state.split(':')[0]] += 1
+            if self.run.t - self.sent >= 1.:
+                self.f.set_goal(self.goal)
+                self.sent = self.run.t
+        self._last = self.f.state
+        return out_v, k
+
+
+class RealCarRun(TraderRun):
+    def __init__(self, cfg: TraderConfig | None = None, real: RealCarConfig | None = None):
+        self.real = real or RealCarConfig()
+        super().__init__(cfg)
+        r = self.real
+        self.rng2 = random.Random(f'realcar/{self.cfg.seed}')
+        # odometry starts at 0 where the car is; map <- odom = the start pose (game_car.launch.py's static TF)
+        self.odom = (0., 0., 0.)
+        self.loc = PostLocalizer(POSTS, start_correction=self.start, nose_offset=SIZE[0] / 2, gain=r.gain)
+        self.next_scan = 0.
+        self.pending = []           # (deliver_at, stamp, odom pose at stamp, angles, ranges)
+        self.cmds = collections.deque([(0., 0.)] * r.cmd_delay_steps)
+        self.k_act = 0.
+        self.max_pose_err = 0.
+        self.dock_pose_err = []     # |belief - truth| at each BEEP start
+        self.fits = 0
+        if r.nav == 'follower':
+            boxes = field_obstacles(POSTS) + list(self.blocks)
+            self.nav = FollowerNav(self, boxes, r.follower)
+
+    # ------------------------------------------------------------ sensing
+    def _odom_step(self):
+        """Integrate the car's true motion over the last step into the (imperfect) odometry."""
+        r, car, dt = self.real, self.car, self.cfg.dt
+        ds = car.v * dt * r.odo_scale
+        dyaw = car.w * dt * r.yaw_scale + math.radians(r.gyro_bias_dpm / 60.) * dt
+        x, y, yaw = self.odom
+        mid = yaw + dyaw / 2
+        self.odom = (x + ds * math.cos(mid), y + ds * math.sin(mid), wrap(yaw + dyaw))
+
+    def sense(self, pose):
+        r = self.real
+        if not r.pose:
+            belief = pose
+        else:
+            belief = self.loc.map_pose(self.odom)
+        if r.fit or r.localize:
+            if self.t + 1e-9 >= self.next_scan:
+                self.next_scan = self.t + 1. / r.scan_hz
+                near = [b for b in self.obstacles + [o[:5] for o in self.others]
+                        if math.hypot(b[0] - pose[0], b[1] - pose[1]) < self.loc.fit_range_m + 1.5]
+                if any(math.hypot(p['opening'][0] - pose[0], p['opening'][1] - pose[1]) < self.loc.fit_range_m + .5 for p in POSTS):
+                    ang, rng = simulate_scan(pose, near, self.rng2, lidar_x=trader2d.MOUNT['x_m'], noise_m=r.noise_m)
+                    self.pending.append((self.t + r.scan_latency_s, self.t, self.odom if r.pose else self._truth_as_odom(pose), ang, rng))
+            while self.pending and self.pending[0][0] <= self.t + 1e-9:
+                _, stamp, odo, ang, rng = self.pending.pop(0)
+                if not r.localize:
+                    keep = self.loc.correction
+                self.loc.update(stamp, odo, ang, rng)
+                if not r.localize:
+                    self.loc.correction = keep
+        if r.pose:
+            belief = self.loc.map_pose(self.odom)
+            err = math.hypot(belief[0] - pose[0], belief[1] - pose[1])
+            self.max_pose_err = max(self.max_pose_err, err)
+        if r.fit:
+            tags = self.loc.tags(self.t, self.odom if r.pose else self._truth_as_odom(pose))
+        else:
+            tags = super().sense(belief)[1]
+        return belief, tags
+
+    def _truth_as_odom(self, pose):
+        return compose(invert(self.loc.correction), pose)
+
+    # ------------------------------------------------------------ the drive
+    def actuate(self, target_v, k):
+        r = self.real
+        if r.plant:
+            self.cmds.append((target_v, k))
+            target_v, k = self.cmds.popleft()
+            if abs(target_v) < .05:
+                target_v = 0.
+            elif abs(target_v) < r.stall_speed:
+                target_v = 0.
+            elif abs(target_v) < r.min_speed:
+                target_v = math.copysign(r.min_speed, target_v)
+            self.k_act += (k - self.k_act) * min(1., self.cfg.dt / r.steer_lag_s)
+            k = self.k_act
+        self.car.step(target_v, k, self.cfg.dt)
+        self._odom_step()
+
+    def step(self):
+        before = self.state
+        ok = super().step()
+        if self.state != before and self.state and self.state.startswith('BEEP'):
+            b = self.loc.map_pose(self.odom) if self.real.pose else self.car.pose
+            self.dock_pose_err.append(round(math.hypot(b[0] - self.car.pose[0], b[1] - self.car.pose[1]), 3))
+        return ok
+
+    def summary(self):
+        s = super().summary()
+        s.update(max_pose_err_m=round(self.max_pose_err, 3), dock_pose_err_m=self.dock_pose_err,
+                 rejected_fits=self.loc.rejected, nav_ends=dict(getattr(self.nav, 'ends', {})))
+        return s
+
+
+MODES = {
+    'oracle': None,                                                    # trader2d as is
+    'plant': RealCarConfig(pose=False, fit=False, localize=False),
+    'drift': RealCarConfig(fit=False, localize=False),                 # oracle tags on a drifting pose, no fix
+    'all': RealCarConfig(),
+    'all_stall20': RealCarConfig(stall_speed=.25, min_speed=.30),      # if 15 % stalls and 20 % (~0.29 m/s) is needed
+    'all_drift4': RealCarConfig(gyro_bias_dpm=4., odo_scale=1.05),
+    'car': RealCarConfig(nav='follower'),                              # Friday: everything + controller:=simple
+}
+
+
+def run_one(args):
+    seed, mode, blocks = args
+    cfg = TraderConfig(seed=seed, blocks=blocks)
+    run = TraderRun(cfg) if MODES[mode] is None else RealCarRun(cfg, MODES[mode])
+    s = run.run()
+    s['mode'] = mode
+    s['log'] = run.log
+    return s
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--seeds', type=int, default=0)
+    ap.add_argument('--first-seed', type=int, default=0)
+    ap.add_argument('--seed', type=int, default=None)
+    ap.add_argument('--blocks', default='proposal')
+    ap.add_argument('--modes', default='oracle,plant,drift,all')
+    ap.add_argument('-v', action='store_true')
+    a = ap.parse_args(argv)
+    modes = a.modes.split(',')
+    seeds = [a.seed] if a.seed is not None else list(range(a.first_seed, a.first_seed + max(a.seeds, 1)))
+    jobs = [(s, m, a.blocks) for m in modes for s in seeds]
+    if len(jobs) <= 2:
+        rows = [run_one(j) for j in jobs]
+    else:
+        with mp.Pool() as pool:
+            rows = pool.map(run_one, jobs, chunksize=1)
+    for m in modes:
+        rs = [r for r in rows if r['mode'] == m]
+        n = len(rs)
+        print(f"{m:11s} passed {sum(r['passed'] for r in rs)}/{n}  4 trades {sum(r['trades'] == 4 for r in rs)}/{n}  "
+              f"exited {sum(r['exited'] for r in rs)}/{n}  restarts {sum(r['restarts'] for r in rs)}  "
+              f"invalid beeps {sum(len(r['invalid_beeps']) for r in rs)}  own contacts {sum(r['contact_steps'] > 0 for r in rs)}  "
+              f"median time {sorted(r['time_s'] for r in rs)[n // 2]:.0f} s"
+              + (f"  max pose err {max(r.get('max_pose_err_m', 0) for r in rs):.2f} m" if m != 'oracle' else ''))
+        results = collections.Counter(r['result'].split(';')[0] if r['result'] else None for r in rs)
+        print('            results', dict(results))
+        if a.v:
+            for r in rs:
+                print('\n'.join(r['log']))
+                print({k: v for k, v in r.items() if k != 'log'})
+    return rows
+
+
+if __name__ == '__main__':
+    main()

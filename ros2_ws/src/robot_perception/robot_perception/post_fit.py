@@ -117,6 +117,8 @@ class FitResult:
 
 def fit_post(angles, ranges, prior, post, lidar=(.1397, 0.), search_m=.5, search_rad=math.radians(12),
              inlier_m=.03, cap_m=.1):
+    # The coarse grid has at most 21 x 21 positions x 9 yaws whatever the window (step 0.05 m / 3 deg up to +-0.5 m /
+    # +-12 deg, coarser beyond); Gauss-Newton refines from there.
     """Fit the U to one scan. angles (M,) in the car frame (rad), ranges (M,) from the LiDAR at `lidar` (car frame);
     inf = no return, nan = unusable (self-hit). prior = the post's predicted pose in the car frame (odometry).
 
@@ -153,11 +155,12 @@ def _fit_post(angles, ranges, prior, post, lidar, search_m, search_rad, inlier_m
 
     # coarse grid, yaw turning about the predicted post centre
     cands = []
-    for dyaw in np.arange(-search_rad, search_rad + 1e-9, math.radians(3)):
+    step_m, step_rad = max(.05, search_m / 10), max(math.radians(3), search_rad / 4)
+    for dyaw in np.arange(-search_rad, search_rad + 1e-9, step_rad):
         yaw = prior[2] + dyaw
         base = centre - post['depth_m'] / 2 * np.array([math.cos(yaw), math.sin(yaw)])
-        for dx in np.arange(-search_m, search_m + 1e-9, .05):
-            for dy in np.arange(-search_m, search_m + 1e-9, .05):
+        for dx in np.arange(-search_m, search_m + 1e-9, step_m):
+            for dy in np.arange(-search_m, search_m + 1e-9, step_m):
                 cands.append((base[0] + dx, base[1] + dy, yaw))
     cands = np.array(cands)
     sc = np.concatenate([scores(cands[i:i + 2000]) for i in range(0, len(cands), 2000)])
@@ -185,7 +188,8 @@ def _fit_post(angles, ranges, prior, post, lidar, search_m, search_rad, inlier_m
         if np.abs(step).max() < 1e-4:
             break
     # Gauss-Newton ran far from the grid's best (few rays, grazing faces) or out of the search window: not trusted
-    ran_off = bool(np.hypot(*(pose[:2] - coarse[:2])) > .1 or abs(wrap(pose[2] - coarse[2])) > math.radians(5))
+    ran_off = bool(np.hypot(*(pose[:2] - coarse[:2])) > max(.1, 1.5 * step_m) or
+                   abs(wrap(pose[2] - coarse[2])) > max(math.radians(5), 1.5 * step_rad))
     e = resid(pose)
     inl = np.isfinite(e) & (np.abs(e) < inlier_m)
     through = int((np.isfinite(e) & (e > cap_m)).sum() + (np.isinf(r) & np.isfinite(r - e)).sum())
@@ -276,18 +280,28 @@ class PostLocalizer:
     correction = the map <- odom transform (starts at the start pose, as game_car.launch.py's static one). A good fit
     of a post within fit_range_m gives the car's true map pose; the correction moves toward it by `gain` per scan
     (1 = jump). Tags are reported for posts passing the oracle's gating, computed from the corrected pose, with
-    lidar_clear = the fit was good this scan."""
+    lidar_clear = the fit was good this scan.
+
+    The search window and the jump limit grow with the odometry travelled since the last accepted fit
+    (drift_per_m, drift_rad_per_m; trader2d realcar.py 2026-12-08: with a fixed +-0.5 m window / 0.6 m limit, the
+    3 % odometry and gyro error over the ~15 m between posts left the next post outside them, every later fit was
+    rejected and 8/20 heats timed out)."""
 
     def __init__(self, posts, start_correction=(0., 0., 0.), nose_offset=.17, fit_range_m=3.5, gain=.5,
                  hfov_rad=math.radians(72), tag_range_m=1.5, max_jump_m=.6, max_jump_rad=math.radians(15),
-                 lidar=(.1397, 0.)):
+                 lidar=(.1397, 0.), drift_per_m=.06, drift_rad_per_m=math.radians(1.), max_search_m=2.,
+                 max_search_rad=math.radians(35)):
         self.posts = {p['id']: p for p in posts}
+        self.drift_per_m, self.drift_rad_per_m = drift_per_m, drift_rad_per_m
+        self.max_search_m, self.max_search_rad = max_search_m, max_search_rad
+        self.travel = 0.          # odometry path length since the last accepted fit
+        self.last_odom = None
         self.lidar = lidar
         self.correction = tuple(start_correction)
         self.nose_offset, self.fit_range_m, self.gain = nose_offset, fit_range_m, gain
         self.hfov_rad, self.tag_range_m = hfov_rad, tag_range_m
         self.max_jump_m, self.max_jump_rad = max_jump_m, max_jump_rad
-        self.last = {}            # post id -> (stamp, FitResult)
+        self.last = {}            # post id -> (stamp, FitResult, odom pose at stamp)
         self.track_s = .5         # a fit this recent: small coarse search (+-0.1 m, +-3 deg), ~40x cheaper
         self.rejected = 0
 
@@ -297,6 +311,13 @@ class PostLocalizer:
     def update(self, stamp, odom_pose, angles, ranges):
         """One scan as rays from the LiDAR in the car frame: angles (rad, base_link), ranges (m; inf = no return,
         nan = self-hit / unusable). Returns the Trader's tags dict."""
+        if self.last_odom is not None:
+            self.travel += math.hypot(odom_pose[0] - self.last_odom[0], odom_pose[1] - self.last_odom[1])
+        self.last_odom = odom_pose
+        win_m = min(self.max_search_m, .5 + self.drift_per_m * self.travel)
+        win_rad = min(self.max_search_rad, math.radians(12) + self.drift_rad_per_m * self.travel)
+        jump_m = max(self.max_jump_m, win_m + .1)
+        jump_rad = max(self.max_jump_rad, win_rad + math.radians(3))
         pose = self.map_pose(odom_pose)
         fixes = []
         for pid, post in self.posts.items():
@@ -305,17 +326,24 @@ class PostLocalizer:
                 continue
             prior = compose(invert(pose), pp)          # post in the car frame, predicted
             tracking = pid in self.last and stamp - self.last[pid][0] <= self.track_s
-            fit = fit_post(angles, ranges, prior, post, self.lidar, *((.1, math.radians(3)) if tracking else ()))
+            if tracking:
+                # predict from the last fit moved on by odometry, not from the map correction (which closes only
+                # `gain` of the gap per scan: its prior can sit outside the small tracking window)
+                _, last_fit, last_odom = self.last[pid]
+                prior = compose(invert(odom_pose), compose(last_odom, last_fit.pose))
+            fit = fit_post(angles, ranges, prior, post, self.lidar,
+                           *((.1, math.radians(3)) if tracking else (win_m, win_rad)))
             if fit is None or not fit.good():
                 continue
             true_pose = compose(pp, invert(fit.pose))  # car in the map, from this post
-            if math.hypot(true_pose[0] - pose[0], true_pose[1] - pose[1]) > self.max_jump_m or \
-                    abs(wrap(true_pose[2] - pose[2])) > self.max_jump_rad:
+            if math.hypot(true_pose[0] - pose[0], true_pose[1] - pose[1]) > jump_m or \
+                    abs(wrap(true_pose[2] - pose[2])) > jump_rad:
                 self.rejected += 1
                 continue
-            self.last[pid] = (stamp, fit)
+            self.last[pid] = (stamp, fit, tuple(odom_pose))
             fixes.append((fit.inliers, true_pose))
         if fixes:
+            self.travel = 0.
             target = max(fixes)[1]                     # the best-supported post this scan
             want = compose(target, invert(odom_pose))  # map <- odom that puts us there
             g = self.gain
@@ -336,7 +364,7 @@ class PostLocalizer:
                 continue
             f = tag_fields(pose, post, self.nose_offset)
             if f is not None:
-                stamp, fit = self.last[pid]
+                stamp, fit = self.last[pid][:2]
                 out[pid] = dict(seen=stamp, lidar_clear=True, fit_rms_m=round(fit.rms, 4), fit_inliers=fit.inliers, **f)
         return out
 

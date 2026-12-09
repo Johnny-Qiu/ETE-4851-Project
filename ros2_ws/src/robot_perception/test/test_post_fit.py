@@ -79,6 +79,25 @@ class Tags(unittest.TestCase):
         self.assertAlmostEqual(tags[POST['id']]['lateral_m'], want['lateral_m'], delta=.03)
         self.assertTrue(tags[POST['id']]['lidar_clear'])
 
+    def test_drift_after_a_long_drive_is_still_corrected(self):
+        """trader2d realcar.py 2026-12-08: ~15 m between posts, odometry 0.9 m / 10 deg off on arrival. The fixed
+        +-0.5 m window / 0.6 m jump limit rejected every fit from then on; the window now grows with travel."""
+        car = in_front(POST, 1.0)
+        boxes = [b for p in POSTS for b in post_boxes(p)]
+        for travelled, expect_fixed in ((0., False), (15., True)):
+            wrong = compose(car, (.6, -.6, math.radians(10)))
+            loc = PostLocalizer(POSTS, start_correction=wrong, nose_offset=NOSE)
+            if travelled:                                         # odometry drove 15 m before reaching this post
+                loc.update(-1., (-travelled, 0., 0.), [], [])   # no post near: only the travel counts
+                loc.correction = tuple(wrong)                       # so map_pose(odom 0) = the drifted pose
+            rng = random.Random(6)
+            for i in range(8):
+                ang, rng_ = simulate_scan(car, boxes, rng)
+                loc.update(.1 * i, (0., 0., 0.), ang, rng_)
+            est = loc.map_pose((0., 0., 0.))
+            err = math.hypot(est[0] - car[0], est[1] - car[1])
+            self.assertEqual(err < .05, expect_fixed, (travelled, err))
+
     def test_a_jump_beyond_the_limit_is_rejected(self):
         car = in_front(POST, 1.0)
         wrong = compose(car, (1.0, 0., 0.))                  # 1 m off: beyond max_jump_m 0.6

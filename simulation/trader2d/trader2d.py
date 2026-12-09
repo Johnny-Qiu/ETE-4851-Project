@@ -236,6 +236,17 @@ class TraderRun:
                     best = d
         return best if best <= 12. else None
 
+    def sense(self, pose):
+        """What the Trader gets: (its map pose, tags). Here: perfect pose + the oracle tags. realcar.py overrides it
+        (odometry drift, LiDAR post fit)."""
+        return pose, oracle_tags(pose, self.t, POSTS, nose_offset=SIZE[0] / 2, lidar_x=MOUNT['x_m'],
+                                 hfov_rad=math.radians(CAMERA['horizontal_fov_deg_estimate']), max_range_m=TAG_RANGE_M,
+                                 front_range=self.front_range(pose))
+
+    def actuate(self, target_v, k):
+        """Apply one command to the car (realcar.py: minimum throttle, steering lag)."""
+        self.car.step(target_v, k, self.cfg.dt)
+
     def next_staging(self):
         order = getattr(self.core, 'order', [])
         return tuple(self.core.posts[order[0]]['staging']) if order else None
@@ -249,16 +260,14 @@ class TraderRun:
             t = keyframe_track(self.t, c)
             if t:
                 self.others.append((t.x, t.y, t.yaw, t.length, t.width, t))
-        tags = oracle_tags(pose, self.t, POSTS, nose_offset=SIZE[0] / 2, lidar_x=MOUNT['x_m'],
-                           hfov_rad=math.radians(CAMERA['horizontal_fov_deg_estimate']), max_range_m=TAG_RANGE_M,
-                           front_range=self.front_range(pose))
+        belief, tags = self.sense(pose)
         tracks = []
         for o in self.others:
             # as sim_game_inputs: within LiDAR range with a clear line past blocks and post walls
             if oracle_detectable(pose, o[:2], 12., self.occluders):
                 tracks.append(o[5])
         occupied = {p['id'] for p in POSTS if any(math.hypot(t.x - p['opening'][0], t.y - p['opening'][1]) < .45 for t in tracks)}
-        obs = Observation(now=self.t, pose=pose, tracks=tracks, occupied_posts=occupied, tags=tags,
+        obs = Observation(now=self.t, pose=belief, tracks=tracks, occupied_posts=occupied, tags=tags,
                           linear_speed_mps=car.v, angular_speed_rps=car.w)
         before = set(self.core.visited)
         d = self.core.tick(obs)
@@ -300,7 +309,7 @@ class TraderRun:
             if self.goal is None or (key != self.goal and self.t - self.goal_time >= cfg.goal_period_s):
                 self.goal, self.goal_time = key, self.t
                 self.nav.set_goal(d.goal)
-            target_v, k = self.nav.command(pose, car.v, d.speed_limit or 1., self.obstacles + [o[:5] for o in self.others])
+            target_v, k = self.nav.command(belief, car.v, d.speed_limit or 1., self.obstacles + [o[:5] for o in self.others])
         else:
             if self.goal is not None:
                 self.goal = None
@@ -309,7 +318,7 @@ class TraderRun:
             k = wz / vx if abs(vx) > 1e-6 else 0.
             target_v = vx
         k = max(-1 / MIN_RADIUS, min(1 / MIN_RADIUS, k))
-        car.step(target_v, k, cfg.dt)
+        self.actuate(target_v, k)
         self.t += cfg.dt
         # route reverse between departures (the 1.60 m / 1.10 m gates count Nav2 reversing, not UNDOCK)
         if d.goal and car.v < 0:
