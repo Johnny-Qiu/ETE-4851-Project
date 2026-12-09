@@ -2377,3 +2377,7 @@ C1 commits 3d19249 and 36bd972 rebuilt Events and three race scenes and updated 
 ## 2026-12-08 — Codex handoff (C1 verified on the board, C2 with Claude)
 
 C1 is Done (3d19249, 36bd972). At 833b6de the C2 row is In progress under Claude and explicitly directs Codex not to re-run it. Claude's batch results and follow-up runs are recorded in docs/OVERNIGHT.md. No new matches, failures or clips from this session. Next C2 reporting and queue decisions remain with the Claude planner. At pull, simulation/sim_queue/race_lane_native.py and simulation/coppeliasim/reports/race_lane_filter_1208/ had concurrent C5 work.
+
+## 2026-12-08 — Codex handoff (C7 in progress)
+
+Claimed C7 in d305ba8. Run the three assigned batches on the shared queue with distinct output directories so their summaries survive. Use the planner's existing typical/simple Evader results for comparison. Next publish each batch, then change the stationary referee fixture and check the Claude rows for C6. Concurrent lane changes and planner reports in the checkout belong to Claude.
