@@ -165,3 +165,10 @@ work): write a "Codex handoff" in SHARED_NOTES (done / next / uncommitted), push
   c5 unwrap (running), c5 smoke, c7 hu_mppi, c7 ev_simple_default, c7 ev_mppi resume, then the 3 Evader+simple re-runs.
   Next: Evader+MPPI stuck at 26-53 s (also in planner_1208 MPPI batch) = look at seed02_opp30 failure.gif.
 - 18:45 planner: live folder fast-forwarded to c8d7906 during a C5 lane job (no Evader code loaded). Evader stack now = early-flee fix 4a8efd6 (laptop) + FLEE 1.5 m/s with simple (5fce9ff, 55) + typical profile told the Hunter sees 12 m (c8d7906, laptop: match2d 81/84 % vs 66/63 %). **c7_ev_mppi_typ was split by a runner restart: seeds before the split ran the old Evader, the _resume part runs the new one; compare MPPI vs simple only on runs after 18:45.** J31 (follower 1.2/1.5 m/s on grass) added; LiDAR + cameras water-damaged tonight (teammate repairing), so only J24/J27 tonight. Codex row for the scripted CoppeliaSim Hunter at 12 m comes after C7.
+- 18:25 planner (7c): codex_1208e MPPI s02_opp30 "not deployed" = INVALID (event_node `stale pose` x34: my nav pytest
+  ran at normal priority 17:57-18:05 and starved the sim; rule now: pytest/match2d at BelowNormal while simq runs).
+  Re-run queued (ev_mppi_s1_rerun, prio -1). The other MPPI stuck flags = one 5-9 s spell at match start in each run,
+  still reach HIDE: Codex row "C7 audit check". No car-code change since the 17:52 dev merge: no Pi pull needed.
+  Runner pid 16180 (old simq code; restart only when idle to load a9120fd). Queue: c5 unwrap (running, 50 % c0 left
+  the road), c5 smoke, c7 hu_mppi, c7 ev_simple_default, c7 ev_mppi resume, then 4 Evader re-runs at prio -1.
+  Next: read c7 hu_mppi + the Evader+simple re-runs (5fce9ff + 4a8efd6) -> Friday controller table with J27/J28.
