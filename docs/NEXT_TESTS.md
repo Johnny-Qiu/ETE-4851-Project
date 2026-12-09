@@ -23,9 +23,13 @@ Daylight is ~07:00-16:45: J32 (cameras) must be done before dark, so start it by
 now writes `~/logs/game_go_<date_time>.jsonl` (needs the 75d6fba pull):
 - J29: `python3 johnny/diagnostics/event_run_report.py --test J29 --out ~/logs/report_j29.txt`
 - J30: `python3 johnny/diagnostics/event_run_report.py --test J30 --out ~/logs/report_j30.txt`
-- J38: start the Trader with GO too, logging both into one file:
-  `car.launch.py surface:=grass safety_creep_mps:=0.10 2>&1 | tee ~/logs/event_trader.log`, then
-  `python3 johnny/event3/game_go.py --go | tee -a ~/logs/event_trader.log`; afterwards
+- J38: run the Event 4 stack by hand, everything logged into one file (`L=~/logs/event_trader.log`):
+  T1 `ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10 2>&1 | tee $L`,
+  T2 `ros2 launch robot_bringup game_car.launch.py post_localize:=true beeper_dry_run:=false 2>&1 | tee -a $L`
+  (**post_localize:=true is required for Event 4**: odometry only = 0/40 in trader2d, laptop T1),
+  T3 `ros2 launch robot_navigation events_car.launch.py role:=trader 2>&1 | tee -a $L`,
+  then `python3 johnny/event3/game_go.py --check --wait 150 | tee -a $L` until READY, and at the start
+  `python3 johnny/event3/game_go.py --go | tee -a $L`; afterwards
   `python3 johnny/diagnostics/event_run_report.py --test J38 --event-log ~/logs/event_trader.log --out ~/logs/report_j38.txt`
 
 Skip J28 (MPPI): Friday is `controller:=simple` for both roles. If a step fails, send the log and move to the next
