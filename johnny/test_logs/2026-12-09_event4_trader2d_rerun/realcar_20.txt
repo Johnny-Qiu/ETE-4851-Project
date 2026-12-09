@@ -1,0 +1,18 @@
+oracle      passed 20/20  4 trades 20/20  exited 20/20  restarts 0  invalid beeps 0  own contacts 0  median time 257 s
+            results {'exited': 20}
+plant       passed 20/20  4 trades 20/20  exited 20/20  restarts 0  invalid beeps 0  own contacts 0  median time 172 s  max pose err 0.00 m
+            results {'exited': 20}
+drift       passed 0/20  4 trades 0/20  exited 20/20  restarts 0  invalid beeps 73  own contacts 20  median time 168 s  max pose err 4.38 m
+            results {'exited': 20}
+all         passed 18/20  4 trades 20/20  exited 20/20  restarts 0  invalid beeps 0  own contacts 0  median time 172 s  max pose err 1.41 m
+            results {'exited': 20}
+all_drift4  passed 15/20  4 trades 20/20  exited 20/20  restarts 0  invalid beeps 0  own contacts 0  median time 176 s  max pose err 1.89 m
+            results {'exited': 20}
+all_stall20 passed 0/20  4 trades 0/20  exited 0/20  restarts 0  invalid beeps 0  own contacts 0  median time 450 s  max pose err 0.50 m
+            results {'timeout': 20}
+car         passed 11/20  4 trades 20/20  exited 20/20  restarts 0  invalid beeps 0  own contacts 0  median time 177 s  max pose err 1.57 m
+            results {'exited': 20}
+car_stall20 passed 0/20  4 trades 0/20  exited 0/20  restarts 0  invalid beeps 0  own contacts 0  median time 450 s  max pose err 0.51 m
+            results {'timeout': 20}
+car_drift4  passed 12/20  4 trades 19/20  exited 19/20  restarts 0  invalid beeps 0  own contacts 0  median time 179 s  max pose err 2.21 m
+            results {'exited': 19, 'timeout': 1}

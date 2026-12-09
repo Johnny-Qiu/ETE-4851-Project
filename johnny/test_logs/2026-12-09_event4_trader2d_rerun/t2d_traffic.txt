@@ -1,0 +1,22 @@
+seed   0  PASS  exited; visited=4; score=pending_penalty  291.16 s  trades 4  own contacts    0  routed    0 ['counter (struck)']  struck 156  restarts 0  block gap 0.576  worst route reverse 0.00
+seed   1  PASS  exited; visited=4; score=pending_penalty  295.68 s  trades 4  own contacts    0  routed   46 ['counter (struck)', 'rival (routed)', 'rival (struck)']  struck 290  restarts 0  block gap 0.576  worst route reverse 0.85
+seed   2  PASS  exited; visited=4; score=pending_penalty  288.80 s  trades 4  own contacts    0  routed    0 ['counter (struck)']  struck 157  restarts 0  block gap 0.576  worst route reverse 0.00
+seed   3  PASS  exited; visited=4; score=pending_penalty  294.64 s  trades 4  own contacts    0  routed   69 ['counter (struck)', 'rival (routed)', 'rival (struck)']  struck 206  restarts 0  block gap 0.576  worst route reverse 0.85
+seed   4  PASS  exited; visited=4; score=pending_penalty  292.48 s  trades 4  own contacts    0  routed    0 ['counter (struck)']  struck 197  restarts 0  block gap 0.576  worst route reverse 0.00
+seed   5  PASS  exited; visited=4; score=pending_penalty  291.04 s  trades 4  own contacts    0  routed    0 ['counter (struck)']  struck 215  restarts 0  block gap 0.576  worst route reverse 0.00
+seed   6  PASS  exited; visited=4; score=pending_penalty  318.16 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.577  worst route reverse 0.00
+seed   7  PASS  exited; visited=4; score=pending_penalty  290.40 s  trades 4  own contacts    0  routed    0 ['counter (struck)']  struck 209  restarts 0  block gap 0.576  worst route reverse 0.00
+seed   8  PASS  exited; visited=4; score=pending_penalty  290.44 s  trades 4  own contacts    0  routed    0 ['counter (struck)']  struck 188  restarts 0  block gap 0.576  worst route reverse 0.00
+seed   9  PASS  exited; visited=4; score=pending_penalty  323.60 s  trades 4  own contacts    0  routed   62 ['post_1 (routed)', 'rival (struck)']  struck 10  restarts 0  block gap 0.576  worst route reverse 0.85
+seed  10  PASS  exited; visited=4; score=pending_penalty  310.16 s  trades 4  own contacts    0  routed    0 ['rival (struck)']  struck 4  restarts 0  block gap 0.577  worst route reverse 0.85
+seed  11  PASS  exited; visited=4; score=pending_penalty  292.56 s  trades 4  own contacts    0  routed    0 ['counter (struck)', 'rival (struck)']  struck 258  restarts 0  block gap 0.576  worst route reverse 0.00
+seed  12  PASS  exited; visited=4; score=pending_penalty  294.36 s  trades 4  own contacts    0  routed    0 ['counter (struck)']  struck 166  restarts 0  block gap 0.576  worst route reverse 0.00
+seed  13  PASS  exited; visited=4; score=pending_penalty  308.40 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.577  worst route reverse 0.00
+seed  14  PASS  exited; visited=4; score=pending_penalty  290.20 s  trades 4  own contacts    0  routed    0 ['counter (struck)', 'rival (struck)']  struck 226  restarts 0  block gap 0.576  worst route reverse 0.00
+seed  15  PASS  exited; visited=4; score=pending_penalty  291.32 s  trades 4  own contacts    0  routed    0 ['counter (struck)']  struck 197  restarts 0  block gap 0.576  worst route reverse 0.00
+seed  16  PASS  exited; visited=4; score=pending_penalty  291.64 s  trades 4  own contacts    0  routed    0 ['counter (struck)']  struck 195  restarts 0  block gap 0.576  worst route reverse 0.00
+seed  17  PASS  exited; visited=4; score=pending_penalty  293.32 s  trades 4  own contacts    0  routed    0 ['counter (struck)']  struck 183  restarts 0  block gap 0.576  worst route reverse 0.00
+seed  18  FAIL  exited; visited=4; score=pending_penalty  294.12 s  trades 4  own contacts   11  routed    2 ['counter (own)', 'counter (struck)', 'rival (own)', 'rival (routed)', 'rival (struck)']  struck 211  restarts 0  block gap 0.576  worst route reverse 0.85
+seed  19  PASS  exited; visited=4; score=pending_penalty  292.16 s  trades 4  own contacts    0  routed    0 ['counter (struck)']  struck 229  restarts 0  block gap 0.576  worst route reverse 0.00
+
+19/20 pass; median pass time 292.5 s; clean (no routed contact either) 16/20; runs with an own (Trader-driven) contact 1; with a routed (Nav2 stand-in) contact 4

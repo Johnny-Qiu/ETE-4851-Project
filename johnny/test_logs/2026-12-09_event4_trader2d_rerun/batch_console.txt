@@ -1,0 +1,51 @@
+== tests_nav: -m pytest -q -p no:cacheprovider ros2_ws/src/robot_navigation/test ros2_ws/src/robot_perception/test (00:42:43)
+   exit 0 in 78 s
+.......................ssss...................................... [ 83%]
+.......ssssssssssssssssss......................ssssss.... [ 98%]
+.....                                                                    [100%]
+334 passed, 41 skipped, 62 subtests passed in 77.25s (0:01:17)
+== t2d_proposal: simulation/trader2d/trader2d.py --seeds 20 (00:44:01)
+   exit 0 in 17 s
+seed  18  PASS  exited; visited=4; score=pending_penalty  257.12 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.576  worst route reverse 0.00
+seed  19  PASS  exited; visited=4; score=pending_penalty  257.44 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.576  worst route reverse 0.00
+
+20/20 pass; median pass time 257.2 s; clean (no routed contact either) 20/20; runs with an own (Trader-driven) contact 0; with a routed (Nav2 stand-in) contact 0
+== t2d_loop: simulation/trader2d/trader2d.py --seeds 60 --blocks loop (00:44:18)
+   exit 0 in 60 s
+seed  58  PASS  exited; visited=4; score=pending_penalty  259.64 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.559  worst route reverse 0.00
+seed  59  PASS  exited; visited=4; score=pending_penalty  259.60 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.431  worst route reverse 0.00
+
+60/60 pass; median pass time 258.8 s; clean (no routed contact either) 56/60; runs with an own (Trader-driven) contact 0; with a routed (Nav2 stand-in) contact 4
+== t2d_loop_heldout: simulation/trader2d/trader2d.py --seeds 100 --seed 100 --workers 11 --blocks loop (00:45:18)
+   exit 0 in 87 s
+seed 198  PASS  exited; visited=4; score=pending_penalty  257.36 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.901  worst route reverse 0.00
+seed 199  PASS  exited; visited=4; score=pending_penalty  255.80 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.309  worst route reverse 0.00
+
+100/100 pass; median pass time 258.4 s; clean (no routed contact either) 94/100; runs with an own (Trader-driven) contact 0; with a routed (Nav2 stand-in) contact 6
+== t2d_traffic: simulation/trader2d/trader2d.py --seeds 20 --traffic (00:46:45)
+   exit 0 in 30 s
+seed  18  FAIL  exited; visited=4; score=pending_penalty  294.12 s  trades 4  own contacts   11  routed    2 ['counter (own)', 'counter (struck)', 'rival (own)', 'rival (routed)', 'rival (struck)']  struck 211  restarts 0  block gap 0.576  worst route reverse 0.85
+seed  19  PASS  exited; visited=4; score=pending_penalty  292.16 s  trades 4  own contacts    0  routed    0 ['counter (struck)']  struck 229  restarts 0  block gap 0.576  worst route reverse 0.00
+
+19/20 pass; median pass time 292.5 s; clean (no routed contact either) 16/20; runs with an own (Trader-driven) contact 1; with a routed (Nav2 stand-in) contact 4
+== t2d_traffic_heldout: simulation/trader2d/trader2d.py --seeds 100 --seed 100 --workers 11 --traffic (00:47:15)
+   exit 0 in 102 s
+seed 198  FAIL  exited; visited=4; score=pending_penalty  323.88 s  trades 4  own contacts   12  routed   72 ['post_2 (routed)', 'rival (own)', 'rival (routed)', 'rival (struck)']  struck 44  restarts 0  block gap 0.576  worst route reverse 0.85
+seed 199  PASS  exited; visited=4; score=pending_penalty  323.68 s  trades 4  own contacts    0  routed   64 ['post_1 (routed)', 'rival (struck)']  struck 19  restarts 0  block gap 0.577  worst route reverse 0.85
+
+77/100 pass; median pass time 291.8 s; clean (no routed contact either) 61/100; runs with an own (Trader-driven) contact 23; with a routed (Nav2 stand-in) contact 28
+== realcar_20: simulation/trader2d/realcar.py --seeds 20 --modes oracle,plant,drift,all,all_drift4,all_stall20,car,car_stall20,car_drift4 (00:48:57)
+   exit 0 in 526 s
+car_stall20 passed 0/20  4 trades 0/20  exited 0/20  restarts 0  invalid beeps 0  own contacts 0  median time 450 s  max pose err 0.51 m
+            results {'timeout': 20}
+car_drift4  passed 12/20  4 trades 19/20  exited 19/20  restarts 0  invalid beeps 0  own contacts 0  median time 179 s  max pose err 2.21 m
+            results {'exited': 19, 'timeout': 1}
+== realcar_heldout: simulation/trader2d/realcar.py --seeds 50 --first-seed 100 --modes all,car,car_drift4 (00:57:43)
+   exit 0 in 1266 s
+car         passed 28/50  4 trades 49/50  exited 49/50  restarts 0  invalid beeps 0  own contacts 0  median time 177 s  max pose err 2.60 m
+            results {'exited': 49, 'timeout': 1}
+car_drift4  passed 33/50  4 trades 46/50  exited 46/50  restarts 0  invalid beeps 0  own contacts 0  median time 179 s  max pose err 2.41 m
+            results {'exited': 46, 'timeout': 4}
+ALL DONE
+
+[exited with code 0]

@@ -1,0 +1,62 @@
+seed   0  PASS  exited; visited=4; score=pending_penalty  259.12 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.354  worst route reverse 0.00
+seed   1  PASS  exited; visited=4; score=pending_penalty  256.88 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.606  worst route reverse 0.00
+seed   2  PASS  exited; visited=4; score=pending_penalty  260.80 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.568  worst route reverse 0.00
+seed   3  PASS  exited; visited=4; score=pending_penalty  258.76 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.358  worst route reverse 0.00
+seed   4  PASS  exited; visited=4; score=pending_penalty  255.48 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.272  worst route reverse 0.00
+seed   5  PASS  exited; visited=4; score=pending_penalty  257.16 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.474  worst route reverse 0.00
+seed   6  PASS  exited; visited=4; score=pending_penalty  258.80 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.402  worst route reverse 0.00
+seed   7  PASS  exited; visited=4; score=pending_penalty  252.80 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.63  worst route reverse 0.00
+seed   8  PASS  exited; visited=4; score=pending_penalty  259.28 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.338  worst route reverse 0.00
+seed   9  PASS  exited; visited=4; score=pending_penalty  257.64 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.794  worst route reverse 0.00
+seed  10  PASS  exited; visited=4; score=pending_penalty  259.80 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.443  worst route reverse 0.00
+seed  11  PASS  exited; visited=4; score=pending_penalty  257.16 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.669  worst route reverse 0.00
+seed  12  PASS  exited; visited=4; score=pending_penalty  259.00 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.418  worst route reverse 0.00
+seed  13  PASS  exited; visited=4; score=pending_penalty  257.16 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.536  worst route reverse 0.00
+seed  14  PASS  exited; visited=4; score=pending_penalty  258.72 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.706  worst route reverse 0.00
+seed  15  PASS  exited; visited=4; score=pending_penalty  258.60 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.501  worst route reverse 0.00
+seed  16  PASS  exited; visited=4; score=pending_penalty  257.64 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.594  worst route reverse 0.00
+seed  17  PASS  exited; visited=4; score=pending_penalty  259.32 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.611  worst route reverse 0.00
+seed  18  PASS  exited; visited=4; score=pending_penalty  257.12 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.78  worst route reverse 0.00
+seed  19  PASS  exited; visited=4; score=pending_penalty  264.56 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.313  worst route reverse 0.00
+seed  20  PASS  exited; visited=4; score=pending_penalty  256.60 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 1.217  worst route reverse 0.00
+seed  21  PASS  exited; visited=4; score=pending_penalty  261.36 s  trades 4  own contacts    0  routed   19 ['post_2 (routed)']  struck 0  restarts 0  block gap 0.127  worst route reverse 0.00
+seed  22  PASS  exited; visited=4; score=pending_penalty  264.72 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.199  worst route reverse 0.00
+seed  23  PASS  exited; visited=4; score=pending_penalty  258.88 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.746  worst route reverse 0.00
+seed  24  PASS  exited; visited=4; score=pending_penalty  260.20 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.524  worst route reverse 0.00
+seed  25  PASS  exited; visited=4; score=pending_penalty  257.36 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.787  worst route reverse 0.00
+seed  26  PASS  exited; visited=4; score=pending_penalty  257.20 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.277  worst route reverse 0.00
+seed  27  PASS  exited; visited=4; score=pending_penalty  256.84 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.689  worst route reverse 0.00
+seed  28  PASS  exited; visited=4; score=pending_penalty  259.12 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.466  worst route reverse 0.00
+seed  29  PASS  exited; visited=4; score=pending_penalty  259.08 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.707  worst route reverse 0.00
+seed  30  PASS  exited; visited=4; score=pending_penalty  261.52 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.363  worst route reverse 0.00
+seed  31  PASS  exited; visited=4; score=pending_penalty  257.08 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.472  worst route reverse 0.00
+seed  32  PASS  exited; visited=4; score=pending_penalty  260.24 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.392  worst route reverse 0.00
+seed  33  PASS  exited; visited=4; score=pending_penalty  260.20 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.869  worst route reverse 0.00
+seed  34  PASS  exited; visited=4; score=pending_penalty  258.84 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.366  worst route reverse 0.00
+seed  35  PASS  exited; visited=4; score=pending_penalty  256.88 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.286  worst route reverse 0.00
+seed  36  PASS  exited; visited=4; score=pending_penalty  256.88 s  trades 4  own contacts    0  routed   15 ['block_2 (routed)']  struck 0  restarts 0  block gap 0.0  worst route reverse 0.00
+seed  37  PASS  exited; visited=4; score=pending_penalty  263.08 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.173  worst route reverse 0.00
+seed  38  PASS  exited; visited=4; score=pending_penalty  267.04 s  trades 4  own contacts    0  routed   11 ['block_2 (routed)']  struck 0  restarts 0  block gap 0.0  worst route reverse 0.85
+seed  39  PASS  exited; visited=4; score=pending_penalty  258.96 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.608  worst route reverse 0.00
+seed  40  PASS  exited; visited=4; score=pending_penalty  258.04 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.706  worst route reverse 0.00
+seed  41  PASS  exited; visited=4; score=pending_penalty  258.84 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.119  worst route reverse 0.00
+seed  42  PASS  exited; visited=4; score=pending_penalty  258.88 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.787  worst route reverse 0.00
+seed  43  PASS  exited; visited=4; score=pending_penalty  256.92 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.514  worst route reverse 0.00
+seed  44  PASS  exited; visited=4; score=pending_penalty  263.88 s  trades 4  own contacts    0  routed   25 ['block_0 (routed)', 'post_2 (routed)']  struck 0  restarts 0  block gap 0.0  worst route reverse 0.00
+seed  45  PASS  exited; visited=4; score=pending_penalty  257.12 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.585  worst route reverse 0.00
+seed  46  PASS  exited; visited=4; score=pending_penalty  261.00 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.549  worst route reverse 0.00
+seed  47  PASS  exited; visited=4; score=pending_penalty  258.16 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.732  worst route reverse 0.00
+seed  48  PASS  exited; visited=4; score=pending_penalty  257.40 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.759  worst route reverse 0.00
+seed  49  PASS  exited; visited=4; score=pending_penalty  259.08 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.492  worst route reverse 0.00
+seed  50  PASS  exited; visited=4; score=pending_penalty  261.64 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.348  worst route reverse 0.00
+seed  51  PASS  exited; visited=4; score=pending_penalty  259.32 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.345  worst route reverse 0.00
+seed  52  PASS  exited; visited=4; score=pending_penalty  261.56 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.939  worst route reverse 0.00
+seed  53  PASS  exited; visited=4; score=pending_penalty  259.60 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.482  worst route reverse 0.00
+seed  54  PASS  exited; visited=4; score=pending_penalty  257.36 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.561  worst route reverse 0.00
+seed  55  PASS  exited; visited=4; score=pending_penalty  256.84 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.616  worst route reverse 0.00
+seed  56  PASS  exited; visited=4; score=pending_penalty  258.20 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.829  worst route reverse 0.00
+seed  57  PASS  exited; visited=4; score=pending_penalty  257.00 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.289  worst route reverse 0.00
+seed  58  PASS  exited; visited=4; score=pending_penalty  259.64 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.559  worst route reverse 0.00
+seed  59  PASS  exited; visited=4; score=pending_penalty  259.60 s  trades 4  own contacts    0  routed    0 []  struck 0  restarts 0  block gap 0.431  worst route reverse 0.00
+
+60/60 pass; median pass time 258.8 s; clean (no routed contact either) 56/60; runs with an own (Trader-driven) contact 0; with a routed (Nav2 stand-in) contact 4

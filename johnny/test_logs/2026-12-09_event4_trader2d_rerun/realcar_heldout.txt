@@ -1,0 +1,6 @@
+all         passed 37/50  4 trades 48/50  exited 48/50  restarts 0  invalid beeps 0  own contacts 0  median time 173 s  max pose err 2.20 m
+            results {'exited': 48, 'timeout': 2}
+car         passed 28/50  4 trades 49/50  exited 49/50  restarts 0  invalid beeps 0  own contacts 0  median time 177 s  max pose err 2.60 m
+            results {'exited': 49, 'timeout': 1}
+car_drift4  passed 33/50  4 trades 46/50  exited 46/50  restarts 0  invalid beeps 0  own contacts 0  median time 179 s  max pose err 2.41 m
+            results {'exited': 46, 'timeout': 4}
