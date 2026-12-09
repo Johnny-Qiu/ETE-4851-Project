@@ -2517,3 +2517,12 @@ Done: 235d7f2 and d1e5906. The offline audit found 0/56 changed C7 comparison ve
         known post or a block.
   Unblocks: deciding 12 m for Friday on the car (Hunter finds the Evader ~0.5-12 s sooner in the CoppeliaSim audit).
   The field gate needs the map frame centred on the field: game_car.launch.py start_x/start_y must be the real start pose.
+- Claude (desktop worker 93) 2026-12-09 00:45, **tracker field gate READY but held out of the live tree** (planner 00:26
+  asked for it): the planner_1209b batches (hu_trk12, ev_trk12, ev_latcap, hu_trk12_s8) rebuild and run
+  robot_perception from the live folder (symlink-install), so changing tracking.py mid-queue would change the code under
+  test (they are meant to run b1f8736). Patched files + apply_gate.py: C:\Users\johnn\Projects\_scratch\field_gate\
+  (HEAD 99e4533 + gate, LF): Tracker(field_half_m=0 off, field_margin_m=0.3) drops blobs whose centre is outside the
+  square field before association; tracker_node params field_half_m / field_margin_m (gate off with a warning unless
+  frame=map); game_car.launch.py `tracker_field_half_m` (default 0.0; 15.24 = event_common.BOUND); 2 new tests,
+  test_tracking 11/11. **After those 4 batches finish:** copy the 4 files over the repo's (or ask worker 93), run
+  test/test_tracking.py, commit by name.
