@@ -2483,3 +2483,18 @@ Done: 235d7f2 and d1e5906. The offline audit found 0/56 changed C7 comparison ve
   match2d `--v10 --cameras`, Evader 1.5 m/s, paired cap on vs off: typical 46/60 vs 46/60, strong 29/60 vs 26/60 ->
   default 2.0 kept. Commit c9d86b4 sits on local branch `j31-latcap` until the planner lands it between CoppeliaSim batches.
 - For Johnny on grass: if corners at 1.5 still slide, lower `max_lat_accel` (param) rather than `max_speed`.
+
+## 2026-12-09 00:06 — C8 Hunter "other_contact" after SHOOT = scripted Evader drives into us (Claude Code, desktop worker 55)
+
+- planner_1209a_hu (Hunter simple vs the 12 m scripted Evader) s02/s03/s06 at 17 cm: valid hits, but the audit's
+  `other_contact` (ScriptedOpponent) 0.2-0.5 s after the beep. Trace: our command is 0 from the beep and the car slows to
+  0.14-0.27 m/s, then **with command still 0 our speed goes negative (-0.6 to -1.0 m/s) and yaw swings 30-45 deg: we are
+  being pushed.** The scripted Evader (opponent.lua `typical_diff`) is kinematic (position set every step, its route ignores
+  our robot) and FLEEs at 1.0 m/s head-on into us toward its fixed escape point across the centre, until the match freezes.
+  Closing ~1.7 m/s at a 0.27-0.29 m beep gap = contact inside the 0.5 s beep whatever the Hunter does.
+- **Sim artifact, not hunter.py.** Not new: planner_1208g (same seeds 1-6, before shot_back_m) had it on s03/17 and s06/17.
+  shot_back_m 0.07 fires ~0.1 m closer (beep gap 0.36-0.43 -> 0.20-0.37): 2 -> 3 of 6 at 17 cm. Referee counts every hit.
+- The planner's timeline showed the opponent 6 m away at 85.5: `tl.py` uses sim time t, the referee uses elapsed = t -
+  referee_start (3.28 s here), so t 85.5 is 3 s before the shot. Compare against referee elapsed, or add referee_start.
+- Suggested for the sim owner (not done): scripted Evader stops when our robot is within ~0.5 m ahead, or the audit tags a
+  contact with our command 0 and our v < 0 as opponent-initiated. On the real field a fleeing Evader is not expected to ram.
