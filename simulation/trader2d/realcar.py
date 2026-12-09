@@ -21,6 +21,7 @@ import argparse
 import collections
 import math
 import multiprocessing as mp
+import os
 import random
 import sys
 from dataclasses import dataclass, field, replace
@@ -234,7 +235,7 @@ def main(argv=None):
     if len(jobs) <= 2:
         rows = [run_one(j) for j in jobs]
     else:
-        with mp.Pool() as pool:
+        with mp.Pool(max(1, (os.cpu_count() or 2) - 1)) as pool:   # leave one core free
             rows = pool.map(run_one, jobs, chunksize=1)
     for m in modes:
         rs = [r for r in rows if r['mode'] == m]
