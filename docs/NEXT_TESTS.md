@@ -146,7 +146,7 @@ Event card -> **3. Evader / Hunter**. The car must be ON its start mark before S
    `READY after N s` in the log (if NOT READY: the FAIL lines say what is missing). GO. It turns to scan, drives
    to an open hide 11-13 m out, parks for its minute. Stop after it parks (or if it heads for anything). The log's
    "Evader hide (...)" line says where it meant to go: tape-measure roughly.
-2. **Hunter**: Role hunter. Start, READY, GO. It sits still for 60 s (deployment minute: that is correct), then
+2. **Hunter**: Role hunter, **Controller simple** (whatever C says: sim simple 12/12 vs MPPI 5/12). Start, READY, GO. It sits still for 60 s (deployment minute: that is correct), then
    spirals out. Have someone carry/push the box as the "Evader" into its view ~3-5 m ahead: it should chase, and
    BEEP for each shot (3 max). Stop.
 3. Write down for each: READY time, anything that surprised you.
