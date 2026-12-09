@@ -103,7 +103,7 @@ def min_request_setting():
     """TRADER_MIN_REQUEST (m/s): raise every nonzero open-loop speed request (curvature kept) and every Nav2 /
     follower speed limit below it to it. Off by
     default. For a car whose 15 % minimum throttle stalls on grass (DOCK asks 0.08 m/s and would never move): 0.25
-    (trader2d realcar car_stall20 0/20 -> 17/20 passed, 20/20 four trades, 2026-12-08; J34 decides)."""
+    (trader2d realcar car_stall20 0/20 -> 17/20 passed, 20/20 four trades, 2026-12-08; J35 decides)."""
     value=os.environ.get('TRADER_MIN_REQUEST','').strip().lower()
     if value in ('','off','0','none','false'):return 0.
     return float(value)

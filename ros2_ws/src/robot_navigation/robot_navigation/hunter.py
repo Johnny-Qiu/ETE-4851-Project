@@ -68,8 +68,8 @@ class Hunter:
         # Shot gap from a LiDAR track: the track centre is the centroid of the faces we see (nearer than the body
         # centre) and its PCA yaw is off for a corner view, so the gap reads 0.09-0.14 m short head-on (laptop T2,
         # SHARED_NOTES 2026-12-08). shot_back_m pushes the box back along the line of sight (0.07 = 0 misses vs the
-        # Friday twin; default 0 until the desktop decides). shot_yaw_vel (yaw from velocity) is worse: keep 0.
-        self.shot_back_m=0.;self.shot_yaw_vel=0.
+        # Friday twin, league 82.5 -> 84.7 %; Friday default, planner 2026-12-08 21:20). shot_yaw_vel (yaw from velocity) is worse: keep 0.
+        self.shot_back_m=.07;self.shot_yaw_vel=0.
         # Close-range goals are replaced at most this often (Nav2 replans each one).
         self.close_replan_s=.2
         # Close pursuit only for a target at least this fast: a noisy track of a

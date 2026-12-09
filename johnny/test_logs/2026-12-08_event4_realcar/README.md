@@ -63,5 +63,5 @@ tangent 0.2) need a 0.25 m/s request floor. Whether 15 % stalls is a grass quest
 
 Every remaining car failure is the `far` gate: the follower's own heading retry at a corner prestage (arrives > 0.6
 rad off, backs up 0.6 m once), 2.1-2.7 m from staging, 4+ m inside the field. Johnny chose not to loosen that gate.
-Friday: `TRADER_MIN_REQUEST=0.25 ros2 launch robot_navigation events_car.launch.py role:=trader` only if J34 shows
+Friday: `TRADER_MIN_REQUEST=0.25 ros2 launch robot_navigation events_car.launch.py role:=trader` only if J35 shows
 15 % throttle stalls on grass.
