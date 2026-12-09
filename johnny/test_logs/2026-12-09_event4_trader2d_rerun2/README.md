@@ -25,14 +25,25 @@ in the two .txt files (the trailing list on each row is contacts, not gates).
 ## car_creep timeouts (9/100 without traffic): the localization/centreline-block deadlock (worker 55's class)
 
 Seeds 127, 133, 135, 140, 151, 157, 161, 172, 198: all stuck in `GO_TO_POST` with the LiDAR safety stop held
-230-400 s, 26-39 follower aborts, **0 reorders, blocked 0**. Replay of seed 135 (`-v`): after post_4 the leg to post_2's
+230-400 s. In car_creep (no blocked_for): 26-39 follower aborts, 0 reorders. Replay of seed 135 (`-v`): after post_4 the leg to post_2's
 prestage runs north along x ≈ -9; the 30 s prestage timeout falls back to staging at (-9.07, -0.46), right at the west
 centreline block (-8.99, 0); the safety stop holds it 0.084 m short and the follower re-plans the same line 39 times.
 Max pose error 0.86 m, which matches 55's finding (a PostLocalizer fit shifts map->odom, the straight line between
 prestages then runs into the announced centreline block).
 
-- **blocked_for never fires here** (`blocked 0`, car_creep_blk == car_creep exactly), so the 4a01e6e wiring does not
-  break this deadlock on these seeds. 55 saw 70-120 reorders on theirs; worth checking why it is 0 here.
+- **Correction (11:10): blocked_for does fire in car_creep_blk, it just cannot get the car out.** The mode headline
+  rows are identical, but the per-seed rows differ. In 6 of the 9 timeouts (127, 135, 157, 161, 172, 198) the car
+  makes 49-70 reorders (`blocked 188-280`, 0 follower aborts). Replay `t2d_seed135_blk_v.txt`: from t = 53 s a
+  `REORDER` fires every 5.6 s, cycling post_2 -> post_3 -> post_1 -> post_2 ..., and the pose stays at
+  (-9.07, -0.46, yaw 1.57) for the whole 400 s. The car's nose is against the west centreline block, and every one of
+  the three remaining prestages is ahead of it (bearings within ~±95 deg of the heading). So the simple follower always
+  starts the new leg forward, the safety stop holds it, and blocked_for passes 5 s again. Nothing in the
+  Trader/follower backs the car off the block.
+- The other 3 (133, 140, 151) had 3 trades done, so one post was left: `trader.py:402` only reorders when
+  `len(self.order) > 1`, the follower aborts on no progress 31 times and re-sends the same goal.
+- Suggested fix (not tried): on a blocked reorder, or when the only post left is blocked, reverse ~0.3-0.5 m
+  (or turn in place away from the obstacle) before the next leg starts. Alternatively, make the prestage-timeout
+  fallback not pick a staging line that passes within the reflex stop distance of an announced block.
 - Without the creep (`car`, `car_drift4`) only 1/200 time out: the deadlock needs the safety stop.
 - With traffic only 3/100 time out (different timing changes when fits happen).
 
