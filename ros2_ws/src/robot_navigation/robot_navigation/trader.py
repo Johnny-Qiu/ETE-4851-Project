@@ -35,9 +35,12 @@ PRESTAGE_DISTANCE_M=2.0      # roadmap range 1.5-2.5 m; 5x the 0.3965 m equivale
 PRESTAGE_CAPTURE_M=.6        # switch to staging inside this radius: looser than the 0.10 m staging checker, so the
                              # car need not settle exactly, and still leaves >=1.4 m of straight run-in
 PRESTAGE_HEADING_RAD=.35     # ...and only with the heading within 20 deg of the staging yaw
-PRESTAGE_HEADING_SIMPLE_RAD=.6  # controller:=simple: = goal_follower FollowerConfig.yaw_tol. At 0.35 the follower called
+PRESTAGE_HEADING_SIMPLE_RAD=.8  # controller:=simple: >= goal_follower FollowerConfig.yaw_tol (0.6). At 0.35 the follower called
                              # the prestage reached, event_node re-sent it, and the follower's re-sent-goal rule backed up
-                             # 0.6 m 2.2-2.7 m from staging on every leg (trader2d realcar car mode 0 -> 14/20, 2026-12-08)
+                             # 0.6 m 2.2-2.7 m from staging on every leg (trader2d realcar car mode 0 -> 14/20, 2026-12-08).
+                             # At 0.6 the follower still arrived > 0.6 rad off at a corner prestage and backed up once
+                             # (its own yaw retry); 0.8 switches to staging before that: car 14 -> 18/20 seeds 0-19,
+                             # 12 -> 20/20 seeds 20-39, car_drift4 13 -> 15, car_stall20+floor 9 -> 20 (laptop 2026-12-09)
 PRESTAGE_TIMEOUT_S=30.       # S1 route-to-capture took 22.6 s (pass) / 57.2 s (fail): after 30 s fall back to the
                              # direct staging goal (the previous behaviour), so the waypoint can never strand the car
 PRESTAGE_SKIP_M=1.           # already within 1 m of staging (REALIGN, a start at staging): go straight to staging

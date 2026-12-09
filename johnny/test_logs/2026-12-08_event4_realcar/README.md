@@ -65,3 +65,20 @@ Every remaining car failure is the `far` gate: the follower's own heading retry 
 rad off, backs up 0.6 m once), 2.1-2.7 m from staging, 4+ m inside the field. Johnny chose not to loosen that gate.
 Friday: `TRADER_MIN_REQUEST=0.25 ros2 launch robot_navigation events_car.launch.py role:=trader` only if J35 shows
 15 % throttle stalls on grass.
+
+## Prestage heading for controller:=simple 0.6 -> 0.8 (laptop 2026-12-09 ~01:05)
+
+The remaining car failures were the follower's own yaw retry (arrives > 0.6 rad off at a corner prestage, backs up once).
+Capturing the prestage at a looser heading switches the Trader to the staging goal before that retry
+(`PHS=<rad> python tools/gates_phs.py --seeds 20 [--first-seed 20] --modes car,car_drift4`; car_stall20 with
+`TRADER_MIN_REQUEST=0.25`). Passed of 20:
+
+| PRESTAGE_HEADING_SIMPLE_RAD | car s0-19 | car s20-39 | car_drift4 s20-39 | car_stall20 + floor 0.25, s20-39 |
+|---|---|---|---|---|
+| 0.6 (was) | 14 | 12 | 13 | 9 |
+| **0.8 (now)** | 18 | 20 | 15 | 20 |
+| 1.0 | 20 | 19 | 16 | 20 |
+
+0.8 and 1.0 tie within noise (73 vs 75 / 80); 0.8 = the smaller change and a straighter staging run-in. Four trades + exit
+in every run of every variant; car_drift4 failures at 0.8 = `route` 2.02-2.19 m (reverse budget 1.60) and one routed block
+contact (seed 34): odometry drift, not the prestage. Files: phs_sweep_seeds0-19.txt, phs_fresh_seeds20-39.txt.
