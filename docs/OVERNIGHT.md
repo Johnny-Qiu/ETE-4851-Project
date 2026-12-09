@@ -99,7 +99,7 @@ the newest "Codex handoff" in docs/SHARED_NOTES.md, and docs/TASKS.md. Do the FI
 the first Codex row under Open (claim it first). Do not edit files owned by Claude (johnny/, evader.py, hunter.py,
 event_node.py, goal_follower.py, lane_filter.py, lane_race.py): report each finding as an Open row for "Claude" with
 seed/time/what happened/evidence path. Every CoppeliaSim run and WSL ROS launch: `simulation/sim_queue/simq.py submit`
-then `wait`. Do not ask questions: when something is unknown, pick the best-supported assumption, write it in the
+then `wait`. match2d benches / large pytest runs: `simq.py submit --light` (memory: 16 GB shared). Do not ask questions: when something is unknown, pick the best-supported assumption, write it in the
 report, and continue. Commit + push after every finished step. Stop after this one row is Done (or after ~3 hours of
 work): write a "Codex handoff" in SHARED_NOTES (done / next / uncommitted), push, and end with a 5-line summary.
 ```
