@@ -2901,4 +2901,38 @@ simulation/match2d/results/2026-12-09_strong_hybrid/README.md.
 ```
 SIM_HOST=<sim host ip> bash simulation/sim_queue/event4_trader_job.sh e4n_s20 --n 20 --seed 20261201
 ```
-(through simq: `python simulation/sim_queue/simq.py submit --owner james --name e4n_s20 --timeout 14400 --wsl "bash simulation/sim_queue/event4_trader_job.sh e4n_s20 --n 20 --seed 20261201"`). Output: `/opt/agv-lyrical/runs/event4_<OUTDIR>/result.json` + one folder per seed (match.log, trace.json). Drop `SKIP_BUILD=1` the first time. The `trader_traffic.py` scenarios are NOT wired to `--controller simple` yet; that is the remaining E4N part.
+(through simq: `python simulation/sim_queue/simq.py submit --owner james --name e4n_s20 --timeout 14400 --wsl "bash simulation/sim_queue/event4_trader_job.sh e4n_s20 --n 20 --seed 20261201"`). Output: `/opt/agv-lyrical/runs/event4_<OUTDIR>/result.json` + one folder per seed (match.log, trace.json). Drop `SKIP_BUILD=1` the first time. `trader_traffic.py` now takes `--controller simple` too (same commit as this note; build-only checked, not run native): `python3 simulation/coppeliasim/runtime/trader_traffic.py --sim-host <ip> --output <dir> --n 4 --controller simple` after the same colcon base is sourced.
+
+## 2026-12-09 08:55 — Evader losses seeds 13/16 (planner_1209e_ev_s13) = the T5 class (Claude Code, desktop worker 55)
+
+Traced all 12 runs of event3_friday_planner_1209e_ev_s13 (Evader simple typical, s13-18 x 17/30 cm).
+Script: `_scratch` copy of the clearance-audit tooling; numbers from trace.json + referee core.
+- **All 12 runs:**
+  - the car parks 12.7-13.2 m out facing the centre;
+  - the scripted Hunter first sees it from 12 m at 64-72 s (s14 at 81 s);
+  - we leave on "discovered: Hunter heading at us (0.6 s)" only when it is 4-6 m away.
+- **What decides it: the Hunter's approach angle.** Measured as the first 2 s of our flee leg against the bearing to
+  the Hunter:
+  - Losses s13 and s16 (both heights): 6-11 deg. The Hunter comes straight down our centreline (hides
+    (13.19, 0.76) and (-13.17, 0.97)), so the forward-only car's first leg drives into it. Tagged at 74-81 s.
+  - Wins s15, s17, s18: 32-47 deg. The same flee clears an approach that comes in off-axis.
+  - s14 is never discovered (leaves at 81 s on "minute over").
+- **This is exactly laptop T5's class** (seed04 / seed07: discovered in the hide, flee toward the centre into the
+  Hunter). So I made no separate fix. Extra twin cases for T5: `friday_hunter_twin.py --forced-hide 13.19,0.76,-158`
+  and `--forced-hide -13.17,0.97,15` (seeds 13 and 16).
+- **Two levers T5 already lists fit these too:**
+  - a first flee leg away from or across the Hunter's bearing when it is ahead within +-45 deg;
+  - leave on a steady close-in from 12 m instead of waiting for 4-6 m.
+- **One more lever, not in T5:** a hide yaw tangential to the boundary instead of facing the centre. The forward-only
+  car would then not start its flee pointing at the most likely approach.
+
+## 2026-12-09 ~10:00 - E4N timing gap native 272 s vs trader2d ~172 s (worker 93, PARTIAL: usage limit hit)
+
+Per-state sums from `result.json` transitions of both smoke seeds (`/opt/agv-lyrical/runs/event4_e4n_smoke/`), compared with `realcar.py --seed 0 -v --modes plant` (172.3 s). No stalls in either: 50 transitions, no aborts, restarts or PERCEPTION_WAIT back-outs in native; the same state sequence as trader2d. The gap is uniform, about 25 s per post (67 s native vs ~42 s trader2d, x4 = ~100 s). Per post, native / trader2d plant:
+- **DOCK** 12.7 s / 5.4 s (+7.3): about 1 m of creep at the commanded 0.08 m/s = 12.4 s. trader2d's plant models the 15 % minimum throttle (~0.19-0.22 m/s on grass), so it docks in 5.4 s.
+- **UNDOCK** 10.3 / 3.8 (+6.5), same cause.
+- **DEPART_TURN** 8.5 / 3.1 (+5.4): `turn_speed_mps` 0.08, same cause.
+- **GO_TO_POST** ~24 / ~20-22 (+2-3), **DEPART_ALIGN** 4.9 / 1.8 (+3), **DEPART_PULL** 4.0 / 3.4.
+Top 3 sinks: DOCK, UNDOCK, DEPART_TURN (about 19 of the ~25 s per post).
+
+**Likely cause = harness vs car, not trader.py (hypothesis, NOT yet verified):** the CoppeliaSim base follows the 0.08 m/s open-loop requests as asked, while the real car's 15 % minimum throttle makes them ~0.2 m/s (trader.py's TRADER_MIN_REQUEST note says the same: a 0.08 request moves at the floor speed). So native over-states the creep time; the real car would be nearer trader2d's ~172 s. Check next: measured speed in `trace.json` samples during DOCK (25.5-38.2 s seed 01) vs the 0.08 command, and whether the native base has a throttle floor; if not, apply the drive_model floor to the sim base (harness only) or report it. I did not change any code for this.

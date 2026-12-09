@@ -158,6 +158,7 @@ def main():
     p.add_argument('--n', type=int, default=2)
     p.add_argument('--seed', type=int, default=20261201)
     p.add_argument('--blocks', default='proposal', help="event4_blocks.json layout, or '' for none")
+    p.add_argument('--controller', choices=['mppi', 'simple'], default='mppi', help='simple = the car follower (Friday Event 4 stack)')
     p.add_argument('--build-only', action='store_true')
     a = p.parse_args()
     sys.path.insert(0, str(ROOT / 'ros2_ws/src/robot_navigation'))
@@ -184,7 +185,7 @@ def main():
         if not (directory / 'result.json').exists():
             with (directory / 'match.log').open('w') as log:
                 subprocess.run([sys.executable, str(here / 'event_match.py'), '--sim-host', a.sim_host, '--scenario', str(source),
-                                '--output', str(directory), '--tuning-file', str(CONFIG / 'mppi_tuned.json')],
+                                '--output', str(directory), '--tuning-file', str(CONFIG / 'mppi_tuned.json'), '--controller', a.controller],
                                stdout=log, stderr=subprocess.STDOUT, check=False)
         r = json.loads((directory / 'result.json').read_text())
         results.append(r)
