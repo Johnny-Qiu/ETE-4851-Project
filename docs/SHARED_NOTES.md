@@ -2463,3 +2463,7 @@ Per-match outcomes, revisions, faults and relative evidence paths are in simulat
   commanded, above the 2.1 shown without sliding (scrub slows the car to ~1.3 -> ~2.4 m/s^2). Expect a wider turn, not a spin.
   Untested at any speed: weave at 1.2-1.5 with the 0.52 s steering delay (C5 sim says calm at lookahead 1.4 x v). That is what J31 measures.
 - Verdict: simulations at 1.5 are the likely case; planner_1208j_cap10 (1.0 m/s) is the floor if J31 fails.
+
+## 2026-12-08 — Codex handoff (referee verified, camera kit in progress)
+
+Done: 235d7f2 and d1e5906. The offline audit found 0/56 changed C7 comparison verdicts. The only change across 73 traces cleared the earlier planner MPPI Evader seed 01/30 cm stationary flag at 24.760 s. The original match stopped there. C8 remains Open. Codex did not submit its autonomous pursuit and shot-timing confirmation runs. Next: C9 stationary lane-camera calibration and J33. At claim, the concurrent johnny/diagnostics/goal_test.py edit belonged to another worker.
