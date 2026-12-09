@@ -2936,3 +2936,8 @@ Per-state sums from `result.json` transitions of both smoke seeds (`/opt/agv-lyr
 Top 3 sinks: DOCK, UNDOCK, DEPART_TURN (about 19 of the ~25 s per post).
 
 **Likely cause = harness vs car, not trader.py (hypothesis, NOT yet verified):** the CoppeliaSim base follows the 0.08 m/s open-loop requests as asked, while the real car's 15 % minimum throttle makes them ~0.2 m/s (trader.py's TRADER_MIN_REQUEST note says the same: a 0.08 request moves at the floor speed). So native over-states the creep time; the real car would be nearer trader2d's ~172 s. Check next: measured speed in `trace.json` samples during DOCK (25.5-38.2 s seed 01) vs the 0.08 command, and whether the native base has a throttle floor; if not, apply the drive_model floor to the sim base (harness only) or report it. I did not change any code for this.
+
+## 2026-12-09 checkpoint (worker 93, before /clear)
+- Done + pushed: Pi pre-flight (7b3f34b); E4N code 1c848f6 + 03c3449 (Trader native with `--controller simple`, `event4_trader_job.sh`); smoke 2/2 (4 trades + exit, 0 contacts); timing breakdown note d0ebf8f.
+- Running: nothing in simq from this worker. Smoke output stays at `/opt/agv-lyrical/runs/event4_e4n_smoke/`; scratch copy `_scratch/e4n`.
+- Next: verify the throttle-floor hypothesis for the 272 s vs 172 s gap (helper scripts `johnny/test_logs/2026-12-09_e4n_timing/legs.py` per-state sums from result.json, `dock.py` stub for DOCK speed from trace.json; run in WSL). If the native base has no 15 % throttle floor, fix the sim base (harness only); do not change trader.py. trader_traffic.py `--controller simple` and beep checks not run native yet.
