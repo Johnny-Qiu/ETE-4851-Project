@@ -1,0 +1,12 @@
+  OK   base node (drive/status)         disarmed FW9 clear_ahead None
+  FAIL EKF /odometry/filtered           0 Hz
+  FAIL TF map -> base_link              "map" passed to lookupTransform argument target_frame does n
+  FAIL LiDAR /scan                      0 Hz
+  FAIL tracker perception/tracks        - tracks
+  FAIL game adapter                     7 Hz
+  FAIL navigate_to_pose server          
+  FAIL global costmap (LOS, geofence)   none yet
+  OK   event_runner node                
+  OK   beeper node                      
+  OK   CPU load per core (1 min)        0.46
+NOT READY: fix the FAIL lines (see SHARED_NOTES / test sheet), then check again.

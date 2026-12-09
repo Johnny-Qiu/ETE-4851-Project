@@ -1,0 +1,25 @@
+== git
+73a9ce6 Merge origin/sim/event3 into johnny/dev (Evader typical hides 12.5-13 m, Hunter simple on Friday)
+?? servo_grass.csv
+== greps (pass >=1, >=2, >=1)
+lane_lookahead_per_mps in race_node.py: 2
+filter_rear_lane_jumps in race_car.launch.py: 2
+lane_width in lane_filter.py: 6
+== start_race.sh
+#!/bin/bash
+source /opt/ros/lyrical/setup.bash
+source ~/ETE-4851-Project/ros2_ws/install/setup.bash
+exec ros2 launch robot_bringup race_car.launch.py course_length_m:=28.96 \
+  speed_fraction:=${SPEED:-0.5} heading_fallback:=true tile_seams:=true \
+  target_overshoot_m:=0.4 use_confirmed_tape:=false debug:=false \
+  finish_odom_extension_m:=0.10 filter_rear_lane_jumps:=true lane_filter:=${LANE:-false}
+PRESENT lane_filter:=
+PRESENT finish_odom_extension_m:=0.10
+PRESENT filter_rear_lane_jumps:=true
+MISSING lane_lookahead_per_mps:=1.4
+== params (waited 2x)
+lane_filter: Boolean value is: True
+lane_lookahead_per_mps: Double value is: 1.4
+finish_odom_extension_m: Double value is: 0.1
+filter_rear_lane_jumps: Boolean value is: True
+speed_fraction: Double value is: 0.5

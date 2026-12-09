@@ -1,0 +1,35 @@
+WARNING: topic [/cmd_vel] does not appear to be published yet
+average rate: 21.894
+	min: 0.000s max: 0.357s std dev: 0.07155s window: 21
+average rate: 23.472
+	min: 0.000s max: 0.357s std dev: 0.04843s window: 46
+average rate: 23.927
+	min: 0.000s max: 0.357s std dev: 0.03905s window: 71
+average rate: 24.247
+	min: 0.000s max: 0.357s std dev: 0.03369s window: 96
+average rate: 24.383
+	min: 0.000s max: 0.357s std dev: 0.03001s window: 121
+average rate: 24.492
+	min: 0.000s max: 0.357s std dev: 0.02733s window: 146
+average rate: 24.569
+	min: 0.000s max: 0.357s std dev: 0.02525s window: 171
+average rate: 24.623
+	min: 0.000s max: 0.357s std dev: 0.02359s window: 196
+average rate: 24.665
+	min: 0.000s max: 0.357s std dev: 0.02222s window: 221
+average rate: 24.699
+	min: 0.000s max: 0.357s std dev: 0.02106s window: 246
+average rate: 24.726
+	min: 0.000s max: 0.357s std dev: 0.02007s window: 271
+average rate: 24.748
+	min: 0.000s max: 0.357s std dev: 0.01920s window: 296
+average rate: 24.768
+	min: 0.000s max: 0.357s std dev: 0.01844s window: 321
+average rate: 24.786
+	min: 0.000s max: 0.357s std dev: 0.01776s window: 346
+average rate: 24.800
+	min: 0.000s max: 0.357s std dev: 0.01715s window: 371
+average rate: 24.812
+	min: 0.000s max: 0.357s std dev: 0.01660s window: 396
+average rate: 24.823
+	min: 0.000s max: 0.357s std dev: 0.01611s window: 421

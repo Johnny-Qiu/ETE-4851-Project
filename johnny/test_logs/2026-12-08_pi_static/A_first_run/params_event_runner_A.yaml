@@ -1,0 +1,30 @@
+/event_runner:
+  ros__parameters:
+    align_deployment: true
+    controller: simple
+    evader_arrive_still_s: 0.4
+    evader_block_layout: ccw
+    evader_blocks_file: ''
+    evader_discover_cap_m: 99.0
+    evader_discover_s: 0.3
+    evader_hide_pick: best
+    evader_hide_seed: -1
+    evader_hunter_fov_deg: 360.0
+    evader_leave_mode: early
+    evader_open_hide: false
+    evader_opponent_range_m: 0.0
+    evader_opponent_speed_ratio: 1.0
+    evader_opponent_tall: false
+    evader_profile: typical
+    evader_v8: false
+    exit_map_file: /home/swerve/ETE-4851-Project/simulation/coppeliasim/maps/events34.yaml
+    forward_only: false
+    geofence_map_file: /home/swerve/ETE-4851-Project/simulation/coppeliasim/maps/events34_geofence.yaml
+    geometry_file: /home/swerve/ETE-4851-Project/johnny/config/robot_geometry.json
+    posts_file: /home/swerve/ETE-4851-Project/ros2_ws/install/robot_navigation/share/robot_navigation/config/event_posts.json
+    role: evader
+    start_type_description_service: true
+    trader_block_layout: ''
+    trader_blocks_file: ''
+    use_sim_time: false
+

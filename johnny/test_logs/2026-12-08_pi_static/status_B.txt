@@ -1,0 +1,3 @@
+start Tue Dec  8 20:09:47 PST 2026
+checks done (manual) Tue Dec  8 20:21:16 PST 2026
+sampling done 20:15 (sampler finished; script hung on wait, finished by hand)
