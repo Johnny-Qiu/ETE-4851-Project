@@ -243,6 +243,10 @@ class TraderRun:
                                  hfov_rad=math.radians(CAMERA['horizontal_fov_deg_estimate']), max_range_m=TAG_RANGE_M,
                                  front_range=self.front_range(pose))
 
+    def blocked_for(self):
+        """Observation.blocked_for (s). 0 here, as game_core sent before 2026-12-09; realcar.py can wire it."""
+        return 0.
+
     def actuate(self, target_v, k):
         """Apply one command to the car (realcar.py: minimum throttle, steering lag)."""
         self.car.step(target_v, k, self.cfg.dt)
@@ -268,7 +272,7 @@ class TraderRun:
                 tracks.append(o[5])
         occupied = {p['id'] for p in POSTS if any(math.hypot(t.x - p['opening'][0], t.y - p['opening'][1]) < .45 for t in tracks)}
         obs = Observation(now=self.t, pose=belief, tracks=tracks, occupied_posts=occupied, tags=tags,
-                          linear_speed_mps=car.v, angular_speed_rps=car.w)
+                          linear_speed_mps=car.v, angular_speed_rps=car.w, blocked_for=self.blocked_for())
         before = set(self.core.visited)
         d = self.core.tick(obs)
         label = d.state + (f'/{d.result}' if d.result and d.state == 'GO_TO_POST' else '')

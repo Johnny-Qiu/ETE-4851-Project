@@ -32,12 +32,16 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / 'ros2_ws' / 'src' / 'robot_perception'))
 sys.path.insert(0, str(ROOT / 'ros2_ws' / 'src' / 'robot_navigation'))
+sys.path.insert(0, str(ROOT / 'ros2_ws' / 'src' / 'robot_hardware'))
+sys.path.insert(0, str(ROOT / 'ros2_ws' / 'src' / 'robot_bringup'))
 
 import trader2d  # noqa: E402
 from trader2d import POSTS, SIZE, TraderConfig, TraderRun  # noqa: E402
 from robot_navigation.goal_follower import Follower, FollowerConfig, field_obstacles  # noqa: E402
 from robot_navigation.trader import PRESTAGE_HEADING_SIMPLE_RAD  # noqa: E402
 from robot_perception.post_fit import PostLocalizer, compose, invert, simulate_scan, wrap  # noqa: E402
+from robot_hardware.safety import SafetyReflex  # noqa: E402
+from robot_bringup.game_core import GameCore  # noqa: E402
 
 GRASS_MIN_MPS = .216      # drive_model: speed_for(min_moving_throttle 0.15) on grass (0.5 -> 0.72 m/s, linear)
 
@@ -62,6 +66,12 @@ class RealCarConfig:
     nav: str = 'stand_in'           # 'stand_in' = trader2d's TraderFollower; 'follower' = the real car's
                                     # goal_follower.Follower (controller:=simple) with event_node's goal re-send
     follower: dict = field(default_factory=dict)   # FollowerConfig overrides
+    safety: str = 'off'             # base_node's LiDAR SafetyReflex (car.launch safety:=true, the default, grass table)
+                                    # on the delayed command: 'off'; 'robots' = only the other robots are in the scan
+                                    # (as if posts/blocks were not seen); 'all' = posts, blocks and robots (the real car)
+    safety_creep: float = 0.        # base_node safety_creep_mps (0 = off; Event 4 launch 0.10)
+    blocked: bool = False           # game_core blocked_for wired (2026-12-09): base_node safety_stop at 2 Hz + the
+                                    # follower's no-progress abort, through the real GameCore; False = always 0 (old)
 
 
 class FollowerNav:
@@ -121,6 +131,20 @@ class RealCarRun(TraderRun):
         if r.nav == 'follower':
             boxes = field_obstacles(POSTS) + list(self.blocks)
             self.nav = FollowerNav(self, boxes, r.follower)
+        self.game = GameCore(POSTS) if r.blocked else None
+        self.safety_stop = False
+        self.next_status = 0.
+        self.reorders_blocked = 0
+        # base_node LiDAR safety: scans in the car frame already (mount x, no roll/yaw)
+        self.reflex = SafetyReflex({'x': trader2d.MOUNT['x_m'], 'y': 0., 'yaw': 0., 'roll': False}, 'grass',
+                                   creep_mps=r.safety_creep) if r.safety != 'off' else None
+        self.safety_scans = []      # (deliver_at, angles, ranges)
+        self.next_safety_scan = 0.
+        self.safety_clip_s = 0.     # time the reflex cut a moving command to a stop (< 0.05 m/s)
+        self.safety_slow_s = 0.     # time the reflex lowered a moving command
+        self.stall = None           # [start t, state] while the car stands still outside BEEP / STAGE_STOP
+        self.stalls = []            # (start, length s, state at start)
+        self.stop_s = collections.Counter()   # standing still, by Trader state
 
     # ------------------------------------------------------------ sensing
     def _odom_step(self):
@@ -134,6 +158,18 @@ class RealCarRun(TraderRun):
 
     def sense(self, pose):
         r = self.real
+        if self.reflex is not None:
+            if self.t + 1e-9 >= self.next_safety_scan:
+                self.next_safety_scan = self.t + 1. / r.scan_hz
+                robots = [o[:5] for o in self.others]
+                boxes = robots if r.safety == 'robots' else self.obstacles + robots
+                boxes = [b for b in boxes if math.hypot(b[0] - pose[0], b[1] - pose[1]) < 3.]
+                ang, rng = simulate_scan(pose, boxes, self.rng2, lidar_x=trader2d.MOUNT['x_m'], noise_m=r.noise_m)
+                self.safety_scans.append((self.t + r.scan_latency_s, ang, rng))
+            while self.safety_scans and self.safety_scans[0][0] <= self.t + 1e-9:
+                at, ang, rng = self.safety_scans.pop(0)
+                inc = float(ang[1] - ang[0])
+                self.reflex.update_scan(at, [float(v) for v in rng], float(ang[0]), inc, range_min=.05)
         if not r.pose:
             belief = pose
         else:
@@ -172,6 +208,16 @@ class RealCarRun(TraderRun):
         if r.plant:
             self.cmds.append((target_v, k))
             target_v, k = self.cmds.popleft()
+            self.safety_stop = False
+            if self.reflex is not None and target_v != 0:
+                limit = self.reflex.speed_limit(self.t, target_v)
+                if abs(target_v) > limit:
+                    self.safety_stop = target_v > 0 and limit < .05
+                    if abs(target_v) >= .05:
+                        self.safety_slow_s += self.cfg.dt
+                        if limit < .05:
+                            self.safety_clip_s += self.cfg.dt
+                    target_v = math.copysign(limit, target_v)
             if abs(target_v) < .05:
                 target_v = 0.
             elif abs(target_v) < r.stall_speed:
@@ -183,9 +229,34 @@ class RealCarRun(TraderRun):
         self.car.step(target_v, k, self.cfg.dt)
         self._odom_step()
 
+    def blocked_for(self):
+        if self.game is None:
+            return 0.
+        if self.t + 1e-9 >= self.next_status:          # drive/status at 2 Hz
+            self.next_status = self.t + .5
+            self.game.set_drive_status(self.t, dict(safety_stop=self.safety_stop))
+        ends = getattr(self.nav, 'ends', None)
+        if ends is not None and self.nav.f.state.startswith('ABORTED') and 'progress' in self.nav.f.state:
+            self.game.set_follower_status(self.t, dict(state=self.nav.f.state))
+        b = self.game.blocked_for(self.t)
+        if b > 5:
+            self._blocked_now = True
+        return b
+
     def step(self):
         before = self.state
         ok = super().step()
+        if (self.state or '').startswith('REORDER') and getattr(self, '_blocked_now', False):
+            self.reorders_blocked += 1
+        self._blocked_now = False
+        st = (self.state or '').split('/')[0]
+        if abs(self.car.v) < .03 and st not in ('BEEP', 'DONE'):
+            self.stop_s[st] += self.cfg.dt
+            if self.stall is None:
+                self.stall = [self.t, st]
+        elif self.stall is not None:
+            self.stalls.append((round(self.stall[0], 2), round(self.t - self.stall[0], 2), self.stall[1]))
+            self.stall = None
         if self.state != before and self.state and self.state.startswith('BEEP'):
             b = self.loc.map_pose(self.odom) if self.real.pose else self.car.pose
             self.dock_pose_err.append(round(math.hypot(b[0] - self.car.pose[0], b[1] - self.car.pose[1]), 3))
@@ -195,6 +266,14 @@ class RealCarRun(TraderRun):
         s = super().summary()
         s.update(max_pose_err_m=round(self.max_pose_err, 3), dock_pose_err_m=self.dock_pose_err,
                  rejected_fits=self.loc.rejected, nav_ends=dict(getattr(self.nav, 'ends', {})))
+        if self.stall is not None:
+            self.stalls.append((round(self.stall[0], 2), round(self.t - self.stall[0], 2), self.stall[1]))
+        worst = max(self.stalls, key=lambda x: x[1], default=(None, 0., None))
+        s.update(stopped_s=round(sum(self.stop_s.values()), 1),
+                 stopped_by_state={k: round(v, 1) for k, v in self.stop_s.most_common()},
+                 longest_stall=worst, safety_stop_s=round(self.safety_clip_s, 1),
+                 safety_slow_s=round(self.safety_slow_s, 1), blocked_reorders=self.reorders_blocked,
+                 reorders=sum(1 for _, st, _ in self.transitions if st == 'REORDER'))
         return s
 
 
@@ -208,12 +287,16 @@ MODES = {
     'car': RealCarConfig(nav='follower'),                              # Friday: everything + controller:=simple
     'car_stall20': RealCarConfig(nav='follower', stall_speed=.25, min_speed=.30),  # car if 15 % stalls (TRADER_MIN_REQUEST)
     'car_drift4': RealCarConfig(nav='follower', gyro_bias_dpm=4., odo_scale=1.05),  # car with all_drift4's odometry error
+    'car_safe': RealCarConfig(nav='follower', safety='robots'),     # car + base_node LiDAR stop for robots only
+    'car_safe_all': RealCarConfig(nav='follower', safety='all'),    # car + LiDAR stop on everything (posts too)
+    'car_creep': RealCarConfig(nav='follower', safety='all', safety_creep=.10),   # + base_node safety_creep_mps 0.10
+    'car_creep_blk': RealCarConfig(nav='follower', safety='all', safety_creep=.10, blocked=True),  # + blocked_for wired
 }
 
 
 def run_one(args):
-    seed, mode, blocks = args
-    cfg = TraderConfig(seed=seed, blocks=blocks)
+    seed, mode, blocks, traffic = (*args, False)[:4]
+    cfg = TraderConfig(seed=seed, blocks=blocks, traffic=traffic)
     run = TraderRun(cfg) if MODES[mode] is None else RealCarRun(cfg, MODES[mode])
     s = run.run()
     s['mode'] = mode
@@ -228,15 +311,17 @@ def main(argv=None):
     ap.add_argument('--seed', type=int, default=None)
     ap.add_argument('--blocks', default='proposal')
     ap.add_argument('--modes', default='oracle,plant,drift,all')
+    ap.add_argument('--traffic', action='store_true', help='two scripted dumb traders (trader2d --traffic)')
+    ap.add_argument('--workers', type=int, default=0, help='pool size (default: all cores but one)')
     ap.add_argument('-v', action='store_true')
     a = ap.parse_args(argv)
     modes = a.modes.split(',')
     seeds = [a.seed] if a.seed is not None else list(range(a.first_seed, a.first_seed + max(a.seeds, 1)))
-    jobs = [(s, m, a.blocks) for m in modes for s in seeds]
+    jobs = [(s, m, a.blocks, a.traffic) for m in modes for s in seeds]
     if len(jobs) <= 2:
         rows = [run_one(j) for j in jobs]
     else:
-        with mp.Pool(max(1, (os.cpu_count() or 2) - 1)) as pool:   # leave one core free
+        with mp.Pool(a.workers or max(1, (os.cpu_count() or 2) - 1)) as pool:   # leave one core free
             rows = pool.map(run_one, jobs, chunksize=1)
     for m in modes:
         rs = [r for r in rows if r['mode'] == m]
@@ -246,6 +331,16 @@ def main(argv=None):
               f"invalid beeps {sum(len(r['invalid_beeps']) for r in rs)}  own contacts {sum(r['contact_steps'] > 0 for r in rs)}  "
               f"median time {sorted(r['time_s'] for r in rs)[n // 2]:.0f} s"
               + (f"  max pose err {max(r.get('max_pose_err_m', 0) for r in rs):.2f} m" if m != 'oracle' else ''))
+        if a.traffic or any('stopped_s' in r for r in rs):
+            print(f"            traffic: struck {sum(r['struck_steps'] > 0 for r in rs)} runs  routed contacts "
+                  f"{sum(r['routed_contact_steps'] > 0 for r in rs)} runs  in 180 s {sum(r['exited'] and r['time_s'] <= 180 for r in rs)}/{n}")
+            for r in rs:
+                if 'stopped_s' in r:
+                    print(f"            seed {r['seed']:3d} {(r['result'] or '')[:22]:22s} {r['time_s']:6.1f} s trades {r['trades']} "
+                          f"restarts {r['restarts']} own {r['contact_steps']} routed {r['routed_contact_steps']} struck {r['struck_steps']} "
+                          f"stopped {r['stopped_s']} s (safety {r['safety_stop_s']} s) longest {r['longest_stall']} "
+                          f"aborts {r['nav_ends'].get('ABORTED', 0)} reorders {r.get('reorders', 0)} "
+                          f"(blocked {r.get('blocked_reorders', 0)}) {sorted(r['contacts'])}")
         results = collections.Counter(r['result'].split(';')[0] if r['result'] else None for r in rs)
         print('            results', dict(results))
         if a.v:
