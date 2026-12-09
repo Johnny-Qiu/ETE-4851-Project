@@ -432,6 +432,13 @@ class EvaderTallOpponent(unittest.TestCase):
             fp = _box_corners((*e.hide, e.hide_yaw, *e.car))
             self.assertEqual(len({zone_key(p) for p in fp}), 1)
 
+    def test_typical_profile_hides_outside_the_hunter_range(self):
+        from robot_navigation.evader import EVADER_PROFILES
+        kw = EVADER_PROFILES['typical']
+        for seed in range(10):
+            e = Evader([BLOCK], hide_seed=seed, **kw)
+            self.assertGreater(math.hypot(*e.hide), kw['hunter_range'])
+
     def test_discovery_cap_ignores_a_far_hunter_in_the_stationary_minute(self):
         def flee_reason(cap):
             e = Evader([BLOCK], hunter_range=6., discover_cap_m=cap)

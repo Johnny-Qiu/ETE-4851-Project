@@ -33,8 +33,8 @@ from scorecard import evader_kwargs_for, parse_kw, sign_test_p, v6_layout
 
 # v10 match-day settings per (opponent, height) cell, on top of rules_experiments.PER (EVADER_TUNING_LOG.md v10).
 V10_ALL = dict(discover_cap_m=-.5)
-V10 = {('typical', False): dict(cover_hides=False, open_hide_r=(11., 12., 13.), max_escape=15., discover_s=.6),
-       ('typical', True): dict(cover_hides=False, open_hide_r=(11., 12., 13.), max_escape=15., discover_s=.6),
+V10 = {('typical', False): dict(cover_hides=False, open_hide_r=(12.5, 13.), max_escape=15., discover_s=.6),
+       ('typical', True): dict(cover_hides=False, open_hide_r=(12.5, 13.), max_escape=15., discover_s=.6),
        ('strong', False): dict(),
        ('strong', True): dict(discover_s=1.)}
 
