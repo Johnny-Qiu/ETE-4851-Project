@@ -15,6 +15,7 @@ Daylight is ~07:00-16:45: J32 (cameras) must be done before dark, so start it by
 | 3 | **J33** camera calibration check (Codex C9). Recalibrate only if it says the markers are > 5 cm off | 10-30 min | Lane detection for J32 |
 | 4 | **J25 + J26** simple follower 3 m straight, then box in the way | 20 min | Confirms the follower and LiDAR safety on the new LiDAR |
 | 5 | **J31** same at `max_speed:=1.2` x2, then `1.5` x2; also one `--forward 4 --left 2` at 1.5 (a turn) | 15 min | Friday Evader speed. SUMMARY will print weave + peak speed (worker 55 tonight). **Sim: 1.0 m/s = 0/12 Evader wins, 1.2 = 7/12, 1.5 = 10/12** vs a 1.0 m/s Hunter: use the highest passing speed as the dashboard Max speed in J29 |
+| 5b | **J36** tracker at 12 m on grass (DISARMED: walk a box in from 12 m, people outside the field, 1 min empty) | 15 min | The dashboard Hunter now uses a 12 m tracker by default (sim 12/12 vs 10/12). If J36 fails, set "Hunter LiDAR tracker reach" = 8 before J30 |
 | 6 | **J29** Evader, then **J30** Hunter from the dashboard, ~13 m open grass | 40 min | The Friday Event 3 stack end to end |
 | 7 | **J32** Event 2 lane-filter runs (section below), DAYLIGHT | 1 h | Friday Event 2 mode |
 
