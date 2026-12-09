@@ -3040,3 +3040,12 @@ name; land code through scratch worktrees; write the planner heartbeat every tic
   simulation/coppeliasim/runtime/trader_*.py, lua/trader_opponent.lua. Shared with Event 3: johnny/event3/game_go.py,
   johnny/diagnostics/event_run_report.py.
 - New Event 4 test data goes to `johnny/event4/test_logs/YYYY-MM-DD_<name>/` (CLAUDE.md updated).
+
+
+## 2026-12-09 — Codex handoff (C4)
+
+C4 is parked. The opt-in CPU detector is already in 49df951 and no launch starts it. Commit 253d512 saves the live-folder capture script, scoring script and 62 partial PNGs on sim/dev. The near-target bounding-box check aborted capture before it wrote the manifest, so there is no detector-range result. Resume at `simulation/coppeliasim/capture_opponent_camera.py`, repeat the capture in simq at priority -1, then send its manifest to `runtime/score_opponent_camera.py` on the light lane. The live-folder copies remain available to the shared checkout.
+
+## 2026-12-09 — Codex handoff (C10), work in progress
+
+Claimed in 7467b5a. The saved two-seed smoke under `/opt/agv-lyrical/runs/event4_e4n_smoke/` confirmed an 0.08 m/s raw request and 0.0781–0.0794 m/s per-leg median observed DOCK speed. The C10 paired rerun is pending. Work is in the attached sim/dev worktree.
