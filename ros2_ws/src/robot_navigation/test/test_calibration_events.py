@@ -119,6 +119,7 @@ class EventRules(unittest.TestCase):
 
     def test_hunter_requires_fresh_closing_and_clear_sight(self):
         hunter=Hunter()
+        hunter.shot_back_m=0.  # exact track centre here; shot_back_m corrects the LiDAR face-centroid bias
         def observation(now,x,los=True):
             return Observation(now,(0,0,0),tracks=[Track('evader',x,0,seen=now,moving_for=1)],line_of_sight=lambda a,b:los)
         self.assertEqual(hunter.tick(observation(63,.85)).beep_s,0)
@@ -149,6 +150,7 @@ class EventRules(unittest.TestCase):
 
     def test_hunter_stops_through_beep_even_if_target_disappears(self):
         hunter=Hunter()
+        hunter.shot_back_m=0.  # exact track centre here; shot_back_m corrects the LiDAR face-centroid bias
         for now,x in ((63.,.85),(63.1,.75)):
             out=hunter.tick(Observation(now,(0,0,0),tracks=[Track('evader',x,0.,seen=now)],line_of_sight=lambda a,b:True))
         self.assertEqual(out.beep_s,.5)
