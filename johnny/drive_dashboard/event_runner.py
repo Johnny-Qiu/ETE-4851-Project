@@ -53,7 +53,13 @@ EVENTS = {
                              'start_yaw_deg': dict(label='Car faces (deg, 0 = +x east, 90 = north)', default=0,
                                                    min=-180, max=180),
                              'controller': dict(label='Controller', default='simple', choices=['simple', 'mppi']),
-                             'max_speed': dict(label='Max speed (m/s)', default=1.0, min=0.3, max=1.6)},
+                             'max_speed': dict(label='Max speed (m/s)', default=1.0, min=0.3, max=1.6),
+                             # 2026-12-09 CoppeliaSim vs the 12 m scripted Evader: Hunter 12/12 with a 12 m tracker
+                             # (2 points past 8 m) vs 10/12 at 8 m (planner_1209b_hu_trk12 / 1209a_hu). Evader keeps
+                             # 8 m (its stationary-minute flee waits for 8 m anyway). Field gate on (no tracks past the 30.48 m field edge;
+                             # needs the car at the field centre = map origin). J36 checks it on grass.
+                             'hunter_tracker_m': dict(label='Hunter LiDAR tracker reach (m)', default=12,
+                                                      choices=[8, 12])},
                    note='Car ON ITS START POSE (origin, facing the heading you enter) before Start: Start brings the '
                         'stack up DISARMED and waits for READY (simple ~15 s, mppi 40+ s). GO at the referee signal '
                         'arms and starts the game. Stop disarms. Evader: the log says which way to face the car.'),
@@ -95,7 +101,9 @@ def commands(event, settings):
         launches = [
             'ros2 launch robot_bringup car.launch.py surface:=grass',
             f'ros2 launch robot_bringup game_car.launch.py start_yaw:={math.radians(settings["start_yaw_deg"]):.4f} '
-            'beeper_dry_run:=false',
+            'beeper_dry_run:=false'
+            + (' tracker_max_range:=12.0 tracker_far_min_points:=2 tracker_field_half_m:=15.24'
+               if settings['role'] == 'hunter' and settings.get('hunter_tracker_m', 8) == 12 else ''),
             f'ros2 launch robot_navigation events_car.launch.py role:={settings["role"]} '
             f'block_layout:={settings["block_layout"]} controller:={settings["controller"]} '
             f'max_speed:={settings["max_speed"]:g}'

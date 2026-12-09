@@ -107,11 +107,15 @@ class Track:
 
 class Tracker:
     def __init__(self, posts=(), gate=0.6, meas_sigma=0.05, accel_sigma=2.0, max_unseen_s=1.0,
-                 moving_speed=0.15, min_hits=3, post_margin=0.3):
+                 moving_speed=0.15, min_hits=3, post_margin=0.3, field_half_m=0.0, field_margin_m=0.3):
         self.posts = list(posts)  # [{'id', 'center': [x, y], 'width_m', 'depth_m'}] in the tracking frame
         self.gate, self.meas_var, self.accel_sigma = gate, meas_sigma ** 2, accel_sigma
         self.max_unseen, self.moving_speed, self.min_hits = max_unseen_s, moving_speed, min_hits
         self.post_margin = post_margin
+        # Field gate (0: off): blobs whose centre is outside the square field (half-size field_half_m, centred on the
+        # tracking-frame origin) + field_margin_m are ignored, so bystanders and objects past the boundary never
+        # become tracks. Needs a field-centred frame (map on the car). Safety for 12 m / 2-point clusters.
+        self.field_half, self.field_margin = field_half_m, field_margin_m
         self.tracks = []
         self.next_id = 1
         self.last_t = None
@@ -123,7 +127,11 @@ class Tracker:
                 return True
         return False
 
+    def in_field(self, x, y):
+        return self.field_half <= 0 or max(abs(x), abs(y)) <= self.field_half + self.field_margin
+
     def update(self, t, blobs):
+        blobs = [b for b in blobs if self.in_field(b['x'], b['y'])]
         dt = 0.0 if self.last_t is None else max(0.0, t - self.last_t)
         self.last_t = t
         for tr in self.tracks:
