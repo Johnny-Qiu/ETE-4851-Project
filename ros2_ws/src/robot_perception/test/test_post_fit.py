@@ -107,5 +107,67 @@ class Tags(unittest.TestCase):
         self.assertEqual(loc.correction, tuple(wrong))
 
 
+class FixGuards(unittest.TestCase):
+    """Map-correction guards (2026-12-09, trader2d car_creep seed 20: a fit during the departure turn, the post sliding
+    out of the scan on 15-23 inliers, moved the heading 7 deg). All off by default; a guarded fit still gives tags."""
+    BOXES = [b for p in POSTS for b in post_boxes(p)]
+
+    def run_scans(self, loc, car, odoms, seed=7):
+        rng = random.Random(seed)
+        tags = {}
+        for i, odom in enumerate(odoms):
+            ang, rng_ = simulate_scan(car, self.BOXES, rng)
+            tags = loc.update(.1 * i, odom, ang, rng_)
+        return tags
+
+    def test_defaults_correct_as_before(self):
+        car = in_front(POST, 1.0)
+        wrong = compose(car, (.1, 0., math.radians(2)))
+        loc = PostLocalizer(POSTS, start_correction=wrong, nose_offset=NOSE)
+        self.run_scans(loc, car, [(0., 0., 0.)] * 6)
+        self.assertNotEqual(loc.correction, tuple(wrong))
+        self.assertEqual(dict(loc.skipped), {})
+
+    def test_min_inliers_keeps_tags_but_not_the_correction(self):
+        car = in_front(POST, 1.0)
+        wrong = compose(car, (.1, 0., math.radians(2)))
+        loc = PostLocalizer(POSTS, start_correction=wrong, nose_offset=NOSE, fix_min_inliers=10 ** 6)
+        tags = self.run_scans(loc, car, [(0., 0., 0.)] * 6)
+        self.assertEqual(loc.correction, tuple(wrong))
+        self.assertGreater(loc.skipped['inliers'], 0)
+        self.assertIn(POST['id'], tags)
+
+    def test_no_correction_while_turning(self):
+        car = in_front(POST, 1.0)
+        wrong = compose(car, (.1, 0., math.radians(2)))
+        loc = PostLocalizer(POSTS, start_correction=wrong, nose_offset=NOSE, fix_max_turn_rad_s=.2)
+        # odometry yaw changes 0.05 rad per 0.1 s scan = 0.5 rad/s (the car itself is shown standing: the guard
+        # looks only at odometry); the scan before this one was already turning
+        loc.update(-.1, (0., 0., -.05), [], [])
+        self.run_scans(loc, car, [(0., 0., .05 * i) for i in range(6)])
+        self.assertEqual(loc.correction, tuple(wrong))
+        self.assertGreater(loc.skipped['turning'], 0)
+        loc2 = PostLocalizer(POSTS, start_correction=wrong, nose_offset=NOSE, fix_max_turn_rad_s=.2)
+        self.run_scans(loc2, car, [(0., 0., 0.)] * 6)
+        self.assertNotEqual(loc2.correction, tuple(wrong))
+
+    def test_gate_rejects_a_sudden_jump_but_corrects_drift_after_travel(self):
+        car = in_front(POST, 1.0)
+        gate = dict(fix_gate_m=.3, fix_gate_rad=math.radians(3))
+        wrong = compose(car, (0., 0., math.radians(7)))       # 7 deg off with no travel: a jump, rejected
+        loc = PostLocalizer(POSTS, start_correction=wrong, nose_offset=NOSE, **gate)
+        self.run_scans(loc, car, [(0., 0., 0.)] * 6)
+        self.assertEqual(loc.correction, tuple(wrong))
+        self.assertGreater(loc.skipped['gate'], 0)
+        # the same 7 deg after 10 m of odometry (allowance 1 deg/m) is drift: corrected, then converges
+        loc = PostLocalizer(POSTS, start_correction=wrong, nose_offset=NOSE, **gate)
+        loc.update(-1., (-10., 0., 0.), [], [])
+        loc.correction = tuple(wrong)
+        self.run_scans(loc, car, [(0., 0., 0.)] * 12)
+        est = loc.map_pose((0., 0., 0.))
+        self.assertLess(abs(wrap(est[2] - car[2])), math.radians(1.5), est)
+        self.assertLess(math.hypot(est[0] - car[0], est[1] - car[1]), .05, est)
+
+
 if __name__ == '__main__':
     unittest.main()

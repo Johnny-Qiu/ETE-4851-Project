@@ -1,0 +1,19 @@
+== PHS 1.0 seeds 0-39
+PHS 1.0
+car         passed 38/40  4 trades 40/40  exited 40/40  restarts 0  invalid beeps 0  own contacts 0  median time 175 s  max pose err 1.55 m
+car_drift4  passed 38/40  4 trades 39/40  exited 39/40  restarts 0  invalid beeps 0  own contacts 0  median time 176 s  max pose err 2.31 m
+car 20 exited; visited=4; score=pending_penalty trades 4 contacts {} restarts 0 ['far 2.08'] 174.36
+car 29 exited; visited=4; score=pending_penalty trades 4 contacts {} restarts 0 ['route 2.10'] 190.12
+car_drift4 16 timeout trades 1 contacts {'block_2 (routed)': (48.28, 'GO_TO_POST/prestage')} restarts 0 ['far 1.93'] 450.0
+car_drift4 20 exited; visited=4; score=pending_penalty trades 4 contacts {'block_3 (routed)': (132.12, 'GO_TO_POST/prestage')} restarts 0 ['far 1.22'] 207.0
+== PHS 1.2 seeds 0-39
+PHS 1.2
+car         passed 40/40  4 trades 40/40  exited 40/40  restarts 0  invalid beeps 0  own contacts 0  median time 175 s  max pose err 1.51 m
+car_drift4  passed 39/40  4 trades 39/40  exited 39/40  restarts 0  invalid beeps 0  own contacts 0  median time 174 s  max pose err 2.31 m
+car_drift4 16 timeout trades 1 contacts {'block_2 (routed)': (48.28, 'GO_TO_POST/prestage')} restarts 0 ['far 1.93'] 450.0
+== PHS 3.2 seeds 0-39
+PHS 3.2
+car         passed 39/40  4 trades 40/40  exited 40/40  restarts 0  invalid beeps 0  own contacts 0  median time 175 s  max pose err 2.06 m
+car_drift4  passed 39/40  4 trades 39/40  exited 39/40  restarts 0  invalid beeps 0  own contacts 0  median time 174 s  max pose err 2.31 m
+car 25 exited; visited=4; score=pending_penalty trades 4 contacts {} restarts 0 ['far 1.83'] 206.48
+car_drift4 16 timeout trades 1 contacts {'block_2 (routed)': (48.28, 'GO_TO_POST/prestage')} restarts 0 ['far 1.93'] 450.0

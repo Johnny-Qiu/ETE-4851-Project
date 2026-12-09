@@ -6,7 +6,8 @@ Start car.launch.py first (base node + EKF), with the car on its start pose.
     ros2 launch robot_bringup game_car.launch.py start_x:=0.0 start_y:=0.0 start_yaw:=0.0
 Event 4: the game adapter fits the U posts in each scan and gives the Trader its tags (post_tags:=true, default).
 post_localize:=true also lets those fits move map -> odom (the adapter broadcasts it instead of the static start
-pose); default false until a grass test (2026-12-08).
+pose); default false (Event 3 shares this launch). Event 4 MUST pass post_localize:=true: trader2d 2026-12-09 traffic
+seeds 0-39 navigating on odometry = 0/40, with the fits 40/40 (johnny/test_logs/2026-12-09_event4_localization).
 Then: ros2 service call /game/start std_srvs/srv/Trigger    (referee start)
 Codex's Nav2 + event_runner for the real car still need a wall-clock mode (TASKS.md request).
 """
@@ -30,7 +31,10 @@ def generate_launch_description():
              # 2 points beyond 8 m waits on the CoppeliaSim check (TASKS SIM REQUEST)
              ('tracker_max_range', '8.0'), ('tracker_far_min_points', '3'), ('tracker_far_range', '8.0'),
              # 15.24 = event field half-size (event_common.BOUND): ignore clusters outside it (0.0 = off)
-             ('tracker_field_half_m', '0.0'))]
+             ('tracker_field_half_m', '0.0'),
+             # PostLocalizer map-correction guards (0 = off; robot_perception/post_fit.py PostLocalizer, 2026-12-09)
+             ('post_fix_min_inliers', '0'), ('post_fix_max_turn_rad_s', '0.2'), ('post_fix_gate_m', '0.0'),
+             ('post_fix_gate_deg', '0.0'))]
     L = LaunchConfiguration
     return LaunchDescription(args + [
         Node(package='tf2_ros', executable='static_transform_publisher', name='map_to_odom_start_pose',
@@ -46,7 +50,11 @@ def generate_launch_description():
         Node(package='robot_bringup', executable='game_adapter', output='screen',
              parameters=[{'posts_file': L('posts_file'), 'post_tags': L('post_tags'),
                           'publish_map_odom': L('post_localize'), 'start_x': L('start_x'), 'start_y': L('start_y'),
-                          'start_yaw': L('start_yaw')}]),
+                          'start_yaw': L('start_yaw'),
+                          'post_fix_min_inliers': ParameterValue(L('post_fix_min_inliers'), value_type=int),
+                          'post_fix_max_turn_rad_s': ParameterValue(L('post_fix_max_turn_rad_s'), value_type=float),
+                          'post_fix_gate_m': ParameterValue(L('post_fix_gate_m'), value_type=float),
+                          'post_fix_gate_deg': ParameterValue(L('post_fix_gate_deg'), value_type=float)}]),
         Node(package='robot_hardware', executable='beeper_node', output='screen',
              parameters=[{'line': L('beeper_line'), 'dry_run': L('beeper_dry_run')}]),
     ])

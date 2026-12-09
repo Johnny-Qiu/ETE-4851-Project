@@ -2781,6 +2781,17 @@ Next is Johnny's J33 field check. This handoff is the only uncommitted change fr
 ## 2026-12-09 - Codex handoff (C4 started)
 
 The seam row is parked for J22/J23 and C6 has no outstanding requested rerun. C4 is in progress. Next: inspect the model and fusion interface, implement the optional detector, and measure rendered-box detection through simq. Uncommitted at claim: board and this handoff.
+- Claude (laptop T1) checkpoint 2026-12-09 ~04:55 (the ~02:00 session ended without one). **Done 02:02:** cdb2d2c goal_follower.py
+  (tight re-approach only after SUCCEEDED; a yaw-goal back-up steers onto the goal axis, `reverse_axis_m` 2.0): trader2d car_drift4
+  s20-39 15 -> 19/20, car unchanged; already merged into sim/event3 by the desktop (f2db0b5) = live for Event 3 CoppeliaSim too.
+  **Now:** the 4 remaining car/car_drift4 failures (s0-19) are the follower's yaw retry AT the corner prestage (1.8-2.3 m from staging,
+  heading 0.9-1.2 rad off; staging reverse zone 1.10 m): sweeping PRESTAGE_HEADING_SIMPLE_RAD 1.0 / 1.2 / any on seeds 0-39.
+  **Uncommitted:** none.
+- Claude (laptop T1) checkpoint 2026-12-09 ~05:32 (the "~04:55" line above was written at 04:48). **Done:** PRESTAGE_HEADING_SIMPLE_RAD
+  sweep on the cdb2d2c follower, seeds 0-39, car + car_drift4: 0.8 / 1.0 / 1.2 / any = 75 / 76 / 79 / 78 of 80; the remaining failures
+  are the follower's yaw retry at the corner prestage (reverse 1.8-2.3 m from staging, zone 1.10 m). Not significant -> trader.py
+  unchanged (0.8). Table: johnny/test_logs/2026-12-08_event4_realcar/README.md. **Next (T1):** fresh seeds 40-79 at 0.8 vs 1.2 +
+  car_stall20/floor at 1.2; change to 1.2 only if it holds. J35/J37 still wait on Johnny. **Uncommitted:** none.
 
 ## 2026-12-09 05:50 - Pi pre-flight of origin/johnny/dev 4a01e6e (worker 93): PASS, nothing to fix
 
@@ -2792,6 +2803,8 @@ Method: `git archive` of origin/johnny/dev into `_scratch/preflight_0912/src` (l
 - Not checkable headless: the Evader FLEE 1.5 speed switch (runtime state, not a parameter), base_node's safety_creep behaviour (J38 on grass).
 - Next: E4N (native Event 4 with the simple controller).
 
+- Claude (laptop T1) checkpoint 2026-12-09 ~06:05. Merged origin/sim/event3 (abe2ca0). **Running:** fresh seeds 40-79, PRESTAGE_HEADING_SIMPLE_RAD 0.8 vs 1.2, modes car / car_drift4 / car_creep_blk (= Friday: safety on + creep 0.10 + blocked_for, 4a01e6e). **Uncommitted:** none.
+- Claude (laptop T1) checkpoint 2026-12-09 ~07:00. **Done:** fresh seeds 40-79 PRESTAGE_HEADING_SIMPLE_RAD 0.8 vs 1.2 (car / car_drift4 / car_creep_blk): 112 vs 116 of 120; seeds 0-79 all modes 187 vs 195 of 200, p 0.089 -> 0.8 kept. **New Friday risk:** car_creep_blk (safety on) s65/s48/s56 deadlock ~390 s in GO_TO_POST, the reflex holds the car short of a block it grazes and nothing reverses. goal_follower.py blocked recovery pushed **default OFF** (dced78e, 4 tests, nav 305 pass; desktop: cherry-pick only when it turns on). With it ON the car un-sticks but s65/s48 end out_of_bounds (pose err 8-9 m): suspect a post-fit jump, overlaps the T1 localization row (other laptop terminal; told it). Details: johnny/test_logs/2026-12-08_event4_realcar/README.md. **Next:** trace s65 _bk after the jump gate lands, then pair car_creep_blk vs _bk seeds 0-79. **Uncommitted (mine):** none; the other terminal has trader.py / post_fit.py / realcar.py / game_adapter / game_car.launch WIP.
 ## 2026-12-09 06:30 — Dumb robots in our path, Event 4 (Claude Code, desktop worker 55)
 
 Full table and method: johnny/test_logs/2026-12-09_dumb_robots/README.md. trader2d realcar on 899b965, seeds 0-39.
@@ -2848,6 +2861,7 @@ Harness: simulation/match2d/parked_hunter.py (`--drive car` = real goal_follower
   - test_goal_follower 28 pass.
   - To use it: goal_follower param `blocked_detour_s:=2.0` (no launch arg yet).
 - Details: johnny/test_logs/2026-12-09_dumb_robots/README.md.
+- Claude (laptop T1) checkpoint 2026-12-09 ~07:50 (localization row, resumed the other T1 terminal's WIP). Merged origin/sim/event3 (86cdf55): goal_follower now has BOTH blocked recoveries, default off (laptop `blocked_backup_s` + desktop `blocked_detour_s`, shared `_set_obstacles`), follower 32 tests, nav suite 301 pass. **Done 8f3b968 (johnny/dev, not on sim/event3):** trader.py `PERCEPTION_WAIT_S` 6 s (no fresh tag in DOCK/STAGE_STOP -> 1st back out via prestage, 2nd reorder, 3rd skip; 6 tests); PostLocalizer map-correction guards (fix_min_inliers / fix_max_turn_rad_s / fix_gate_*, default off) wired as game_car.launch `post_fix_*` args; realcar modes `_nopw`, `car_creep_turn02/_gate/_inl30`, `car_creep_nav_odom` (= post_localize:=false). **Running:** traffic seeds 0-39, 5 modes -> johnny/test_logs/2026-12-09_event4_localization/. **Next:** pick PERCEPTION_WAIT_S on/off, guard, post_localize default from it. **Uncommitted:** nothing of T1.
 
 ## 2026-12-09 07:55 — Evader vs Friday's strong opponent (strong_hybrid) + deploy speed (Claude Code, desktop worker 55)
 
@@ -2875,3 +2889,16 @@ simulation/match2d/results/2026-12-09_strong_hybrid/README.md.
     41 -> 48. Pooled p = 0.044 (27 vs 45 changed matches).
   - Over all 6 profile x opponent cells: p = 0.0003.
   - Sim only; assumes the car brakes and turns at 1.5 on grass as modelled.
+- Claude (laptop T1) checkpoint 2026-12-09 ~08:50. **T1 localization row DONE.** Traffic seeds 0-39, Friday stack: as was 37/40 four trades + exit (s1/s17/s18 = fit jump while turning); PostLocalizer turn guard `fix_max_turn_rad_s` 0.2 **40/40** -> now the game_car.launch default (`post_fix_max_turn_rad_s`); jump gate 39/40 (not used); PERCEPTION_WAIT_S 6 s neutral, kept; **post_localize:=false 0/40 -> Event 4 must launch game_car with `post_localize:=true`** (added to J38; default stays false because Event 3 shares the launch; planner: put it on the Event 4 launch line / dashboard when one exists). Pi needs pull + build robot_perception + robot_bringup + robot_navigation. Details johnny/test_logs/2026-12-09_event4_localization/README.md. **Next (T1):** trace s65 with blocked recovery ON (out_of_bounds) now that the turn guard is in. **Uncommitted:** nothing of T1.
+
+## 2026-12-09 08:50 - E4N code + native smoke (worker 93): Trader runs native with the simple follower
+
+**Commit 1c848f6 on sim/event3** (for the dev merge; touches only sim harness files, nothing the car loads): `event_match.py` no longer refuses `--controller simple` for the Trader (only `--forward-only` stays refused, via `check_controller_options` in event3_scenarios.py + test); the MPPI-only staging-checker readback is skipped under simple; `event_benchmark.py --controller {mppi,simple}` passes it to event_match; new `simulation/sim_queue/event4_trader_job.sh` (own colcon base `/opt/agv-lyrical/event4-trader`, so the Event 3 install is not touched). events.launch already forwarded `controller:=` to the runner; event_node picks `PRESTAGE_HEADING_SIMPLE_RAD` (0.8) under simple. `test_event3_scenarios.py` 23 passed.
+
+**Smoke (simq job 1209-083539, run from a scratch copy at the same code, out `/opt/agv-lyrical/runs/event4_e4n_smoke/`), seed 20261201 --n 2, controller simple:** both seeds `acceptance_passed`, `policy_valid_win`, 4 valid trades + exit, 0 collision steps, no out-of-bounds, max departure reverse 0.80 m. **Flag:** `time_used_s` = 273.9 / 271.2, well past a 3:00 clock; the harness does not apply a Trader time limit, so check against the 3:00 rule when reading the batches (the planner's trader2d car mode is the time reference). Not checked in this smoke: beeps at the back wall, trader_traffic scenarios.
+
+**Exact batch command (James's machine; needs the repo at 1c848f6, the AGV-Lyrical WSL, the native pacer and CoppeliaSim on 23010 idle):**
+```
+SIM_HOST=<sim host ip> bash simulation/sim_queue/event4_trader_job.sh e4n_s20 --n 20 --seed 20261201
+```
+(through simq: `python simulation/sim_queue/simq.py submit --owner james --name e4n_s20 --timeout 14400 --wsl "bash simulation/sim_queue/event4_trader_job.sh e4n_s20 --n 20 --seed 20261201"`). Output: `/opt/agv-lyrical/runs/event4_<OUTDIR>/result.json` + one folder per seed (match.log, trace.json). Drop `SKIP_BUILD=1` the first time. The `trader_traffic.py` scenarios are NOT wired to `--controller simple` yet; that is the remaining E4N part.

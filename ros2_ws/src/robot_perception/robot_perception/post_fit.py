@@ -13,6 +13,7 @@ Post frame (all U geometry from config/event_posts.json): origin = opening midpo
 post's `yaw`, the heading of a docked car), y = left. Pocket: 0 <= x <= pocket_depth, |y| <= pocket_width / 2;
 back wall: pocket_depth <= x <= depth; arms: 0 <= x <= pocket_depth, pocket_width / 2 <= |y| <= width / 2.
 """
+import collections
 import math
 
 import numpy as np
@@ -285,13 +286,27 @@ class PostLocalizer:
     The search window and the jump limit grow with the odometry travelled since the last accepted fit
     (drift_per_m, drift_rad_per_m; trader2d realcar.py 2026-12-08: with a fixed +-0.5 m window / 0.6 m limit, the
     3 % odometry and gyro error over the ~15 m between posts left the next post outside them, every later fit was
-    rejected and 8/20 heats timed out)."""
+    rejected and 8/20 heats timed out).
+
+    Map-correction guards (2026-12-09, all off by default = the behaviour before): a fit still gives tags, but only
+    corrects map <- odom if
+    - fix_min_inliers: it has at least this many inliers (a post sliding out past the scan edge during a departure
+      turn kept good() on 15-23 inliers and pulled the heading 7 deg off; trader2d car_creep seed 20);
+    - fix_max_turn_rad_s: odometry turns slower than this between scans (a real 10 Hz scan is smeared by the turn);
+    - fix_gate_m / fix_gate_rad: the pose it implies is within this of the current map pose, plus the odometry drift
+      allowance (drift_per_m, drift_rad_per_m) for the distance since the map pose last agreed with a fit."""
 
     def __init__(self, posts, start_correction=(0., 0., 0.), nose_offset=.17, fit_range_m=3.5, gain=.5,
                  hfov_rad=math.radians(72), tag_range_m=1.5, max_jump_m=.6, max_jump_rad=math.radians(15),
                  lidar=(.1397, 0.), drift_per_m=.06, drift_rad_per_m=math.radians(1.), max_search_m=2.,
-                 max_search_rad=math.radians(35)):
+                 max_search_rad=math.radians(35), fix_min_inliers=0, fix_max_turn_rad_s=None, fix_gate_m=None,
+                 fix_gate_rad=None):
         self.posts = {p['id']: p for p in posts}
+        self.fix_min_inliers, self.fix_max_turn_rad_s = fix_min_inliers, fix_max_turn_rad_s
+        self.fix_gate_m, self.fix_gate_rad = fix_gate_m, fix_gate_rad
+        self.settled_travel = 0.  # odometry path length since a fit last agreed with the map pose (fix_gate_*)
+        self.last_stamp = None
+        self.skipped = collections.Counter()   # fits that gave tags but no map correction, by guard
         self.drift_per_m, self.drift_rad_per_m = drift_per_m, drift_rad_per_m
         self.max_search_m, self.max_search_rad = max_search_m, max_search_rad
         self.travel = 0.          # odometry path length since the last accepted fit
@@ -311,9 +326,14 @@ class PostLocalizer:
     def update(self, stamp, odom_pose, angles, ranges):
         """One scan as rays from the LiDAR in the car frame: angles (rad, base_link), ranges (m; inf = no return,
         nan = self-hit / unusable). Returns the Trader's tags dict."""
+        turn = 0.
         if self.last_odom is not None:
-            self.travel += math.hypot(odom_pose[0] - self.last_odom[0], odom_pose[1] - self.last_odom[1])
-        self.last_odom = odom_pose
+            step = math.hypot(odom_pose[0] - self.last_odom[0], odom_pose[1] - self.last_odom[1])
+            self.travel += step
+            self.settled_travel += step
+            if self.last_stamp is not None and stamp > self.last_stamp:
+                turn = abs(wrap(odom_pose[2] - self.last_odom[2])) / (stamp - self.last_stamp)
+        self.last_odom, self.last_stamp = odom_pose, stamp
         win_m = min(self.max_search_m, .5 + self.drift_per_m * self.travel)
         win_rad = min(self.max_search_rad, math.radians(12) + self.drift_rad_per_m * self.travel)
         jump_m = max(self.max_jump_m, win_m + .1)
@@ -341,7 +361,25 @@ class PostLocalizer:
                 self.rejected += 1
                 continue
             self.last[pid] = (stamp, fit, tuple(odom_pose))
+            if fit.inliers < self.fix_min_inliers:
+                self.skipped['inliers'] += 1
+                continue
             fixes.append((fit.inliers, true_pose))
+        if fixes and self.fix_max_turn_rad_s is not None and turn > self.fix_max_turn_rad_s:
+            self.skipped['turning'] += 1
+            fixes = []
+        if fixes and (self.fix_gate_m is not None or self.fix_gate_rad is not None):
+            target = max(fixes)[1]
+            gap_m = math.hypot(target[0] - pose[0], target[1] - pose[1])
+            gap_rad = abs(wrap(target[2] - pose[2]))
+            floor_m = math.inf if self.fix_gate_m is None else self.fix_gate_m
+            floor_rad = math.inf if self.fix_gate_rad is None else self.fix_gate_rad
+            if (gap_m > floor_m + self.drift_per_m * self.settled_travel or
+                    gap_rad > floor_rad + self.drift_rad_per_m * self.settled_travel):
+                self.skipped['gate'] += 1
+                fixes = []
+            elif gap_m <= floor_m and gap_rad <= floor_rad:
+                self.settled_travel = 0.
         if fixes:
             self.travel = 0.
             target = max(fixes)[1]                     # the best-supported post this scan

@@ -13,6 +13,8 @@ READY means: base node + EKF + map->base_link TF + LiDAR + tracker + game adapte
 global costmap published (line of sight + geofence map loaded), event_runner and beeper nodes present. MPPI mode
 takes 20+ s longer to get there than controller:=simple: launch early, start the game only after READY.
 --go stops (disarm, /game/reset) on Ctrl+C, when the game reports DONE, or after --max-s (default 200 s).
+--go also writes ~/logs/game_go_<date_time>.jsonl (one line per 0.1 s: wall clock, time since GO, map pose, the
+game / goal_follower / drive status, beeps; --log-dir '' = off). johnny/diagnostics/event_run_report.py reads it.
 """
 import argparse
 import json
@@ -22,12 +24,48 @@ import sys
 import time
 
 
+def tick_record(t, wall, data, pose, beeps):
+    """One JSONL line of the --go run log: everything the event report needs, on one clock."""
+    return dict(t=round(t, 3), wall=round(wall, 3), pose=[round(v, 3) for v in pose] if pose else None,
+                game=data.get('game'), follower=data.get('follower'), drive=data.get('drive'), beeps=beeps or None)
+
+
+class RunLog:
+    """--go run log (JSON lines). Never raises into the game loop: a write error only turns the log off."""
+
+    def __init__(self, log_dir):
+        self.path, self.f = None, None
+        if log_dir:
+            try:
+                d = os.path.expanduser(log_dir)
+                os.makedirs(d, exist_ok=True)
+                self.path = os.path.join(d, time.strftime('game_go_%Y%m%d_%H%M%S.jsonl'))
+                self.f = open(self.path, 'w')
+            except OSError as exc:
+                print('run log off:', exc)
+                self.path, self.f = None, None
+
+    def write(self, rec):
+        if self.f:
+            try:
+                self.f.write(json.dumps(rec, separators=(',', ':')) + '\n')
+            except (OSError, TypeError, ValueError) as exc:
+                print('run log off:', exc)
+                self.close()
+
+    def close(self):
+        if self.f:
+            self.f.close()
+            self.f = None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--check', action='store_true', help='preflight only (never arms)')
     ap.add_argument('--go', action='store_true', help='arm and start the game')
     ap.add_argument('--wait', type=float, default=0., help='keep checking up to this many s until READY')
     ap.add_argument('--max-s', type=float, default=200.)
+    ap.add_argument('--log-dir', default='~/logs', help="--go run log folder ('' = no run log)")
     a = ap.parse_args()
     if a.check == a.go:
         ap.error('give exactly one of --check or --go')
@@ -67,6 +105,8 @@ def main():
     n.create_subscription(OccupancyGrid, '/global_costmap/costmap', lambda m: mark('costmap'), latched)
     n.create_subscription(String, '/simulation/game_status', lambda m: mark('game', json.loads(m.data)), 10)
     n.create_subscription(String, 'goal_follower/status', lambda m: mark('follower', json.loads(m.data)), 10)
+    beeps = []
+    n.create_subscription(String, '/simulation/beep', lambda m: beeps.append((time.time(), m.data)), 10)
     nav = ActionClient(n, NavigateToPose, 'navigate_to_pose')
     enable = n.create_client(SetBool, 'drive/enable')
     start = n.create_client(Trigger, '/game/start')
@@ -175,12 +215,25 @@ def main():
             return 1
         started = True
         t0 = time.monotonic()
+        runlog = RunLog(a.log_dir if a.go else '')
+        if runlog.path:
+            print(f'GO at {time.time():.3f} (wall); run log {runlog.path}', flush=True)
         last_state, last_shots, last_print = None, 0, -math.inf
         while time.monotonic() - t0 < a.max_s:
             spin(0.1)
             g = data.get('game', {})
             st, shots = g.get('state'), g.get('shots', 0)
             now = time.monotonic() - t0
+            try:
+                tr = tf.lookup_transform('map', 'base_link', Time())
+                q = tr.transform.rotation
+                pose = (tr.transform.translation.x, tr.transform.translation.y,
+                        math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z)))
+            except Exception:   # noqa: BLE001 (no TF yet: log the line without a pose)
+                pose = None
+            new_beeps = [dict(wall=round(w, 3), msg=b) for w, b in beeps]
+            beeps.clear()
+            runlog.write(tick_record(now, time.time(), data, pose, new_beeps))
             if st != last_state or shots != last_shots or now - last_print >= 5:
                 f = data.get('follower', {})
                 d = data.get('drive', {})
@@ -196,6 +249,8 @@ def main():
     except KeyboardInterrupt:
         print('Interrupted.')
     finally:
+        if 'runlog' in locals():
+            runlog.close()
         if started:
             call(reset, Trigger.Request(), 'game reset')
         if armed:

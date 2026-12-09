@@ -139,8 +139,8 @@ def main():
     if a.friday and (a.perception_mode!='tracker' or scenario['role'] not in ('hunter','evader')):
         raise ValueError('Friday matches require Event 3 with the native LiDAR tracker')
     if a.evader_profile!='default' and scenario['role']!='evader':raise ValueError('Evader profile requires Evader')
-    if a.controller=='simple' and (a.forward_only or scenario['role']=='trader'):
-        raise ValueError('The simple controller supports baseline Event 3, without the forward-only or Trader QA policies')
+    from event3_scenarios import check_controller_options
+    check_controller_options(a.controller,a.forward_only)
     approach_post=scenario.get('approach_test_post')
     if approach_post and scenario['role']!='trader':raise ValueError('Approach test requires Trader')
     if a.align_deployment is None:a.align_deployment=scenario['role']=='evader'
@@ -244,7 +244,7 @@ def main():
                 if result['staging_planner_model']!='DUBIN':raise RuntimeError('Trader staging planner missing')
             if a.forward_only and (result['planner_model']!='DUBIN' or result['controller_parameters']['FollowPath.vx_min']!=0.):raise RuntimeError('Forward-only candidate not applied')
             if not a.forward_only and (result['planner_model']!='REEDS_SHEPP' or result['controller_parameters']['FollowPath.vx_min']>=0.):raise RuntimeError('Expected reversible default planner and controller')
-        if scenario['role']=='trader':
+        if scenario['role']=='trader' and a.controller=='mppi':
             actual=result['controller_parameters']
             if actual['staging_goal_checker.plugin']!='nav2_controller::StoppedGoalChecker' or actual['staging_goal_checker.stateful'] is not False or actual['staging_goal_checker.xy_goal_tolerance']>.10 or actual['staging_goal_checker.yaw_goal_tolerance']>.06:raise RuntimeError('Stopped staging checker not configured')
         future=monitor.start.call_async(Trigger.Request())

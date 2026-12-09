@@ -109,3 +109,47 @@ Tried and dropped: Trader re-prestage when the car reverses near staging (forwar
 
 Tests: test_goal_follower 26 (2 new), nav suite 293 passed. match2d has its own follower twin (not changed), so the
 Evader/Hunter effect needs CoppeliaSim (SIM REQUEST row).
+
+## Prestage capture heading on the axis-back-up follower (laptop 2026-12-09 ~05:30)
+
+The 4 failures left at PHS 0.8 (car s5/s18, car_drift4 s4/s19, seeds 0-19) are the follower's own yaw retry AT the
+corner prestage: it arrives 0.9-1.2 rad off, backs up 0.8 m at 1.8-2.3 m from staging (staging reverse zone 1.10 m), so
+any back-up there fails `far`. Looser Trader capture (switch to staging inside 0.6 m at a worse heading), cdb2d2c
+follower, seeds 0-39 (`PHS=<rad> python tools/gates_phs.py --seeds 40 --modes car,car_drift4`), passed of 40:
+
+| PRESTAGE_HEADING_SIMPLE_RAD | car | car_drift4 | total /80 |
+|---|---|---|---|
+| 0.8 (now; earlier runs) | 38 | 37 | 75 |
+| 1.0 | 38 | 38 | 76 |
+| 1.2 | **40** | **39** | **79** |
+| 3.2 (any heading) | 39 | 39 | 78 |
+
+drift4 seed 16 (routed block_2 contact at 48 s, pose err 2.3 m, timeout) appears at every value >= 1.0 = drift, not the
+capture. 1.2 vs 0.8 = 79 vs 75 (not significant, Fisher p ~0.2): **constant NOT changed**. To change it: fresh seeds
+40-79 car + car_drift4 at 0.8 vs 1.2, plus car_stall20 with TRADER_MIN_REQUEST 0.25 at 1.2. File: phs_axis_sweep_seeds0-39.txt.
+
+## Fresh seeds 40-79, PHS 0.8 vs 1.2, incl. the Friday safety path (laptop 2026-12-09 ~06:55)
+
+`PHS=<rad> python tools/gates_phs.py --first-seed 40 --seeds 40 --modes car,car_drift4,car_creep_blk` on johnny/dev abe2ca0
+(cdb2d2c follower; car_creep_blk = base_node safety on + creep 0.10 + blocked_for wired, 4a01e6e). Passed of 40:
+
+| PHS | car | car_drift4 | car_creep_blk | total /120 | seeds 0-79 (car + drift4 only, /160) |
+|---|---|---|---|---|---|
+| 0.8 | 36 | 40 | 36 | 112 | 151 |
+| 1.2 | 39 | 39 | 38 | 116 | 157 |
+
+All seeds 0-79 and every mode: 0.8 187/200, 1.2 195/200, Fisher p 0.089: still **not significant**, constant unchanged
+(0.8). The 1.2 trend holds on fresh seeds.
+
+**New failure class (car_creep_blk, safety reflex on): s65 at 0.8, s48 + s56 at 1.2 = timeout with ~390 s of safety stop
+in GO_TO_POST.** s65: the car stops at (-9.22,-0.45) facing north, block (-8.99,0) 0.25 m ahead (the plan grazes it,
+belief pose 0.7 m off); the reflex holds it; follower aborts, event_node re-sends and the Trader's blocked_for reorders
+(70) all restart the same forward plan: nothing ever reverses. car_creep and car_safe_all fail s65 the same way.
+
+goal_follower blocked recovery dced78e (**default OFF**, `blocked_backup_s` 3.0 under test: still while DRIVING + base_node
+'Safety' reason -> back up 0.5 m straight, 30 s planning box ahead, replan; timer survives re-sends/reorders). With it ON
+(`BK=3 python tools/gates_blocked.py ... --modes car_creep_blk_bk`): s65 and s48 un-stick (safety 13 / 7 s) but end
+**out_of_bounds** with pose error 8-9 m and route reverse 3.7-4.7 m. NOTE: that run had the other laptop terminal's
+uncommitted trader.py PERCEPTION_WAIT_S (on) + post_fit.py in the working tree. Next: trace s65 _bk (where does the pose
+jump: a post fit after the back-up?) once the PostLocalizer jump gate lands, then pair car_creep_blk vs _bk on seeds 0-79.
+s56 (PHS 1.2) _bk: un-sticks too (safety 389.5 -> 6.5 s) but still times out (stopped 358 s, longest stall 116 s in GO_TO_POST, route reverse 3.79 m, far 9.44 m): same pattern.

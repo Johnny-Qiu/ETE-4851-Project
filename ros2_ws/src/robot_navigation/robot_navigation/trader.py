@@ -45,6 +45,12 @@ PRESTAGE_TIMEOUT_S=30.       # S1 route-to-capture took 22.6 s (pass) / 57.2 s (
                              # direct staging goal (the previous behaviour), so the waypoint can never strand the car
 PRESTAGE_SKIP_M=1.           # already within 1 m of staging (REALIGN, a start at staging): go straight to staging
 FINAL_APPROACH_SPEED_MPS=.5  # run-in speed cap after the waypoint; S1 seed 1 reached staging at 0.99 m/s and shunted
+# No post fit at staging (2026-12-09, trader2d realcar car_safe seed 11: map pose 1.9 m off, the car believed it was at
+# staging, no post in view, DOCK_WAIT_PERCEPTION until the heat ended). After PERCEPTION_WAIT_S without a fresh tag in
+# DOCK or STAGE_STOP: 1st time back out to the prestage waypoint and run in again; 2nd time move the post to the back
+# of the order (other posts' fits may correct the pose); after that skip it. Tags flicker for < 1 s in normal docking.
+# TradingPost(perception_wait_s=None) = wait forever (the behaviour before).
+PERCEPTION_WAIT_S=6.
 
 
 # Known cinder blocks (Event 4 obstacles; docs/RULES_CHANGES.md proposal, config/event4_blocks.json). Nav2 drives
@@ -123,7 +129,7 @@ def prestage_setting():
 class TradingPost:
     def __init__(self,base,posts,wheelbase=.225,track=.195,speed=1.,time_limit=None,missed_penalty=None,departure_policy=None,
                  prestage_distance_m='default',obstacles=(),occupied_wait_s=OCCUPIED_WAIT_S,
-                 prestage_heading_rad=PRESTAGE_HEADING_RAD,min_request_mps='default'):
+                 prestage_heading_rad=PRESTAGE_HEADING_RAD,min_request_mps='default',perception_wait_s=PERCEPTION_WAIT_S):
         self.posts={p['id']:p for p in posts};self.estimate,self.order=plan_posts(base,posts,speed)
         self.wheelbase=wheelbase;self.track=track;self.speed=speed
         self.state='GO_TO_POST';self.visited=set();self.attempted=set();self.undock_start=None
@@ -143,6 +149,7 @@ class TradingPost:
         self.prestage_distances={};self.departure_flipped=False
         self.occupied_wait_s=occupied_wait_s;self.wait_post=None;self.wait_since=None;self.lane_free_since=None
         self.aside_target=None;self.aside_done=False
+        self.perception_wait_s=perception_wait_s;self.perception_wait_since=None;self.perception_timeouts={};self.force_prestage=None;self.missed=set()
         # Organizer values stay unset by default; never invent a missed-post penalty.
         while time_limit is not None and missed_penalty is not None and self.estimate>time_limit and len(self.order)>1:
             alternatives=[]
@@ -205,12 +212,13 @@ class TradingPost:
             return Decision('GO_TO_POST',goal=staging,speed_limit=.2 if occupied or at_stage<.5 else self.speed,goal_checker='staging_goal_checker')
         if self.prestage_post!=pid:
             self.prestage_post,self.prestage_since=pid,o.now
-            if at_stage<=PRESTAGE_SKIP_M or self.prestage_pose(post) is None:self.prestage_cleared=pid
+            if self.force_prestage==pid:self.prestage_cleared=None
+            elif at_stage<=PRESTAGE_SKIP_M or self.prestage_pose(post) is None:self.prestage_cleared=pid
         if self.prestage_cleared!=pid:
             waypoint=self.prestage_pose(post)
             reached=distance(o.pose,waypoint)<=PRESTAGE_CAPTURE_M and abs(wrap(o.pose[2]-post['yaw']))<=self.prestage_heading_rad
             if reached or o.now-self.prestage_since>PRESTAGE_TIMEOUT_S:
-                self.prestage_cleared=pid
+                self.prestage_cleared=pid;self.force_prestage=None
             else:
                 # Same state name, so audits and replays that key on GO_TO_POST are unchanged.
                 return Decision('GO_TO_POST',goal=waypoint,speed_limit=self.speed,goal_checker='staging_goal_checker',result='prestage')
@@ -305,6 +313,26 @@ class TradingPost:
             if g<YIELD_GAP_M and g<=now+1e-3:return True     # closing, or not opening while already close
         return False
 
+    def perception_timeout(self,o,pid,tag_ready):
+        """Decision once the wait for a fresh tag in DOCK / STAGE_STOP passes PERCEPTION_WAIT_S, else None."""
+        if tag_ready or self.perception_wait_s is None:
+            self.perception_wait_since=None;return None
+        if self.perception_wait_since is None:self.perception_wait_since=o.now
+        if o.now-self.perception_wait_since<self.perception_wait_s:return None
+        self.perception_wait_since=None
+        n=self.perception_timeouts[pid]=self.perception_timeouts.get(pid,0)+1
+        self.state='GO_TO_POST';self.prestage_post=None
+        if n==1:
+            # back out and run in again; without a prestage point (disabled, or no clear one) go to the 2nd step
+            if self.prestage_distance_m is not None and self.prestage_pose(self.posts[pid]) is not None:
+                self.force_prestage=pid
+            return Decision('PERCEPTION_TIMEOUT',velocity=(0.,0.),result='no post fit at staging: back to prestage')
+        if n==2 and len(self.order)>1:
+            self.order.append(self.order.pop(0))
+            return Decision('REORDER',velocity=(0.,0.),result='no post fit at staging: post moved to the back')
+        self.order.pop(0);self.missed.add(pid)
+        return Decision('PERCEPTION_TIMEOUT',velocity=(0.,0.),result='no post fit at staging: post skipped')
+
     def wheels_inside(self,pose,post):
         wheels=corners(pose,self.wheelbase,self.track);nx,ny=post['outward'];ox,oy=post['opening']
         count=0
@@ -385,15 +413,16 @@ class TradingPost:
                     return Decision('STAGE_STOP',velocity=(0.,0.))
                 self.state='DOCK'
             elif self.state=='STAGE_STOP' and not tag_ready and not occupied:
-                return Decision('STAGE_STOP',velocity=(0.,0.))
-            elif not occupied and at_stage<.12 and abs(wrap(o.pose[2]-post['yaw']))<.06 and stopped:
+                return self.perception_timeout(o,pid,tag_ready) or Decision('STAGE_STOP',velocity=(0.,0.))
+            elif not occupied and self.force_prestage!=pid and at_stage<.12 and abs(wrap(o.pose[2]-post['yaw']))<.06 and stopped:
                 self.state='DOCK'
             else:
-                self.state='GO_TO_POST'
+                self.state='GO_TO_POST';self.perception_wait_since=None
                 return self.approach(o,pid,post,at_stage,occupied)
         if self.state=='DOCK':
             if not tag_ready:
-                return Decision('DOCK_WAIT_PERCEPTION',velocity=(0.,0.))
+                return self.perception_timeout(o,pid,tag_ready) or Decision('DOCK_WAIT_PERCEPTION',velocity=(0.,0.))
+            self.perception_wait_since=None
             if self.wheels_inside(o.pose,post) and .03<=tag['back_wall_distance_m']<=.07:
                 self.trade_until=o.now+.5;self.state='BEEP'
                 return Decision('BEEP',velocity=(0.,0.),beep_s=.5)
