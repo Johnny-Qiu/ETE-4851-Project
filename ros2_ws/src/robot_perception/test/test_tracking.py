@@ -81,6 +81,31 @@ class FarCars(unittest.TestCase):
         self.assertEqual(len(outs[-1]), 1)
 
 
+class FieldGate(unittest.TestCase):
+    """Tracker field gate: a person past the field boundary never becomes a track (12 m / 2-point safety)."""
+    DEG = math.radians(1.0)
+
+    def run_gate(self, field_half_m):
+        # Car at (4, 0) looking +x; field half-size 15.24 -> boundary 11.24 m ahead. Bystander 12 m ahead (outside),
+        # opponent 9 m ahead (inside); both 0.4 x 0.25 m.
+        tr, out = Tracker(field_half_m=field_half_m), []
+        for k in range(6):
+            pts, rs = box_scan([(12.0, 0.05, 0.125, 0.2), (9.0, -2.0, 0.125, 0.2)], inc=self.DEG)
+            pts = [(x + 4.0, y) for x, y in pts]
+            out = tr.update(k / 10, cluster(pts, rs, self.DEG, far_min_points=2, far_range=8.0))
+        return sorted(round(o['x']) for o in out)
+
+    def test_outside_cluster_ignored_only_with_gate(self):
+        self.assertEqual(self.run_gate(0.0), [13, 16])
+        self.assertEqual(self.run_gate(15.24), [13])
+
+    def test_margin_keeps_boundary_car(self):
+        tr = Tracker(field_half_m=15.24)
+        self.assertTrue(tr.in_field(15.4, 0.0))
+        self.assertFalse(tr.in_field(15.6, 0.0))
+        self.assertTrue(Tracker().in_field(40.0, 40.0))
+
+
 class Tracking(unittest.TestCase):
     def run_scene(self, motion, seconds=3.0, rate=10, noise=0.02, posts=()):
         rng = random.Random(1)

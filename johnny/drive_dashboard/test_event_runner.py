@@ -148,7 +148,7 @@ class EventRunnerTests(unittest.TestCase):
         main, _ = event_runner.commands('event3', check_settings('event3', {'role': 'hunter', 'controller': 'mppi'}))
         self.assertNotIn('evader_profile', main)
         self.assertIn('controller:=mppi', main)
-        self.assertIn('tracker_max_range:=12.0 tracker_far_min_points:=2', main)   # Hunter default 12 m
+        self.assertIn('tracker_max_range:=12.0 tracker_far_min_points:=2 tracker_field_half_m:=15.24', main)   # Hunter default 12 m
         main, _ = event_runner.commands('event3', check_settings('event3', {'role': 'hunter',
                                                                             'hunter_tracker_m': 8}))
         self.assertNotIn('tracker_max_range', main)

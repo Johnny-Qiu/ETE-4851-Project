@@ -42,6 +42,9 @@ class TrackerNode(Node):
         self.declare_parameter('min_points', 3)
         self.declare_parameter('far_min_points', 3)
         self.declare_parameter('far_range', 8.0)
+        # Ignore clusters outside the field (0: off). Event fields: 15.24 (event_common.BOUND) in the map frame.
+        self.declare_parameter('field_half_m', 0.0)
+        self.declare_parameter('field_margin_m', 0.3)
         # Points inside the car's own outline (base_link, m: x_min, x_max, y_min, y_max) are the robot itself:
         # the 2026-12-01 Pi run showed self-hits at (0.07, 0.0) and (-0.07, -0.27).
         self.declare_parameter('self_box', [-0.30, 0.22, -0.20, 0.20])
@@ -50,13 +53,20 @@ class TrackerNode(Node):
         pf = self.get_parameter('posts_file').value
         if pf:
             posts = json.loads(Path(pf).expanduser().read_text())
-        self.tracker = Tracker(posts=posts)
+        field_half = float(self.get_parameter('field_half_m').value)
+        if field_half > 0 and self.frame != 'map':
+            self.get_logger().warning(f'field_half_m needs the field-centred map frame, not {self.frame}: field gate off')
+            field_half = 0.0
+        self.tracker = Tracker(posts=posts, field_half_m=field_half,
+                               field_margin_m=float(self.get_parameter('field_margin_m').value))
         self.tf = Buffer()
         self.listener = TransformListener(self.tf, self)
         self.pub = self.create_publisher(String, 'perception/tracks', 10)
         self.pred = self.create_publisher(PointCloud2, 'perception/predicted_obstacles', 10)
         self.create_subscription(LaserScan, 'scan', self.scan_cb, qos_profile_sensor_data)
-        self.get_logger().info(f'tracking in {self.frame}, {len(posts)} known posts')
+        self.get_logger().info(f'tracking in {self.frame}, {len(posts)} known posts, max_range '
+                               f'{self.get_parameter("max_range").value} m, field gate '
+                               f'{f"+-{field_half:g} m" if field_half > 0 else "off"}')
 
     def scan_cb(self, msg):
         try:
