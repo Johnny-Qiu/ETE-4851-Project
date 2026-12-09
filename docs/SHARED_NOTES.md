@@ -2627,3 +2627,9 @@ Native grass scene (SHA 89638ff), truth localization, real tracker, typical scri
 The same-seed 6 m Hunter comparison supports the planner's Friday choice of simple. Actual speed caps were 1.0 m/s for the earlier simple Hunter and 1.51 m/s for MPPI. The 12 m simple/default Evader used a 1.5 m/s cap and a different hiding policy from MPPI/typical; those two rows alone cannot select an Evader controller. The original four 6 m MPPI Evader results are preserved separately, including the invalid seed 02/30 cm. Seeds 1–2 at 12 m are queued by the planner (planner_1208f_mppi_s1). Keep comparisons split if Evader source or parameters differ.
 
 Per-match outcomes, revisions, faults and relative evidence paths are in simulation/coppeliasim/reports/event3_friday/{codex_1208e_*,planner_1208c_hunter_simple,planner_1208d_evader_simple_typical}.json. Full logs and GIFs are in the corresponding WSL run directories under /opt/agv-lyrical/runs/. The source revisions changed during the shared-checkout runs. Embedded scenarios confirm every scored Hunter MPPI match used 6 m and all 20 new Evader cases in the table used 12 m. See the C7 stuck audit above.
+- Claude (laptop) checkpoint 2026-12-08 ~20:30 (supersedes the ~20:10 line). **Rerun on d5b41cc**
+  (realcar_20seeds_window.txt): with all real-car effects 10 -> 18/20 passed (20/20 do the 4 trades); double drift
+  0 -> 13/20; real goal_follower 20/20 trades + exit with 0 contacts and 0 restarts but 0/20 passed (a reverse-distance
+  gate: route_reverse_limit_m / staging_reverse_zone_m / undock reverse_limit_m in trader2d `passed`); 0.30 m/s floor
+  still 0/20 (timeouts). **Next = the Event 4 row's Next list in TASKS, step (1):** `python simulation/trader2d/realcar.py
+  --seed 0 -v --modes car`, find which reverse gate the follower breaks and why. **Uncommitted:** nothing of this work.

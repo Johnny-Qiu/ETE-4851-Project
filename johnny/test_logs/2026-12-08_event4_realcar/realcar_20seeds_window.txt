@@ -1,0 +1,8 @@
+all         passed 18/20  4 trades 20/20  exited 20/20  restarts 0  invalid beeps 0  own contacts 0  median time 172 s  max pose err 1.96 m
+            results {'exited': 20}
+all_drift4  passed 13/20  4 trades 18/20  exited 18/20  restarts 0  invalid beeps 0  own contacts 0  median time 175 s  max pose err 2.99 m
+            results {'exited': 18, 'timeout': 2}
+car         passed 0/20  4 trades 20/20  exited 20/20  restarts 0  invalid beeps 0  own contacts 0  median time 189 s  max pose err 1.34 m
+            results {'exited': 20}
+all_stall20 passed 0/20  4 trades 0/20  exited 0/20  restarts 0  invalid beeps 0  own contacts 0  median time 450 s  max pose err 0.50 m
+            results {'timeout': 20}
