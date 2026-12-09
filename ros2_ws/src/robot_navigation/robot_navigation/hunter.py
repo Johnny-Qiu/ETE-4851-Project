@@ -115,6 +115,11 @@ class Hunter:
         # wins 65 -> 79 %, worst non-fast opponent 60 -> 71 %; guarding from the
         # start 76 %, 2.5-3.5 m circles no better. Strategy tunables.
         self.guard_from_s=75.;self.guard_r=2.;self.guard_n=8;self.guard_index=None;self.guard_dir=1
+        # Outward guard (laptop T3, off until the planner flips it): instead of the loop, hold stations on the
+        # axes guard_out_r out, FACING OUTWARD, guard_dwell_s each, next station the way we turn. Facing +x the
+        # 180 deg LiDAR sees the NE and SE flee diagonals to 12 m; the loop faced away from the run-in in the
+        # CoppeliaSim 12 m escapes (planner_1208g s02/17: first sight 7 m out, 6 s before extraction).
+        self.guard_outward=False;self.guard_out_r=2.;self.guard_dwell_s=4.;self.guard_at=None
 
     def tick(self,o):
         if not inside(o.pose,0):return Decision('DONE',velocity=(0.,0.),result='out_of_bounds')
@@ -246,6 +251,7 @@ class Hunter:
         keeps turning the way we already face (an Ackermann car cannot turn
         round on the spot).
         """
+        if self.guard_outward:return self.guard_stations(o)
         n,r=self.guard_n,self.guard_r
         pts=[(r*math.cos(2*math.pi*i/n),r*math.sin(2*math.pi*i/n)) for i in range(n)]
         if self.guard_index is None:
@@ -260,6 +266,25 @@ class Hunter:
             self.guard_index+=self.guard_dir;q=pts[self.guard_index%n]
         a=math.atan2(q[1],q[0])+self.guard_dir*math.pi/2
         return Decision('GUARD',goal=(*q,a))
+
+    def guard_stations(self,o):
+        """Outward guard: 4 stations (guard_out_r, 0), (0, r), ... each faced outward along its axis; hold one
+        guard_dwell_s once reached (within 0.5 m), then the next one in guard_dir order. Joins at the station
+        with the least turn from our heading."""
+        r=self.guard_out_r
+        st=[(r*math.cos(k*math.pi/2),r*math.sin(k*math.pi/2),k*math.pi/2) for k in range(4)]
+        if self.guard_index is None:
+            self.guard_at=None
+            self.guard_dir=1 if math.sin(wrap(o.pose[2]-math.atan2(o.pose[1],o.pose[0])))>=0 else -1
+            self.guard_index=min(range(4),key=lambda k:abs(wrap(st[k][2]-o.pose[2]))+.3*distance(o.pose,st[k][:2]))
+        q=st[self.guard_index%4]
+        if self.guard_at is None and distance(o.pose,q[:2])<.5:
+            self.guard_at=o.now
+        if self.guard_at is not None and o.now-self.guard_at>=self.guard_dwell_s:
+            self.guard_index+=self.guard_dir;self.guard_at=None;q=st[self.guard_index%4]
+        if self.guard_at is not None:
+            return Decision('GUARD',velocity=(0.,0.))
+        return Decision('GUARD',goal=q)
 
     def shot_gap(self,o,own,target):
         x,y,yaw,L,W=target.x,target.y,target.yaw,target.length,target.width
