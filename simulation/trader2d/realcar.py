@@ -321,6 +321,11 @@ for _name, _loc in (('inl30', dict(fix_min_inliers=30)), ('turn02', dict(fix_max
     MODES['car_creep_' + _name] = replace(MODES['car_creep_blk'], loc=_loc)
     MODES['car_creep_' + _name + '_nopw'] = replace(MODES['car_creep_blk'], loc=_loc, trader=NOPW)
 MODES['car_creep_nav_odom_turn02'] = replace(MODES['car_creep_nav_odom'], loc=dict(fix_max_turn_rad_s=.2))
+# Friday Event 4 stack as launched (2026-12-09): car_creep_blk + the game_car.launch turn guard default 0.2 rad/s.
+# _detour / _backup = the follower's blocked recoveries (both default off on the car) on top of it.
+MODES['fri'] = MODES['car_creep_turn02']
+MODES['fri_detour'] = replace(MODES['fri'], follower={'blocked_detour_s': 2.0})
+MODES['fri_backup'] = replace(MODES['fri'], follower={'blocked_backup_s': 3.0})
 
 
 def run_one(args):
