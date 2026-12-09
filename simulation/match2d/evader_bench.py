@@ -51,6 +51,9 @@ def one(args):
         kw['hide_pick'] = 'random'
         kw.setdefault('hide_seed', seed * 7919 + (opp == 'strong'))
     match_kw = dict(match_kw)
+    e_speed = match_kw.pop('evader_max_speed', None)   # our car's top speed (CoppeliaSim controller:=simple = 1.0)
+    if e_speed is not None:
+        match_kw['evader'] = match2d.CarConfig(max_speed=float(e_speed))
     h_range = match_kw.pop('hunter_range', None)   # override the opponent's detection range (m)
     if h_range is not None:
         sens = OPPONENTS[opp]['hunter_sensors']

@@ -18,7 +18,7 @@ X_CAM = {'front': .17, 'rear': -.11}
 CAP = 2 * math.tan(math.radians(6.)) / WHEELBASE   # |wz| / |v| at the 6 deg cap
 
 
-def run_leg(v, seconds, lag_s=.3, bias_deg=.5, crab_mps=.01, cam_hz=15., dropout=.1, jump_p=.05, seed=0,
+def run_leg(v, seconds, lag_s=.3, bias_deg=.5, crab_mps=.01, cam_hz=15., dropout=.1, jump_p=.05, seed=0, jump_m=.6,
             y0=0., yaw_drift_rad_s=math.radians(.5) / 60, psis=None):
     rng = random.Random(seed)
     dt = .04
@@ -40,7 +40,7 @@ def run_leg(v, seconds, lag_s=.3, bias_deg=.5, crab_mps=.01, cam_hz=15., dropout
                     continue
                 lens = y + X_CAM[cam] * math.sin(psi) + rng.gauss(0., .03)
                 if rng.random() < jump_p:
-                    lens += rng.choice((-.6, .6))
+                    lens += rng.choice((-jump_m, jump_m))
                 offset = lens if cam == 'front' else -lens
                 lane.update(cam, offset, psi + rng.gauss(0., math.radians(1.)), .7, X_CAM[cam], yaw, t)
         wz = steer.step(lane.y, lane.psi(yaw), v, WHEELBASE, dt)
@@ -129,3 +129,12 @@ def test_full_speed_pull_removed(v):
     ys, _ = run_leg(v, 30., bias_deg=1., dropout=0., jump_p=0.)
     tail = ys[-250:]
     assert abs(sum(tail) / len(tail)) < .05
+
+
+@pytest.mark.parametrize('v', [.82, -.82, 1.65, -1.65])
+def test_neighbour_lane_frames_keep_the_car_centred(v):
+    # Native sim 2026-12-08: rendered frames often lock onto the next lane (one lane width off). With 30 % of
+    # frames from the neighbouring lane the car must stay in its own lane at the measured 0.45 s loop delay.
+    ys, lane = run_leg(v, 34 if abs(v) < 1 else 17, lag_s=.45, jump_p=.3, jump_m=1.524, seed=2)
+    assert max(abs(y) for y in settled(ys)) < .35
+    assert lane.reacquired == 0

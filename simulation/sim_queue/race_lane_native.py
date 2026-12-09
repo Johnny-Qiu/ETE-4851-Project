@@ -39,6 +39,7 @@ from robot_description.camera_geometry import calibrate_simulator_image  # noqa:
 from robot_hardware.drive_model import DriveModel  # noqa: E402
 from robot_hardware.odometry import WheelOdometry  # noqa: E402
 from robot_navigation.calibration import profile  # noqa: E402
+from robot_navigation import lane_filter as lane_filter_module  # noqa: E402
 from robot_navigation.lane_filter import to_lane_frame  # noqa: E402
 from robot_navigation.lane_race import LaneRace  # noqa: E402
 from robot_navigation.parameters import render  # noqa: E402
@@ -404,7 +405,8 @@ def run_case(sim, scene, fraction, case, args):
         turnaround_far_edge_overrun_m=turn_overrun, finish_far_edge_overrun_m=finish_overrun,
         final_truth=truth, end_odometry_s_m=core.position(sim_time), initial_truth=initial_truth,
         filter_start=filter_start if started is not None else None,
-        lane_filter=dict(accepted=f.accepted, rejected=f.rejected, reacquired=f.reacquired),
+        lane_filter=dict(accepted=f.accepted, rejected=f.rejected, reacquired=f.reacquired,
+                         unwrapped=getattr(f, 'unwrapped', 0)),
         relocks=relocks, image_stats={k: dict(v) for k, v in image_stats.items()},
         legs=legs, measured_lag_s=dict(cmd_to_wheel_angle=steer_lag, cmd_to_truth_curvature=yaw_lag),
         collision_steps=batch['collision_steps'], transitions=transitions,
@@ -418,7 +420,7 @@ def run_case(sim, scene, fraction, case, args):
                              wz=round(r['wz'], 4), dc=round(math.degrees(r['delta_cmd']), 2),
                              ws=round(math.degrees(r['wheel_steer']), 2), co=r['reason'].endswith('(coasting)'))
                         for r in ticks],
-                 frames=[dict(t=round(x['t'], 3), c=x['camera'][0], v=int(x['valid']), r=(x['result'] or '-')[0],
+                 frames=[dict(t=round(x['t'], 3), c=x['camera'][0], v=int(x['valid']), r={'reacquired': 'R'}.get(x['result'], (x['result'] or '-')[0]),
                               e=None if x['err'] is None else round(x['err'], 3), q=round(x['conf'], 2))
                          for x in frames])
     return summary, trace
@@ -446,6 +448,8 @@ def main():
     parser.add_argument('--truth-dropout', type=float, default=.1)
     parser.add_argument('--truth-jump-p', type=float, default=.05, help='+-0.6 m lens-offset jumps (2D sim default)')
     parser.add_argument('--seed', type=int, default=0)
+    parser.add_argument('--lookahead-per-mps', type=float, default=None,
+                        help='override lane_filter.LOOKAHEAD_PER_MPS (steering lead point L = this * |v|)')
     parser.add_argument('--no-tile-seams', dest='tile_seams', action='store_false',
                         help='painted-line detector mode (the 28.84 m scene has black lines; the real car uses seams)')
     args = parser.parse_args()
@@ -453,6 +457,8 @@ def main():
     sim = RemoteAPIClient(host=args.sim_host, port=args.port).require('sim')
     if sim.getSimulationState() != sim.simulation_stopped:
         raise RuntimeError('simulator must be stopped')
+    if args.lookahead_per_mps is not None:
+        lane_filter_module.LOOKAHEAD_PER_MPS = args.lookahead_per_mps
     scene = args.scene.resolve()
     sources = [ROOT / 'ros2_ws/src/robot_navigation/robot_navigation' / n
                for n in ('lane_filter.py', 'lane_race.py', 'heading_race.py', 'race.py')]
@@ -460,7 +466,7 @@ def main():
     report = dict(scene=scene.name, scene_sha256=hashlib.sha256(scene.read_bytes()).hexdigest(),
                   source_sha256={str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()[:16]
                                  for p in sources},
-                  settings=dict(steer_delay_s=args.steer_delay_s, speed_delay_s=SPEED_DELAY_S, pull_deg=args.pull_deg,
+                  settings=dict(lookahead_per_mps=lane_filter_module.LOOKAHEAD_PER_MPS, steer_delay_s=args.steer_delay_s, speed_delay_s=SPEED_DELAY_S, pull_deg=args.pull_deg,
                                 camera_hz=args.camera_hz, camera_latency_s=args.camera_latency_s,
                                 lane_source=args.lane_source,
                                 truth_noise=dict(m=args.truth_noise_m, deg=args.truth_noise_deg,

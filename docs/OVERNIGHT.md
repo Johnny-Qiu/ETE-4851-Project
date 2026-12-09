@@ -155,3 +155,5 @@ work): write a "Codex handoff" in SHARED_NOTES (done / next / uncommitted), push
   obstacles. 113 nav tests pass. **Pi: `git pull` on johnny/dev before J25-J30.** No J24-J30 results pushed yet.
   Master-planner workflow saved (section above); watchdog extended to Fri 07:00. Queue idle (runner pid 36180).
   Next: copy ev_simple_typ_d / hu_simple_c summaries to reports/event3_friday/, analyse the 7 Evader hits.
+- 17:55 worker 55: **planner_1208d 7 Evader+simple hits = flee too slow** (all in FLEE at ~0.95 m/s vs the 1.0 m/s Hunter: tailed s02, head-on s05, caught in turns s01/s06); simple follower capped the 1.5 m/s FLEE at 1.0. **5fce9ff**: events.launch max_speed defaults Evader 1.5 / others 1.0
+  (match2d typical: car 1.0/1.2/1.5 = 83/95/97 %); events_car keeps 1.0 (7c: grass test). Re-runs queued: simq ev_simple_fix_s1, _s5 (owner claude-evhits, out evhits_1208_s1/_s5).
