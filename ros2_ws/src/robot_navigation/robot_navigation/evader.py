@@ -120,7 +120,7 @@ class Evader:
                  scan_turn_rad=math.pi, scan_turn_speed=.4, scan_turn_max_s=8.,
                  hide_pick='best', hide_pick_margin=.15, hide_seed=None,
                  cover_hides=True, discover_cap_m=None, open_hide_r=(), open_hide_step_deg=7.5, open_hide_clear_m=1.,
-                 blocks=(), block_margin_m=.1, discover_min_speed=.25, discover_close_m=.25):
+                 blocks=(), block_margin_m=.1, discover_min_speed=.25, discover_close_m=.25, deploy_speed=None):
         # hide_mode 'shadow' (scored poses behind covers, see module doc) or 'radial' (original: hide_offset m
         # beyond the cover centre, facing the origin). hide_gap: min footprint-to-cover clearance (Nav2 inflation
         # 0.45 m makes the cost high this close, not lethal). unknown_cover_size: square assumed for bare (x, y).
@@ -260,7 +260,10 @@ class Evader:
         self.align_active = False
         self.align_done = align_radius is None
         self.approach_done = align_radius is None or not straight_approach
-        self.deploy_speed_limit = .4 if straight_approach else None
+        # deploy_speed (m/s): the speed limit for the drive to the hide (DEPLOY); None = event_node's default 1.0.
+        # DEPLOY_ALIGN 0.4 / DEPLOY_APPROACH 0.6 and forward-only QA (straight_approach, 0.4) keep their own limits.
+        self.straight_approach = straight_approach
+        self.deploy_speed_limit = .4 if straight_approach else deploy_speed
 
     # ------------------------------------------------------------------ hide spot
     def _pose_ok(self, x, y, yaw):
@@ -431,7 +434,7 @@ class Evader:
 
     def _scan_turning(self, o):
         """True while the v9 scan turn is still going (reverse full-lock arc at the origin)."""
-        if self.scan_turn_rad <= 0 or not self.scan_at_start or self.deploy_speed_limit is not None:
+        if self.scan_turn_rad <= 0 or not self.scan_at_start or self.straight_approach:
             return False   # off, the match started late (no scan at the origin, see tick), or forward-only QA
         if self.scan_turn is None:
             self.scan_turn = [o.pose[2], 0., self.scan_until]   # time limit counts from the end of the look

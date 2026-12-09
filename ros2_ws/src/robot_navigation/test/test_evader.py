@@ -83,6 +83,25 @@ class EvaderHide(unittest.TestCase):
         self.assertEqual(d.state, 'DEPLOY')
         self.assertGreater(n * .05 * .4 / e.turn_radius, math.pi - .1)   # turned about 180 deg first
 
+    def deploy_decision(self, **kw):
+        e = Evader(scan_turn_rad=0., **kw)
+        blk = Track('block7', 3., -4., seen=0., yaw=math.atan2(-4., 3.) + math.pi / 2, length=.41, width=.20,
+                    grey_block=True)
+        e.tick(Observation(0., (0., 0., 0.), tracks=[blk]))
+        return e, e.tick(Observation(1.05, (0., 0., 0.), tracks=[blk]))
+
+    def test_deploy_speed_sets_the_drive_to_the_hide_and_defaults_to_today(self):
+        _, d = self.deploy_decision()
+        self.assertEqual((d.state, d.speed_limit), ('DEPLOY', None))      # event_node default 1.0
+        _, d = self.deploy_decision(deploy_speed=1.5)
+        self.assertEqual((d.state, d.speed_limit), ('DEPLOY', 1.5))
+
+    def test_deploy_speed_keeps_the_scan_turn_and_the_forward_only_limit(self):
+        e = Evader(deploy_speed=1.5)
+        e.tick(Observation(0., (0., 0., 0.)))
+        self.assertEqual(e.tick(Observation(1.05, (0., 0., 0.))).state, 'SCAN')   # scan turn still runs
+        self.assertEqual(Evader(deploy_speed=1.5, straight_approach=True).deploy_speed_limit, .4)
+
     def test_block_track_becomes_a_full_block_behind_the_visible_face(self):
         e = Evader()
         me = (0., 0., 0.)
