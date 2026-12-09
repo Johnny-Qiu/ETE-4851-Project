@@ -114,6 +114,10 @@ class EventNode(Node):
         self.declare_parameter('evader_deploy_speed',0.)
         deploy=float(self.get_parameter('evader_deploy_speed').value)
         if deploy>0:self.evader_opponent['deploy_speed']=deploy
+        # evader_flee_away_deg (T5): first flee leg within this angle of the Hunter's bearing -> side waypoint first; 0 = off.
+        self.declare_parameter('evader_flee_away_deg',0.)
+        away=float(self.get_parameter('evader_flee_away_deg').value)
+        if away>0:self.evader_opponent['flee_away_deg']=away
         # Event 4 blocks (docs/RULES_CHANGES.md proposal; config/event4_blocks.json): trader_block_layout = a layout name
         # ('proposal'), '' = none known. The Trader keeps its own prestage waypoints and open-loop departure clear of them;
         # Nav2 still finds them with the LiDAR. Validated only in simulation/trader2d so far.
