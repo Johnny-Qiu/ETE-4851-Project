@@ -2532,7 +2532,7 @@ Claimed C7 in d305ba8. Run the three assigned batches on the shared queue with d
   typical 66 / 63 % short / tall, strong 48 / 52 %. **Evader told 12 m: typical 81 / 84 %** (paired 61 vs 15,
   p < 0.001); strong unchanged (2 vs 2).
 - **Real-car change:** EVADER_PROFILES['typical'] now has hunter_range=12 (it was 6). Also changed: rules_experiments.PER
-  and scorecard MATCH_DAY. The match-day param  picks this up on the next pull. In the
+  and scorecard MATCH_DAY. The match-day param `evader_profile:=typical` picks this up on the next pull. In the
   stationary minute, discovery reach is now 11.5 m. The early-flee closing test (5cf026f) still stops a still Hunter
   from counting.
 - Not re-tuned at 12 m: the typical open hide 11-13 m out was chosen against a 6 m sensor; cover hides vs short
