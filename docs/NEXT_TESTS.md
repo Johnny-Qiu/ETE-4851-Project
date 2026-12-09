@@ -3,6 +3,24 @@
 Order matters: each step makes the next one safe. Results go in `docs/SHARED_NOTES.md` (Claude can write them up
 if you paste the output). Pi address over Tailscale: see the start command in your notes.
 
+## 2026-12-09 Wednesday: order of the day (planner, written 2026-12-08 22:00; ~4 h of car time)
+
+Each step needs the one before it. Rows are in docs/TASKS.md "Waiting on Johnny"; paste the SUMMARY lines to Claude.
+Daylight is ~07:00-16:45: J32 (cameras) must be done before dark, so start it by 14:30 at the latest.
+
+| # | Step | Time | Why first / what it unlocks |
+|---|---|---|---|
+| 1 | **J24** `git pull` + colcon build on the Pi (no driving) | 10 min | Pulls the base_node crash fix (213fd84). Without it, any run can die seconds after an IMU heading jump |
+| 2 | Install the new LiDAR + cameras (same models), then **J34** `sensor_bringup.py` (laptop is writing it tonight) | 15 min | PASS on scan rate, mount direction, both cameras; saves frames for the calibration check |
+| 3 | **J33** camera calibration check (Codex C9). Recalibrate only if it says the markers are > 5 cm off | 10-30 min | Lane detection for J32 |
+| 4 | **J25 + J26** simple follower 3 m straight, then box in the way | 20 min | Confirms the follower and LiDAR safety on the new LiDAR |
+| 5 | **J31** same at `max_speed:=1.2` x2, then `1.5` x2; also one `--forward 4 --left 2` at 1.5 (a turn) | 15 min | Friday Evader speed. SUMMARY will print weave + peak speed (worker 55 tonight) |
+| 6 | **J29** Evader, then **J30** Hunter from the dashboard, ~13 m open grass | 40 min | The Friday Event 3 stack end to end |
+| 7 | **J32** Event 2 lane-filter runs (section below), DAYLIGHT | 1 h | Friday Event 2 mode |
+
+Skip J28 (MPPI): Friday is `controller:=simple` for both roles. If a step fails, send the log and move to the next
+step that does not depend on it (for example, J32 only needs steps 1-3).
+
 ## 2026-12-09 daylight — J32 Event 2 lane-filter runs (Johnny + James; ~1 h on the race course)
 
 Goal: confirm the lane-filter race mode (`lane_filter:=true`) for Friday: 50 % x2, then 100 % x2, in DAYLIGHT only
