@@ -9,6 +9,7 @@ class FridayReferee:
     HUNTER_START_S = 60.
     MATCH_DURATION_S = 180.
     STATIONARY_S = 60.
+    STATIONARY_DISPLACEMENT_M = .02
     LEAVE_DEADLINE_S = 120.
     SHOT_DURATION_S = .5
 
@@ -20,10 +21,13 @@ class FridayReferee:
         self.covers = covers
         self.result = None
         self.hide_s = None
+        self.hide_xy = None
         self.home = None
         self.deployment_checked = False
         self.first_discovery_s = None
         self.stationary_minute_violation_at_s = None
+        self.evader_displacement_from_hide_m = None
+        self.evader_speed_mps = None
         self.out_of_bounds = False
         self.valid_hit = False
         self.beeps = []
@@ -52,15 +56,19 @@ class FridayReferee:
             evader, hunter = own_pose, other_pose
             evader_size, hunter_size = self.own_size, self.opponent_size
             hide_s = elapsed if own_state == 'HIDE' else None
-            evader_speed = own_speed
+            self.evader_speed_mps = own_speed
         else:
             evader, hunter = other_pose, own_pose
             evader_size, hunter_size = self.opponent_size, self.own_size
             hide_s = opponent.get('hide_s') if other_pose else None
-            evader_speed = math.hypot(opponent['vx'], opponent['vy']) if other_pose else 0.
+            self.evader_speed_mps = math.hypot(opponent['vx'], opponent['vy']) if other_pose else None
         if self.hide_s is None and hide_s is not None:
             self.hide_s = hide_s
+            self.hide_xy = evader[:2]
             self.home = zone(evader)
+        # Native body pose is the scoring source. Speed remains a diagnostic.
+        displacement = math.dist(evader[:2], self.hide_xy) if evader and self.hide_xy is not None else None
+        self.evader_displacement_from_hide_m = displacement
         if opponent and opponent.get('first_discovery_s') is not None:
             self.first_discovery_s = opponent['first_discovery_s']
 
@@ -98,7 +106,8 @@ class FridayReferee:
         elif deployment_failed:
             self.result = 'hunter_wins_rule_evader_not_deployed_in_one_zone'
         elif (self.hide_s is not None and self.first_discovery_s is None and
-              elapsed < self.hide_s + self.STATIONARY_S and evader_speed > .05 and
+              elapsed < self.hide_s + self.STATIONARY_S and displacement is not None and
+              displacement > self.STATIONARY_DISPLACEMENT_M + 1e-12 and  # Roundoff at exactly 2 cm.
               (elapsed < self.HUNTER_START_S or opponent is not None)):
             self.stationary_minute_violation_at_s = elapsed
             self.result = 'hunter_wins_rule_evader_moved_in_stationary_minute'

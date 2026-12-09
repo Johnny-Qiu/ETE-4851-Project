@@ -13,8 +13,8 @@ sys.path.insert(0, str(ROOT / 'ros2_ws/src/robot_navigation'))
 from robot_navigation.friday_referee import FridayReferee
 
 
-def opponent(x, y, *, state='HIDE', **fields):
-    return dict(active=True, x=x, y=y, yaw=0., vx=0., vy=0., state=state, **fields)
+def opponent(x, y, *, state='HIDE', vx=0., vy=0., **fields):
+    return dict(active=True, x=x, y=y, yaw=0., vx=vx, vy=vy, state=state, **fields)
 
 
 @pytest.mark.parametrize('seed', range(10))
@@ -83,13 +83,45 @@ def test_opponent_hunter_beeps_on_a_visible_evader():
     assert report.result == 'hunter_wins_hit'
 
 
-def test_stationary_rule_and_extraction_use_evader_pose_for_either_role():
-    report = referee('evader')
-    report.tick(15., (4., 4., 0.), 0., 'HIDE', None)
-    report.tick(40., (4.01, 4., 0.), .2, 'FLEE', None)
+@pytest.mark.parametrize('role', ('evader', 'hunter'))
+def test_stationary_rule_uses_truth_displacement_from_first_hide_pose(role):
+    report = referee(role)
+
+    def tick(elapsed, x, speed, state='HIDE'):
+        if role == 'evader':
+            report.tick(elapsed, (x, 4., 0.), speed, state, None)
+        else:
+            hide_s = None if state == 'DEPLOY' else 15.
+            report.tick(elapsed, (0., 0., 0.), 0., 'START', opponent(x, 4., state=state, vx=speed, hide_s=hide_s))
+
+    tick(14., 4.1, .2, 'DEPLOY')
+    tick(15., 4., .2)
+    tick(16., 3.999, .2)
+    assert report.result is None
+    assert report.evader_speed_mps == .2
+    assert report.evader_displacement_from_hide_m == pytest.approx(.001)
+
+    tick(30., 3.99, .01)
+    tick(35., 3.98, .01)
+    assert report.result is None
+
+    tick(40., 3.979, .01)
     assert report.result == 'hunter_wins_rule_evader_moved_in_stationary_minute'
     assert report.stationary_minute_violation_at_s == 40.
+    assert report.evader_displacement_from_hide_m == pytest.approx(.021)
 
+
+@pytest.mark.parametrize(('elapsed', 'discovery_s'), [(64., 64.), (75., None)])
+def test_stationary_rule_allows_departure_on_discovery_or_at_minute_end(elapsed, discovery_s):
+    report = referee('evader')
+    report.tick(15., (4., 4., 0.), 0., 'HIDE', None)
+    report.tick(60., (4., 4., 0.), 0., 'HIDE', opponent(0., 0., state='SEARCH'))
+    report.tick(elapsed, (4.1, 4., 0.), .2, 'FLEE', opponent(0., 0., state='SEARCH', first_discovery_s=discovery_s))
+    assert report.result is None
+    assert report.stationary_minute_violation_at_s is None
+
+
+def test_extraction_uses_scripted_evader_pose_when_our_robot_is_hunter():
     report = referee('hunter')
     report.tick(15., (0., 0., 0.), 0., 'START', opponent(4., 4., hide_s=15.))
     report.tick(60., (0., 0., 0.), 0., 'START', opponent(4., 4., hide_s=15.))
