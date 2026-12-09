@@ -144,15 +144,17 @@ class Sensor:
 # Opponents for the v6 scorecard (Johnny 2026-12-05: all four other teams use differential drive; three are a bit
 # slower than us with a LiDAR like ours and a slightly smaller robot; one is faster, with a front 180 deg LiDAR and
 # a stereo camera). Exact numbers are guesses until measured: see EVADER_TUNING_LOG.md v6.
+# 2026-12-08 (Johnny 2026-12-06: assume every team has a 12 m LiDAR like our RPLIDAR C1): typical 6 -> 12 m, strong
+# front LiDAR 10 -> 12 m (its 8 m stereo camera kept); our own LiDAR MatchConfig.lidar_range 10 -> 12 m.
 OPPONENTS = {
     'twin': dict(),   # pre-v6 sim: a copy of our car and our 360 deg LiDAR (MatchConfig.lidar_range)
     # v6-v8 numbers used max_yaw_rate 2.5 rad/s and a lat_accel 1.5 yaw cap (pre-merge diff model); kept here.
     'typical': dict(hunter=dict(drive='diff', length=.30, width=.30, max_speed=1.0, min_turn_radius=.15,
                                 max_yaw_rate=2.5, lat_accel=1.5, lidar_fov_deg=360., lidar_offset=0.),
-                    hunter_sensors=(Sensor(6., 360., .5),), hunter_memory=False),
+                    hunter_sensors=(Sensor(12., 360., .5),), hunter_memory=False),
     'strong': dict(hunter=dict(drive='diff', length=.30, width=.30, max_speed=1.35, min_turn_radius=.15,
                                max_yaw_rate=2.5, lat_accel=1.5, lidar_fov_deg=180., lidar_offset=0.),
-                   hunter_sensors=(Sensor(10., 180.), Sensor(8., 90.)), hunter_memory=True),
+                   hunter_sensors=(Sensor(12., 180.), Sensor(8., 90.)), hunter_memory=True),
 }
 
 
@@ -171,7 +173,7 @@ class MatchConfig:
     dt: float = 0.05                # s, physics + strategy tick (20 Hz)
     duration: float = 180.
     hunter_spawn_s: float = 60.
-    lidar_range: float = 10.        # m
+    lidar_range: float = 12.        # m, RPLIDAR C1 (was 10 before 2026-12-08)
     sensing: str = 'scan'           # 'scan' (realistic LiDAR + real tracker) or 'points' (old optimistic model)
     lidar_step_deg: float = 0.72    # RPLIDAR C1 at 10 Hz
     lidar_hz: float = 10.

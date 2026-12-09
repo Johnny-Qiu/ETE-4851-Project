@@ -19,7 +19,7 @@ from scorecard import v6_layout, evader_kwargs_for
 
 V8 = dict(wide_routes=True, stealth=True, stall=True, stall_hold_undiscovered=True, stall_min_cover_m=.7,
           stall_retreat=False)
-PER = {'typical': dict(leave_mode='early', hunter_range=6., **V8), 'strong': dict(leave_mode='early', hunter_fov_deg=180.)}
+PER = {'typical': dict(leave_mode='early', hunter_range=12., **V8), 'strong': dict(leave_mode='early', hunter_fov_deg=180.)}
 _random_field = match2d.make_field
 BLOCKS_JSON = os.path.join(HERE, '..', '..', 'ros2_ws', 'src', 'robot_navigation', 'config', 'event_blocks.json')
 
