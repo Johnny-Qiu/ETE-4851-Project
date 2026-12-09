@@ -159,6 +159,7 @@ def main():
             parameters.write_text(f'/**:\n  ros__parameters:\n    evader_hide_seed: {scenario["seed"]}\n')
             nav_options.append(f'event_params_file:={parameters}')
     if a.evader_profile!='default':nav_options.append(f'evader_profile:={a.evader_profile}')
+    if os.environ.get('EVENT3_MAX_SPEED'):nav_options.append(f'max_speed:={float(os.environ["EVENT3_MAX_SPEED"])}')  # car cap (events_car 1.0 until J31)
     client=RemoteAPIClient(host=a.sim_host,port=a.port);client.timeout=10
     sim=client.require('sim')
     if sim.getSimulationState()!=sim.simulation_stopped:raise RuntimeError('Dedicated simulator must be stopped')

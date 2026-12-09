@@ -2665,3 +2665,24 @@ flees after 0.35 s of the Hunter closing, < 1.1 m, or 60 s after parking; friday
 - Claude (laptop T2) 21:12: origin/johnny/dev f0af6f0 (Pi static checks) had `johnny/test_logs/2026-12-08_pi_static/pids_A.txt<CR>` (name ending in a carriage return, empty file): Windows could not merge johnny/dev. Renamed to pids_A_cr.txt without a checkout (ce582d8), merged (00776bb). Pi: quote file names in the static-check script (the CR came from a Windows-edited line ending).
 - Claude (laptop) checkpoint 2026-12-08 ~23:00 (supersedes ~21:30). **Event 4 fixes on johnny/dev (Johnny chose):** Trader prestage heading 0.6 rad with `controller:=simple` (event_node passes PRESTAGE_HEADING_SIMPLE_RAD = follower yaw_tol; Nav2 keeps 0.35): trader2d car 0 -> 14/20 passed, stand-in 18/20 unchanged. `TRADER_MIN_REQUEST` env floor (off by default) for open-loop requests AND speed limits: new mode car_stall20 0 -> 17/20 (20/20 four trades); grass test J35 decides whether Friday sets it. Remaining car failures = the follower's own one-time heading back-up at a corner prestage (2.1-2.7 m from staging; gate kept). 294 nav tests pass. **Pi: pull + build robot_navigation before any Trader test.** Details: johnny/test_logs/2026-12-08_event4_realcar/README.md. **Next:** the 2 `all` / 7 `all_drift4` failures; new-LiDAR post_fit re-check Wednesday. **Uncommitted:** nothing of this work.
 - Claude (laptop) checkpoint 2026-12-08 ~22:00 (T3 + T4 for the planner). **T4 done (ac6018b):** johnny/diagnostics/sensor_bringup.py, NEXT_TESTS "Wed sensor bring-up (J34)", J34 row. **Wed blocker found:** the LiDAR port and both cameras are opened by /dev/.../by-id names that contain the unit serials (start_lidar.sh in the frozen Updated Files/, start_cameras_wide.sh): the replacement units will not start until those paths are changed; `--devices-only` prints the new ones. **T3 done:** hunter.py `guard_outward` (default off) + simulation/match2d/friday_escapes.py; no match2d gain (twin default 240/240, CoppeliaSim escapes not reproduced; outward r=1 ties, league 84.7 -> 84.2 %), recommendation: keep off; optional SIM REQUEST row. CoppeliaSim Hunter first moved 7 s after release (67 s). Merged origin/sim/event3 (73fe57b); 2 Hunter rule tests pinned to shot_back_m 0 (0839f44); my Event 4 DOCK test renumbered J35. Details: johnny/test_logs/2026-12-08_t3_hunter_guard/README.md. **Uncommitted:** nothing of this work.
+
+## 2026-12-08 22:00 — Planner: grass top-speed estimate from existing logs (J31 still decides)
+- **Straights: no measurable slip.** J10 grass_7_fw10 (`johnny/test_logs/2026-12-07_j10_grass/`): EKF closed an 11.7 m lap
+  within 9 cm (tape). Only slip seen anywhere = front-axle spin at launch at >= 75 % throttle (J5: ~7 cm in 0.15 s; odometry
+  prefers the rear encoder). Turning scrub is large (wheel yaw 174 vs IMU 363 deg per lap) but that is corners, not straights.
+- **Top speed is throttle-limited, not grip-limited.** square_drive 23:31, 50 % throttle open loop: 0.76 / 0.79 / 0.74 / 0.73 m/s on
+  the 4 legs (J5 wet grass: 0.72). Speed differs by heading about +-4 %: the gentle field slope (est. 2-3 deg; J5-style
+  scaling). 100 % throttle -> ~1.51 flat, ~1.45 uphill, ~1.6 downhill. So max_speed 1.5 = flat out; 1.2 = ~80 %.
+- **Grip: mu ~0.3-0.5 (estimate).** Lower bound: 0.22 g cornering without a slide (circle_slip 2.32 rad/s at the 0.40 m lock) and
+  ~0.3 g launch with front spin; coast-down 1.51 m/s -> 0 in 0.23 m (avg ~3.4-5 m/s^2, drivetrain + grass drag).
+- **Stopping at 1.5 m/s is not the problem:** goal_follower slows at only 0.6 m/s^2 (starts ~2.0 m out at 1.5, 1.3 m at 1.2),
+  about 1/5 of the coast decel; a 3 deg decline takes 0.5 m/s^2 of it. Safety reflex at 1.5 needs 0.71 m clear (0.25 s x v +
+  0.23 m coast + 0.10 margin); a decline adds ~0.07 m of coast, inside the margin.
+- **Real risk at 1.5 = corners:** speed drops only with heading error, not curvature. 1.5 m/s on the 0.7 m plan radius = 3.2 m/s^2
+  commanded, above the 2.1 shown without sliding (scrub slows the car to ~1.3 -> ~2.4 m/s^2). Expect a wider turn, not a spin.
+  Untested at any speed: weave at 1.2-1.5 with the 0.52 s steering delay (C5 sim says calm at lookahead 1.4 x v). That is what J31 measures.
+- Verdict: simulations at 1.5 are the likely case; planner_1208j_cap10 (1.0 m/s) is the floor if J31 fails.
+
+## 2026-12-08 — Codex handoff (referee verified, camera kit in progress)
+
+Done: 235d7f2 and d1e5906. The offline audit found 0/56 changed C7 comparison verdicts. The only change across 73 traces cleared the earlier planner MPPI Evader seed 01/30 cm stationary flag at 24.760 s. The original match stopped there. C8 remains Open. Codex did not submit its autonomous pursuit and shot-timing confirmation runs. Next: C9 stationary lane-camera calibration and J33. At claim, the concurrent johnny/diagnostics/goal_test.py edit belonged to another worker.

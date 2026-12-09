@@ -29,7 +29,7 @@ class CameraModel:
     """Pixel -> ground lookup for one camera (upright image)."""
 
     def __init__(self, width, height, focal_px, horizon_row, camera_height_m, margin_px=12, col_step=2,
-                 focal_x_px=None):
+                 focal_x_px=None, yaw_deg=0.):
         # focal_px = vertical focal length; focal_x_px = horizontal (J19 2026-12-02: 440 vs 499 px, the N60's
         # 1280x720 pixels are not square); None = square pixels
         # every row is kept (the tape is only ~1-2 px tall at 2 m); every col_step-th column (lines are >= 7 px wide)
@@ -38,31 +38,48 @@ class CameraModel:
         self.w, self.h, self.f = width, height, float(focal_px)
         self.fx = float(focal_x_px or focal_px)
         self.cam_h = camera_height_m
-        cx, cy = width / 2.0, height / 2.0
-        self.pitch = math.atan2(cy - horizon_row, self.f)        # + = looking down
+        self.pitch = math.atan2(height / 2.0 - horizon_row, self.f)  # + = looking down
+        self.yaw_deg = yaw_deg  # + = camera points right of the direction of travel
+        self._yaw_cos = math.cos(math.radians(yaw_deg))
+        self._yaw_sin = math.sin(math.radians(yaw_deg))
         self.v0 = int(max(0, math.ceil(horizon_row + margin_px)))  # first row used
         v, u = np.mgrid[self.v0:height, 0:width:col_step].astype(np.float64)
-        xr = (u + 0.5 - cx) / self.fx
-        yr = (v + 0.5 - cy) / self.f
+        X, Y = self.pixel_to_ground(u, v)
+        self.X = X.astype(np.float32)    # m forward of the camera, along the direction of travel
+        self.Y = Y.astype(np.float32)    # m right of the camera, relative to the direction of travel
+
+    def pixel_to_ground(self, u, v):
+        """Project pixel-center coordinates onto the ground in travel axes."""
+        xr = (u + 0.5 - self.w / 2.0) / self.fx
+        yr = (v + 0.5 - self.h / 2.0) / self.f
         cp, sp = math.cos(self.pitch), math.sin(self.pitch)
         down = yr * cp + sp
         fwd = cp - yr * sp
-        s = np.where(down > 1e-6, camera_height_m / np.maximum(down, 1e-6), np.inf)
-        self.X = (s * fwd).astype(np.float32)   # m forward of the camera
-        self.Y = (s * xr).astype(np.float32)    # m right of the camera
+        s = np.where(down > 1e-6, self.cam_h / np.maximum(down, 1e-6), np.inf)
+        if self.yaw_deg:
+            fwd, xr = self._yaw_cos * fwd - self._yaw_sin * xr, self._yaw_sin * fwd + self._yaw_cos * xr
+        return s * fwd, s * xr
 
     @classmethod
     def from_config(cls, config_dir, camera, focal_px=None, horizon_row=None, focal_x_px=None):
-        g = json.loads((Path(config_dir).expanduser() / 'camera_geometry.json').read_text())
+        g = json.loads((Path(config_dir).expanduser() / 'camera_geometry.json').read_text(encoding='utf-8'))
+        return cls.from_geometry(g, camera, focal_px, horizon_row, focal_x_px)
+
+    @classmethod
+    def from_geometry(cls, g, camera, focal_px=None, horizon_row=None, focal_x_px=None):
         cam = g[camera]
         return cls(g['image_width_px'], g['image_height_px'], focal_px or cam.get('focal_y_px', g['focal_length_px']),
-                   cam['horizon_row_px'] if horizon_row is None else horizon_row, g['camera_height_m'],
-                   focal_x_px=focal_x_px or cam.get('focal_x_px', focal_px or g.get('focal_x_px')))
+                   cam['horizon_row_px'] if horizon_row is None else horizon_row,
+                   cam.get('camera_height_m', g['camera_height_m']),
+                   focal_x_px=focal_x_px or cam.get('focal_x_px', focal_px or g.get('focal_x_px')),
+                   yaw_deg=cam.get('yaw_deg', 0.))
 
     def ground_to_pixel(self, X, Y, horizon_row=None):
         """Inverse map (for tests and drawing). X, Y arrays in m -> u, v pixels."""
         pitch = self.pitch if horizon_row is None else math.atan2(self.h / 2 - horizon_row, self.f)
         cp, sp = math.cos(pitch), math.sin(pitch)
+        if self.yaw_deg:
+            X, Y = self._yaw_cos * X + self._yaw_sin * Y, -self._yaw_sin * X + self._yaw_cos * Y
         # camera frame: z along the optical axis, y down
         zc = X * cp + self.cam_h * sp
         yc = self.cam_h * cp - X * sp
@@ -255,6 +272,14 @@ class LaneDetector:
         if segments is None:
             return None
 
+        mount_yaw = math.radians(cam.yaw_deg)
+        # Yawed calibrations use the pinhole model's half-pixel coordinates.
+        # Keep the original image fit for the common zero-yaw calibration.
+        pixel_center_shift = .5 if mount_yaw else 0.
+        centre_u = cam.w / 2 - pixel_center_shift
+        horizon_v = cam.horizon_row - pixel_center_shift
+        vanishing_heading_limit = math.atan(115 / cam.fx)
+        vanishing_ray_scale = math.cos(cam.pitch) / cam.fx
         left, right = [], []
         for u1, v1, u2, v2 in segments.reshape(-1, 4):
             if abs(v2-v1) < 10:
@@ -262,10 +287,15 @@ class LaneDetector:
             slope = (u2-u1) / (v2-v1)
             if not .55 <= abs(slope) <= 6.:
                 continue
-            at_horizon = u1 + slope * (cam.horizon_row - cam.v0 - v1)
+            at_horizon = u1 + slope * (horizon_v - cam.v0 - v1)
+            if mount_yaw:
+                heading = mount_yaw + math.atan((at_horizon - centre_u) * vanishing_ray_scale)
+                if abs(heading) > vanishing_heading_limit:
+                    continue
+            elif abs(at_horizon - centre_u) > 115:
+                continue
             length = math.hypot(u2-u1, v2-v1)
-            if abs(at_horizon - cam.w / 2) <= 115:
-                (left if slope < 0 else right).append((slope, at_horizon, length))
+            (left if slope < 0 else right).append((slope, at_horizon, length))
 
         best = None
         for l in sorted(left, key=lambda s: -s[2])[:8]:
@@ -273,25 +303,29 @@ class LaneDetector:
                 separation = r[0] - l[0]
                 delta_horizon = (l[1] - r[1]) / separation
                 vanishing_x = l[1] + delta_horizon * l[0]
-                heading = math.atan((vanishing_x - cam.w / 2) / cam.fx)
                 pitch = math.atan2(cam.h / 2 - cam.horizon_row - delta_horizon, cam.f)
+                vanishing_ray = (vanishing_x - centre_u) / cam.fx
+                camera_heading = math.atan(vanishing_ray * math.cos(pitch) if mount_yaw else vanishing_ray)
+                heading = mount_yaw + camera_heading
                 # The spacing of the projected edge slopes corresponds to
                 # the lateral distance between the two ground-plane lines.
-                metres_per_slope = cam.cam_h * cam.f * math.cos(heading) / (cam.fx * math.cos(pitch))
+                metres_per_slope = cam.cam_h * cam.f * math.cos(camera_heading) / (cam.fx * math.cos(pitch))
                 raw_width = separation * metres_per_slope
                 if (abs(delta_horizon) > 28 or abs(heading) > self.max_psi - .03 or
                         not .80 * self.lane_w <= raw_width <= 1.18 * self.lane_w):
                     continue
                 rank = min(l[2], r[2]) + .35 * max(l[2], r[2]) - abs(delta_horizon)
                 if best is None or rank > best[0]:
-                    best = rank, l, r, heading, raw_width, delta_horizon
+                    best = rank, l, r, heading, raw_width, delta_horizon, camera_heading, pitch
         if best is None or min(best[1][2], best[2][2]) < 60:
             return None
 
-        _, l, r, psi, raw_width, delta_horizon = best
+        _, l, r, psi, raw_width, delta_horizon, camera_heading, pitch = best
         # Use the known tile width as the metric scale for this recovery path.
         # The independent projection width is kept in debug for calibration.
-        boundary_left = float(self.lane_w * l[0] / (r[0] - l[0]))
+        # Pitch adds the same image slope to both edges when the lane is oblique to the camera.
+        slope_bias = -math.tan(camera_heading) * math.sin(pitch) * cam.fx / cam.f if mount_yaw else 0.
+        boundary_left = float(self.lane_w * (l[0] - slope_bias) / (r[0] - l[0]))
         boundary_right = boundary_left + self.lane_w
         centre = (boundary_left + boundary_right) / 2
         self.last = {'psi': psi, 'left': boundary_left, 'right': boundary_right, 'centre': centre,

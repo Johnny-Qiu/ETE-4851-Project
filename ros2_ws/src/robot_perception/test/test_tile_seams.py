@@ -19,7 +19,7 @@ class TileSeamTests(unittest.TestCase):
         dim = 155. + np.where(source == 30, -9. if lane else 0., 0.)
         dim += np.linspace(-18., 18., camera.w)
         full = CameraModel(camera.w, camera.h, camera.f, camera.horizon_row,
-                           camera.cam_h, col_step=1, focal_x_px=camera.fx)
+                           camera.cam_h, col_step=1, focal_x_px=camera.fx, yaw_deg=camera.yaw_deg)
         along = full.X * math.cos(heading) + full.Y * math.sin(heading)
         across = -full.X * math.sin(heading) + full.Y * math.cos(heading)
         ground = dim[full.v0:]
@@ -50,6 +50,22 @@ class TileSeamTests(unittest.TestCase):
         result = LaneDetector(camera, tile_seams=True).detect(image)
         self.assertLess(result['confidence'], 0.5)
         self.assertIsNone(result['tape_distance_m'])
+
+    def test_thin_seams_report_vehicle_heading_for_yawed_camera(self):
+        baseline = CameraModel.from_config(CONFIG, 'front')
+        for yaw in (-17., 17.):
+            with self.subTest(yaw=yaw):
+                camera = CameraModel(baseline.w, baseline.h, baseline.f, baseline.horizon_row,
+                                     baseline.cam_h, focal_x_px=baseline.fx, yaw_deg=yaw)
+                image = self.make_frame(camera, tape=2.)
+                detector = LaneDetector(camera, tile_seams=True)
+                result = detector.detect(image)
+                self.assertGreaterEqual(result['confidence'], 0.5)
+                self.assertIn('image_lines', detector.last)
+                self.assertAlmostEqual(result['heading_err_rad'], 0., delta=math.radians(1.2))
+                self.assertAlmostEqual(result['lateral_offset_m'], 0., delta=.04)
+                self.assertIsNotNone(result['tape_distance_m'])
+                self.assertAlmostEqual(result['tape_distance_m'], 2., delta=.15)
 
     def test_clipped_ground_rejects_lane_and_clears_previous_overlay(self):
         camera = CameraModel.from_config(CONFIG, 'front')

@@ -19,7 +19,8 @@ def render(cam, offset_left=0.0, heading_left=0.0, tape_at=None, line_w=0.05, la
     """Concrete-grey frame: lane lines (and optional tape) seen by `render_cam` (default cam).
     offset_left + = car left of the lane centre; heading_left + = car pointing left of the lane."""
     rc = render_cam or cam
-    rc = CameraModel(rc.w, rc.h, rc.f, rc.horizon_row, rc.cam_h, col_step=1, focal_x_px=rc.fx)  # full-res renderer
+    rc = CameraModel(rc.w, rc.h, rc.f, rc.horizon_row, rc.cam_h, col_step=1,
+                     focal_x_px=rc.fx, yaw_deg=rc.yaw_deg)  # full-res renderer
     rng = np.random.default_rng(seed)
     img = np.full((rc.h, rc.w), 150, np.float64)
     img[:rc.v0, :] = 200  # sky / background above the ground region
