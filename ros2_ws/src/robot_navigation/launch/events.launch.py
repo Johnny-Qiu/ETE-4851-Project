@@ -8,6 +8,10 @@ pure-pursuit follower; map_server and planner_server's global costmap still run)
 announced Event 3 blocks to the follower and the Evader. event_params_file:=<yaml> adds event_runner parameters
 (anything else).
 evader_profile:=typical|strong_short|strong_tall picks the Evader's match-day settings bundle (event_node).
+max_speed:= the simple follower's hard cap (m/s; /speed_limit only lowers it). Default by role: Evader 1.5 (its FLEE
+speed; CoppeliaSim planner_1208d: at 1.0 the typical 1.0 m/s Hunter tailed it to 7 hits; match2d v10 typical 60
+seeds x 2 heights: car 1.0 / 1.2 / 1.5 m/s = 83 / 95 / 97 % wins), others 1.0. The Evader keeps planning at 1.5 even
+when capped lower (planning at 1.0 with a 1.0 car: 70 %).
 """
 from pathlib import Path
 from ament_index_python.packages import get_package_share_directory
@@ -16,6 +20,21 @@ from launch.actions import DeclareLaunchArgument,IncludeLaunchDescription,Opaque
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+
+
+def follower_max_speed(get):
+    """The simple follower's cap: max_speed if given, else the Evader's FLEE speed (1.5) or 1.0 for other roles."""
+    return get('max_speed') or ('1.5' if get('role')=='evader' else '1.0')
+
+
+def navigation(context):
+    share=Path(get_package_share_directory('robot_navigation'))
+    get=lambda name:LaunchConfiguration(name).perform(context)
+    keys=('geometry_file','surface','tuning_file','use_sim_time','forward_only','controller','block_layout')
+    launch_arguments={**{k:LaunchConfiguration(k) for k in keys},'map_file':LaunchConfiguration('geofence_map_file'),
+                      'game_control':'true','event_role':LaunchConfiguration('role'),'max_speed':follower_max_speed(get)}
+    return [IncludeLaunchDescription(PythonLaunchDescriptionSource(str(share/'launch/nav2_initial.launch.py')),
+                                     launch_arguments=launch_arguments.items())]
 
 
 def runner(context):
@@ -44,17 +63,6 @@ def generate_launch_description():
           DeclareLaunchArgument('use_sim_time',default_value='true'),DeclareLaunchArgument('forward_only',default_value='false'),
           DeclareLaunchArgument('align_deployment',default_value='true'),
           DeclareLaunchArgument('controller',default_value='mppi'),DeclareLaunchArgument('block_layout',default_value=''),
-          DeclareLaunchArgument('max_speed',default_value='1.0'),DeclareLaunchArgument('event_params_file',default_value=''),
+          DeclareLaunchArgument('max_speed',default_value=''),DeclareLaunchArgument('event_params_file',default_value=''),
           DeclareLaunchArgument('evader_profile',default_value='',description='typical | strong_short | strong_tall (Evader match-day bundle)')]
-    return LaunchDescription(args+[
-        IncludeLaunchDescription(PythonLaunchDescriptionSource(str(share/'launch/nav2_initial.launch.py')),
-                                 launch_arguments={'geometry_file':LaunchConfiguration('geometry_file'),
-                                                   'map_file':LaunchConfiguration('geofence_map_file'),
-                                                   'surface':LaunchConfiguration('surface'),
-                                                   'tuning_file':LaunchConfiguration('tuning_file'),
-                                                   'game_control':'true','event_role':LaunchConfiguration('role'),'use_sim_time':LaunchConfiguration('use_sim_time'),
-                                                   'forward_only':LaunchConfiguration('forward_only'),
-                                                   'controller':LaunchConfiguration('controller'),
-                                                   'block_layout':LaunchConfiguration('block_layout'),
-                                                   'max_speed':LaunchConfiguration('max_speed')}.items()),
-        OpaqueFunction(function=runner)])
+    return LaunchDescription(args+[OpaqueFunction(function=navigation),OpaqueFunction(function=runner)])
