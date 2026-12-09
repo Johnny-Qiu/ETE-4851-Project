@@ -28,7 +28,9 @@ def generate_launch_description():
              ('beeper_line', 'GPIO17'), ('beeper_dry_run', 'true'), ('post_tags', 'true'), ('post_localize', 'false'),  # dry run until J11 wires the buzzer
              # LiDAR tracker reach (2026-12-09): 8 m / 3 points sees a car only inside ~8 m; candidate 12 m with
              # 2 points beyond 8 m waits on the CoppeliaSim check (TASKS SIM REQUEST)
-             ('tracker_max_range', '8.0'), ('tracker_far_min_points', '3'), ('tracker_far_range', '8.0'))]
+             ('tracker_max_range', '8.0'), ('tracker_far_min_points', '3'), ('tracker_far_range', '8.0'),
+             # 15.24 = event field half-size (event_common.BOUND): ignore clusters outside it (0.0 = off)
+             ('tracker_field_half_m', '0.0'))]
     L = LaunchConfiguration
     return LaunchDescription(args + [
         Node(package='tf2_ros', executable='static_transform_publisher', name='map_to_odom_start_pose',
@@ -39,7 +41,8 @@ def generate_launch_description():
              parameters=[{'frame': 'map', 'posts_file': L('posts_file'),
                           'max_range': ParameterValue(L('tracker_max_range'), value_type=float),
                           'far_min_points': ParameterValue(L('tracker_far_min_points'), value_type=int),
-                          'far_range': ParameterValue(L('tracker_far_range'), value_type=float)}]),
+                          'far_range': ParameterValue(L('tracker_far_range'), value_type=float),
+                          'field_half_m': ParameterValue(L('tracker_field_half_m'), value_type=float)}]),
         Node(package='robot_bringup', executable='game_adapter', output='screen',
              parameters=[{'posts_file': L('posts_file'), 'post_tags': L('post_tags'),
                           'publish_map_odom': L('post_localize'), 'start_x': L('start_x'), 'start_y': L('start_y'),
