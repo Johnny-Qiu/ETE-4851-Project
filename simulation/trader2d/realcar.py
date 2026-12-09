@@ -52,6 +52,11 @@ class RealCarConfig:
     pose: bool = True               # Trader / navigation see odometry (drifting), not the truth
     fit: bool = True                # tags from the LiDAR post fit (else the oracle, on the believed pose)
     localize: bool = True           # post fits correct map -> odom
+    localize_nav: bool = True       # the Trader / follower see the corrected pose (game_car.launch post_localize:=true).
+                                    # False = the car with post_localize:=false: the adapter's PostLocalizer still
+                                    # corrects its own map pose for the tags, but TF map -> odom stays the static start
+    trader: dict = field(default_factory=dict)  # TradingPost overrides, e.g. perception_wait_s=None (wait forever, before 12-09)
+    loc: dict = field(default_factory=dict)   # PostLocalizer overrides (fix_min_inliers, fix_max_turn_rad_s, fix_gate_*)
     min_speed: float = GRASS_MIN_MPS   # any request 0.05 .. min_speed becomes min_speed (open-loop 15 % throttle)
     stall_speed: float = 0.         # requests below this do not move the car at all (15 % stalls on grass?)
     steer_lag_s: float = .21        # first-order curvature lag (J6)
@@ -117,12 +122,14 @@ class RealCarRun(TraderRun):
         if self.real.nav == 'follower':   # event_node with controller:=simple
             cfg = replace(cfg or TraderConfig(), trader_kwargs={'prestage_heading_rad': PRESTAGE_HEADING_SIMPLE_RAD,
                                                                 **(cfg.trader_kwargs if cfg else {})})
+        if self.real.trader:
+            cfg = replace(cfg or TraderConfig(), trader_kwargs={**(cfg.trader_kwargs if cfg else {}), **self.real.trader})
         super().__init__(cfg)
         r = self.real
         self.rng2 = random.Random(f'realcar/{self.cfg.seed}')
         # odometry starts at 0 where the car is; map <- odom = the start pose (game_car.launch.py's static TF)
         self.odom = (0., 0., 0.)
-        self.loc = PostLocalizer(POSTS, start_correction=self.start, nose_offset=SIZE[0] / 2, gain=r.gain)
+        self.loc = PostLocalizer(POSTS, start_correction=self.start, nose_offset=SIZE[0] / 2, gain=r.gain, **r.loc)
         self.next_scan = 0.
         self.pending = []           # (deliver_at, stamp, odom pose at stamp, angles, ranges)
         self.cmds = collections.deque([(0., 0.)] * r.cmd_delay_steps)
@@ -172,10 +179,6 @@ class RealCarRun(TraderRun):
                 at, ang, rng = self.safety_scans.pop(0)
                 inc = float(ang[1] - ang[0])
                 self.reflex.update_scan(at, [float(v) for v in rng], float(ang[0]), inc, range_min=.05)
-        if not r.pose:
-            belief = pose
-        else:
-            belief = self.loc.map_pose(self.odom)
         if r.fit or r.localize:
             if self.t + 1e-9 >= self.next_scan:
                 self.next_scan = self.t + 1. / r.scan_hz
@@ -191,8 +194,10 @@ class RealCarRun(TraderRun):
                 self.loc.update(stamp, odo, ang, rng)
                 if not r.localize:
                     self.loc.correction = keep
-        if r.pose:
-            belief = self.loc.map_pose(self.odom)
+        if not r.pose:
+            belief = pose
+        else:
+            belief = self.nav_pose()
             err = math.hypot(belief[0] - pose[0], belief[1] - pose[1])
             self.max_pose_err = max(self.max_pose_err, err)
         if r.fit:
@@ -200,6 +205,12 @@ class RealCarRun(TraderRun):
         else:
             tags = super().sense(belief)[1]
         return belief, tags
+
+    def nav_pose(self):
+        """The map pose the Trader and the follower use (TF map -> base_link on the car)."""
+        if self.real.localize_nav:
+            return self.loc.map_pose(self.odom)
+        return compose(self.start, self.odom)
 
     def _truth_as_odom(self, pose):
         return compose(invert(self.loc.correction), pose)
@@ -260,14 +271,14 @@ class RealCarRun(TraderRun):
             self.stalls.append((round(self.stall[0], 2), round(self.t - self.stall[0], 2), self.stall[1]))
             self.stall = None
         if self.state != before and self.state and self.state.startswith('BEEP'):
-            b = self.loc.map_pose(self.odom) if self.real.pose else self.car.pose
+            b = self.nav_pose() if self.real.pose else self.car.pose
             self.dock_pose_err.append(round(math.hypot(b[0] - self.car.pose[0], b[1] - self.car.pose[1]), 3))
         return ok
 
     def summary(self):
         s = super().summary()
         s.update(max_pose_err_m=round(self.max_pose_err, 3), dock_pose_err_m=self.dock_pose_err,
-                 rejected_fits=self.loc.rejected, nav_ends=dict(getattr(self.nav, 'ends', {})))
+                 rejected_fits=self.loc.rejected, fix_skipped=dict(self.loc.skipped), nav_ends=dict(getattr(self.nav, 'ends', {})))
         if self.stall is not None:
             self.stalls.append((round(self.stall[0], 2), round(self.t - self.stall[0], 2), self.stall[1]))
         worst = max(self.stalls, key=lambda x: x[1], default=(None, 0., None))
@@ -296,7 +307,20 @@ MODES = {
     'car_creep_blk': RealCarConfig(nav='follower', safety='all', safety_creep=.10, blocked=True),  # + blocked_for wired
     'car_detour': RealCarConfig(nav='follower', safety='all', safety_creep=.10, blocked=True,
                                 follower={'blocked_detour_s': 2.0}),   # + follower blocked_detour_s 2 (not landed)
+    # post_localize:=false (game_car.launch default until 2026-12-09): tags from the fit, navigation on odometry
+    'car_creep_nav_odom': RealCarConfig(nav='follower', safety='all', safety_creep=.10, blocked=True, localize_nav=False),
 }
+# PostLocalizer map-correction guards (2026-12-09 jump fix candidates), on top of car_creep_blk. Since 2026-12-09 the
+# Trader leaves DOCK_WAIT_PERCEPTION after PERCEPTION_WAIT_S; _nopw = without that (wait forever, as before)
+NOPW = dict(perception_wait_s=None)
+MODES['car_creep_blk_nopw'] = replace(MODES['car_creep_blk'], trader=NOPW)
+MODES['car_creep_nav_odom_nopw'] = replace(MODES['car_creep_nav_odom'], trader=NOPW)
+for _name, _loc in (('inl30', dict(fix_min_inliers=30)), ('turn02', dict(fix_max_turn_rad_s=.2)),
+                    ('gate', dict(fix_gate_m=.3, fix_gate_rad=math.radians(3))),
+                    ('inl30_turn02', dict(fix_min_inliers=30, fix_max_turn_rad_s=.2))):
+    MODES['car_creep_' + _name] = replace(MODES['car_creep_blk'], loc=_loc)
+    MODES['car_creep_' + _name + '_nopw'] = replace(MODES['car_creep_blk'], loc=_loc, trader=NOPW)
+MODES['car_creep_nav_odom_turn02'] = replace(MODES['car_creep_nav_odom'], loc=dict(fix_max_turn_rad_s=.2))
 
 
 def run_one(args):

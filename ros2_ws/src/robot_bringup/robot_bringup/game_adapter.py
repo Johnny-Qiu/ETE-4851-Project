@@ -43,14 +43,23 @@ class GameAdapter(Node):
         pf = self.get_parameter('posts_file').value
         posts = json.loads(Path(pf).expanduser().read_text()) if pf else []
         for name, default in (('post_tags', True), ('publish_map_odom', False), ('start_x', 0.), ('start_y', 0.),
-                              ('start_yaw', 0.), ('self_box', [-0.30, 0.22, -0.20, 0.20])):
+                              ('start_yaw', 0.), ('self_box', [-0.30, 0.22, -0.20, 0.20]),
+                              # PostLocalizer map-correction guards (0 = off; post_fit.PostLocalizer docstring)
+                              ('post_fix_min_inliers', 0), ('post_fix_max_turn_rad_s', 0.), ('post_fix_gate_m', 0.),
+                              ('post_fix_gate_deg', 0.)):
             self.declare_parameter(name, default)
         g = lambda n: self.get_parameter(n).value  # noqa: E731
         localizer = None
         if g('post_tags') and posts:
             from robot_perception.post_fit import PostLocalizer
+            off = lambda v: None if float(v) <= 0 else float(v)  # noqa: E731
+            gate_deg = off(g('post_fix_gate_deg'))
             localizer = PostLocalizer(posts, start_correction=(float(g('start_x')), float(g('start_y')),
-                                                               float(g('start_yaw'))))
+                                                               float(g('start_yaw'))),
+                                      fix_min_inliers=int(g('post_fix_min_inliers')),
+                                      fix_max_turn_rad_s=off(g('post_fix_max_turn_rad_s')),
+                                      fix_gate_m=off(g('post_fix_gate_m')),
+                                      fix_gate_rad=None if gate_deg is None else math.radians(gate_deg))
         self.core = GameCore(posts, localizer=localizer)
         self.self_box = tuple(g('self_box'))
         self.publish_map_odom = bool(g('publish_map_odom')) and localizer is not None

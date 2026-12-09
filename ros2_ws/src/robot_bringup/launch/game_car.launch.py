@@ -30,7 +30,10 @@ def generate_launch_description():
              # 2 points beyond 8 m waits on the CoppeliaSim check (TASKS SIM REQUEST)
              ('tracker_max_range', '8.0'), ('tracker_far_min_points', '3'), ('tracker_far_range', '8.0'),
              # 15.24 = event field half-size (event_common.BOUND): ignore clusters outside it (0.0 = off)
-             ('tracker_field_half_m', '0.0'))]
+             ('tracker_field_half_m', '0.0'),
+             # PostLocalizer map-correction guards (0 = off; robot_perception/post_fit.py PostLocalizer, 2026-12-09)
+             ('post_fix_min_inliers', '0'), ('post_fix_max_turn_rad_s', '0.0'), ('post_fix_gate_m', '0.0'),
+             ('post_fix_gate_deg', '0.0'))]
     L = LaunchConfiguration
     return LaunchDescription(args + [
         Node(package='tf2_ros', executable='static_transform_publisher', name='map_to_odom_start_pose',
@@ -46,7 +49,11 @@ def generate_launch_description():
         Node(package='robot_bringup', executable='game_adapter', output='screen',
              parameters=[{'posts_file': L('posts_file'), 'post_tags': L('post_tags'),
                           'publish_map_odom': L('post_localize'), 'start_x': L('start_x'), 'start_y': L('start_y'),
-                          'start_yaw': L('start_yaw')}]),
+                          'start_yaw': L('start_yaw'),
+                          'post_fix_min_inliers': ParameterValue(L('post_fix_min_inliers'), value_type=int),
+                          'post_fix_max_turn_rad_s': ParameterValue(L('post_fix_max_turn_rad_s'), value_type=float),
+                          'post_fix_gate_m': ParameterValue(L('post_fix_gate_m'), value_type=float),
+                          'post_fix_gate_deg': ParameterValue(L('post_fix_gate_deg'), value_type=float)}]),
         Node(package='robot_hardware', executable='beeper_node', output='screen',
              parameters=[{'line': L('beeper_line'), 'dry_run': L('beeper_dry_run')}]),
     ])
