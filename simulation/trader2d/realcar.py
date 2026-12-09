@@ -98,6 +98,8 @@ class FollowerNav:
     def command(self, pose, v, speed_limit, obstacles):
         if self.goal is None:
             return 0., 0.
+        if getattr(self.run, 'reflex', None) is not None:
+            self.f.note_blocked(self.run.t, self.run.reflex.clear_distance if self.run.safety_stop else None)
         out_v, k, state = self.f.command(pose, v, speed_limit, self.run.t)
         if state == 'SUCCEEDED' or state.startswith('ABORTED'):
             if self.f.state != getattr(self, '_last', None):
@@ -273,7 +275,8 @@ class RealCarRun(TraderRun):
                  stopped_by_state={k: round(v, 1) for k, v in self.stop_s.most_common()},
                  longest_stall=worst, safety_stop_s=round(self.safety_clip_s, 1),
                  safety_slow_s=round(self.safety_slow_s, 1), blocked_reorders=self.reorders_blocked,
-                 reorders=sum(1 for _, st, _ in self.transitions if st == 'REORDER'))
+                 reorders=sum(1 for _, st, _ in self.transitions if st == 'REORDER'),
+                 detours=getattr(getattr(self.nav, 'f', None), 'detours', 0))
         return s
 
 
@@ -291,6 +294,8 @@ MODES = {
     'car_safe_all': RealCarConfig(nav='follower', safety='all'),    # car + LiDAR stop on everything (posts too)
     'car_creep': RealCarConfig(nav='follower', safety='all', safety_creep=.10),   # + base_node safety_creep_mps 0.10
     'car_creep_blk': RealCarConfig(nav='follower', safety='all', safety_creep=.10, blocked=True),  # + blocked_for wired
+    'car_detour': RealCarConfig(nav='follower', safety='all', safety_creep=.10, blocked=True,
+                                follower={'blocked_detour_s': 2.0}),   # + follower blocked_detour_s 2 (not landed)
 }
 
 
