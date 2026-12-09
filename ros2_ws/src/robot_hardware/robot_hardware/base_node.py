@@ -57,6 +57,7 @@ class BaseNode(Node):
         p('config_dir', str(Path.home() / 'ETE-4851-Project/johnny/config'))
         p('surface', 'pavement')
         p('safety', True)
+        p('safety_creep_mps', 0.0)       # forward requests <= this pass the reflex down to 0.02 m clear (Event 4 dock: 0.10)
         p('heading_hold', False)
         p('heading_hold_blend', False)
         p('heading_hold_keep_target', False)
@@ -72,7 +73,8 @@ class BaseNode(Node):
         self.model = DriveModel(self.geometry, self.setup, surface)
         self.max_speed = self.get_parameter('max_speed').value or self.model.top_speed
         self.mount = load_mount(cfg)
-        self.safety = SafetyReflex(self.mount, surface) if self.get_parameter('safety').value else None
+        self.safety = (SafetyReflex(self.mount, surface, creep_mps=float(self.get_parameter('safety_creep_mps').value))
+                       if self.get_parameter('safety').value else None)
         self.hold = (HeadingHold(keep_target_on_stop=self.get_parameter('heading_hold_keep_target').value)
                      if self.get_parameter('heading_hold').value else None)
         self.hold_blend = self.get_parameter('heading_hold_blend').value
@@ -97,6 +99,7 @@ class BaseNode(Node):
         self.yaw_filter = HeadingJumpFilter(max_rate=rate) if rate > 0 else None
         self.fields = {}
         self.reason = 'Disarmed'
+        self.safety_stop = False  # this tick the reflex cut a forward request to a stop (game_core blocked_for)
         self.last_tick = time.monotonic()
 
         self.odom_pub = self.create_publisher(Odometry, 'wheel/odometry', 10)
@@ -110,7 +113,9 @@ class BaseNode(Node):
         self.create_timer(1.0 / float(self.geometry['command_rate_hz']), self.tick)
         self.create_timer(0.5, self.publish_status)
         self.get_logger().info(f'base_node: {surface}, top {self.max_speed:.2f} m/s, min radius '
-                               f'{self.model.min_radius:.3f} m, safety {bool(self.safety)}, hold {bool(self.hold)}')
+                               f'{self.model.min_radius:.3f} m, safety {bool(self.safety)}'
+                               + (f' (creep {self.safety.creep_mps:.2f} m/s)' if self.safety and self.safety.creep_mps else '')
+                               + f', hold {bool(self.hold)}')
 
     # --- inputs ---------------------------------------------------------------------------------
     def cmd_cb(self, msg):
@@ -177,6 +182,8 @@ class BaseNode(Node):
             self.disarm(event)
         if self.control.state == 'armed':
             self.drive(now, dt)
+        else:
+            self.safety_stop = False
         try:
             self.port.write(self.control.next_frame())
         except Exception as exc:  # serial write timeout / unplugged
@@ -184,9 +191,11 @@ class BaseNode(Node):
 
     def drive(self, now, dt):
         v, wz = self.cmd if now - self.cmd_time <= CMD_TIMEOUT else (0.0, 0.0)
+        self.safety_stop = False
         if self.safety and v != 0:
             limit = self.safety.speed_limit(now, v)
             if abs(v) > limit:
+                self.safety_stop = v > 0 and limit < self.model.min_speed
                 v = math.copysign(limit, v)
                 self.reason = f'Safety limit {limit:.2f} m/s'
         delta = self.model.delta_for(v, wz, self.delta)
@@ -270,6 +279,7 @@ class BaseNode(Node):
                       v=round(self.odom.v, 3),
                       slipping=self.odom.slipping, cmd_age=round(time.monotonic() - self.cmd_time, 2)
                       if math.isfinite(self.cmd_time) else None,
+                      safety_stop=self.safety_stop,
                       clear_ahead=round(self.safety.clear_distance, 2) if self.safety and
                       math.isfinite(self.safety.clear_distance) else None,
                       cal=f.get('CAL'), cmderr=f.get('CMDERR'), fw=f.get('FW'),

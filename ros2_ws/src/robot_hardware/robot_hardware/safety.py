@@ -4,6 +4,10 @@ driving corridor. Runs on every scan (10 Hz) inside the base node, independent o
 Stopping model = measured coast-to-stop after throttle release (J7), interpolated by speed, plus the reaction
 distance (latency x speed) and a margin. Only the forward direction is covered: the LiDAR is used for the
 front only (INTERFACES.md), so reverse gets a fixed speed cap instead.
+
+Creep (2026-12-09, Event 4): the stop margin (0.10 m) is larger than the Trader's beep window (back wall 0.03-0.07 m
+from the bumper), so with the reflex on no dock could finish. creep_mps > 0 lets a slow forward request
+(0 < v <= creep_mps) through while anything is more than creep_min_m ahead. 0 (the default) = the old behaviour.
 """
 import math
 
@@ -27,9 +31,12 @@ def to_base(mount, r, angle):
 
 class SafetyReflex:
     def __init__(self, mount, surface='pavement', front_x=0.17, half_width=0.17, margin=0.10,
-                 latency_s=0.25, reverse_cap=0.4, stale_s=0.3, max_range=12.0):
+                 latency_s=0.25, reverse_cap=0.4, stale_s=0.3, max_range=12.0, creep_mps=0.0, creep_min_m=0.02):
         """front_x: base_link -> front bumper (m). half_width: half the car width + side clearance.
-        latency_s: scan age + processing + one 40 ms command + steering/drive response (J6 unmeasured)."""
+        latency_s: scan age + processing + one 40 ms command + steering/drive response (J6 unmeasured).
+        creep_mps: forward requests up to this speed pass while the corridor is clear beyond creep_min_m
+        (Event 4 docking: 0.10; 0 = off)."""
+        self.creep_mps, self.creep_min_m = creep_mps, creep_min_m
         self.mount = mount
         self.stop_table = STOP_TABLES[surface]
         self.front_x, self.half_width, self.margin = front_x, half_width, margin
@@ -62,11 +69,14 @@ class SafetyReflex:
         if self.scan_time is None or t - self.scan_time > self.stale_s:
             return 0.0
         d = self.clear_distance
+        creep = min(v_cmd, self.creep_mps) if self.creep_mps > 0 and v_cmd <= self.creep_mps and d > self.creep_min_m else 0.0
         if d <= self.margin:
-            return 0.0
+            return creep
         lo, hi = 0.0, 3.0
         if self.required_distance(hi) <= d:
             return hi
+        if creep and self.required_distance(creep) > d:
+            return creep
         for _ in range(40):  # required_distance is increasing in v
             mid = (lo + hi) / 2
             if self.required_distance(mid) <= d:

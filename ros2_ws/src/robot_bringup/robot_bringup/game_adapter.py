@@ -66,6 +66,9 @@ class GameAdapter(Node):
             threading.Thread(target=self.fit_loop, daemon=True).start()
         self.pub = self.create_publisher(String, '/simulation/game_observations', 10)
         self.create_subscription(String, 'perception/tracks', self.on_tracks, 10)
+        # blocked_for: base_node's safety stop and the simple follower's no-progress abort
+        self.create_subscription(String, 'drive/status', self.on_drive_status, 10)
+        self.create_subscription(String, 'goal_follower/status', self.on_follower_status, 10)
         self.create_service(Trigger, '/game/start', self.on_start)
         self.create_service(Trigger, '/game/hit_confirmed', self.on_hit)
         self.create_service(Trigger, '/game/reset', self.on_reset)
@@ -75,6 +78,18 @@ class GameAdapter(Node):
 
     def now(self):
         return self.get_clock().now().nanoseconds * 1e-9
+
+    def on_drive_status(self, msg):
+        try:
+            self.core.set_drive_status(self.now(), json.loads(msg.data))
+        except (ValueError, AttributeError):
+            pass
+
+    def on_follower_status(self, msg):
+        try:
+            self.core.set_follower_status(self.now(), json.loads(msg.data))
+        except (ValueError, AttributeError):
+            pass
 
     def on_tracks(self, msg):
         try:
