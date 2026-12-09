@@ -2746,3 +2746,10 @@ Done: 235d7f2 and d1e5906. The offline audit found 0/56 changed C7 comparison ve
   frame=map); game_car.launch.py `tracker_field_half_m` (default 0.0; 15.24 = event_common.BOUND); 2 new tests,
   test_tracking 11/11. **After those 4 batches finish:** copy the 4 files over the repo's (or ask worker 93), run
   test/test_tracking.py, commit by name.
+- Claude (laptop T1) checkpoint 2026-12-09 ~00:45. Merged origin/sim/event3 (2179866). **Done:** `johnny/diagnostics/post_fit_check.py`
+  (U-post fit on real /scan vs a taped pose, saves scans for laptop replay, 5 offline tests) + **J37** row (after J34, before any
+  docking test); realcar.py pool leaves one core free, new mode `car_drift4`. **Finding:** the car-mode `far` failures go away with a
+  looser controller:=simple prestage capture: PRESTAGE_HEADING_SIMPLE_RAD 0.6 / 0.8 / 1.0 = car 14 / 18 / 20 of 20 passed (seeds 0-19,
+  johnny/test_logs/2026-12-08_event4_realcar/phs_sweep_seeds0-19.txt); the Trader switches to the staging goal before the follower's
+  own yaw retry backs up. **Next:** fresh seeds 20-39 (car, car_drift4, car_stall20 + floor) running; change the constant only if they
+  agree. **Uncommitted:** none.
