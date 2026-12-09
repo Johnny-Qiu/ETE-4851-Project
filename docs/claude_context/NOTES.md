@@ -650,3 +650,69 @@ Caveats / follow-ups:
   change (p = 1.0). Reason: 121/124 hits have the Hunter ahead or beside us (cut-off intercepts); 3 are from behind.
   Open question for Johnny: arm the corner break on a Hunter closing from ahead / the side (front LiDAR), and give
   the chase suite cut-across starts? Rear-camera detector for the car moved down the list.
+
+## 2026-12-07 — Tug of war demo
+- Tug demo: physical rear (rope end) locked, physical front steers = `--steer-mode rear` (board S1 = physical rear).
+  Only in the tug programs; dashboard WASD / ROS unchanged.
+- Servo centres stay 1500/1500 (Johnny: no trim saved). "Front not turning / rear slanted" was swapped signal cables.
+- Result: heavy config 20.4 lb pulled 515 lb = 5 cinder blocks + teammate + iHerb green automation robot (johnny/test_logs/2026-12-07_tug_heavy, 34e35d5).
+- Dashboard `start_all.sh --tug` shows heading from ~/tug_status.json. Windows PowerShell has no `swerve` ssh alias:
+  tunnel = ssh -L 8006:127.0.0.1:8006 <pi-user>@<PI_TAILSCALE_IP>
+
+## 2026-12-07 Lidar plate stiffness: box-section spine concept
+- Lidar Plate.stl is only 3 mm thick (65 x 160, z 110-113). It sags because the plate overhangs the front posts out to the plywood bolts at y=+/-70.
+- Concept: one printed spine (4 mm deck, two 3.2 mm webs 30 mm tall at 30 mm spacing, 10 mm top flanges) replaces the plate and the plywood. Sockets are reused unchanged. Cameras go on end walls, raised 1 in, rear one moved 1 in back. Lidar hangs under the deck on the old 43 mm M2.5 square. Two zip-tied red braces run from the front tubes to the deck.
+- Viewer: ETE-4851-Project/hardware/mechanical/lidar_spine/ (index.html + lidar_plate.json), artifact https://claude.ai/artifact/PTuNtobd2jdsTffHVHcvbR. Not committed yet.
+- Update 2026-12-07 (v2): the real failure is the sockets rocking (scissoring) about X, so the plate flexes between the posts. Fix with minimum filament: a keel on each side under the plate (2.4 mm web plus a 5 mm square rod along its bottom edge, 16 mm deep, at x = +/-24.1 from the centreline, y +/-33), joining front and rear sockets. About 70x stiffer for ~9 g. The cameras mount by their single top screw (dia 5.4 hole in a 12x8 boss), so they hang under raised pads (+25.4 mm), and the rear camera moved 1 in back. Ribs only on the front and rear arms. End walls dropped.
+- Update 2026-12-07 (v3): added cross keels between the left and right sockets at y = +/-36 (max 16 mm deep, since the sockets have no wall below z = 94 on that line). Keel ends now follow the socket wall measured from the mesh (wall exit minus 0.8 mm), and every keel end was verified inside the socket solid. The lidar hangs on M2.5 brass standoffs (slider, default 15 mm). Front gussets tie the arm to the tubes with a zip-tie saddle (Johnny's green sketch), replacing the separate red braces.
+- Update 2026-12-08 (v4): Johnny chose cameras upside down on top of the arm tips (rotate the image 180 deg in software) so the part prints deck-top-down with no supports; nothing rises above the deck. Camera tabs: 26 wide, 6 thick, R8 corners, 4.1 mm through-hole for an M4 into the camera's top insert, 12.6x8.4x2.5 pocket for the boss. Camera centre about 33 mm higher than before. Gussets: flat 2.4 mm plates in the plane through the front tube axis, parallel to y. They sit 0.3 mm off the tube with two 5.5x2.2 zip-tie slots (no sleeve), meet the deck at x = +/-19.5, and lean 20 deg from vertical when printed. Top ribs and raised pads removed; shallow ribs (standoff - 2 mm) under the deck over the lidar instead.
+- Update 2026-12-08 (v5):
+  - Keels are now flat 4 x 16 rectangles with a C0.8 chamfer on the bottom edges, about 67x stiffer vs 71x for web + rod. The side keels get inspection windows (R2 corners, sides at 45 deg so they print without supports, 6 mm strip below), still about 57x.
+  - Ribs over the lidar kept: without them a 5 g bump tilts the scan plane about 1 deg, with them about 0.03 deg, for about 7 g.
+  - Gusset window has R4 fillets. The rear corners taper from y = -52 to the camera tab.
+  - Camera mounts: just a 4.1 mm hole for an M4 into the camera's thread, no pocket or thickening. They tilt 20 deg down. Open choice: an upside-down camera on a tilted tab (needs small supports under the tabs, about +31 mm height) or an upright camera under a 20 deg wedge (no supports, no image flip, about -4 mm height).
+
+## 2026-12-08 — 12 V COB LED accent strips
+- Strips: FreeBeam 12 V COB 5 mm 400 LED/m, cut to 2 x ~8 in (~0.4 m total, ~3-5 W, ~0.35 A at 12 V, <0.25 A from 6S).
+  Colour advice: golden yellow over cold blue for daylight (eye sensitivity ~0.76 at 590 nm vs ~0.1 at 470 nm).
+- Power: Johnny wants them on whenever the battery is plugged in (no switch). Plan: tap the 6S on a motor-driver branch
+  after its fuse, own 1-2 A inline fuse right at the tap, LM2596 CC/CV module (7-35 V in) set to 12.0 V before the
+  strips are connected, CC pot at max, pots sealed. Load is ~2 % of a motor branch; only risk to the motor is an
+  unfused short in the LED branch blowing the motor fuse.
+- Reminder: always-on means a parked car with the XT60 plugged in slowly drains the pack. Unplug after runs.
+- Update same day: INA219 is no longer in the system. LM2596 input must be on the supply side (parallel to a driver's
+  B+/B- or the UBEC input, best at a splitter port), never on a driver's motor output (PWM, reverses) and never after
+  the 6 V UBEC (buck can't step up). The 15 A main fuse protects the main harness, not thin LED wire, and an LED-side
+  fault would blow it and stop the whole car, so keep the 1-2 A fuse at the tap.
+- Update 2026-12-08 (v6):
+  - Keels have a bottom flange again: 2.4 mm wall, 8 x 2.5 flange, 45 deg chamfer from wall to flange so there's no overhang printed upside down, C0.8 on the flange edges.
+  - Keel ends are traced through 1 mm mesh slices (keel_ends.py in lidar_spine/). An end stops 0.8 mm before the bore inside the socket wall, 2 mm from the tube in open air, and never passes out the far side. This fixes the cross keel grazing the tube; min clearance to the exposed tubes is 1.6 mm (box-sampled).
+  - Cross keels moved from 36 to 40 mm from the post centre, where the socket has wall over the full keel depth.
+  - Plate cut-outs: centre, front (behind the gussets) and rear, kept 4 mm+ away from the socket tops and keels.
+  - Gusset window corner radius (default R10) and size are adjustable. Lidar holes are 4 x 2.8 mm on the 43 mm square.
+- Update 2026-12-08 (v7):
+  - Gusset window now uses true circular fillets of one radius (R10 default, clamped to fit) and an even rim (7 mm, 9.5 mm along the tube for the zip-tie slots).
+  - The keel flange chamfer is drawn as a real 45 deg slope; the earlier stepped look was only the viewer.
+  - Old centre holes kept: 4 x 2.8 on the 43 mm square and 4 x 2.3 (opened from 2.1) on the 12 x 20 pattern. Lidar Plate.stl has no centre slot. The centre cut-out is now a slot between the small holes (+/-16.9 x +/-5.85).
+- Update 2026-12-08 (v8):
+  - Buzzer mount (12 dia x 9.5 buzzer, pins 7.6 apart) on the centreline at y = -77 from the post centre: 12.2 mm press-fit hole through the deck, opening up and flush with the deck top. A 2 mm sleeve runs 8.1 mm below the deck, with a 4 x 1.6 mm bar across the bottom (left-right) for the buzzer to sit on; the pins pass either side for the wires.
+  - Dropped the 43 mm square of 2.8 mm holes; kept the 12 x 20 pattern at 2.3 mm and the centre slot.
+- Update 2026-12-08 (v9):
+  - Johnny says the browser settings are essentially final. The page now has a "Save for Claude" button that writes them to the artifact db at settings/final (read with db_get) and a Copy settings fallback. Once read, bake them in as DEF and write lidar_spine/final_settings.json.
+  - Front camera moved onto a V-fold in the arm over the lidar: 20 deg down for 16 mm, then back up, deck thickness throughout. Camera upside down on the down leg, M4 through a 4.1 mm hole 5 mm from the leg start. Mount it before the lidar. The front tab is gone, so the arm now ends just past the lidar.
+  - Gusset window is now a triangle (three long edges, even rim) with a correct uniform-radius limit (about R12 max at the defaults). The slider label shows the radius that actually fits.
+- Update 2026-12-08 (v10-v13):
+  - The real camera case (Camera Case Front.stl) has a 12.1 x 7.9 mm foot at its bottom, tilted 10 deg, with a 5.4 mm M4 insert hole square to it. The cameras sit upright (no image flip). The 20 deg mount minus the 10 deg foot tilt makes the lens look 10 deg down. The viewer places the decimated case (camera_case.json) and checks every vertex against the ramp, deck, wall and tab; it sits flush on both mounts with nothing interfering.
+  - Front pocket per Johnny's sketch: 16 mm wide (only the foot, +/-6 mm, dips below the deck top). Ramp 12 mm at 20 deg, 3 mm floor, wall at 60 deg. Ramp, floor and wall are one deck-thickness plate with side walls, so the underside at the bolt is parallel to the ramp. Bolt hole 4.2 mm square to both faces, M4 x 8.
+  - Front camera bolt moved to +7 mm ahead of the lidar centre (was -8): the pocket ends 3 mm inside the arm front edge, the case clears the front lidar screw heads by about 6 mm, and the arm edge is about 73 deg below the view centre, out of frame. The narrow pocket passes between the lidar standoffs.
+  - Rear camera upright on the 20 deg tab; the under-wedge option was removed.
+  - Settings still not saved by Johnny (db settings/final empty). SolidCraft build pending: the headless session is empty, and the app wasn't running.
+- 2026-12-08 FINAL: built in SolidCraft (headless) from the saved settings (db settings/final, copied to lidar_spine/final_settings.json; front corner fillets R3 per Johnny).
+  - Files: lidar_spine/cad/ (sensor_plate.sc/.step/.3mf/.stl, assembly-position STL, build_solidcraft.py, README).
+  - Sockets rebuilt as loft (pad ellipse 21.1x31.3 at z 110.5 -> measured 15.8x24.8 at z 106 -> dia 12.8 ring) plus a dia 12.7 boss and a dia 8.5 bore; within 2% of the original socket volume.
+  - Checks: watertight, 67.2 cm3 (~85 g PETG solid); tubes clear; camera case flush on both mounts with zero overlap.
+  - Not committed yet.
+- 2026-12-08 evening (laptop, rows from the desktop master planner):
+  - Evader stationary minute: "Hunter heading at us" now also needs >= 0.25 m/s and >= 0.25 m of range closing (5cf026f); a still Hunter's track picked up our odometry creep as velocity. League neutral.
+  - Every LiDAR assumed 12 m in match2d; Evader typical profile told hunter_range=12 (81/84 % vs 66/63 %), strong left as is (56f76ff). Open: typical open hide 11-13 m was chosen vs a 6 m sensor.
+  - Event 4: LiDAR U-post fit gives the Trader its tags on the real car (bd95111); post_localize (fits move map->odom) default OFF until a grass test. Fit window grows with odometry travel (d5b41cc). New LiDAR Wednesday -> re-check the fit on a real scan.
