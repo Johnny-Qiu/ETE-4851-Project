@@ -208,6 +208,9 @@ class MatchConfig:
     # Our Evader's rear camera as a chaser detector (RearCamConfig; None = off, the Evader is blind behind its front
     # 180 deg LiDAR as the real car is today). Only for evader_model 'ours' with sensing 'scan'.
     rear_cam: object = None
+    # Our Evader's speed limit for decisions that set none (DEPLOY, ...): event_node publishes `speed_limit or 1.0`, so
+    # with the simple follower only FLEE (speed_limit 1.5) reaches evader.max_speed. None = the car's max_speed (old).
+    evader_default_speed_limit: float | None = None
 
 
 # ---------------------------------------------------------------- geometry helpers
@@ -1058,7 +1061,10 @@ class Match:
                 g = (max(-m, min(m, g[0])), max(-m, min(m, g[1])), *g[2:])
             nav.set_goal(g)
             self.goal[name] = g
-            tv, k = nav.command(car.pose, car.v, d.speed_limit, self.obstacles)
+            limit = d.speed_limit
+            if limit is None and name == 'evader':
+                limit = self.cfg.evader_default_speed_limit
+            tv, k = nav.command(car.pose, car.v, limit, self.obstacles)
             tw = k if car.cfg.drive == 'diff' else None   # DiffFollower returns (v, w)
             k = 0. if car.cfg.drive == 'diff' else k
         before = car.pose
