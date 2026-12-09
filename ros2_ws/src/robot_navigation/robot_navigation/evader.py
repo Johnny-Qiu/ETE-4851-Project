@@ -508,6 +508,12 @@ class Evader:
             return True
         return o.now >= self.settle_s and self._in_one_zone(o.pose)
 
+    def _at_hide(self, pose):
+        """Pose part of the arrival test: on the hide (0.15 m, 0.15 rad) or where it is nearly as good (_park_ok)."""
+        if distance(pose, self.hide) < .15 and abs(wrap(pose[2] - self.hide_yaw)) < .15:
+            return True
+        return distance(pose, self.hide) < self.park_accept_m and             self.hidden_fraction(pose[0], pose[1], pose[2]) >= self.hidden - self.park_accept_hidden
+
     def _in_one_zone(self, pose, margin=.1):
         fp = _box_corners((pose[0], pose[1], pose[2], *self.car))
         return len({(c[0] > 0, c[1] > 0) for c in fp}) == 1 and min(min(abs(c[0]), abs(c[1])) for c in fp) > margin
@@ -917,6 +923,11 @@ class Evader:
                 self.home = zone(o.pose)
             elif o.now >= 55:
                 return Decision('DONE', velocity=(0., 0.), result='deployment_deadline_missed')
+            elif self.arrive_still_s > 0 and not self.pocket_hide and self._at_hide(o.pose):
+                # At the hide but not yet settled: stop and let it settle. Re-sending the reached goal made the simple
+                # follower back up 0.8 m and re-approach (84dc6f4) every ~4 s, so the car was never still for
+                # arrive_still_s and every CoppeliaSim planner_1208d match parked only at the 50 s DEPLOY_STOP.
+                return Decision('DEPLOY_SETTLE', velocity=(0., 0.))
             elif o.now >= self.settle_s + 5 and self._in_one_zone(o.pose):   # 50 s: stop here, parked by 0:55
                 return Decision('DEPLOY_STOP', velocity=(0., 0.))
             elif self.pocket_hide:

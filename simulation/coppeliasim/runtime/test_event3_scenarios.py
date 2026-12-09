@@ -106,7 +106,7 @@ def test_strong_opponent_only_changes_the_scripted_hunter_speed_sensing_and_memo
         assert {k: v for k, v in strong.items() if k not in ('name', 'opponent')} == \
             {k: v for k, v in typical.items() if k not in ('name', 'opponent')}
         assert {k: v for k, v in strong['opponent'].items() if typical['opponent'].get(k) != v} == dict(
-            speed_mps=1.35, sensing_range_m=10., sensing_fov_deg=180., memory_s=8., memory_lead_s=1.5)
+            speed_mps=1.35, sensing_fov_deg=180., memory_s=8., memory_lead_s=1.5)
     with pytest.raises(ValueError):
         friday_scenario('hunter', 1, .17, 'strong')
     with pytest.raises(ValueError):
@@ -134,3 +134,10 @@ def test_batch_keeps_typical_run_names_and_marks_strong_runs(tmp_path):
             audit=dict(failures=[]))))
         row = run_case(args, tmp_path, scenario, 'mppi', 'strong_short', 17, kind)
         assert (row['run'], row['opponent_kind']) == (name, kind)
+
+
+def test_every_scripted_opponent_lidar_is_12_m():
+    # match2d c8d7906: every LiDAR at 12 m (typical 6 -> 12, strong front 10 -> 12; 8 m stereo inside the 12 m cone).
+    for role in ('evader', 'hunter'):
+        assert friday_scenario(role, 3, .17)['opponent']['sensing_range_m'] == 12.
+    assert friday_scenario('evader', 3, .30, 'strong')['opponent']['sensing_range_m'] == 12.

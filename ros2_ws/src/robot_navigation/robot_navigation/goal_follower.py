@@ -217,6 +217,12 @@ class Follower:
             self.state = 'ABORTED: no progress for %.0f s' % cfg.progress_s
             return 0., 0., self.state
         if self.state == 'REVERSING':
+            # re-sent goal we are already sitting on within the tight tolerances: done, do not back up (C2 planner_1208d:
+            # the Evader re-sent its reached hide every ~4 s, the car never stood still, HIDE slipped past 50 s)
+            if self.tight and self.reverse_left == REAR_LIDAR_FREE_M and d < 0.12 and (
+                    gyaw is None or abs(wrap(gyaw - yaw)) < 0.15):
+                self.state, self.done_goal = 'SUCCEEDED', self.goal
+                return 0., 0., self.state
             self.reverse_left -= abs(v_meas) * 0.05
             if self.reverse_left <= 0:
                 self.state, self.path = 'DRIVING', []
