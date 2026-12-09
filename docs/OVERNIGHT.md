@@ -198,3 +198,4 @@ work): write a "Codex handoff" in SHARED_NOTES (done / next / uncommitted), push
   runner_reload_placeholder (prio 100, simq 1ff97ec self-reload), then ev_hide13_simple + ev_hide13_mppi (prio 1, seeds 1-6,
   = the decider for 0282747), then the 4 old prio -1 re-runs (now redundant: they load 0282747 too; cancel if still pending).
   Next: read planner_1208g (Hunter 12 m) + planner_1208h_hide13*; if hide13 is not better than 1/8 -> revert 0282747 on dev.
+- 20:30 planner: **Plan change (Johnny): no grass tonight. NEW LiDAR + cameras are integrated Wed 12-09 morning, grass tests start right after. Johnny works through Thu late night.** Code freeze (logic) Thu 20:00, settings until the Thu night pack-up. New sensors = new driver/TF/scan checks + camera recalibration (Codex C9 -> J33). Codex resumes 22:53 with _scratch/overnight/codex_prompt_2253.txt: referee fixture, C8 Friday-stack batch, C9.
