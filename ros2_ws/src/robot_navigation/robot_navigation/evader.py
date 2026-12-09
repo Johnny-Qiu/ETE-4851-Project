@@ -115,7 +115,7 @@ class Evader:
                  scan_turn_rad=math.pi, scan_turn_speed=.4, scan_turn_max_s=8.,
                  hide_pick='best', hide_pick_margin=.15, hide_seed=None,
                  cover_hides=True, discover_cap_m=None, open_hide_r=(), open_hide_step_deg=7.5, open_hide_clear_m=1.,
-                 blocks=(), block_margin_m=.1):
+                 blocks=(), block_margin_m=.1, discover_min_speed=.25, discover_close_m=.25):
         # hide_mode 'shadow' (scored poses behind covers, see module doc) or 'radial' (original: hide_offset m
         # beyond the cover centre, facing the origin). hide_gap: min footprint-to-cover clearance (Nav2 inflation
         # 0.45 m makes the cost high this close, not lethal). unknown_cover_size: square assumed for bare (x, y).
@@ -214,6 +214,13 @@ class Evader:
         # sensor range + this margin can have discovered us (a camera-only track far out has a noisy velocity, and
         # moving before we are discovered loses on the rules). None = off.
         self.cover_hides, self.discover_cap_m = cover_hides, discover_cap_m
+        # 2026-12-08 (CoppeliaSim C2 simple_evader_typical_seed04_opp17, FLEE at 60.5 s while the scripted Hunter
+        # stood still at the origin): in the stationary minute "heading at us" also needs a real approach, i.e. a
+        # track speed >= discover_min_speed and the range to it closed by >= discover_close_m since it first pointed
+        # at us. A still Hunter's track takes our odometry creep (0.08 m/s after the stop pulse) as its own velocity,
+        # pointed at us, at a constant range (repro: johnny/test_logs/2026-12-08_evader_early_flee/repro.py).
+        self.discover_min_speed, self.discover_close_m = discover_min_speed, discover_close_m
+        self.discovery_from = None   # range to the Hunter when its track first pointed at us
         self.open_hide_r, self.open_hide_step_deg = tuple(open_hide_r), open_hide_step_deg
         self.open_hide_clear_m = open_hide_clear_m
         # 2026-12-08 (CoppeliaSim C2, typical 0/12 and strong 0/6): the car's LiDAR tracker never sets grey_block
@@ -1023,21 +1030,24 @@ class Evader:
             # LiDAR track of the Hunter: is its velocity pointed at us (within 30 deg)?
             dx, dy = o.pose[0] - hunter.x, o.pose[1] - hunter.y
             v = math.hypot(hunter.vx, hunter.vy)
-            toward = v > .05 and (hunter.vx * dx + hunter.vy * dy) > math.cos(math.pi / 6) * v * math.hypot(dx, dy)
+            minute = elapsed < 60
+            toward = v > (self.discover_min_speed if minute else .05) and                 (hunter.vx * dx + hunter.vy * dy) > math.cos(math.pi / 6) * v * math.hypot(dx, dy)
+            dist_h = distance(hunter.xy, o.pose)
             if toward:
                 if self.discovery_since is None:
-                    self.discovery_since = o.now
+                    self.discovery_since, self.discovery_from = o.now, dist_h
             else:
                 self.discovery_since = None
             self.approach_s = o.now - self.discovery_since if self.discovery_since is not None else 0.
-            dist_h = distance(hunter.xy, o.pose)
+            closing = not minute or (self.discovery_since is not None and
+                                     self.discovery_from - dist_h >= self.discover_close_m)
             # Stationary minute: the rules allow leaving once discovered, so a short confirmation (discover_s)
             # and only when it is close enough to really be coming for us. After the minute: react_s.
             need = self.discover_s if elapsed < 60 else self.react_s
             reach = self.discover_range
             if self.discover_cap_m is not None and elapsed < 60:
                 reach = min(reach, self.hunter_range + self.discover_cap_m)
-            approaching = self.approach_s >= need and (
+            approaching = self.approach_s >= need and closing and (
                 (elapsed >= 60 and self.leave_mode == 'early') or dist_h <= reach)
         else:
             self.discovery_since = None  # lost sight: the 1 s must be continuous

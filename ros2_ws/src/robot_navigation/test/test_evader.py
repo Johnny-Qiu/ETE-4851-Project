@@ -425,6 +425,32 @@ class EvaderTallOpponent(unittest.TestCase):
         self.assertIsNotNone(flee_reason(None))
         self.assertIsNone(flee_reason(-.5))
 
+    def test_still_hunter_whose_track_points_at_us_is_not_discovery_in_the_minute(self):
+        """CoppeliaSim C2 simple_evader_typical_seed04_opp17 (2026-12-08): FLEE at 60.5 s while the scripted Hunter
+        stood still 2-5.5 m away (it scans 60-63 s). Its track velocity pointed at us (our odometry creep) but the
+        range did not close. In the minute, discovery needs >= 0.25 m/s and >= 0.25 m of closing."""
+        from robot_navigation.evader import EVADER_PROFILES
+
+        def run(track_v, closing_v, until=63.):
+            e = Evader([], **dict(EVADER_PROFILES['typical'], hide_seed=1))
+            pose = (*e.hide, e.hide_yaw)
+            e.tick(Observation(50.2, pose))
+            ux, uy = math.cos(pose[2]), math.sin(pose[2])   # Hunter 4 m ahead; unit vector us -> Hunter
+            t = 60.
+            while t < until:
+                t = round(t + .05, 2)
+                d = 4. - closing_v * (t - 60.)
+                h = Track('h', pose[0] + ux * d, pose[1] + uy * d, -ux * track_v, -uy * track_v, seen=t)
+                if e.tick(Observation(t, pose, tracks=[h])).state.startswith('FLEE'):
+                    return t, e.flee_reason
+            return None, None
+
+        self.assertEqual(run(.08, 0.), (None, None))        # creep-sized velocity at us, range constant
+        self.assertEqual(run(.5, 0.), (None, None))         # a big velocity at us, range constant
+        t, why = run(.8, .8)                                # a real approach at 0.8 m/s
+        self.assertTrue(why.startswith('discovered: Hunter heading at us'), why)
+        self.assertLess(t, 60.8)
+
 
 class EvaderBlockTracks(unittest.TestCase):
     """CoppeliaSim C2 2026-12-08: the car's LiDAR tracker never sets grey_block, so block faces came through as still
