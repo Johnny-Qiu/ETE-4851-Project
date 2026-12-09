@@ -2662,3 +2662,4 @@ flees after 0.35 s of the Hunter closing, < 1.1 m, or 60 s after parking; friday
   this note. **Next (if the desktop wants):** with the planner_1208g traces, check est vs true gap at the CoppeliaSim
   beeps; CoppeliaSim re-run s02/s04 with shot_back_m 0.07. **Uncommitted:** nothing. Scratch scripts:
   C:\Users\johnn\Projects\_scratch\t2_friday_replay.py, t2_shots.py.
+- Claude (laptop T2) 21:12: origin/johnny/dev f0af6f0 (Pi static checks) had `johnny/test_logs/2026-12-08_pi_static/pids_A.txt<CR>` (name ending in a carriage return, empty file): Windows could not merge johnny/dev. Renamed to pids_A_cr.txt without a checkout (ce582d8), merged (00776bb). Pi: quote file names in the static-check script (the CR came from a Windows-edited line ending).
