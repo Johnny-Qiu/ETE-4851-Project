@@ -2792,3 +2792,13 @@ The seam row is parked for J22/J23 and C6 has no outstanding requested rerun. C4
   are the follower's yaw retry at the corner prestage (reverse 1.8-2.3 m from staging, zone 1.10 m). Not significant -> trader.py
   unchanged (0.8). Table: johnny/test_logs/2026-12-08_event4_realcar/README.md. **Next (T1):** fresh seeds 40-79 at 0.8 vs 1.2 +
   car_stall20/floor at 1.2; change to 1.2 only if it holds. J35/J37 still wait on Johnny. **Uncommitted:** none.
+
+## 2026-12-09 05:50 - Pi pre-flight of origin/johnny/dev 4a01e6e (worker 93): PASS, nothing to fix
+
+Method: `git archive` of origin/johnny/dev into `_scratch/preflight_0912/src` (live folder untouched), simq `--no-sim --wsl` (job 1209-051759-claude-w93-pi_preflight2; first run on 63fed5c gave the same result), clean `colcon build --symlink-install` of robot_description robot_navigation robot_hardware robot_perception robot_bringup, `HOME` pointed at a scratch dir so `~/ETE-4851-Project` resolves, each launch run headless 20 s, `ros2 param dump` of every node. Raw output: `_scratch/preflight_0912/out/<case>/` (not in git).
+- **Build:** 5 packages, 0 errors, ~58 s; `import robot_navigation.goal_follower` OK.
+- **Launches (all parse, all expected nodes up):** car.launch surface:=grass safety_creep_mps:=0.10 (ekf; `safety_creep_mps: 0.1` reaches base_node's params file); nav_car controller:=simple (7 nodes: goal_follower, planner, costmap, map_server...); Evader, Hunter and Trader stacks = car + game_car + events_car as the dashboard builds them (13 nodes each: event_runner, goal_follower, lidar_tracker, game_adapter...); race_car lane_filter:=true (race_runner, lane_detector).
+- **Only errors = no hardware / WSL:** base_node (no /dev/serial/by-id/... STLink), lane_node (no camera), beeper_node (`gpioset` not installed in WSL; the Pi needs `gpiod` for the buzzer, check `which gpioset` there), and the nodes that exit when the test kills the launch. No unknown-argument or missing-file errors; the trader_block_layout empty-value bug (9b190ee) does not recur.
+- **Params match:** controller simple in all three event stacks; goal_follower max_speed 1.5 (Evader preset) / 1.0 (Hunter, Trader); lookahead_gain 1.4; Hunter tracker max_range 12.0, far_min_points 2, field_half_m 15.24 (Evader/Trader keep 8.0 / 3 / 0.0); Evader profile typical, block layout ccw; race lane_filter true, lane_lookahead_per_mps 1.4, speed_fraction 0.5. Trader prestage 0.8 is the constant `PRESTAGE_HEADING_SIMPLE_RAD` in trader.py, picked when controller == simple (not a ROS param, so not in the dump).
+- Not checkable headless: the Evader FLEE 1.5 speed switch (runtime state, not a parameter), base_node's safety_creep behaviour (J38 on grass).
+- Next: E4N (native Event 4 with the simple controller).
