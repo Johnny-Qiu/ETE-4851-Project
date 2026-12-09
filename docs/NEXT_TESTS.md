@@ -3,6 +3,41 @@
 Order matters: each step makes the next one safe. Results go in `docs/SHARED_NOTES.md` (Claude can write them up
 if you paste the output). Pi address over Tailscale: see the start command in your notes.
 
+## 2026-12-09 morning — Wed sensor bring-up (J34), replacement LiDAR + cameras (~15 min, car DISARMED, any floor)
+
+Same models as before (RPLIDAR C1, NexiGo N60). The script only listens; it never arms or drives.
+`johnny/diagnostics/sensor_bringup.py`; every check prints PASS/FAIL and a SUMMARY line. Run it after J24 (code onto
+the Pi), before J25 and before any Event 2/3/4 test.
+
+### A. Devices (2 min, BEFORE start_all.sh)
+1. Plug in the LiDAR and both cameras. `python3 ~/ETE-4851-Project/johnny/diagnostics/sensor_bringup.py --devices-only`
+2. **Expect FAIL on all three the first time:** the start scripts open the devices by their `/dev/.../by-id` names,
+   which contain each unit's serial number. A new unit of the same model has a different name. The FAIL line prints
+   the new path:
+   - LiDAR: put it in `Updated Files/start_lidar.sh` (`serial_port:=...`).
+   - Cameras: `FRONT=` / `REAR=` in `johnny/cameras/start_cameras_wide.sh`. To tell front from rear: unplug the
+     rear camera, run `--devices-only` again; the one left is FRONT.
+3. Run `--devices-only` again: PASS x3. Push the two path changes (Claude can do it from the pasted output).
+
+### B. Stack up (3 min)
+`bash ~/ETE-4851-Project/johnny/start_all.sh` (normal; car stays disarmed). Then
+`python3 ~/ETE-4851-Project/johnny/diagnostics/sensor_bringup.py`. Expect PASS for lidar (>= 9 Hz, frame `laser`,
+> 80 % valid), tf (base_link -> laser = lidar_mount.json), camera front/rear (>= 15 Hz, brightness 20-235), base.
+It saves one frame per camera to `~/test_logs/bringup_<time>/front.png`, `rear.png` (for C9: is the old J19
+calibration still good?).
+
+### C. LiDAR mount (5 min): two box placements
+1. Box (or a backpack) straight in front of the car. Tape from the LiDAR's spin axis (centre of the LiDAR) to the box
+   face, e.g. 0.50 m: `python3 .../sensor_bringup.py --front-m 0.50`. PASS = within 5 cm, near 0 deg.
+2. Box on the car's LEFT side, ~0.5 m from the LiDAR, nothing else within 1 m:
+   `python3 .../sensor_bringup.py --left`. PASS = about +90 deg. "mirrored" = the LiDAR is mounted the other way up
+   from `upside_down` in `johnny/config/lidar_mount.json`; "rotated" = run `johnny/diagnostics/lidar_front_check.py`
+   (box in front) and send the angle (sets `yaw_rad`).
+
+### D. What to send Claude (and push)
+The terminal output of A, B and C, plus `~/test_logs/bringup_<time>/` (the two frames). Event 4 post fit needs C1
+(new LiDAR on the same mount: the U-post fit uses the scan geometry).
+
 ## 2026-12-09 daylight — J32 Event 2 lane-filter runs (Johnny + James; ~1 h on the race course)
 
 Goal: confirm the lane-filter race mode (`lane_filter:=true`) for Friday: 50 % x2, then 100 % x2, in DAYLIGHT only
