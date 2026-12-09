@@ -3049,3 +3049,23 @@ C4 is parked. The opt-in CPU detector is already in 49df951 and no launch starts
 ## 2026-12-09 — Codex handoff (C10), work in progress
 
 Claimed in 7467b5a. The saved two-seed smoke under `/opt/agv-lyrical/runs/event4_e4n_smoke/` confirmed an 0.08 m/s raw request and 0.0781–0.0794 m/s per-leg median observed DOCK speed. The C10 paired rerun is pending. Work is in the attached sim/dev worktree.
+
+
+## 2026-12-09 — Codex handoff (C10)
+
+Implemented and smoke-tested on sim/dev (9dca257, 6b10cd2). Native grass Trader now accepts independent `E4N_THROTTLE_FLOOR=1` and `E4N_SAFETY_REFLEX=1` opt-ins, both off by default. The floor derives 0.216 m/s from the grass DriveModel and 15% throttle. The hardware SafetyReflex receives the original speed request before the floor and uses the grass stop table and 0.10 m/s creep. All C10 runtime changes are in the CoppeliaSim harness. J35 is the physical check.
+
+The saved E4N traces showed 0.080 m/s DOCK requests and 0.0781–0.0794 m/s measured per-leg medians. Eight desktop heats used simq heavy at priority -1. No traffic, draws 01 and 02 of seed 20261201, both options off → on: 274.46 → 184.00 s and 271.66 → 181.22 s. Four valid trades, exit, zero contact steps in each. The first baseline missed the pacing gate at 0.844× real time. Both enabled heats passed timing and delivery and exceeded 180 s.
+
+Traffic, same draws, off → on: 34.70 → 34.70 s (38 → 31 contact steps) and 9.64 → 33.64 s (4 → 37 contact steps). All four traffic heats ended on contact with zero trades. With the reflex enabled, draw 02 saw 3.90 s of limiting and 0.54 s stopped by the reflex in GO_TO_POST, then reached WAIT_POST and YIELD. Both enabled heats ended in YIELD. Stationary time by state, gate results and queue job IDs are in `simulation/coppeliasim/reports/event4/c10_native_parity/`. Raw result and trace pairs are in AGV-Lyrical under `/opt/agv-lyrical/runs/event4_c10_{clear,traffic}_{off,on}_v2/`. No C10 simq jobs remain.
+
+James's isolated simulator batch, from the C10 checkout in AGV-Lyrical with SIM_HOST set to his simulator address. Use a fresh output suffix for each repeat.
+
+```bash
+export E4N_THROTTLE_FLOOR=1 E4N_SAFETY_REFLEX=1
+SIM_HOST="$SIM_HOST" REPO="$PWD" bash simulation/sim_queue/event4_trader_job.sh james_c10_clear --seed 20261201 --n 20
+
+source /opt/agv-lyrical/environment.bash
+source /opt/agv-lyrical/event4-trader/install/setup.bash
+python3 simulation/coppeliasim/runtime/trader_traffic.py --sim-host "$SIM_HOST" --controller simple --seed 20261201 --n 20 --output /opt/agv-lyrical/runs/event4_james_c10_traffic
+```

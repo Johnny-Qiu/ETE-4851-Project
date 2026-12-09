@@ -1,0 +1,310 @@
+{
+  "event4_e4n_smoke": [
+    {
+      "run": "trader_01_seed20261201",
+      "directory": "/opt/agv-lyrical/runs/event4_e4n_smoke/trader_01_seed20261201",
+      "revision": "fefe0fe2cda3390a3039750c2e8a8154094741e6",
+      "base": {
+        "throttle_floor": false,
+        "safety_reflex": false
+      },
+      "heat_s": 273.9,
+      "trades": 4,
+      "exit": true,
+      "objective_complete": true,
+      "collision_steps": 0,
+      "first_contact_batch": null,
+      "out_of_bounds": false,
+      "acceptance": true,
+      "timing_passed": true,
+      "delivery_passed": true,
+      "real_time_factor": 0.972564253510206,
+      "maximum_departure_reverse_m": 0.8039612909534254,
+      "state_s": {
+        "GO_TO_POST": 97.94,
+        "STAGE_STOP": 0.64,
+        "DOCK": 50.82,
+        "BEEP": 1.98,
+        "UNDOCK": 41.6,
+        "UNDOCK_STOP": 1.88,
+        "DEPART_TURN": 34.26,
+        "DEPART_STOP": 2.22,
+        "DEPART_PULL": 15.88,
+        "DEPART_ALIGN": 17.66,
+        "DEPART_CLEAR_STOP": 2.08,
+        "DEPART_COMPLETE": 0.2,
+        "EXIT": 6.6
+      },
+      "stationary_s": {
+        "GO_TO_POST": 1.06,
+        "STAGE_STOP": 0.38,
+        "DOCK": 0.64,
+        "BEEP": 1.72,
+        "UNDOCK": 0.84,
+        "UNDOCK_STOP": 1.56,
+        "DEPART_TURN": 0.72,
+        "DEPART_STOP": 1.84,
+        "DEPART_PULL": 0.44,
+        "DEPART_CLEAR_STOP": 1.78,
+        "DEPART_COMPLETE": 0.2,
+        "EXIT": 0.14
+      },
+      "reflex_limited_s": {},
+      "reflex_stopped_s": {},
+      "creep": [
+        {
+          "state": "DOCK",
+          "seconds": 12.76,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0794
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 10.34,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.0789
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 8.54,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0813
+          }
+        },
+        {
+          "state": "DOCK",
+          "seconds": 12.86,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0782
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 10.54,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.0775
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 8.6,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0808
+          }
+        },
+        {
+          "state": "DOCK",
+          "seconds": 12.5,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.079
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 10.4,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.0786
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 8.66,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0811
+          }
+        },
+        {
+          "state": "DOCK",
+          "seconds": 12.7,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0792
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 10.32,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.0787
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 8.46,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0781
+          }
+        }
+      ],
+      "outcome": "exited; visited=4; score=pending_penalty",
+      "terminal_reached": true,
+      "error": null
+    },
+    {
+      "run": "trader_02_seed20261201",
+      "directory": "/opt/agv-lyrical/runs/event4_e4n_smoke/trader_02_seed20261201",
+      "revision": "fefe0fe2cda3390a3039750c2e8a8154094741e6",
+      "base": {
+        "throttle_floor": false,
+        "safety_reflex": false
+      },
+      "heat_s": 271.24,
+      "trades": 4,
+      "exit": true,
+      "objective_complete": true,
+      "collision_steps": 0,
+      "first_contact_batch": null,
+      "out_of_bounds": false,
+      "acceptance": true,
+      "timing_passed": true,
+      "delivery_passed": true,
+      "real_time_factor": 0.9760125242158268,
+      "maximum_departure_reverse_m": 0.8016841252365895,
+      "state_s": {
+        "GO_TO_POST": 95.5,
+        "STAGE_STOP": 0.64,
+        "DOCK": 50.6,
+        "BEEP": 2.02,
+        "UNDOCK": 41.54,
+        "UNDOCK_STOP": 1.88,
+        "DEPART_TURN": 34.12,
+        "DEPART_STOP": 2.5,
+        "DEPART_PULL": 15.88,
+        "DEPART_ALIGN": 17.66,
+        "DEPART_CLEAR_STOP": 1.94,
+        "DEPART_COMPLETE": 0.26,
+        "EXIT": 6.6
+      },
+      "stationary_s": {
+        "GO_TO_POST": 1.02,
+        "STAGE_STOP": 0.36,
+        "DOCK": 0.82,
+        "BEEP": 1.76,
+        "UNDOCK": 0.7,
+        "UNDOCK_STOP": 1.58,
+        "DEPART_TURN": 0.9,
+        "DEPART_STOP": 1.96,
+        "DEPART_PULL": 0.48,
+        "DEPART_CLEAR_STOP": 1.58,
+        "DEPART_COMPLETE": 0.26,
+        "EXIT": 0.2
+      },
+      "reflex_limited_s": {},
+      "reflex_stopped_s": {},
+      "creep": [
+        {
+          "state": "DOCK",
+          "seconds": 12.66,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0794
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 10.38,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.0788
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 8.52,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0815
+          }
+        },
+        {
+          "state": "DOCK",
+          "seconds": 12.7,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0781
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 10.46,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.0774
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 8.6,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0807
+          }
+        },
+        {
+          "state": "DOCK",
+          "seconds": 12.5,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0794
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 10.36,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.0789
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 8.6,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0816
+          }
+        },
+        {
+          "state": "DOCK",
+          "seconds": 12.74,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0793
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 10.34,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.0788
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 8.4,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.078
+          }
+        }
+      ],
+      "outcome": "exited; visited=4; score=pending_penalty",
+      "terminal_reached": true,
+      "error": null
+    }
+  ]
+}
