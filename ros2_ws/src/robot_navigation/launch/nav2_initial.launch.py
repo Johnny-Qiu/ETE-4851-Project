@@ -49,7 +49,8 @@ def start(context):
                           remappings=remaps,parameters=[{'posts_file':str(share/'config/event_posts.json'),
                                                          'block_layout':get('block_layout'),
                                                          'use_sim_time':sim_time,
-                                                         'max_speed':float(get('max_speed'))}]))
+                                                         'max_speed':float(get('max_speed')),
+                                                         'blocked_detour_s':float(get('blocked_detour_s') or 0.0)}]))
     for name,package in navigation:
         extra={'yaml_filename':str(Path(get('map_file')).resolve(strict=True))} if name=='map_server' else {}
         if name=='bt_navigator':extra={'default_nav_to_pose_bt_xml':bt_xml}
@@ -61,4 +62,4 @@ def start(context):
 
 def generate_launch_description():
     profile=str(Path(get_package_share_directory('robot_navigation'))/'config/mppi_tuned.json')
-    return LaunchDescription([DeclareLaunchArgument('geometry_file'),DeclareLaunchArgument('surface',default_value='grass'),DeclareLaunchArgument('tuning_file',default_value=profile),DeclareLaunchArgument('map_file'),DeclareLaunchArgument('game_control',default_value='false'),DeclareLaunchArgument('event_role',default_value=''),DeclareLaunchArgument('use_sim_time',default_value='true'),DeclareLaunchArgument('forward_only',default_value='false'),DeclareLaunchArgument('controller',default_value='mppi'),DeclareLaunchArgument('block_layout',default_value=''),DeclareLaunchArgument('max_speed',default_value='1.0'),OpaqueFunction(function=start)])
+    return LaunchDescription([DeclareLaunchArgument('blocked_detour_s',default_value='0.0',description='goal_follower: back up and go round after the LiDAR safety stop held us this long (s); 0 = off'),DeclareLaunchArgument('geometry_file'),DeclareLaunchArgument('surface',default_value='grass'),DeclareLaunchArgument('tuning_file',default_value=profile),DeclareLaunchArgument('map_file'),DeclareLaunchArgument('game_control',default_value='false'),DeclareLaunchArgument('event_role',default_value=''),DeclareLaunchArgument('use_sim_time',default_value='true'),DeclareLaunchArgument('forward_only',default_value='false'),DeclareLaunchArgument('controller',default_value='mppi'),DeclareLaunchArgument('block_layout',default_value=''),DeclareLaunchArgument('max_speed',default_value='1.0'),OpaqueFunction(function=start)])

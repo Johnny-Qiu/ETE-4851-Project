@@ -27,10 +27,18 @@ def follower_max_speed(get):
     return get('max_speed') or ('1.5' if get('role')=='evader' else '1.0')
 
 
+def evader_options(get):
+    """event_runner parameters from the Evader launch args ('' / 0 = leave the node's default)."""
+    out={}
+    if get('evader_profile'):out['evader_profile']=get('evader_profile')
+    if float(get('evader_deploy_speed') or 0.)>0:out['evader_deploy_speed']=float(get('evader_deploy_speed'))
+    return out
+
+
 def navigation(context):
     share=Path(get_package_share_directory('robot_navigation'))
     get=lambda name:LaunchConfiguration(name).perform(context)
-    keys=('geometry_file','surface','tuning_file','use_sim_time','forward_only','controller','block_layout')
+    keys=('geometry_file','surface','tuning_file','use_sim_time','forward_only','controller','block_layout','blocked_detour_s')
     launch_arguments={**{k:LaunchConfiguration(k) for k in keys},'map_file':LaunchConfiguration('geofence_map_file'),
                       'game_control':'true','event_role':LaunchConfiguration('role'),'max_speed':follower_max_speed(get)}
     return [IncludeLaunchDescription(PythonLaunchDescriptionSource(str(share/'launch/nav2_initial.launch.py')),
@@ -51,7 +59,7 @@ def runner(context):
              'exit_map_file':get('exit_map_file')}]
     if get('block_layout'):params[0]['evader_block_layout']=get('block_layout')
     if get('trader_block_layout'):params[0]['trader_block_layout']=get('trader_block_layout')
-    if get('evader_profile'):params[0]['evader_profile']=get('evader_profile')
+    params[0].update(evader_options(get))
     if get('event_params_file'):params.append(get('event_params_file'))
     return [Node(package='robot_navigation',executable='event_runner',output='screen',parameters=params)]
 
@@ -66,5 +74,7 @@ def generate_launch_description():
           DeclareLaunchArgument('controller',default_value='mppi'),DeclareLaunchArgument('block_layout',default_value=''),
           DeclareLaunchArgument('max_speed',default_value=''),DeclareLaunchArgument('event_params_file',default_value=''),
           DeclareLaunchArgument('trader_block_layout',default_value=''),
+          DeclareLaunchArgument('blocked_detour_s',default_value='0.0'),
+          DeclareLaunchArgument('evader_deploy_speed',default_value='0.0',description='Evader drive to the hide (m/s); 0 = default 1.0'),
           DeclareLaunchArgument('evader_profile',default_value='',description='typical | strong_short | strong_tall (Evader match-day bundle)')]
     return LaunchDescription(args+[OpaqueFunction(function=navigation),OpaqueFunction(function=runner)])

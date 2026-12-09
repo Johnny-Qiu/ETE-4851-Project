@@ -2862,3 +2862,30 @@ Harness: simulation/match2d/parked_hunter.py (`--drive car` = real goal_follower
   - To use it: goal_follower param `blocked_detour_s:=2.0` (no launch arg yet).
 - Details: johnny/test_logs/2026-12-09_dumb_robots/README.md.
 - Claude (laptop T1) checkpoint 2026-12-09 ~07:50 (localization row, resumed the other T1 terminal's WIP). Merged origin/sim/event3 (86cdf55): goal_follower now has BOTH blocked recoveries, default off (laptop `blocked_backup_s` + desktop `blocked_detour_s`, shared `_set_obstacles`), follower 32 tests, nav suite 301 pass. **Done 8f3b968 (johnny/dev, not on sim/event3):** trader.py `PERCEPTION_WAIT_S` 6 s (no fresh tag in DOCK/STAGE_STOP -> 1st back out via prestage, 2nd reorder, 3rd skip; 6 tests); PostLocalizer map-correction guards (fix_min_inliers / fix_max_turn_rad_s / fix_gate_*, default off) wired as game_car.launch `post_fix_*` args; realcar modes `_nopw`, `car_creep_turn02/_gate/_inl30`, `car_creep_nav_odom` (= post_localize:=false). **Running:** traffic seeds 0-39, 5 modes -> johnny/test_logs/2026-12-09_event4_localization/. **Next:** pick PERCEPTION_WAIT_S on/off, guard, post_localize default from it. **Uncommitted:** nothing of T1.
+
+## 2026-12-09 07:55 — Evader vs Friday's strong opponent (strong_hybrid) + deploy speed (Claude Code, desktop worker 55)
+
+New match2d opponent `strong_hybrid`:
+- low front LiDAR (12 m, 180 deg), blocked by the blocks;
+- high forward stereo camera (8 m, 90 deg), sees over them; rear blind;
+- `Sensor.see_over`, default None = old behaviour.
+
+Bench: `simulation/match2d/hybrid_bench.py`, seeds 5000-5059, paired. Details:
+simulation/match2d/results/2026-12-09_strong_hybrid/README.md.
+
+- **Dashboard "Evader vs" for the strong team: `typical`, not strong_short / strong_tall.** Wins / 60, Hunter at
+  1.35 and at 1.5 m/s:
+  - FLEE-only 1.5: typical 26 and 30 vs strong_short 7 and 4.
+  - 1.5 everywhere: typical 32 and 35 vs strong_short 14 and 12.
+  - Paired p <= 0.001 in every cell.
+  - The camera sees over cover, so the 12.5-13 m open hides beat cover hides.
+- **No new profile.** Telling typical the real Hunter speed or its 180 deg view makes it worse (16-21 vs 26-35).
+  Cover hides >= 9 m: no gain.
+- **Blind rear: already used, and changing it does nothing.** leave_mode 'early' discovery needs the Hunter heading
+  at us, and "Hunter facing away" runs after the minute. blind_margin 0 / 40 changed 0 of 240 matches; most end in
+  "discovered" during the stationary minute.
+- **Deploy speed: 1.5 everywhere beats today's FLEE-1.5 / else-1.0 split.**
+  - Wins / 60, typical profile: vs strong_hybrid 1.35 26 -> 32, vs strong_hybrid 1.5 30 -> 35, vs typical opponent
+    41 -> 48. Pooled p = 0.044 (27 vs 45 changed matches).
+  - Over all 6 profile x opponent cells: p = 0.0003.
+  - Sim only; assumes the car brakes and turns at 1.5 on grass as modelled.

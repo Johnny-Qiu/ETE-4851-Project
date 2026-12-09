@@ -1,0 +1,14 @@
+Evader wins vs ['typical'], seeds 5000..5059, cameras True
+  typical              typical                      split   41/60 ( 68.3 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 19}  HIDE ended {'discovered': 39, 'minute over, Hunter not in view': 21}
+  typical              typical                      all15   48/60 ( 80.0 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 12}  HIDE ended {'discovered': 34, 'minute over, Hunter not in view': 26}
+  typical              strong_short                 split   14/60 ( 23.3 %)  hide r median 6.7 m  losses {'hunter_wins_hit': 46}  HIDE ended {'discovered': 33, 'minute over, Hunter not in view': 27}
+  typical              strong_short                 all15   20/60 ( 33.3 %)  hide r median 6.7 m  losses {'hunter_wins_hit': 40}  HIDE ended {'minute over, Hunter not in view': 32, 'discovered': 28}
+
+Paired (same cell, same seeds): A vs B  only-A / only-B  sign test p
+  typical              typical/split                  vs typical/all15                    7 /  14  p = 0.189
+  typical              typical/split                  vs strong_short/split              31 /   4  p = 0.000
+  typical              typical/split                  vs strong_short/all15              28 /   7  p = 0.001
+  typical              typical/all15                  vs strong_short/split              35 /   1  p = 0.000
+  typical              typical/all15                  vs strong_short/all15              33 /   5  p = 0.000
+  typical              strong_short/split             vs strong_short/all15               6 /  12  p = 0.238
+  223 s wall

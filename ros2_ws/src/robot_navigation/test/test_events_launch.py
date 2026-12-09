@@ -50,5 +50,12 @@ class EventsLaunchTest(unittest.TestCase):
         self.assertEqual(self.cap('hunter', '1.3'), '1.3')
 
 
+    def test_evader_deploy_speed_reaches_the_node_only_when_set(self):
+        opts = lambda **kw: self.launch.evader_options({'evader_profile': '', 'evader_deploy_speed': '0.0', **kw}.get)  # noqa: E731
+        self.assertEqual(opts(), {})
+        self.assertEqual(opts(evader_deploy_speed='1.5', evader_profile='typical'),
+                         {'evader_profile': 'typical', 'evader_deploy_speed': 1.5})
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -109,6 +109,11 @@ class EventNode(Node):
             if profile not in EVADER_PROFILES:raise ValueError(f'evader_profile must be one of {sorted(EVADER_PROFILES)} or empty')
             self.evader_opponent=dict(EVADER_PROFILES[profile],hide_seed=self.evader_opponent['hide_seed'])
             self.get_logger().info(f'Evader profile {profile}: {self.evader_opponent}')
+        # evader_deploy_speed (m/s): drive to the hide at this speed instead of the default 1.0; 0 = today. Applies with
+        # or without evader_profile (match2d hybrid_bench 2026-12-09: 1.5 everywhere +5..+12 points).
+        self.declare_parameter('evader_deploy_speed',0.)
+        deploy=float(self.get_parameter('evader_deploy_speed').value)
+        if deploy>0:self.evader_opponent['deploy_speed']=deploy
         # Event 4 blocks (docs/RULES_CHANGES.md proposal; config/event4_blocks.json): trader_block_layout = a layout name
         # ('proposal'), '' = none known. The Trader keeps its own prestage waypoints and open-loop departure clear of them;
         # Nav2 still finds them with the LiDAR. Validated only in simulation/trader2d so far.
