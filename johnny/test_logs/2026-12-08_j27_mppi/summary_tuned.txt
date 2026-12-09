@@ -1,0 +1,2 @@
+PROFILE=tuned seconds_to_active=24.780752700
+avg_hz_mean_of_windows=24.95 last_window_avg=24.805 misses=2 peak_core_pct=89.9
