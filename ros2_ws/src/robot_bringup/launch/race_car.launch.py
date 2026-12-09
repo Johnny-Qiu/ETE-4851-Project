@@ -35,7 +35,7 @@ def generate_launch_description():
     args = [DeclareLaunchArgument(n, default_value=d) for n, d in (
         ('course_length_m', ''), ('speed_fraction', '0.25'), ('surface', 'pavement'), ('start_edge_gap_m', '0.0'),
         ('heading_fallback', 'false'), ('lane_filter', 'false'), ('tile_seams', 'false'), ('use_confirmed_tape', 'false'),
-        ('target_overshoot_m', '0.20'), ('race_timeout_s', '120.0'),
+        ('target_overshoot_m', '0.20'), ('race_timeout_s', '120.0'), ('lane_lookahead_per_mps', '1.4'),
         ('debug', 'true'), ('config_dir', os.path.join(REPO, 'johnny/config')),
         ('camera_mounts_file', os.path.join(REPO, 'simulation/coppeliasim/config/camera_mounts.json')))]
     base = IncludeLaunchDescription(
@@ -58,6 +58,7 @@ def generate_launch_description():
             'speed_fraction': LaunchConfiguration('speed_fraction'),
             'heading_fallback': race_fallback,
             'lane_filter': lane_filter,
+            'lane_lookahead_per_mps': LaunchConfiguration('lane_lookahead_per_mps'),
             'target_overshoot_m': LaunchConfiguration('target_overshoot_m'),
             'race_timeout_s': LaunchConfiguration('race_timeout_s'),
             'use_confirmed_tape': LaunchConfiguration('use_confirmed_tape'),

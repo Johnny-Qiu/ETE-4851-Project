@@ -2381,3 +2381,41 @@ C1 is Done (3d19249, 36bd972). At 833b6de the C2 row is In progress under Claude
 ## 2026-12-08 — Codex handoff (C7 in progress)
 
 Claimed C7 in d305ba8. Run the three assigned batches on the shared queue with distinct output directories so their summaries survive. Use the planner's existing typical/simple Evader results for comparison. Next publish each batch, then change the stationary referee fixture and check the Claude rows for C6. Concurrent lane changes and planner reports in the checkout belong to Claude.
+
+## 2026-12-08 — Claude C5 worker: Event 2 lane filter in CoppeliaSim (results + Friday parameters)
+
+Harness `simulation/sim_queue/race_lane_native.py` (LaneRace exactly as `lane_filter:=true`, native stepped sim,
+steering delay in the command queue, 0.5 deg pull, 20 Hz cameras). Reports + compact traces:
+`simulation/coppeliasim/reports/race_lane_filter_1208/` (`*_truth_*` = geometric lane truth + 2D-sim noise/dropout/jumps
+into the real filter; others = rendered cameras through the real LaneDetector). Scenes: 28.84 m (painted lines,
+`--no-tile-seams`) and 28.96 m tile seams. Harness `--steer-delay-s 0.40` measures **0.48-0.52 s cmd -> wheel angle**
+(the car's 0.4-0.6 s IMU -> wheels); 0.50 -> 0.56-0.60 s; 0.60 -> 0.72-0.76 s.
+
+- **Control loop (truth input), lookahead 1.4|v| = current code:** 0.52 s: 100 % |y| max 0.21-0.23 m (uphill: the
+  pull offset before the integral catches up; downhill 0.02), weave <= 5 deg; 50 % |y| <= 0.10 m, weave <= 5 deg;
+  0 line crossings, 3 cases each. 0.60 s: still calm (weave <= 7 deg, |y| <= 0.25). 0.76 s: unstable (weave 27-68 deg,
+  5-7 line crossings). 2D sim agrees: calm to 0.6 s, breaks at 0.7 s; the night weave (lookahead 0.9, +-26-41 deg,
+  period ~2.7 s) matches an effective real delay of ~0.47 s, so 1.4 has ~0.15-0.2 s margin.
+- **Lookahead 1.7** (truth): same at 0.52-0.60 s (|y| max 0.26-0.30 at 100 %, a little more pull offset), and at
+  0.76 s it holds (weave 11-18 deg, <= 1 crossing) where 1.4 fails. Rendered cameras: worse than 1.4. -> Fallback only.
+- **Rendered cameras are not a usable camera test**: the sim LaneDetector frames are valid 3-25 %, median error of
+  valid frames 0.3-0.7 m, both cameras biased opposite ways, and not repeatable run to run (the same frame is valid in
+  one run, invalid in the next). Real daylight Dec 3: 90-99 % accepted, front/rear agree 0.08-0.17 m. So rendered
+  runs weave 10-40 deg and some leave the lane; that measures the sim render, not the car. 100 % runs that finish:
+  36.3-36.9 s (timer to finish crossing). 50 % runs cross the finish at 70.5-71.8 s but never stop: the flat-calibrated
+  drivetrain under-reads the downhill odometry by ~6 m at 50 % (same in Codex's earlier race_28m84_half_native);
+  sim artifact, the real car finished its 50 % runs.
+- **Neighbour-lane re-lock risk: seen 4 times in rendered runs (filter jumped exactly one lane, 1.41 m).** Fix
+  (d80d434, lane_filter.py): while sigma_y < lane width / 4, each camera offset is moved by whole lane widths (1.524 m)
+  to the value nearest the estimate before the gate, so a neighbour-lane frame corrects our position instead of being
+  rejected or re-locking a lane over. Real-log replay: Dec 3 14:37 (cameras on the next lane) rejected 36 -> 21 %,
+  other daylight runs unchanged; night runs accept ~2x more frames. Sim: seams scene 50 % "left the road" 3/3 -> 1/3;
+  100 % c2 on lines 1.56 -> 0.53 m |y| max. Remaining re-locks happen only after biased frames have already moved the
+  estimate (sim detector bias). 253 nav tests pass (+4 new).
+- New launch argument `lane_lookahead_per_mps` (race_car.launch.py -> race.launch.py -> race_node; default 1.4).
+
+**Friday parameters (Event 2, `lane_filter:=true`):** `LANE=true bash ~/start_race.sh` as now; lookahead 1.4 (default);
+integral KI 0.2 / clamp 2 deg; gate chi2 11.8; re-lock 5 frames / 1 s / 0.10 m, both cameras; finish_odom_extension 0.10;
+filter_rear_lane_jumps true; DAYLIGHT only. If the car weaves (> +-10 deg, period 2-3 s) at 50 % in daylight:
+add `lane_lookahead_per_mps:=1.7` (needs the launch arg passed by start_race.sh, J31). Pi needs a pull + build for the
+unwrap fix (lane_filter.py) and the new arg.

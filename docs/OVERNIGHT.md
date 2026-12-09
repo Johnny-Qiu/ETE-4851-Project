@@ -172,3 +172,10 @@ work): write a "Codex handoff" in SHARED_NOTES (done / next / uncommitted), push
   Runner pid 16180 (old simq code; restart only when idle to load a9120fd). Queue: c5 unwrap (running, 50 % c0 left
   the road), c5 smoke, c7 hu_mppi, c7 ev_simple_default, c7 ev_mppi resume, then 4 Evader re-runs at prio -1.
   Next: read c7 hu_mppi + the Evader+simple re-runs (5fce9ff + 4a8efd6) -> Friday controller table with J27/J28.
+- 19:15 C5 worker (ete-4851-project-93): **Event 2 lane filter in CoppeliaSim done for the sim's reach.** Control loop
+  with lane truth at the measured 0.52 s cmd->wheel delay: |y| max 0.23 m (100 %) / 0.10 m (50 %), weave <= 5 deg, 0
+  crossings; still calm at 0.60 s, unstable at 0.76 s. Lookahead stays 1.4 (1.7 = fallback launch arg
+  `lane_lookahead_per_mps`). Rendered sim cameras are far worse than real daylight and not repeatable: not a camera
+  test. Fix d80d434: lane-width unwrap (neighbour-lane frames correct the estimate; no re-lock one lane over).
+  50 % sim runs never stop (drivetrain odometry under-reads downhill, known sim artifact). Friday parameters + J31
+  in SHARED_NOTES / TASKS.

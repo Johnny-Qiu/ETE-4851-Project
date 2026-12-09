@@ -19,6 +19,7 @@ from robot_description.camera_geometry import load_cameras
 from robot_description.geometry import load_geometry
 from .race import Race
 from .heading_race import HeadingRace
+from . import lane_filter as lane_filter_module
 from .lane_race import LaneRace, drive_ready
 
 
@@ -30,10 +31,14 @@ class RaceNode(Node):
                             ('target_overshoot_m', .2), ('tape_width_m', .05), ('tape_distance_bias_m', .05),
                             ('race_timeout_s', 120.), ('heading_fallback', False),
                             ('use_confirmed_tape', False), ('finish_odom_extension_m', 0.),
-                            ('filter_rear_lane_jumps', False), ('lane_filter', False)]:
+                            ('filter_rear_lane_jumps', False), ('lane_filter', False),
+                            ('lane_lookahead_per_mps', lane_filter_module.LOOKAHEAD_PER_MPS)]:
             self.declare_parameter(name, value)
         p = lambda name: self.get_parameter(name).value
         self.lane_filter = p('lane_filter')
+        # Lane steering lead point L = this * |v| (1.4 default; 1.7 if the car weaves in daylight: C5 sim, more
+        # margin for loop delay, ~0.05 m more full-speed pull offset). Module-wide, read on every steering step.
+        lane_filter_module.LOOKAHEAD_PER_MPS = float(p('lane_lookahead_per_mps'))
         # Lane-filter mode runs HeadingRace's race logic (distance, turnaround, finish) with lane steering.
         self.heading_fallback = p('heading_fallback') or self.lane_filter
         core_type = LaneRace if self.lane_filter else HeadingRace if self.heading_fallback else Race
