@@ -95,7 +95,7 @@ def test_stall_boost_gets_a_stalled_car_moving():
 
 
 def test_aborts_when_stuck():
-    f = Follower(FollowerConfig(progress_s=3.))
+    f = Follower(FollowerConfig(progress_s=3., blocked_backup_s=0.))
     f.set_goal((5., 0., 0.))
     for n in range(100):
         v, k, state = f.command((0., 0., 0.), 0., None, n * DT)
@@ -261,3 +261,70 @@ def test_yaw_backup_steers_toward_goal_axis():
     f2 = Follower(FollowerConfig(reverse_axis_m=0.))
     f2.set_goal(goal); f2.done_goal, f2.state = goal, 'SUCCEEDED'; f2.set_goal(goal)
     assert f2.command((-0.1, 0.3, -0.3), -0.35, None, 0.)[1] == 0.
+
+
+def _blocked(cfg_kw=None):
+    f = Follower(FollowerConfig(blocked_backup_s=3., **(cfg_kw or {})))
+    f.set_goal((5., 0., 0.))
+    return f
+
+
+def test_blocked_backs_up_and_marks_box():
+    """trader2d car_creep_blk seed 65: the LiDAR reflex held the car short of a block for 390 s."""
+    f = _blocked()
+    t = 0.
+    for _ in range(round(2.9 / DT)):
+        v, k, state = f.command((0., 0., 0.), 0., None, t, blocked=True)
+        t += DT
+    assert state == 'DRIVING'
+    for _ in range(round(0.25 / DT)):
+        v, k, state = f.command((0., 0., 0.), 0., None, t, blocked=True)
+        t += DT
+        if state != 'DRIVING':
+            break
+    assert state == 'REVERSING' and v < 0 and k == 0.
+    box = f.obstacles[-1]
+    assert abs(box[0] - 0.40) < 1e-9 and abs(box[1]) < 1e-9 and f.blocked_count == 1
+    x = 0.
+    while f.state == 'REVERSING':
+        v, k, state = f.command((x, 0., 0.), -0.35, None, t, blocked=False)
+        assert k == 0.               # straight back, not toward the goal axis
+        x -= 0.35 * DT
+        t += DT
+    assert -0.6 < x < -0.4
+    v, k, state = f.command((x, 0., 0.), 0., None, t, blocked=False)
+    assert state == 'DRIVING' and f.path
+    assert not any(point_in_box(p, box) for p in f.path)   # replanned around the marked box
+
+
+def test_not_blocked_when_base_node_says_clear():
+    f = _blocked()
+    for n in range(200):
+        v, k, state = f.command((0., 0., 0.), 0., None, n * DT, blocked=False)
+    assert state == 'DRIVING' and f.blocked_count == 0
+
+
+def test_blocked_timer_survives_goal_resend():
+    """Trader reorders every ~5.5 s and event_node re-sends: they must not restart the timer."""
+    f = _blocked()
+    t, state = 0., ''
+    for n in range(int(3.5 / DT)):
+        if n % int(1. / DT) == 0:
+            f.set_goal((5., 0., 0.) if (n // int(1. / DT)) % 2 else (0., 5., 1.57))
+        v, k, state = f.command((0., 0., 0.), 0., None, t, blocked=True)
+        t += DT
+        if state == 'REVERSING':
+            break
+    assert state == 'REVERSING'
+
+
+def test_marked_box_expires():
+    f = _blocked(dict(blocked_box_s=5.))
+    n0 = len(f.obstacles)
+    t = 0.
+    while f.state != 'REVERSING':
+        f.command((0., 0., 0.), 0., None, t, blocked=True)
+        t += DT
+    assert len(f.obstacles) == n0 + 1
+    f.command((0., 0., 0.), -0.35, None, t + 6., blocked=False)
+    assert len(f.obstacles) == n0

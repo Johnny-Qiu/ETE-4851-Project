@@ -142,6 +142,17 @@ class FollowerConfig:
         self.integral_max = 0.3     # 1/m (~2 deg of axle angle)
         self.max_lat_accel = 2.0    # m/s^2; curve speed cap v <= sqrt(a / |curvature|), 0 = off (grass held 2.1 without
                                     # sliding, SHARED_NOTES 2026-12-08 22:00; 1.5 m/s on the 0.7 m plan arc = 3.2)
+        # Blocked recovery (laptop 2026-12-09, trader2d car_creep_blk seed 65): the plan grazed a block the pose error
+        # hid, base_node's LiDAR reflex held the car 0.25 m short for 390 s; aborts, re-sends and Trader reorders all
+        # restarted the same forward plan. Still this long while DRIVING (and, on the car, base_node says Safety) ->
+        # back up straight, mark a planning box where we were blocked, replan around it. 0 = off.
+        self.blocked_backup_s = 0.0      # WIP default off (laptop 06:35); 3.0 under test
+        self.blocked_backup_m = 0.5
+        self.blocked_still_mps = 0.03
+        self.blocked_box_ahead_m = 0.40   # base_link -> centre of the marked box (bumper 0.17 + reflex margin 0.10 + half)
+        self.blocked_box_len_m = 0.25      # marked box length along our heading (floats: every setting is a ROS param)
+        self.blocked_box_wid_m = 0.30
+        self.blocked_box_s = 30.0          # the marked box is forgotten after this (robots move)
         for k, v in kw.items():
             if not hasattr(self, k):
                 raise TypeError('unknown follower setting ' + k)
@@ -168,6 +179,11 @@ class Follower:
         self.done_goal = None   # last goal we reported SUCCEEDED
         self.tight = False      # same goal re-sent after a success: the caller wants it closer (Nav2 checker 0.1 m)
         self.curve_look = 0.    # lookahead held while the curve cap slows us (else it shrinks with v and weaves)
+        self.base_obstacles = list(self.obstacles)
+        self.marked = []        # (box, expires_t) from blocked recoveries
+        self.still_since = None # kept across set_goal: re-sends and reorders must not restart the blocked timer
+        self.unblocking = False
+        self.blocked_count = 0
 
     def set_goal(self, goal):
         """goal = (x, y, yaw or None). Always restarts (the action server decides when a goal is new)."""
@@ -179,7 +195,7 @@ class Follower:
         # re-send backed up another 0.8 m far from it (Trader route reverse 2.0-2.2 m > 1.6 m budget).
         self.tight = bool(g0 and self.state == 'SUCCEEDED' and math.hypot(g0[0] - self.goal[0], g0[1] - self.goal[1]) < 0.05)
         self.path, self.i, self.state = [], 0, 'DRIVING'
-        self.reverse_left, self.retries = 0., 0
+        self.reverse_left, self.retries, self.unblocking = 0., 0, False
         if self.tight:
             self.state, self.reverse_left = 'REVERSING', REAR_LIDAR_FREE_M
         self.best_d, self.best_t = math.inf, None
@@ -235,13 +251,44 @@ class Follower:
         return any(point_in_box(p, box, self.cfg.clearance) for p in pts[3::2]
                    if math.hypot(p[0] - g[0], p[1] - g[1]) > self.cfg.goal_free_m)
 
-    def command(self, pose, v_meas, speed_limit, t):
+    def _blocked_check(self, pose, v_meas, t, blocked):
+        """True when the blocked recovery starts now (see FollowerConfig.blocked_backup_s)."""
         cfg = self.cfg
+        stuck = (True if blocked is None else bool(blocked)) and abs(v_meas) < cfg.blocked_still_mps
+        if cfg.blocked_backup_s <= 0 or not stuck:
+            self.still_since = None
+            return False
+        if self.still_since is None:
+            self.still_since = t
+        if t - self.still_since < cfg.blocked_backup_s:
+            return False
+        x, y, yaw = pose
+        a = cfg.blocked_box_ahead_m
+        self.marked = (self.marked + [((x + a * math.cos(yaw), y + a * math.sin(yaw), yaw, cfg.blocked_box_len_m, cfg.blocked_box_wid_m),
+                                       t + cfg.blocked_box_s)])[-3:]
+        self.obstacles = self.base_obstacles + [b for b, _ in self.marked]
+        self.still_since, self.unblocking, self.blocked_count = None, True, self.blocked_count + 1
+        self.state, self.reverse_left, self.path = 'REVERSING', cfg.blocked_backup_m, []
+        self.best_t = t     # the back-up is not "no progress"
+        return True
+
+    def command(self, pose, v_meas, speed_limit, t, blocked=None):
+        """blocked: base_node reports a Safety stop (None = unknown: any stand-still while DRIVING counts)."""
+        cfg = self.cfg
+        if self.marked and any(e <= t for _, e in self.marked):
+            self.marked = [(b, e) for b, e in self.marked if e > t]
+            self.obstacles = self.base_obstacles + [b for b, _ in self.marked]
+            if self.state == 'DRIVING':
+                self.path = []
         if self.goal is None or self.state in ('IDLE', 'SUCCEEDED') or self.state.startswith('ABORTED'):
+            if not self.state.startswith('ABORTED'):
+                self.still_since = None
             return 0., 0., self.state
         x, y, yaw = pose
         gx, gy, gyaw = self.goal
         d = math.hypot(gx - x, gy - y)
+        if self.state == 'DRIVING' and self._blocked_check(pose, v_meas, t, blocked):
+            return -cfg.reverse_speed, 0., self.state
         # progress watchdog (stuck behind a robot the LiDAR safety stopped us for, or stalled in a corner)
         if d < self.best_d - cfg.progress_m or self.best_t is None:
             self.best_d, self.best_t = min(self.best_d, d), t
@@ -256,10 +303,11 @@ class Follower:
                 self.state, self.done_goal = 'SUCCEEDED', self.goal
                 return 0., 0., self.state
             self.reverse_left -= abs(v_meas) * 0.05
+            straight = self.unblocking
             if self.reverse_left <= 0:
-                self.state, self.path = 'DRIVING', []
+                self.state, self.path, self.unblocking = 'DRIVING', [], False
             k = 0.
-            if gyaw is not None and cfg.reverse_axis_m > 0:
+            if gyaw is not None and cfg.reverse_axis_m > 0 and not straight:
                 # back up toward the goal axis (a point reverse_axis_m behind the goal), not straight along a wrong
                 # heading: the re-approach is then ~straight instead of a Dubins loop (laptop 2026-12-09, trader2d
                 # car_drift4: straight back-ups left 0.25-0.35 m / 0.3-0.5 rad, the loop hit the 10 s no-progress abort)
@@ -520,9 +568,9 @@ def main():
                     self.stop()
                     self.state_pub.publish(String(data=json.dumps(dict(state='NO_POSE', why=str(exc)))))
                     return
-                v, k, state = self.follower.command((x, y, yaw), self.v_meas, self.speed_limit, now)
-                v_out = v
                 safety = str(self.status.get('reason', '')).startswith('Safety')
+                v, k, state = self.follower.command((x, y, yaw), self.v_meas, self.speed_limit, now, blocked=safety)
+                v_out = v
                 if self.boost and state == 'DRIVING' and not safety:
                     v_out = self.boost.update(now, x, y, v)
                 elif self.boost:
