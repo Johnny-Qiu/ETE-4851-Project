@@ -26,10 +26,10 @@ brackets. Pi shell = ROS sourced (`source /opt/ros/lyrical/setup.bash && source 
 
 ## 2. Event 2: speed race
 
-- Dashboard card "2. Speed race": Course length 28.96 m, Speed fraction 0.5; Start brings the stack up DISARMED, stage the
-  car on the start line pointing up the lane, **GO - race** (runs race_go.py, 90 s limit), Stop = disarm [event_runner.py].
-  The dashboard line does NOT pass `lane_filter`: the lane-filter mode below is hand-typed.
-- Lane-filter mode (J32, hand-typed; start cameras with `NO_DASHBOARD=1 NO_LIDAR=1 bash ~/ETE-4851-Project/johnny/start_all.sh`):
+- Dashboard card "2. Speed race": Course length 28.96 m, Speed fraction 0.5, **Lane filter true** (default since 2026-12-09, the
+  C5 Friday mode, daylight only); Start brings the stack up DISARMED, stage the car on the start line pointing up the lane,
+  **GO - race** (runs race_go.py, 90 s limit), Stop = disarm [event_runner.py]. Lane filter false = the older 12-03 race.
+- The same thing by hand (J32; start cameras with `NO_DASHBOARD=1 NO_LIDAR=1 bash ~/ETE-4851-Project/johnny/start_all.sh`):
 
 ```
 ros2 launch robot_bringup race_car.launch.py course_length_m:=28.96 speed_fraction:=0.5 lane_filter:=true finish_odom_extension_m:=0.10 filter_rear_lane_jumps:=true lane_lookahead_per_mps:=1.4
@@ -48,7 +48,7 @@ Car on the field origin facing the heading you enter (the EKF starts at zero the
 |---|---|---|---|
 | Role / Controller | evader / simple | hunter / simple | event_runner.py; simple 12/12 vs MPPI 5/12 (TASKS J30) |
 | Evader vs | typical (every team, also the strong stereo-camera robot) | n/a | evader.py EVADER_PROFILES, TASKS J29 |
-| Max speed | **1.5 once J31 passes** (dashboard default is 1.0 = 0/12 in sim) | 1.0 | events.launch.py follower_max_speed, TASKS J31 |
+| Max speed (0 = role default) | **1.5** (FLEE 1.5, deploy 1.0; J31 confirms on grass) | 1.0 | event_runner.py, events.launch.py follower_max_speed |
 | Hunter LiDAR tracker reach | n/a | 12 (needs J36) | event_runner.py hunter_tracker_m |
 | Blocks | coin flip, ccw or cw as announced | same | event_runner.py |
 
@@ -87,7 +87,7 @@ in sim) [game_car.launch.py]. `safety_creep_mps:=0.10` lets the reflex pass dock
 
 | Value | Where | Notes |
 |---|---|---|
-| Evader profile typical (v10), FLEE 1.5 m/s | evader.py, events.launch.py | the launch default for the Evader is 1.5, but the dashboard and events_car pass 1.0 unless you set Max speed |
+| Evader profile typical (v10), FLEE 1.5 m/s | evader.py, events.launch.py, event_runner.py | dashboard Max speed 0 sends 1.5 for the Evader, 1.0 for the Hunter. By hand `events_car` defaults to 1.0: type `max_speed:=1.5` |
 | Hunter simple, tracker 12 m, 2 far points, field gate 15.24 | event_runner.py | code default of game_car is 8.0 / 3 / 0.0: the Hunter needs the three tracker args |
 | Turn guard `post_fix_max_turn_rad_s` 0.2 | game_car.launch.py | ignore post fits while turning faster than this |
 | PERCEPTION_WAIT_S 6 s, OCCUPIED_WAIT_S 25 s | trader.py | wait for a fresh tag / an occupied post before replanning |
@@ -98,8 +98,8 @@ in sim) [game_car.launch.py]. `safety_creep_mps:=0.10` lets the reflex pass dock
 
 | Test | If it passes | If it fails |
 |---|---|---|
-| J31 follower speed 1.2 / 1.5 | Evader Max speed = the highest passing value | keep 1.0 only as a last resort (sim 0/12 at 1.0, 7/12 at 1.2, 10/12 at 1.5) |
-| J32 lane filter weave | run section 2 as typed | weave with a 2-3 s period: relaunch with `lane_lookahead_per_mps:=1.7`; no weave fix: use the dashboard race (no lane filter) |
+| J31 follower speed 1.2 / 1.5 | 1.5 passes: leave the dashboard Max speed at 0 (= 1.5) | only 1.2 passes: type 1.2 in Max speed; 1.0 is a last resort (sim 0/12 at 1.0, 7/12 at 1.2, 10/12 at 1.5) |
+| J32 lane filter weave | run section 2 as is | weave with a 2-3 s period: relaunch by hand with `lane_lookahead_per_mps:=1.7`; no weave fix: dashboard Lane filter = false (the 12-03 race) |
 | J35 car moves at 0.08 m/s | Trader as typed | does not move: `TRADER_MIN_REQUEST=0.25 ros2 launch robot_navigation events_car.launch.py role:=trader` (sim 0/20 -> 17/20) |
 | J36 tracker 12 m on grass | Hunter reach 12 | a, c fail: dashboard "Hunter LiDAR tracker reach" = 8 (hand-typed: drop the three tracker args) |
 | J37 post fit on the new LiDAR | `python3 ~/ETE-4851-Project/johnny/event4/post_fit_check.py --ahead 2.00` prints PASS post_fit twice | no verified fallback: send ~/test_logs/postfit_<time>/scans.json to Claude before any Trader run |
