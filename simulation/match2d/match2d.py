@@ -217,6 +217,10 @@ class MatchConfig:
     evader_tall: bool = False
     # Our Evader's front + rear cameras fused with its LiDAR (camsim.py, robot_perception/fusion.py).
     evader_cameras: bool = False
+    # Our Hunter's front + rear cameras through robot_perception.camera_gate (2026-12-09, Johnny "is the camera worth
+    # it for our Hunter?"): None = off; else a dict of camsim.CameraSim kwargs (rate_hz, near_m, max_m, p_near,
+    # latency_s, target_tall = the opponent Evader shows above the 8 in cover) plus 'gate' = CameraGate kwargs.
+    hunter_cameras: object = None
     overblock_parallax_m: float = 0.3
     overblock_ambush: bool = False  # wrap the Hunter in overblock.AmbushHunter (waits in the block's shadow)
     overblock_behind_m: float = 0.55   # AmbushHunter: wait this far past the block's face (larger = on the escape line)
@@ -1066,6 +1070,17 @@ class Match:
         if cfg.evader_cameras:
             from camsim import FusedSensing
             self.fused = FusedSensing(cfg.seed, target_tall=cfg.hunter_tall)
+        self.hunter_cam = self.hunter_gate = None
+        self.hunter_cam_tracks = 0          # Hunter ticks on which a camera-gate track was added
+        if cfg.hunter_cameras is not None:
+            from camsim import CameraSim
+            from robot_perception.camera_gate import CameraGate
+            ck = dict(cfg.hunter_cameras)
+            gk = ck.pop('gate', {})
+            # Own rng: the LiDAR noise and every other stream of the seed stay the same with cameras on or off.
+            self.hunter_cam = CameraSim(random.Random(f'huntercam/{cfg.seed}'), **ck)
+            # Known boxes as the car's game_adapter gives them: the four U posts + the announced blocks.
+            self.hunter_gate = CameraGate([tuple(b) for b in self.obstacles], **gk)
 
     # referee helpers
     def los(self, a, b):
@@ -1086,6 +1101,12 @@ class Match:
             cam = self.cam.update(self.t, car, other, self.posts, self.blocks)
             if cam is not None and not any(not tr.grey_block and not tr.known_post for tr in tracks):
                 tracks = list(tracks) + [cam]
+        if name == 'hunter' and self.hunter_gate is not None:
+            dets = self.hunter_cam.observe(self.t, car, other, self.obstacles, seg_hits_box)
+            cam = self.hunter_gate.update(self.t, car.pose, tracks, dets)
+            if cam:
+                self.hunter_cam_tracks += 1
+                tracks = list(tracks) + [Track(**c) for c in cam]
         if name == 'evader' and self.rear_cam is not None:
             tracks = tracks + self.rear_cam.observe(self.t, car, other, self.obstacles)
         self.sees[name] = any(not tr.grey_block and not tr.known_post for tr in tracks)

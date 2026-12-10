@@ -1,0 +1,12 @@
+simple_hunter_default_seed01_opp17 hunter_wins_hit True [] 
+simple_hunter_default_seed01_opp30 hunter_wins_hit False [] 
+simple_hunter_default_seed02_opp17 hunter_wins_hit True [] 
+simple_hunter_default_seed02_opp30 hunter_wins_hit False [] 
+simple_hunter_default_seed03_opp17 hunter_wins_hit False [] 
+simple_hunter_default_seed03_opp30 evader_wins_extracted False [] 
+{"run": "simple_hunter_default_seed01_opp17", "result": null, "first_track_s": 6.9, "tracked_frac": 0.19, "n_frames": 865, "longest_gaps": [[19.0, 67.6, 8.64], [14.6, 2.1, 5.72], [6.4, 0.5, 5.49]], "end_s": 92.1, "referee_first_discovery": null}
+{"run": "simple_hunter_default_seed01_opp30", "result": null, "first_track_s": 6.3, "tracked_frac": 0.19, "n_frames": 864, "longest_gaps": [[18.5, 67.2, 8.72], [13.9, 2.1, 5.69], [5.8, 0.5, 5.49]], "end_s": 91.4, "referee_first_discovery": null}
+{"run": "simple_hunter_default_seed02_opp17", "result": null, "first_track_s": 6.1, "tracked_frac": 0.18, "n_frames": 861, "longest_gaps": [[18.3, 67.2, 8.65], [11.6, 2.3, 4.49], [5.6, 0.5, 5.49]], "end_s": 90.9, "referee_first_discovery": null}
+{"run": "simple_hunter_default_seed02_opp30", "result": null, "first_track_s": 7.8, "tracked_frac": 0.2, "n_frames": 793, "longest_gaps": [[20.0, 57.0, 8.65], [78.1, 2.8, 8.76], [13.3, 2.3, 4.49]], "end_s": 85.8, "referee_first_discovery": 70.52000000100162}
+{"run": "simple_hunter_default_seed03_opp17", "result": null, "first_track_s": 6.2, "tracked_frac": 0.17, "n_frames": 896, "longest_gaps": [[17.7, 72.8, 7.5], [5.7, 0.5, 5.49], [15.9, 0.5, 6.09]], "end_s": 94.4, "referee_first_discovery": null}
+{"run": "simple_hunter_default_seed03_opp30", "result": null, "first_track_s": 5.8, "tracked_frac": 0.26, "n_frames": 956, "longest_gaps": [[22.4, 66.4, 7.5], [89.9, 1.8, 6.34], [93.0, 0.8, 4.11]], "end_s": 100.1, "referee_first_discovery": null}
