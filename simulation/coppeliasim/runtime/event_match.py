@@ -129,6 +129,8 @@ def main():
     p.add_argument('--controller',choices=['mppi','simple'],default='mppi')
     p.add_argument('--base-safety-creep',type=float,default=None,metavar='MPS',help="base_node LiDAR safety reflex on the sim base with this safety_creep_mps (car Event 4: 0.10), plus the car's game_core blocked_for in the game inputs; omit = neither (sim default, as before)")
     p.add_argument('--drive-model',action=argparse.BooleanOptionalAction,default=None,help='base_node DriveModel speed path on the sim base (15 %% throttle floor, realistic Event 4 clock); default: on for Trader, off otherwise')
+    p.add_argument('--allow-crab',action='store_true',help='base_node allow_crab on the sim base: /cmd_vel linear.y -> same-phase (crab) steering (Event 4 passing)')
+    p.add_argument('--inject-base-lua',action='store_true',help='run-only: load lua/base.lua from this checkout into the scene (implied by --allow-crab; use it on the crab-off arm of a paired test)')
     p.add_argument('--evader-profile',choices=['default','typical','strong_short','strong_tall'],default='default')
     p.add_argument('--friday',action='store_true',help='Use the Friday pinwheel field and independent Event 3 referee')
     p.add_argument('--tracker-param',action='append',default=[],metavar='NAME:=VALUE',help='extra tracker_node ROS parameter, e.g. max_range:=12.0 (repeatable)')
@@ -181,6 +183,9 @@ def main():
         # Inject run-only telemetry without resaving the calibrated production scene.
         sim.setScriptStringParam(sim.getObject('/AGV/LyricalSensors'),sim.scriptstringparam_text,
                                  (ROOT/'simulation/coppeliasim/lua/sensors.lua').read_text())
+    if a.allow_crab or a.inject_base_lua:
+        # Crab needs the base plant from this checkout (the calibrated scene carries an older base.lua); run-only, not resaved.
+        sim.setScriptStringParam(sim.getObject('/AGV/LyricalBase'),sim.scriptstringparam_text,(ROOT/'simulation/coppeliasim/lua/base.lua').read_text())
     children=[];logs=[]
     def launch(command,name):
         log=(output/(name+'.log')).open('w');logs.append(log)
@@ -188,7 +193,7 @@ def main():
     rclpy.init();monitor=MatchMonitor(a.controller);match_end_t=None
     result=dict(success=False,scenario=scenario,truth_localization=True,perception_mode=a.perception_mode,forward_only=a.forward_only,align_deployment=a.align_deployment,
                 tag_source='oracle geometry gated by real front scan; not image detection',surface=a.surface,controller=a.controller,
-                base_safety=None if a.base_safety_creep is None else dict(reflex=True,creep_mps=a.base_safety_creep,car_blocked_for=True),drive_model=a.drive_model,
+                base_safety=None if a.base_safety_creep is None else dict(reflex=True,creep_mps=a.base_safety_creep,car_blocked_for=True),drive_model=a.drive_model,allow_crab=a.allow_crab,inject_base_lua=a.allow_crab or a.inject_base_lua,
                 evader_profile=a.evader_profile,friday=a.friday,camera_rendering=not a.friday,
                 tuning=json.loads(Path(a.tuning_file).read_text()) if a.controller=='mppi' else None,
                 scene_sha256=hashlib.sha256(scene.read_bytes()).hexdigest())
@@ -203,7 +208,7 @@ def main():
         sources+=['ros2_ws/src/robot_navigation/launch/'+name+'.launch.py' for name in ('events','nav2_initial')]
     result['source_sha256']={name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in sources}
     try:
-        launch(['ros2','launch','robot_navigation','sim.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json',f'sim_host:={a.sim_host}',f'sim_port:={a.port}','native_pacer:=true','truth_localization:=true',f'surface:={a.surface}',*([] if a.base_safety_creep is None else ['safety_reflex:=true',f'safety_creep_mps:={a.base_safety_creep}']),*(['drive_model_speed:=true',f'drive_setup_file:={ROOT}/johnny/config/drive_setup.json'] if a.drive_model else [])],'bridge')
+        launch(['ros2','launch','robot_navigation','sim.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json',f'sim_host:={a.sim_host}',f'sim_port:={a.port}','native_pacer:=true','truth_localization:=true',f'surface:={a.surface}',*([] if a.base_safety_creep is None else ['safety_reflex:=true',f'safety_creep_mps:={a.base_safety_creep}']),*(['drive_model_speed:=true',f'drive_setup_file:={ROOT}/johnny/config/drive_setup.json'] if a.drive_model else []),*(['allow_crab:=true'] if a.allow_crab else [])],'bridge')
         if not monitor.wait(lambda:monitor.pose is not None,25):raise RuntimeError('No fresh truth pose')
         if a.perception_mode=='tracker':
             launch(['ros2','run','robot_perception','tracker_node','--ros-args','-p','use_sim_time:=true','-p','frame:=map','-p',f'posts_file:={ROOT}/ros2_ws/src/robot_navigation/config/event_posts.json',*[x for p in a.tracker_param for x in ('-p',p)]],'tracker')

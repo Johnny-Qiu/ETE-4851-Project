@@ -3,7 +3,7 @@ local function clamp(v,a,b)return math.max(a,math.min(b,v))end
 local function sign(v)return v<0 and -1 or 1 end
 function sysCall_init()
     body=sim.getObject('..');base=sim.getObject('../base_link');cfg=sim.unpackTable(sim.readCustomDataBlock(body,'LYRICAL_CONFIG'));g=cfg.geometry;p=cfg.plant
-    joints={};lastApply=-1;lastFeedback=-1;vx=0;wz=0;actualV=0;frontAxleAngle=0;rearAxleAngle=0;steerMode='4ws';reason='waiting for TwistStamped';travel=0;encoderTravel=0;extraFront=0;launchStart=-100;coastStart=nil;coastPose=nil;coastV=0
+    joints={};lastApply=-1;lastFeedback=-1;vx=0;vy=0;wz=0;actualV=0;frontAxleAngle=0;rearAxleAngle=0;steerMode='4ws';reason='waiting for TwistStamped';travel=0;encoderTravel=0;extraFront=0;launchStart=-100;coastStart=nil;coastPose=nil;coastV=0
     for _,axle in ipairs({'Front','Rear'}) do for _,side in ipairs({'Left','Right'}) do
         local tag=axle..side;local steer=sim.getObject('../'..tag..'Steer');local wheel=sim.getObject('../'..tag..'Steer/'..tag..'KnuckleBody/'..tag..'Wheel')
         joints[#joints+1]={steer=steer,wheel=wheel,name=string.lower(axle)..'_'..string.lower(side),x=(axle=='Front' and 1 or -1)*g.wheelbase_m/2,y=(side=='Left' and 1 or -1)*g.track_width_m/2,angle=0}
@@ -14,14 +14,15 @@ function sysCall_actuation()
     local raw=sim.readCustomDataBlock(body,'TWIST_COMMAND');local cmd=raw and sim.unpackTable(raw) or {}
     -- A received release must not wait for a second command-period hold.
     if t-lastApply>=1/g.command_rate_hz-.001 or (cmd.vx==0 and vx~=0) then
-        lastApply=t;vx=0;wz=0;reason='watchdog coast'
+        lastApply=t;vx=0;vy=0;wz=0;reason='watchdog coast'
         if cmd.time and t>=cmd.time-.00001 and t-cmd.time<=.5 then
             local requested=cmd.steer_mode or '4ws'
             if requested=='4ws' or requested=='front' or requested=='rear' then steerMode=requested end
             vx=clamp(cmd.vx or 0,-p.max_speed_mps,p.max_speed_mps);wz=cmd.wz or 0;reason='steering '..steerMode
             if requested~='4ws' and requested~='front' and requested~='rear' then vx=0;wz=0;reason='invalid steering mode'
-            elseif math.abs(cmd.vy or 0)>.0001 then vx=0;wz=0;reason='crab disabled'
+            elseif math.abs(cmd.vy or 0)>.0001 and not (cmd.crab and steerMode=='4ws') then vx=0;wz=0;reason='crab disabled'
             elseif math.abs(vx)<.0001 then vx=0;wz=0;reason='stop: spin-in-place unsupported'
+            elseif math.abs(cmd.vy or 0)>.0001 then vy=cmd.vy;reason='crab 4ws'   -- base_node allow_crab (2026-12-09): same-phase axles
             elseif math.abs(wz)>.0001 and not cfg.steeringMeasured then vx=0;wz=0;reason='UNMEASURED_LOCK_ANGLE: turn rejected'
             elseif math.abs(wz)>.0001 then
                 local factor=steerMode=='4ws' and 2 or 1
@@ -64,6 +65,11 @@ function sysCall_actuation()
     local desired=math.atan(g.wheelbase_m*k/factor)
     local frontTarget=steerMode=='rear' and 0 or desired
     local rearTarget=steerMode=='front' and 0 or -desired
+    if vy~=0 and steerMode=='4ws' and math.abs(vx)>.0001 then
+        -- DriveModel.axle_angles: tan(front)=(vy+wz L/2)/v, tan(rear)=(vy-wz L/2)/v, each clamped to the lock.
+        local h=k*g.wheelbase_m/2
+        frontTarget=clamp(math.atan(vy/vx+h),-lock,lock);rearTarget=clamp(math.atan(vy/vx-h),-lock,lock)
+    end
     frontAxleAngle=frontAxleAngle+clamp(frontTarget-frontAxleAngle,-rate*dt,rate*dt)
     rearAxleAngle=rearAxleAngle+clamp(rearTarget-rearAxleAngle,-rate*dt,rate*dt)
     k=(math.tan(frontAxleAngle)-math.tan(rearAxleAngle))/g.wheelbase_m
