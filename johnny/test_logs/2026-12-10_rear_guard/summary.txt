@@ -1,0 +1,12 @@
+| Scenario | Arm | n | Runs with contact | Parked-robot contact | 4 trades + exit | Median time | Holds / timeouts |
+|---|---|---|---|---|---|---|---|
+| cross | off | 20 | 20 | 0 | 20 | 177 s | 0 / 0 |
+| cross | on | 20 | 15 | 0 | 20 | 178 s | 20 / 17 |
+| never | off | 20 | 20 | 0 | 0 | 450 s | 0 / 0 |
+| never | on | 20 | 20 | 0 | 0 | 450 s | 20 / 19 |
+| traffic | off | 80 | 0 | 0 | 80 | 201 s | 0 / 0 |
+| traffic | on | 80 | 0 | 0 | 80 | 201 s | 0 / 0 |
+cross off contact steps median 65 total 1313
+cross on contact steps median 3 total 306
+never off contact steps median 10534 total 210626
+never on contact steps median 10486 total 209586

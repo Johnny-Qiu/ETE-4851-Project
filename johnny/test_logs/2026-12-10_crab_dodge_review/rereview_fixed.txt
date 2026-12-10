@@ -1,0 +1,28 @@
+A. passing a robot on our line (gap <= 0 = contact)
+  rival +0.4 m/s, stops at None m ahead: IDLE > OUT > ABREAST > RETURN > IDLE     dodge steps 161  closest gap +0.32 m at 5.2 s, our speed then 1.0
+  rival +0.4 m/s, stops at 3.0  m ahead: IDLE > OUT > ABREAST > RETURN > IDLE     dodge steps 116  closest gap +0.31 m at 3.4 s, our speed then 1.0
+  rival +0.4 m/s, stops at 2.5  m ahead: IDLE > OUT > ABREAST > RETURN > IDLE     dodge steps 123  closest gap +0.31 m at 3.8 s, our speed then 1.0
+  rival +0.4 m/s, stops at 2.0  m ahead: IDLE > OUT > ABREAST > RETURN > IDLE     dodge steps 129  closest gap +0.32 m at 4.1 s, our speed then 1.0
+  rival +0.4 m/s, stops at 1.5  m ahead: IDLE > OUT > ABREAST > RETURN > IDLE     dodge steps 136  closest gap +0.32 m at 4.4 s, our speed then 1.0
+  rival +0.4 m/s, stops at 1.0  m ahead: IDLE > OUT > ABREAST > RETURN > IDLE     dodge steps 143  closest gap +0.32 m at 4.8 s, our speed then 1.0
+  rival +0.4 m/s, stops at 0.7  m ahead: IDLE > OUT > ABREAST > RETURN > IDLE     dodge steps 147  closest gap +0.32 m at 5.0 s, our speed then 1.0
+  rival +0.4 m/s, stops at 0.4  m ahead: IDLE > OUT > ABREAST > RETURN > IDLE     dodge steps 151  closest gap +0.32 m at 5.2 s, our speed then 1.0
+  rival +0.4 m/s, stops at 0.1  m ahead: IDLE > OUT > ABREAST > RETURN > IDLE     dodge steps 155  closest gap +0.32 m at 5.2 s, our speed then 1.0
+  rival -0.6 m/s, stops at None m ahead: IDLE > OUT > ABREAST > RETURN > IDLE     dodge steps 123  closest gap +0.32 m at 4.7 s, our speed then 1.0
+  rival -0.6 m/s, stops at 3.0  m ahead: IDLE > OUT > ABREAST > RETURN > IDLE     dodge steps 152  closest gap +0.32 m at 5.7 s, our speed then 1.0
+  rival -0.6 m/s, stops at 2.5  m ahead: IDLE > OUT > ABREAST > RETURN > IDLE     dodge steps 149  closest gap +0.32 m at 5.5 s, our speed then 1.0
+  rival -0.6 m/s, stops at 2.0  m ahead: IDLE > OUT > ABREAST > RETURN > IDLE     dodge steps 145  closest gap +0.32 m at 5.4 s, our speed then 1.0
+  rival -0.6 m/s, stops at 1.5  m ahead: IDLE > OUT > ABREAST > RETURN > IDLE     dodge steps 141  closest gap +0.32 m at 5.1 s, our speed then 1.0
+  rival -0.6 m/s, stops at 1.0  m ahead: IDLE > OUT > ABREAST > RETURN > IDLE     dodge steps 137  closest gap +0.32 m at 5.0 s, our speed then 1.0
+  rival -0.6 m/s, stops at 0.7  m ahead: IDLE > OUT > ABREAST > RETURN > IDLE     dodge steps 135  closest gap +0.32 m at 4.8 s, our speed then 1.0
+  rival -0.6 m/s, stops at 0.4  m ahead: IDLE > OUT > ABREAST > RETURN > IDLE     dodge steps 133  closest gap +0.32 m at 4.7 s, our speed then 1.0
+  rival -0.6 m/s, stops at 0.1  m ahead: IDLE > OUT > ABREAST > RETURN > IDLE     dodge steps 131  closest gap +0.32 m at 4.7 s, our speed then 1.0
+B. share of updates where a straight-driving robot is accepted as predictable
+  position noise 0.0 cm: 0.3 m/s 100 %  0.5 m/s 100 %  0.8 m/s 100 %
+  position noise 0.5 cm: 0.3 m/s 100 %  0.5 m/s 100 %  0.8 m/s 100 %
+  position noise 1.0 cm: 0.3 m/s 100 %  0.5 m/s 100 %  0.8 m/s 100 %
+  position noise 2.0 cm: 0.3 m/s 100 %  0.5 m/s 100 %  0.8 m/s 100 %
+  position noise 3.0 cm: 0.3 m/s 100 %  0.5 m/s 100 %  0.8 m/s 100 %
+  position noise 5.0 cm: 0.3 m/s  28 %  0.5 m/s  28 %  0.8 m/s  28 %
+C. J36 person walking, clutter filter True: 326 scans with a moving track at 3.6-9.2 m, moving_for >= 1 s in 27, accepted as a rival in 0
+C. J36 person walking, clutter filter False: 326 scans with a moving track at 3.6-9.2 m, moving_for >= 1 s in 27, accepted as a rival in 0
