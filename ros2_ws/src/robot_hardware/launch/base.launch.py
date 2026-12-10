@@ -17,6 +17,8 @@ def generate_launch_description():
             DeclareLaunchArgument('safety', default_value='true'),
             DeclareLaunchArgument('safety_creep_mps', default_value='0.0'),
             DeclareLaunchArgument('allow_crab', default_value='false'),
+            DeclareLaunchArgument('crab_hold_kp', default_value='2.0'),     # = base_node defaults (J40c tuning sheet)
+            DeclareLaunchArgument('crab_hold_max', default_value='0.6'),
              DeclareLaunchArgument('heading_hold', default_value='false'),
              DeclareLaunchArgument('heading_hold_blend', default_value='false'),
              DeclareLaunchArgument('heading_hold_keep_target', default_value='false')]
@@ -25,6 +27,8 @@ def generate_launch_description():
                              'safety': LaunchConfiguration('safety'),
                              'safety_creep_mps': ParameterValue(LaunchConfiguration('safety_creep_mps'), value_type=float),
                              'allow_crab': ParameterValue(LaunchConfiguration('allow_crab'), value_type=bool),
+                             'crab_hold_kp': ParameterValue(LaunchConfiguration('crab_hold_kp'), value_type=float),
+                             'crab_hold_max': ParameterValue(LaunchConfiguration('crab_hold_max'), value_type=float),
                              'heading_hold': LaunchConfiguration('heading_hold'),
                              'heading_hold_blend': LaunchConfiguration('heading_hold_blend'),
                              'heading_hold_keep_target': LaunchConfiguration('heading_hold_keep_target')}])
