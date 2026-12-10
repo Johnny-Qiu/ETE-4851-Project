@@ -3887,3 +3887,40 @@ The 07:35 fix only attempted a stuck post once it was the last one: beep median 
 - Contacts: none new on net. The counter head-on moved in time (post_3 s5 new, post_1 s6 gone); struck runs 6 / 6 / 6.
 - The 07:35 REORDER loop (post_2 s3) does not reproduce on johnny/dev ca85a17 (newer follower): base post_2 s3 reorders once and trades.
 - For Johnny's 11:20 test: the Trader card default now includes the stuck-post attempt.
+
+## 2026-12-10 08:55 - Crab dodge re-review (bbdbe60): faults 1-5 fixed, two new problems, keep it OFF (Claude Code, laptop T2)
+
+**Does the real car publish the clock (planner's question)? Yes.** event_runner sends `/simulation/game_status` `elapsed_s` on every game tick, on the car too. The car's
+J30 log (`game_go_20261209_193953.jsonl`) has it in 1168 of 1168 rows, 126.52 s at 126.56 s after GO.
+
+**Faults 1-5:** all five are fixed as described in the commits (621de3e for the card default). The J36 replay's 0 starts is the author's result; I checked the rules, not the whole replay.
+
+**New** (`rereview.py` / `.txt` in johnny/test_logs/2026-12-10_crab_dodge_review/):
+1. **A rival that stops during our dodge disappears from the planner.** `CrabDodge.rivals()` drops every robot that is not moving (moving_for < 1 s, < 0.15 m/s), also
+   while a pass runs. With no rivals left the pass counts the rival as gone and steers back into line, across the stopped robot. This is Johnny's 06:30 case
+   "a rival that STOPS during our dodge". Toy test with the car's LiDAR reflex: no contact in 16 stop cases, but the gap falls from 0.32 m (rival keeps moving) to 0.03-0.21 m,
+   and 0.03-0.04 m at 0.7-1.0 m/s when an oncoming rival stops 1.5 or 0.7 m ahead. Suggested fix: the moving / fit rules decide only whether a pass may START;
+   during a pass keep the rival, at its last position when it has stopped or its track is refused.
+2. **On the car the dodge may almost never start.** The predictable-rival fit uses the heading between single 10 Hz positions, so a little position noise breaks it. Share of
+   updates where a straight-driving robot is accepted:
+
+| White position noise of the track | 0.3 m/s | 0.5 m/s | 0.8 m/s |
+|---|---|---|---|
+| 0 (trader2d: its tracks have velocity noise only) | 100 % | 100 % | 100 % |
+| 1 cm | 83 % | 99 % | 100 % |
+| 2 cm | 4 % | 21 % | 57 % |
+| 3 cm | 0 % | 1 % | 6 % |
+
+   In the J36 recording (real tracker, a person walking) 0 of 326 scans were accepted, and only 27 reached `moving_for` 1 s. Legs are harder to track than a robot, and the real
+   tracker noise on a robot is not measured, so this is a warning, not proof. **J42b uses walkers: expect "no dodge" there for this reason.** Suggested: fit
+   positions over the whole window, and add position noise to the trader2d tracks.
+
+**What this means for the gate run 1210-043718 (no result in git yet):** its rivals are always accepted and its scripted traders do not react to us. A pass would not cover problem 1 or 2.
+**Recommendation: crab dodge stays OFF.** The Pi's new crab settings are also still missing: base_node only reports `crab_locks_deg`, it does not steer with it.
+
+Tests: crab review, pass planner, events launch and robot_hardware: 77 passed.
+
+- Claude (laptop T2, interactive) checkpoint 08:55. **Done:** card (O2, O7, step 0), crab re-review. **Crossing guard:** handed to session ete-4851-project-b2, which copied the files. Laptop results
+  so far, 4 seeds: crosser hits 3 -> 0 with the first version (straight prediction); braking for oncoming robots too got us hit more, so that mode was removed. Quick model, 200 cases each:
+  straight crossers 200 -> 0 hits, curving crossers 200 -> 8 (19 without the turn-rate prediction), J36 empty field 0 false holds. It also holds in 98 of 200 cases
+  where the robot would have passed clear. **Full paired bench not run. Next for the card row:** gate result, headless launch of the card lines. **Uncommitted:** none.
