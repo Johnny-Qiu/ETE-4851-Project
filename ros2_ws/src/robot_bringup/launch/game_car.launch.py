@@ -9,6 +9,9 @@ post_localize:=true also lets those fits move map -> odom (the adapter broadcast
 pose); default false (Event 3 shares this launch). Event 4 MUST pass post_localize:=true: trader2d 2026-12-09 traffic
 seeds 0-39 navigating on odometry = 0/40, with the fits 40/40 (johnny/event4/test_logs/2026-12-09_event4_localization).
 Then: ros2 service call /game/start std_srvs/srv/Trigger    (referee start)
+Event 3 camera gate (2026-12-09, default off): camera_gate:=true camera_weights:=<NCNN export or .pt> starts the YOLO
+opponent detector (front + rear) and lets the adapter add camera tracks only behind known blocks/posts
+(robot_perception/camera_gate.py). camera_block_layout:=ccw|cw (the coin flip), '' = both layouts.
 Codex's Nav2 + event_runner for the real car still need a wall-clock mode (TASKS.md request).
 """
 import os
@@ -16,7 +19,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
-from launch.conditions import UnlessCondition
+from launch.conditions import IfCondition, UnlessCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
@@ -34,7 +37,11 @@ def generate_launch_description():
              ('tracker_field_half_m', '0.0'),
              # PostLocalizer map-correction guards (0 = off; robot_perception/post_fit.py PostLocalizer, 2026-12-09)
              ('post_fix_min_inliers', '0'), ('post_fix_max_turn_rad_s', '0.2'), ('post_fix_gate_m', '0.0'),
-             ('post_fix_gate_deg', '0.0'))]
+             ('post_fix_gate_deg', '0.0'),
+             # Event 3 camera gate (default off): detector weights on the Pi, coin-flip layout, assumed robot height
+             # (range from the box top when its base is hidden behind a block)
+             ('camera_gate', 'false'), ('camera_weights', ''), ('camera_block_layout', ''),
+             ('camera_target_height_m', '0.30'), ('camera_confidence', '0.25'))]
     L = LaunchConfiguration
     return LaunchDescription(args + [
         Node(package='tf2_ros', executable='static_transform_publisher', name='map_to_odom_start_pose',
@@ -54,7 +61,14 @@ def generate_launch_description():
                           'post_fix_min_inliers': ParameterValue(L('post_fix_min_inliers'), value_type=int),
                           'post_fix_max_turn_rad_s': ParameterValue(L('post_fix_max_turn_rad_s'), value_type=float),
                           'post_fix_gate_m': ParameterValue(L('post_fix_gate_m'), value_type=float),
-                          'post_fix_gate_deg': ParameterValue(L('post_fix_gate_deg'), value_type=float)}]),
+                          'post_fix_gate_deg': ParameterValue(L('post_fix_gate_deg'), value_type=float),
+                          'camera_gate': ParameterValue(L('camera_gate'), value_type=bool),
+                          'camera_block_layout': L('camera_block_layout')}]),
+        Node(package='robot_perception', executable='opponent_detector_node', output='screen',
+             condition=IfCondition(L('camera_gate')),
+             parameters=[{'weights': L('camera_weights'),
+                          'target_height_m': ParameterValue(L('camera_target_height_m'), value_type=float),
+                          'confidence': ParameterValue(L('camera_confidence'), value_type=float)}]),
         Node(package='robot_hardware', executable='beeper_node', output='screen',
              parameters=[{'line': L('beeper_line'), 'dry_run': L('beeper_dry_run')}]),
     ])
