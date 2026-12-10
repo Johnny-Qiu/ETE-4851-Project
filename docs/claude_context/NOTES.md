@@ -509,7 +509,7 @@ Caveats / follow-ups:
   side: robot_bringup game_adapter + game_car.launch (map->odom from start pose, tracker in map, 25 Hz observations,
   /game/start + /game/hit_confirmed services). Full chain run on the Pi disarmed: OK after fixing the tracker's TF
   timing (EKF pose lags the scan stamp -> newest pose if <= 0.15 s old).
-- Beeper: beeper_node via gpioset on GPIO17 (physical pin 11); dry run by default until J11 wiring.
+- Beeper: beeper_node via gpioset on GPIO26 (physical pin 37, GND on pin 39; moved off GPIO17/pin 11 on 2026-12-10, suspected UPS HAT interference); dry run by default until J11 wiring.
 - J10: car drives the square itself on EKF only (square_drive.py); tape distance to the mark = EKF error. Chosen over
   teleop_twist_keyboard (key-repeat delay > 0.5 s watchdog -> stutter).
 - Event 2 lanes are 60 in (1.524 m) concrete tiles, camera 8 in high (Johnny). Lane follower not started: plan is a

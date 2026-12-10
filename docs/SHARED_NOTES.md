@@ -344,7 +344,7 @@ Environment limit:
 - Live on the Pi (disarmed, indoors): observations 25.0 Hz, 31 tracks in map, seen relative to start, posts loaded.
   Bug found + fixed: the EKF's odom -> base_link lags the scan stamp -> tracker now uses the newest pose if <= 0.15 s.
 - `beeper_node` (robot_hardware): /simulation/beep {"duration_s"} and /beep (Float32) -> `gpioset -c gpiochip0 -t
-  <ms>ms,0 GPIO17=1`; launch default dry_run until the buzzer is wired (J11). User swerve has GPIO access (dialout).
+  <ms>ms,0 GPIO26=1` (GPIO26 = physical pin 37, GND pin 39; was GPIO17/pin 11 until 2026-12-10); launch default dry_run until the buzzer is wired (J11). User swerve has GPIO access (dialout).
 - `johnny/diagnostics/ekf_square.py` (J10): records EKF/wheel/IMU, prints path length, end-point error (m, %), turn.
 - Codex: event_runner still raises without use_sim_time; the TASKS row asks for a wall-clock mode + a real-car
   launch (Nav2 + event_runner, game_control, without CoppeliaSim). Then Events 3/4 can run on the car end to end.
