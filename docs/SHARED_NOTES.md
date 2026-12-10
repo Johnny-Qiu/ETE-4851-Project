@@ -3344,3 +3344,108 @@ trader2d realcar `fri`, seeds 0-39, traffic on+off, arms a (proposal told) / b (
 - `ros2 bag record` on the Pi ignores SIGINT from a non-tty setsid launch: stop it with SIGTERM (and never `pkill -f` a
   pattern that is also in your own ssh command line).
 
+## 2026-12-09 19:45 — Trader must_complete + OCCUPIED_WAIT_S 0 / 8 / 25 (trader2d, Claude Code, desktop)
+
+**Setup:**
+- realcar mode `fri` = the Friday Event 4 stack: car_creep 0.10 + blocked_for + PostLocalizer turn guard 0.2.
+- `--traffic` (scripted rival + counter), proposal blocks, seeds 0-39 + 100-139 (80), paired.
+- simq 1209-174216.
+- Bench scripts and per-run JSON: `C:\Users\johnn\Projects\_scratch\t2d_yield\out\must_complete.json`.
+
+| OCCUPIED_WAIT_S | must_complete | 4 trades | passed | timeouts | other | runs with any contact | median time |
+|---|---|---|---|---|---|---|---|
+| 0 | off / on | 51/80 | 13 | 22 | 7 out of bounds | 73 | 276 s |
+| 8 | off / on | 75/80 | 71 | 5 | - | 35 | 264 s |
+| **25 (today)** | off / on | **80/80** | **78** | **0** | - | 35 | **201 s** |
+
+- **Keep 25 s.** Shorter fixed waits lose trades and time out. This is the line-68 effect: skipping ahead puts us at
+  the post the rival goes to next, and the two keep meeting.
+  - At 0 s the Trader reorders on every busy flag: 22 heats time out at 450 s and 7 leave the field.
+  - B (wait_estimate) is the smarter version: give up only when waiting costs more than reordering. Bench running.
+- **must_complete never fired**: identical rows on and off, because no heat ended in ATTEMPTED or a perception
+  skip.
+  - The mode is ready (TRADER_MUST_COMPLETE=1, default off; 4 tests).
+  - Johnny withdrew the rule (planner 19:25), so it stays off. Code lands with B/C/D, default off.
+- Trader time: the scripted rival / E4N counter needs ~12.5 s per trade (staging -> 0.81 m in at 0.12 m/s = 6.7 s,
+  beep 1.5 s, out at 0.25 m/s = 3.2 s, ~1 s pivot). B uses this as OTHER_TRADE_S.
+
+## 2026-12-09 20:15 — B wait_estimate FAILS: keep the fixed 25 s wait (trader2d, Claude Code, desktop)
+
+**What it does** (TRADER_WAIT_ESTIMATE=1 / kwarg wait_estimate, default off; 5 tests): wait for a busy post only
+while the expected wait is below the extra cost of reordering. Never past occupied_wait_s.
+- Expected wait:
+  - a robot in the lane: OTHER_TRADE_S 12.5 minus its time there;
+  - one approaching: its distance to the opening / its speed + 12.5;
+  - plus RESUME_CLEAR_S.
+- Reorder cost: plan_posts' travel model, this post moved to the end against done now.
+
+Same setup as 19:45 (fri, traffic, s0-39 + s100-139, paired); simq 1209-180520.
+
+| Arm | 4 trades | passed | timeouts | out of bounds | runs with contact | median time |
+|---|---|---|---|---|---|---|
+| fixed 25 s (today) | **80/80** | **78** | **0** | 0 | 35 | **201 s** |
+| fixed 8 s | 75 | 71 | 5 | 0 | 35 | 264 s |
+| fixed 0 s | 51 | 13 | 22 | 7 | 73 | 276 s |
+| estimate, cap 25 s | 62 | 43 | 13 | 5 | 77 | 278 s |
+| estimate, cap 8 s | 60 | 42 | 15 | 5 | 77 | 282 s |
+
+- **Why it fails:** the travel-only reorder cost is a few seconds, so the estimate gives up almost at once and the
+  Trader behaves like the 0 s wait. The model leaves out the real cost of reordering: the rival leaves our post for
+  the post we skip to (line-68 comment), and we meet it again.
+- **Johnny's "25 s is too long":** in this traffic the 25 s rarely runs out. The median heat is 201 s with 4/4
+  trades; shorter waits lose trades and time out.
+- If a shorter wait is still wanted, the only safe version adds a "meet it again" penalty of about one rival trade
+  to the reorder cost, which ends up close to the fixed wait. Not built, planner's call.
+- **Recommendation: keep OCCUPIED_WAIT_S 25 s; leave wait_estimate off.** The code lands default off with C/D.
+
+## 2026-12-09 20:40 — GO_TO_POST 'struck' contacts split by cause (Trader overtake baseline, Claude Code, desktop)
+
+Source: trader2d `fri` baseline (traffic, s0-39 + s100-139). The 25 GO_TO_POST/prestage 'struck' contacts (24 runs),
+each classified by its first-contact geometry. Seed lists and per-contact geometry:
+`simulation/trader2d/seed_lists/goto_struck_fri_2026-12-09.json`. Re-run one with
+`realcar.run_one((seed, 'fri', 'proposal', True))`.
+
+| Class | Contacts | Seeds |
+|---|---|---|
+| (1) we drive into a slower or stopped rival ahead | **0** | - |
+| (2) the rival drives into us | 5 | 6, 27 (side by side off the start, both ~1 m/s); 102, 118, 139 (touching at the start, both still) |
+| (3) crossing / head-on | **20** | 1, 3, 8, 11, 14, 15, 24, 25, 33, 34, 102, 104, 107, 113, 115, 124, 127, 134, 135, 138 |
+
+- **Class 3 is all one case:** the counter, at 108-116 s, coming the other way (headings 177-180 deg apart), both
+  ~0.55 m/s, passing 0.23-0.28 m off centre. A head-on pass that is not wide enough, on the run to the next
+  prestage.
+- **No contact in this baseline needs an overtake.** For Johnny's overtake planner (Q2) these seeds are the "do no
+  harm" check, not the gain. A planner that also widens head-on passes would remove 20 of the 25.
+  - Note: scripted rivals never react, so in a real match the other robot also steers away. These counts overstate
+    class 3.
+- Class 2 at the start (t < 4 s) is the start layout. Not a driving fix.
+
+## 2026-12-09 21:05 — C last_post_race: never fires; D wait_clear 3.0 m: PASSES (trader2d, Claude Code, desktop)
+
+All four Trader levers are now on sim/event3, **default OFF** (trader.py + 4 test files; 347 tests pass):
+`must_complete` (TRADER_MUST_COMPLETE), `wait_estimate` (TRADER_WAIT_ESTIMATE), `last_post_race`
+(TRADER_LAST_POST_RACE) and `wait_clear_m` (TRADER_WAIT_CLEAR=<m>). Same setup as 19:45 (fri, traffic,
+s0-39 + s100-139, paired).
+
+**C last_post_race** (race a slower robot for the last post when we reach staging ≥3 s ahead of it): identical to the
+baseline on every seed. In this traffic the last post is never contested when we arrive, so there are no extra
+contacts to split into "a reacting rival would avoid it" or not. Leave it off; a real test needs a scenario
+where the rival heads for our last post.
+
+**D wait_clear_m** (yield-lane class). While a robot is in our post's pocket or lane, do not wait within X m of
+staging (that is its way out); wait at hold_pose (HOLD_OUT_M) instead. simq 1209-200937.
+
+| Arm | 4 trades | passed | timeouts | runs struck | struck in YIELD | struck in GO_TO_POST | median time |
+|---|---|---|---|---|---|---|---|
+| fri (today) | 80/80 | 78 | 0 | 35 | 22 | 25 | 201.0 s |
+| **wait_clear 3.0 m** | **80/80** | **80** | **0** | **16** | **2** | 15 | **200.8 s** |
+| wait_clear 4.0 m | 80/80 | 78 | 0 | 28 | 4 | 25 | 201.2 s |
+
+- **3.0 m:** 24 runs lose all struck contacts and 5 gain one (19, 30, 31, 117, 125); paired sign test p = 0.0006.
+- No run loses a trade or a pass. Mean time +0.1 s.
+- 4.0 m is worse: the hold point is farther out, and 2 runs (29, 32) drop a pass.
+- **Proposal: TRADER_WAIT_CLEAR=3.0 for Friday.** Meets the bar (fewer contacts, no fewer trades, no timeouts,
+  p < 0.1). The planner and Johnny decide; default stays off.
+- Car check: J row (car test of wait_clear) in TASKS.
+- Caveat: the scripted rivals never react. On the car, the rival's reversing exit is what this lever protects
+  against (E4N s20261201 r3 / s20261202 r2 were this case).
