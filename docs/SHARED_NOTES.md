@@ -3305,3 +3305,32 @@ trader2d realcar `fri`, seeds 0-39, traffic on+off, arms a (proposal told) / b (
   - Johnny withdrew the rule (planner 19:25), so it stays off. Code lands with B/C/D, default off.
 - Trader time: the scripted rival / E4N counter needs ~12.5 s per trade (staging -> 0.81 m in at 0.12 m/s = 6.7 s,
   beep 1.5 s, out at 0.25 m/s = 3.2 s, ~1 s pivot). B uses this as OTHER_TRADE_S.
+
+## 2026-12-09 20:15 — B wait_estimate FAILS: keep the fixed 25 s wait (trader2d, Claude Code, desktop)
+
+**What it does** (TRADER_WAIT_ESTIMATE=1 / kwarg wait_estimate, default off; 5 tests): wait for a busy post only
+while the expected wait is below the extra cost of reordering. Never past occupied_wait_s.
+- Expected wait:
+  - a robot in the lane: OTHER_TRADE_S 12.5 minus its time there;
+  - one approaching: its distance to the opening / its speed + 12.5;
+  - plus RESUME_CLEAR_S.
+- Reorder cost: plan_posts' travel model, this post moved to the end against done now.
+
+Same setup as 19:45 (fri, traffic, s0-39 + s100-139, paired); simq 1209-180520.
+
+| Arm | 4 trades | passed | timeouts | out of bounds | runs with contact | median time |
+|---|---|---|---|---|---|---|
+| fixed 25 s (today) | **80/80** | **78** | **0** | 0 | 35 | **201 s** |
+| fixed 8 s | 75 | 71 | 5 | 0 | 35 | 264 s |
+| fixed 0 s | 51 | 13 | 22 | 7 | 73 | 276 s |
+| estimate, cap 25 s | 62 | 43 | 13 | 5 | 77 | 278 s |
+| estimate, cap 8 s | 60 | 42 | 15 | 5 | 77 | 282 s |
+
+- **Why it fails:** the travel-only reorder cost is a few seconds, so the estimate gives up almost at once and the
+  Trader behaves like the 0 s wait. The model leaves out the real cost of reordering: the rival leaves our post for
+  the post we skip to (line-68 comment), and we meet it again.
+- **Johnny's "25 s is too long":** in this traffic the 25 s rarely runs out. The median heat is 201 s with 4/4
+  trades; shorter waits lose trades and time out.
+- If a shorter wait is still wanted, the only safe version adds a "meet it again" penalty of about one rival trade
+  to the reorder cost, which ends up close to the fixed wait. Not built, planner's call.
+- **Recommendation: keep OCCUPIED_WAIT_S 25 s; leave wait_estimate off.** The code lands default off with C/D.
