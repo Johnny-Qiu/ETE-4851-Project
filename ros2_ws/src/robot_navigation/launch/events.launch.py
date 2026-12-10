@@ -33,6 +33,7 @@ def evader_options(get):
     if get('evader_profile'):out['evader_profile']=get('evader_profile')
     if float(get('evader_deploy_speed') or 0.)>0:out['evader_deploy_speed']=float(get('evader_deploy_speed'))
     if float(get('evader_flee_away_deg') or 0.)>0:out['evader_flee_away_deg']=float(get('evader_flee_away_deg'))
+    if float(get('evader_flee_rollout') or 0.)>0:out['evader_flee_rollout']=float(get('evader_flee_rollout'))
     return out
 
 
@@ -78,5 +79,6 @@ def generate_launch_description():
           DeclareLaunchArgument('blocked_detour_s',default_value='0.0'),
           DeclareLaunchArgument('evader_deploy_speed',default_value='0.0',description='Evader drive to the hide (m/s); 0 = default 1.0'),
           DeclareLaunchArgument('evader_flee_away_deg',default_value='0.0',description='Evader T5 side-first flee when the first leg is within this angle of the Hunter; 0 = off'),
+          DeclareLaunchArgument('evader_flee_rollout',default_value='0.0',description='Evader escape by simulated chase; value = our top speed (m/s, = max_speed); 0 = off'),
           DeclareLaunchArgument('evader_profile',default_value='',description='typical | strong_short | strong_tall (Evader match-day bundle)')]
     return LaunchDescription(args+[OpaqueFunction(function=navigation),OpaqueFunction(function=runner)])

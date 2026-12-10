@@ -29,7 +29,7 @@ def generate_launch_description():
               'exit_map_file':os.path.join(maps,'events34.yaml'),
               'role':'evader','surface':'grass','tuning_file':str(share/'config/mppi_tuned.json'),
               'controller':'simple','block_layout':'','max_speed':'1.0','event_params_file':'','evader_profile':'',
-              'blocked_detour_s':'0.0','evader_deploy_speed':'0.0','evader_flee_away_deg':'0.0','trader_block_layout':''}
+              'blocked_detour_s':'0.0','evader_deploy_speed':'0.0','evader_flee_away_deg':'0.0','evader_flee_rollout':'0.0','trader_block_layout':''}
     args={name:LaunchConfiguration(name) for name in defaults}
     args['use_sim_time']='false'
     return LaunchDescription([DeclareLaunchArgument(name,default_value=value) for name,value in defaults.items()]+

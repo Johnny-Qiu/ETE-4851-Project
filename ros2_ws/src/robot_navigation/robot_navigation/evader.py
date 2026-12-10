@@ -121,7 +121,9 @@ class Evader:
                  hide_pick='best', hide_pick_margin=.15, hide_seed=None,
                  cover_hides=True, discover_cap_m=None, open_hide_r=(), open_hide_step_deg=7.5, open_hide_clear_m=1.,
                  blocks=(), block_margin_m=.1, discover_min_speed=.25, discover_close_m=.25, deploy_speed=None,
-                 flee_away_deg=0., flee_away_m=2.5, flee_away_hold_s=3., flee_away_angles_deg=(90., 135.)):
+                 flee_away_deg=0., flee_away_m=2.5, flee_away_hold_s=3., flee_away_angles_deg=(90., 135.),
+                 open_hide_turn_deg=0., flee_rollout=False, rollout_speeds=(1.35,), rollout_keep=.15,
+                 rollout_own_speed=None):
         # hide_mode 'shadow' (scored poses behind covers, see module doc) or 'radial' (original: hide_offset m
         # beyond the cover centre, facing the origin). hide_gap: min footprint-to-cover clearance (Nav2 inflation
         # 0.45 m makes the cost high this close, not lethal). unknown_cover_size: square assumed for bare (x, y).
@@ -229,6 +231,12 @@ class Evader:
         self.discovery_from = None   # range to the Hunter when its track first pointed at us
         self.open_hide_r, self.open_hide_step_deg = tuple(open_hide_r), open_hide_step_deg
         self.open_hide_clear_m = open_hide_clear_m
+        # 2026-12-09 open_hide_turn_deg (deg, 0 = off, face the origin): park an open hide turned this far from the
+        # origin toward the nearer side zone, i.e. already pointing along the escape. Facing the origin, the forward-only
+        # car starts its flee by driving at a Hunter that comes from the centre (match2d strong_hybrid: 13 of 33 losses
+        # were hit within 4 s of FLEE). Keep it under 90 minus some margin: the front 180 deg LiDAR must still see the
+        # centre.
+        self.open_hide_turn_deg = open_hide_turn_deg
         # 2026-12-08 (CoppeliaSim C2, typical 0/12 and strong 0/6): the car's LiDAR tracker never sets grey_block
         # (that needs the camera), so every cinder-block face in view came through as a still "Hunter" track. Typical
         # (open hide 11-13 m out facing the origin, a block ~5-6 m ahead): a route never "open" past it, so HIDE lasted
@@ -274,6 +282,14 @@ class Evader:
         self.flee_away_angles = tuple(flee_away_angles_deg)
         self.flee_away_tried = False
         self.flee_away = None        # (waypoint, hold until) while the side leg is held
+        # 2026-12-09 flee_rollout (off): once the Hunter has discovered us, pick the escape by simulating the chase
+        # (flee_rollout.py) against pursuers of rollout_speeds m/s instead of plan_escape, without FLEE_STALL. While we
+        # do not see the Hunter (our rear is blind) its last track is moved on as a pursuer.
+        self.flee_rollout, self.rollout_keep = flee_rollout, rollout_keep
+        self.rollout_speeds = (rollout_speeds,) if isinstance(rollout_speeds, (int, float)) else tuple(rollout_speeds)
+        self.rollout_own_speed = rollout_own_speed or speed   # our real top speed when the follower caps it lower
+        self.belief = None           # (time, (x, y, yaw, v)) of the Hunter
+        self.rollout_on = False
 
     # ------------------------------------------------------------------ hide spot
     def _pose_ok(self, x, y, yaw):
@@ -355,6 +371,10 @@ class Evader:
                 a = k * step + step / 2
                 x, y = r * math.cos(a), r * math.sin(a)
                 yaw = math.atan2(-y, -x)
+                if self.open_hide_turn_deg:
+                    side = (-x, 0.) if abs(x) < abs(y) else (0., -y)   # across the nearer axis
+                    left = math.cos(yaw) * side[1] - math.sin(yaw) * side[0] > 0
+                    yaw = wrap(yaw + math.radians(self.open_hide_turn_deg if left else -self.open_hide_turn_deg))
                 if self._pose_ok(x, y, yaw) and self._clear_of_covers(x, y, yaw, self.open_hide_clear_m):
                     cands.append((r, (x, y), yaw))
         if not cands:
@@ -943,6 +963,8 @@ class Evader:
                 self.chased_at = o.now
             if math.hypot(hunter.vx, hunter.vy) > .1:
                 self.hunter_heading = (o.now, math.atan2(hunter.vy, hunter.vx))
+        if self.flee_rollout:
+            self._update_belief(o, hunter)
         if self.state == 'DEPLOY' and self.scan_s > 0 and self.scan_until is None:
             self.scan_at_start = o.now < 5.
             self.scan_until = o.now + self.scan_s if self.scan_at_start else o.now  # only at the match start
@@ -1005,6 +1027,10 @@ class Evader:
                     along, lat, h = self.pocket_frame(o.pose)
                     return Decision('FLEE_POCKET_EXIT', velocity=(self.pocket_exit_speed, -self.pocket_k_yaw * h))
                 self.pocket_exit_from = None
+            if self.flee_rollout and self.belief is not None and self.backout_from is None and (
+                    self.rollout_on or self.chased or (self.flee_reason or '').startswith('discovered')):
+                self.rollout_on = True
+                return self._rollout_decision(o)
             if self.flee_away is not None and (distance(o.pose, self.flee_away[0]) < .5 or o.now >= self.flee_away[1]):
                 self.flee_away = None
                 self.last_route = -math.inf   # plan normally from here
@@ -1055,6 +1081,49 @@ class Evader:
                 return Decision('FLEE', goal=(q[0] + .5 * math.cos(d), q[1] + .5 * math.sin(d), d), speed_limit=self.speed)
             nxt = self.route[1]
             return Decision('FLEE', goal=(*q, math.atan2(nxt[1] - q[1], nxt[0] - q[0])), speed_limit=self.speed)
+
+    def _update_belief(self, o, hunter):
+        if hunter:
+            v = math.hypot(hunter.vx, hunter.vy)
+            yaw = math.atan2(hunter.vy, hunter.vx) if v > .1 else \
+                self.belief[1][2] if self.belief else math.atan2(o.pose[1] - hunter.y, o.pose[0] - hunter.x)
+            self.belief = (o.now, (hunter.x, hunter.y, yaw, min(v, max(self.rollout_speeds))))
+        elif self.belief is not None and self.state == 'FLEE':
+            from .flee_rollout import pursue
+            dt = min(.5, max(0., o.now - self.belief[0]))
+            self.belief = (o.now, tuple(float(q) for q in pursue(self.belief[1], o.pose[:2], dt, max(self.rollout_speeds))))
+
+    def _rollout_decision(self, o):
+        from .flee_rollout import candidates, simulate
+        if len(self.route) > 1 and distance(o.pose, self.route[0]) < .5:
+            self.route.pop(0)
+        if not self.route or o.now - self.last_route >= self.replan_s:
+            def clear(route):
+                prev = o.pose[:2]
+                for q in route:
+                    near = distance(prev, o.pose) < .01
+                    if any(_seg_hits_box(prev, q, b, .3 if near else self.cover_inflate) for b in self.boxes):
+                        return False
+                    prev = q
+                return True
+            cands = [c for c in candidates(o.pose, self.home) if clear(c)]
+            keep = [list(self.route)] if self.route and clear(self.route) else []
+            if keep + cands:
+                score = simulate(o.pose, o.linear_speed_mps, self.belief[1], keep + cands, self.home, self.rollout_own_speed,
+                                 hunter_speeds=self.rollout_speeds)
+                if keep:
+                    score[0] += self.rollout_keep
+                k = int(score.argmax())
+                self.route, self.route_score = (keep + cands)[k], float(score[k])
+            elif not self.route:
+                self.route = list(self.best_route(o.pose, self.belief[1][:2])[1])
+            self.last_route = o.now
+        q = self.route[0]
+        if len(self.route) == 1:
+            d = math.atan2(q[1] - o.pose[1], q[0] - o.pose[0])
+            return Decision('FLEE', goal=(q[0] + .5 * math.cos(d), q[1] + .5 * math.sin(d), d), speed_limit=self.speed)
+        nxt = self.route[1]
+        return Decision('FLEE', goal=(*q, math.atan2(nxt[1] - q[1], nxt[0] - q[0])), speed_limit=self.speed)
 
     def on_block(self, t):
         """True if a track sits on a known block or cover footprint grown by block_margin_m (a block face, not the
