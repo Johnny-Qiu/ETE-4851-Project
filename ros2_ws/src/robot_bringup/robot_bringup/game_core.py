@@ -14,6 +14,9 @@ Builds the /simulation/game_observations JSON from what the real car has:
   at a stop (drive/status `safety_stop`, continuously), or NO_PROGRESS_S right after the simple follower aborted
   with "no progress". The Trader re-orders its posts when this passes 5 s (a robot parked in our way).
 - hit_confirmed: latched by the operator/referee service /game/hit_confirmed.
+- camera tracks (2026-12-09, `camera_gate`, default None = off): robot_perception.camera_gate.CameraGate turns camera
+  robot boxes into extra tracks only where the LiDAR cannot see (behind a known block/post) or where bearings from
+  several positions cross at a still point behind a block. Camera-only boxes in the open are dropped.
 """
 import math
 
@@ -34,6 +37,14 @@ class GameCore:
         self.safety_since = None  # first drive/status time of the current continuous safety stop
         self.status_time = None
         self.no_progress_at = None
+        self.camera_gate = None   # robot_perception.camera_gate.CameraGate, or None (off)
+        self.camera_pending = []  # detections since the last observation
+        self.pose = None          # (x, y, yaw) map <- base_link, for the camera gate
+
+    def add_camera(self, detections):
+        if self.camera_gate is not None:
+            self.camera_pending.extend(detections)
+            del self.camera_pending[:-50]
 
     def start(self, now):
         if self.start_time is None:
@@ -87,8 +98,12 @@ class GameCore:
             self.warnings.append('tracker output is stale')
             return []
         t0 = self.start_time if self.start_time is not None else now
+        raw = list(m.get('tracks', []))
+        if self.camera_gate is not None and self.pose is not None:
+            pending, self.camera_pending = self.camera_pending, []
+            raw += self.camera_gate.update(now, self.pose, raw, pending)
         out = []
-        for t in m.get('tracks', []):
+        for t in raw:
             t = dict(t)
             t['seen'] = round(float(t['seen']) - t0, 3)
             out.append(t)

@@ -3042,6 +3042,51 @@ name; land code through scratch worktrees; write the planner heartbeat every tic
 - New Event 4 test data goes to `johnny/event4/test_logs/YYYY-MM-DD_<name>/` (CLAUDE.md updated).
 - Claude (laptop T1) checkpoint 2026-12-09 ~12:00. **Done:** realcar modes `fri` / `fri_detour` / `fri_backup` (4f93ca9; `fri` = the Friday Event 4 launch incl. the turn guard, which `car_creep_blk` lacks). Held-out s100-199: fri 99/100 passed, 100/100 four trades + exit, 0 contacts; both follower blocked recoveries identical (never fire) -> **stay OFF**; James's 85/100 deadlocks = run without the turn guard (planner item 4 closed). s0-79 sweep stopped at the planner's request (laptop CPU for Johnny); heavy runs now go to the desktop as SIM REQUEST rows. **Next (T1):** J35/J37/J38 grass results -> `event_run_report.py`; nothing else queued. **Uncommitted:** none.
 
+## 2026-12-09 — Wed bring-up on the car: J24, J34, J25, J26, J31 + E2 encoder fault, FW11, E1-only odometry (Claude Code, James's laptop)
+
+Data: `johnny/test_logs/2026-12-09_j24_j34_j25_j26_j31/` (README.md has every SUMMARY line).
+
+- **J24 DONE:** pull (141 behind) + build 5/5, import OK; gpioset present, swerve already in the video group.
+- **J34 DONE (rear camera excepted):** `--devices-only` 3/3 PASS first time (the by-id paths were already in the start scripts).
+  LiDAR 10.7-11.1 Hz, tf = lidar_mount.json. Mount direction confirmed: backpack ahead -> +2 deg 0.57 m (front camera
+  shows it centred); backpack on the left -> 90-110 deg, so not mirrored. `sensor_bringup.py --left` reports FAIL anyway:
+  it takes the nearest return anywhere = the car body 5 cm behind the LiDAR -> it needs a min range (~0.15 m) or a
+  side-only window. Outdoors in full sun on an open lot only 15-19 % of points are valid, with phantom returns at sharp
+  ~0.58 m and ~1.11 m in random directions (C1 + sun, unproven; recheck in shade). Driving was not stopped by them
+  (J25/J31 had 0 phantom stops; they only capped speed briefly at 0.8 m/s). Front camera 17-20 Hz, sharp.
+  **Rear camera (Sep_8_2023 serial): moisture inside the lens, white blur. It still PASSes Hz + brightness, so a PASS
+  does not prove the picture is usable.** Front-only until it is replaced.
+- **E2 encoder fault (first J25 attempt: armed, throttle 0.55-0.87 for 10 s, the car moved, odometry 0):** raw telemetry
+  E2=0 with A2 ~= B2 ~= X2 (almost every edge invalid), P2 only ever 0 or 3 -> A and B switch together. Encoder 5 V
+  OK on both motors. Because of the slip rule (slower axle when the axles disagree), one dead axle = v 0.
+  Steps: the swap test at the header seemed to put the fault on PC8/PC9 -> **FW11** (`Updated Files/firmware/fw11_e2_pc6pc7`,
+  E2 moved to PC6/PC7, 305-byte diff vs FW10, flashed; still reports FW=9) -> PC6/PC7 shown working (independent
+  edges, X2 0) -> but with one motor's pair rewired onto them plus new jumper wires, A/B are tied again. **So the
+  fault is in that motor's encoder or its cable (water 12-08), not the Nucleo.** FW11 stays (PC6/PC7 work; FW10 = rollback).
+  Wiring now: one pair on PC10/PC11 (E1, works), the faulty pair on PC6/PC7 (E2). Which physical axle is on E1 after the rewire
+  is not confirmed. New Waiting row J39.
+- **E1-only odometry (James's call, "fix the encoder later"):** `WheelOdometry(..., encoder='both'|'e1'|'e2')`,
+  base_node reads `drive_setup.json` `odom_encoder` (default both; warns when single), test_core 38/38. drive_setup:
+  `odom_encoder: e1` + car-only **`odom_encoder_sign: 1`** (the rewired E1 pair counts the other way: a LiDAR-first hand
+  push read -0.47 m with -1, +0.47 m with +1; raw E1 confirmed 2 x 2729 counts). `encoder_forward_sign` stays -1: the
+  CoppeliaSim encoders count negative forward and the race/heading sims read it. No slip check until J39. Dashboard caveat:
+  heading_hold_bridge.py still uses encoder_forward_sign (-1), so its speed reads reversed with this E1 wiring (manual
+  dashboard only).
+- **J25 DONE:** 3 m SUCCEEDED, EKF error 0.15 m, measured 9 ft 11 in (3.02 m), weave 0.18 m. 4 m + 2 m left SUCCEEDED,
+  error 0.14 m, measured 14 ft 9 in start->stop (4.50 m vs 4.47 m goal). E1-only odometry reads ~3 % short in the turn.
+- **J26 DONE (tight):** backpack ~1.5 m ahead: Safety limit 0.50 -> 0.00 m/s at clear 0.32 m, stopped, ABORTED after 10 s,
+  no contact, but the gap was 1-4 cm (clear_ahead 0.03-0.04 m from 0.83 m/s; design margin 0.10 m -> ~6 cm late).
+  James: too close for comfort. Suggest grass margin 0.15-0.20 m (or more latency_s) + re-run J26; not changed.
+- **J31 PARTIAL:** 1.2 m/s straight x2 PASS (stop error 0.08 / 0.10 m, weave 0.04 / 0.07 m, peak 1.32 / 1.29 m/s; 9 ft 11 in measured).
+  1.5 m/s straight x2 PASS (0.13 / 0.16 m, weave 0.08 / 0.13, peak 1.65 / 1.63 = car top speed). **1.5 turn
+  (`--forward 4 --left 2`) FAIL:** 0.37 m (all lateral), weave 0.40 (p-p 0.78): S-curve overshoot (late, hard
+  correction at speed; the same turn at 0.8 m/s ended 0.05 m off). 1.2 turn **invalid**: a wheel nut came off mid-run
+  (heading +53 deg in 0.3 s, then it curled into an obstacle and the safety stopped it; disregard, goal_test_20261209_115248.csv).
+  **Remaining: 1.2 m/s turn after the wheel is fixed. Candidate Evader Max speed = 1.2 m/s** (1.5 straight-line OK).
+- Misc: `goal_follower_*.csv` are 0 bytes for every nav launch stopped with SIGINT today (the first, 10:33, has data)
+  -> the follower CSV is probably not flushed on shutdown. goal_test's "max_speed n/a" right after a nav restart = param not up yet.
+- Tailscale on James's laptop: SSH timeout + `tailscale status` "starting / NoState" = the tray app (tailscale-ipn.exe) was not running.
+
 ## 2026-12-09 12:30 - Pi pre-flight #2 of origin/johnny/dev 26cc465 (desktop Claude, for J35/J37/J38): PASS, nothing to fix
 
 Asked by the laptop planner. Method as in the 05:50 entry: scratch worktree of origin/johnny/dev (`_scratch/pf2`, live folder untouched), simq `--no-sim --wsl` (job 1209-120638-claude-pf2-pi_preflight2, 553 s), clean `colcon build --symlink-install` of robot_description robot_navigation robot_hardware robot_perception robot_bringup, `HOME` pointed at a scratch dir, each launch headless 20 s plus `ros2 param dump`. Raw output `_scratch/pf2_run/out/` (not in git).
@@ -3187,6 +3232,51 @@ Pure evidence, no code change. simq jobs `ev_fresh_s19` / `hu_fresh_s19` (owner 
   seeds 20261201 and 20261202 with n=4.
 - Expect the rear-end class to go and the counter-from-behind class to stay.
 
+## 2026-12-09 18:40 - Plan change (Johnny, via the laptop planner): freeze moved to Fri 07:00; Friday-only; strong stereo robot first
+
+- **Code/logic freeze: Fri 2026-12-11 07:00** (was Thu 20:00). Competition Fri 10:00. Johnny may test through the night. Anything not on Friday's launch lines is out (C4 as a stretch task cancelled, 588c2b2).
+- **Main opponent: the tall strong robot with the stereo camera** (low front LiDAR + high stereo that sees over blocks = match2d `strong_hybrid`). Rank work by what it changes against this robot.
+- **Camera fusion is back in scope (Johnny: "48 % over 10 % is worth the push"), gated on the number:** hybrid_bench.py runs with our cameras ON by default, so the 26-35/60 for typical vs strong_hybrid already includes fusion. The laptop is benching typical vs strong_hybrid tall (1.35 / 1.5 m/s, s5000-5059) cameras on vs off; the result decides the go/no-go (SHARED_NOTES to follow).
+- Johnny's Event 4 asks: (2) pass a slower rival instead of creeping behind it (options: a lateral pass lever or a small sampled-arc planner with predicted rivals, NOT the Event 3 Nav2 MPPI); (3) a busy post is skipped and revisited, and **all trades must be done before exiting** (today: the last post ends in `blocked_attempt_not_trade`, and the 3rd perception timeout skips a post for good).
+
+## 2026-12-09 19:10 - Camera fusion vs the strong stereo robot: no gain in match2d -> not on the car Friday (laptop planner)
+
+`hybrid_bench.py --seeds 60 --first-seed 5000 --cell strong_hybrid:1.35:tall --cell strong_hybrid:1.5:tall --setting typical --deploy split`, with and without `--no-cameras` (the bench default is cameras ON, so the 26-35/60 in the 07:55 section already included fusion):
+
+| Opponent (tall) | typical, cameras ON | typical, cameras OFF |
+|---|---|---|
+| strong_hybrid 1.35 m/s | 27/60 | 28/60 |
+| strong_hybrid 1.5 m/s | 30/60 | 28/60 |
+| total | 57/120 (48 %) | 56/120 (47 %) |
+
+The HIDE outcome counts are identical (discovered 42/46, minute over 18/14): the stereo robot finds our open hide either way, and seeing it earlier does not change the flee. The old "strong tall 10 -> 48 % with cameras" was the strong_tall profile against the older strong model, a cell the Friday setup does not use (typical beats strong_tall vs strong_hybrid, p <= 0.001). **Decision: camera detector/fusion stays off the car for Friday.** Files: simulation/match2d/results/2026-12-09_strong_hybrid/typical_tall_cameras_{on,off}.txt.
+
+## 2026-12-09 20:15 - Crab (same-phase) steering on the car, default off (laptop planner, Johnny's Event 4 passing ask)
+
+The Pi computes each servo pulse itself (protocol.Control.pulses), so crab needs no firmware change.
+- `base_node` param / `car.launch.py` arg **`allow_crab`** (default **false** = linear.y ignored, identical behaviour). With it on, `/cmd_vel` linear.y != 0 in steer mode 4ws steers the axles separately: `DriveModel.axle_angles(v, vy, wz)` (axles at +-L/2: tan front = (vy + wz L/2)/v, tan rear = (vy - wz L/2)/v, each clamped to the 15.84 deg lock). wz = 0 is pure crab: heading constant, travel at most 15.8 deg off it (0.28 m sideways per m forward; a 0.6 m sidestep costs about 2.1 m). Throttle is for the path speed hypot(v, vy); heading hold is skipped while crabbing.
+- `Control.steer_channels(s1, s2)` (per-channel values; steer() and stop() clear it). Physical -> channel mapping follows drive_setup `s1_axle` (S1 = physical rear today).
+- Odometry: slip angle from the S1/S2 readback (`axle_values_from_pulses`, `DriveModel.slip_angle`), x/y integrate along heading + beta, `/wheel/odometry` twist now carries vy (the EKF already fuses vy). Only with allow_crab.
+- Safety reflex: the corridor is checked along the travel direction (points turned by beta, box seen from that side); beta = 0 is the old rule exactly.
+- Tests: robot_hardware 43 (5 new: angles, pulse round trip incl. s1_axle, mode hold, crab odometry, reflex direction); drive_dashboard + runbook 39 pass. `johnny/diagnostics/crab_test.py` (--air direction check, drive test with odometry/EKF report). **J40** for Johnny tonight.
+- For the passing planner (fuzzy-dahl): command crab as cmd_vel (v, vy, 0) with base_node allow_crab:=true; mixed (v, vy, wz) also works. Not yet in the CoppeliaSim bridge or the Event 4 launch line.
+
+- Claude (laptop T1) checkpoint 2026-12-09 ~18:30 (resume run, asked by the laptop planner). **Merged** origin/sim/event3 into johnny/dev (62b95b6; TASKS / SHARED_NOTES / events_car.launch conflicts kept both sides; test_events_launch 5 pass). **Reviewed crab e213684, no logic bug found:** (1) S1 = physical rear mapping is consistent in base_node (s1, s2 = pr, pf) and axle_values_from_pulses (returns ch2, ch1), round-trip test uses the real drive_setup.json (s1_axle rear); the physical channel direction still needs J40 --air. (2) Reverse crab: v -0.5, vy +0.1 -> wheels -11.3 deg (point right), rolls back-left; odometry dx -0.49, dy +0.098 and twist signs correct; reflex uses the reverse cap (beta 0). (3) allow_crab false: clear_along(0) = the old corridor, odometry beta 0.0, twist vy 0.0; the only difference was the cmd clamp v*max/|v| (1 ulp off max_speed in ~5 % of over-limit commands) -> **fixed: vy == 0 uses the old clamp exactly** (base_node, robot_hardware 43 pass). (4) crab_test.py is safe (asks before arming, disarms in finally, zero cmd while waiting for answers), but **J40 lacked the start step**: added `NO_DASHBOARD=1 start_all.sh` first (without the LiDAR the stale-scan reflex blocks all forward motion and --air would look like a failure; the dashboard holds the Nucleo port). Real-config numbers: 0.6 m/s at 15 deg -> both axles 14.9 deg, values -0.943 / +0.943. **Next:** J40 on the car. **Uncommitted:** none (the planner's untracked lidar_spine/ + hunter_modes files untouched).
+
+## 2026-12-09 21:10 - Event 3 camera gate (LiDAR + camera with confidence), default off (laptop planner, Johnny's design)
+
+Johnny 19:20: fuse LiDAR and cameras with confidence levels. A camera box the LiDAR does not see is false in the open (open grass, people around, bushes far). Trust it more when a cinder block stands in front of it. A still object behind a block top = a robot. (match2d says fusion adds nothing to the Evader vs strong_hybrid (19:10); Johnny chose to build it anyway. It matters most for our Hunter, whose 0.163 m LiDAR cannot see a robot behind an 8 in block.)
+
+New `robot_perception/camera_gate.py` (`CameraGate`, pure Python, 7 tests):
+- **LiDAR-confirmed box (high):** nothing is added, the LiDAR track already goes to the event code.
+- **Open line of sight, no LiDAR (medium):** dropped (`open_dropped` count).
+- **Ray crosses a known block/post before the box (high):** after 2 consistent frames within 0.5 s, track `cam_occluded` at the camera estimate.
+- **Still robot behind a block (high, better range):** >= 4 occluded rays over >= 0.3 m of our lens travel whose least-squares crossing misses by < 0.12 m rms and lies within 1 m behind that block -> track `cam_hidden_<n>` there (v = 0). A far tree (parallel bearings) and a walking person (no common crossing) do not pass (tested).
+- Tracks are held 1 s and kept >= 0.25 m off the block face, so the Hunter/Evader block filter (0.1 m margin) does not drop them as a block face.
+
+Wiring: `GameCore.camera_gate` / `add_camera` / `pose` (camera tracks joined to the LiDAR tracks before `seen` goes relative; robot_bringup test_game +1). `game_adapter` params `camera_gate` (false), `camera_blocks_file`, `camera_block_layout` ('' = both coin-flip layouts) + the U posts as occluders; it subscribes to /perception/camera_detections and logs `camera gate counts` every 5 s. `game_car.launch.py` args `camera_gate camera_weights camera_block_layout camera_target_height_m (0.30) camera_confidence (0.25)`. With camera_gate:=true it also starts `opponent_detector_node`. The range of a box whose base is hidden comes from its top and the assumed height; the crossing fixes the range of a still robot.
+
+**Missing before it can run:** the YOLO weights (opp4_n640, desktop `_scratch/robot_detect`) exported for the Pi (NCNN) and copied there; ultralytics on the Pi (unchecked, the Pi was offline at 21:00). The detector was never tested in daylight or on a real robot through our own camera. J41 (Thu early morning, daylight) checks speed and false alarms. Not on the dashboard until J41 passes.
 ## 2026-12-09 20:30 - Trader block risk sweep: blind / wrong layout lose nothing (desktop Claude)
 
 trader2d realcar `fri`, seeds 0-39, traffic on+off, arms a (proposal told) / b (blind) / c (proposal moved 2 m in, rotated 45 deg, Trader told proposal) / d (same, blind): **no difference in any arm** (4 trades + exit 40/40, 0 own contacts, 0 timeouts, p = 1.0); traffic-on `passed` 38/40 vs 37/40 for rot45 (routed contacts 7 vs 10, the dumb traders). Blocks 6-9 m out never touch the Trader's prestage/departure logic. Open: a block beside a post (only the stress `loop` seed 14 shows the blind hit). Runbook section 4: pick `none` when the layout is not proposal/unknown. New: trader2d `event4_blocks('proposal@in2'|'@rot45')` transforms and `TraderConfig.told_blocks`, realcar `--told/--blind` (defaults unchanged); data in johnny/test_logs/2026-12-09_trader2d_block_risk/. No TASKS row: no loss class. Codex C11 NOT launched by me (peer-relayed approval is not Johnny's; see my message).

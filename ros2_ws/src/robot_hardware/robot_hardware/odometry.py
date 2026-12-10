@@ -13,9 +13,14 @@ def wrap16(delta):
 
 
 class WheelOdometry:
-    def __init__(self, counts_per_m, forward_sign, slip_ratio=0.10, max_dt=0.5):
+    def __init__(self, counts_per_m, forward_sign, slip_ratio=0.10, max_dt=0.5, encoder='both'):
+        """encoder: 'both' (default: slip rule over E1/E2), or 'e1' / 'e2' to trust one axle only
+        (drive_setup odom_encoder; used while the other encoder is broken, 2026-12-09: E2 A/B shorted)."""
         if counts_per_m <= 0 or forward_sign not in (-1, 1):
             raise ValueError('bad encoder scale or sign')
+        if encoder not in ('both', 'e1', 'e2'):
+            raise ValueError(f'bad odom encoder {encoder!r}: use both, e1 or e2')
+        self.encoder = encoder
         self.cpm = float(counts_per_m)
         self.sign = forward_sign
         self.slip_ratio = slip_ratio
@@ -23,6 +28,7 @@ class WheelOdometry:
         self.prev = None  # (t, e1, e2)
         self.x = self.y = self.yaw = 0.0
         self.v = self.wz = 0.0
+        self.beta = 0.0
         self.axle_speeds = (0.0, 0.0)
         self.slipping = False
 
@@ -30,9 +36,10 @@ class WheelOdometry:
         self.prev = None
         self.v = self.wz = 0.0
 
-    def update(self, t, e1, e2, delta, model):
-        """t: seconds (line arrival), e1/e2: raw counts, delta: axle angle (rad, + left).
-        Returns True when a new speed estimate was produced."""
+    def update(self, t, e1, e2, delta, model, beta=0.0):
+        """t: seconds (line arrival), e1/e2: raw counts, delta: axle angle (rad, + left), beta: direction of travel
+        off the heading (crab, rad, + left; 0 = opposite phase). Returns True when a new speed estimate was produced."""
+        self.beta = beta
         if self.prev is None or not 0 < t - self.prev[0] <= self.max_dt:
             self.prev = (t, e1, e2)
             self.v = self.wz = 0.0
@@ -42,11 +49,15 @@ class WheelOdometry:
         v2 = self.sign * wrap16(e2 - self.prev[2]) / self.cpm / dt
         self.prev = (t, e1, e2)
         self.axle_speeds = (v1, v2)
-        big = max(abs(v1), abs(v2))
-        self.slipping = big > 0.05 and abs(v1 - v2) > self.slip_ratio * big
-        v = min(v1, v2, key=abs) if self.slipping else (v1 + v2) / 2
+        if self.encoder == 'both':
+            big = max(abs(v1), abs(v2))
+            self.slipping = big > 0.05 and abs(v1 - v2) > self.slip_ratio * big
+            v = min(v1, v2, key=abs) if self.slipping else (v1 + v2) / 2
+        else:  # one axle only: no slip check possible
+            self.slipping = False
+            v = v1 if self.encoder == 'e1' else v2
         wz = model.yaw_rate(v, delta)
-        mid = self.yaw + wz * dt / 2
+        mid = self.yaw + wz * dt / 2 + beta  # wheels roll along the travel direction: encoder speed = path speed
         self.x += v * math.cos(mid) * dt
         self.y += v * math.sin(mid) * dt
         self.yaw = math.atan2(math.sin(self.yaw + wz * dt), math.cos(self.yaw + wz * dt))
@@ -59,6 +70,17 @@ class WheelOdometry:
         sv = 0.02 + 0.01 * abs(self.v) + (0.1 * abs(self.v) if self.slipping else 0.0)
         sw = 0.05 + 0.1 * abs(self.v)
         return sv * sv, sw * sw
+
+
+def axle_values_from_pulses(s1, s2, setup):
+    """Board readback pulses -> (physical front, physical rear) axle values in steering units (crab odometry).
+    Equal values = opposite phase. S1 is on the physical rear when drive_setup s1_axle == 'rear'. None if disarmed."""
+    if not s1 or not s2:
+        return None
+    travel = setup['travel_us']
+    ch1 = (s1 - setup['front_center_us']) / (travel * setup['front'])
+    ch2 = (s2 - setup['rear_center_us']) / (travel * setup['rear'])
+    return (ch2, ch1) if setup.get('s1_axle', 'front') == 'rear' else (ch1, ch2)
 
 
 def steering_from_pulses(s1, s2, setup, mode='4ws'):
