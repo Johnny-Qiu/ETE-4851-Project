@@ -1,0 +1,8306 @@
+[
+ {
+  "seed": 0,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 47,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 31,
+   "front": 0
+  },
+  "crab_s": 2.1,
+  "longest_stall": [
+   246.16,
+   203.84,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.356,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_1",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 54.15999999999902,
+  "last_states": [
+   [
+    151.8,
+    "DOCK",
+    ""
+   ],
+   [
+    157.3,
+    "BEEP",
+    ""
+   ],
+   [
+    157.8,
+    "UNDOCK",
+    ""
+   ],
+   [
+    161.6,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    162.1,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    165.2,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    165.7,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    169.0,
+    "DEPART_CLEAR_STOP",
+    "pullout destination is behind"
+   ],
+   [
+    169.5,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    169.5,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    193.6,
+    "WAIT_POST",
+    "post occupied, waiting off its departure path"
+   ],
+   [
+    218.6,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 1,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 104,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 91,
+   "front": 0
+  },
+  "crab_s": 3.9,
+  "longest_stall": [
+   249.88,
+   200.12,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.204,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_1",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 53.51999999999904,
+  "last_states": [
+   [
+    155.3,
+    "DOCK",
+    ""
+   ],
+   [
+    160.7,
+    "BEEP",
+    ""
+   ],
+   [
+    161.2,
+    "UNDOCK",
+    ""
+   ],
+   [
+    165.0,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    165.5,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    168.6,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    169.1,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    172.4,
+    "DEPART_CLEAR_STOP",
+    "pullout destination is behind"
+   ],
+   [
+    172.9,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    172.9,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    196.9,
+    "WAIT_POST",
+    "post occupied, waiting off its departure path"
+   ],
+   [
+    222.0,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 2,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_2",
+   "post_3",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 482,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 463,
+   "front": 0
+  },
+  "crab_s": 19.5,
+  "longest_stall": [
+   267.08,
+   182.92,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.216,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_1",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 54.35999999999902,
+  "last_states": [
+   [
+    158.6,
+    "DOCK",
+    ""
+   ],
+   [
+    162.6,
+    "BEEP",
+    ""
+   ],
+   [
+    163.2,
+    "UNDOCK",
+    ""
+   ],
+   [
+    166.9,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    167.4,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    170.5,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    171.0,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    174.3,
+    "DEPART_CLEAR_STOP",
+    "pullout destination is behind"
+   ],
+   [
+    174.8,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    174.9,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    198.9,
+    "WAIT_POST",
+    "post occupied, waiting off its departure path"
+   ],
+   [
+    223.9,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 3,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_2",
+   "post_4",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 85,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 69,
+   "front": 0
+  },
+  "crab_s": 3.6,
+  "longest_stall": [
+   268.52,
+   181.48,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.058,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_1",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 11.719999999999926,
+  "last_states": [
+   [
+    164.0,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    164.5,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    167.6,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    168.1,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    171.4,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    173.1,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    173.6,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    173.7,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    181.3,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    189.1,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    194.4,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    219.5,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 4,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_4",
+   "post_2",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 269,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 269,
+   "front": 0
+  },
+  "crab_s": 10.4,
+  "longest_stall": [
+   244.32,
+   205.68,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.344,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_1",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 91.00000000000303,
+  "last_states": [
+   [
+    156.9,
+    "BEEP",
+    ""
+   ],
+   [
+    157.4,
+    "UNDOCK",
+    ""
+   ],
+   [
+    161.2,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    161.7,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    164.8,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    165.3,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    168.6,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    170.3,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    170.8,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    170.9,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    183.8,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    208.9,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 5,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 107,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 96,
+   "front": 0
+  },
+  "crab_s": 4.6,
+  "longest_stall": [
+   260.4,
+   189.6,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.521,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_1",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 54.23999999999902,
+  "last_states": [
+   [
+    165.7,
+    "DOCK",
+    ""
+   ],
+   [
+    171.1,
+    "BEEP",
+    ""
+   ],
+   [
+    171.6,
+    "UNDOCK",
+    ""
+   ],
+   [
+    175.4,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    175.9,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    179.0,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    179.5,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    182.8,
+    "DEPART_CLEAR_STOP",
+    "pullout destination is behind"
+   ],
+   [
+    183.3,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    183.3,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    207.3,
+    "WAIT_POST",
+    "post occupied, waiting off its departure path"
+   ],
+   [
+    232.4,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 6,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_2",
+   "post_4",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 150,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 150,
+   "front": 0
+  },
+  "crab_s": 6.2,
+  "longest_stall": [
+   238.36,
+   211.64,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.293,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_1",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 11.639999999999928,
+  "last_states": [
+   [
+    159.0,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    159.5,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    162.6,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    163.1,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    166.4,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    168.2,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    168.7,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    168.8,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    173.6,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    181.0,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    189.2,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    214.2,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 7,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_4",
+   "post_2",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 289,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 285,
+   "front": 0
+  },
+  "crab_s": 11.7,
+  "longest_stall": [
+   233.84,
+   216.16,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.379,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_1",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 91.16000000000305,
+  "last_states": [
+   [
+    157.8,
+    "BEEP",
+    ""
+   ],
+   [
+    158.4,
+    "UNDOCK",
+    ""
+   ],
+   [
+    162.1,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    162.6,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    165.7,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    166.2,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    169.5,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    171.2,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    171.8,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    171.8,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    184.8,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    209.8,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 8,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 48,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 17,
+   "front": 0
+  },
+  "crab_s": 2.2,
+  "longest_stall": [
+   251.28,
+   198.72,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.514,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_1",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 54.599999999999014,
+  "last_states": [
+   [
+    156.4,
+    "DOCK",
+    ""
+   ],
+   [
+    161.8,
+    "BEEP",
+    ""
+   ],
+   [
+    162.4,
+    "UNDOCK",
+    ""
+   ],
+   [
+    166.1,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    166.6,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    169.7,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    170.2,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    173.5,
+    "DEPART_CLEAR_STOP",
+    "pullout destination is behind"
+   ],
+   [
+    174.0,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    174.1,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    198.2,
+    "WAIT_POST",
+    "post occupied, waiting off its departure path"
+   ],
+   [
+    223.2,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 9,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 504,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 491,
+   "front": 0
+  },
+  "crab_s": 20.4,
+  "longest_stall": [
+   265.52,
+   184.48,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.282,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_1",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 55.119999999999,
+  "last_states": [
+   [
+    159.9,
+    "DOCK",
+    ""
+   ],
+   [
+    165.3,
+    "BEEP",
+    ""
+   ],
+   [
+    165.8,
+    "UNDOCK",
+    ""
+   ],
+   [
+    169.6,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    170.1,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    173.2,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    173.7,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    177.0,
+    "DEPART_CLEAR_STOP",
+    "pullout destination is behind"
+   ],
+   [
+    177.5,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    177.5,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    201.6,
+    "WAIT_POST",
+    "post occupied, waiting off its departure path"
+   ],
+   [
+    226.6,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 0,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_1",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 32,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 22,
+   "front": 0
+  },
+  "crab_s": 1.6,
+  "longest_stall": [
+   233.16,
+   216.84,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.345,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_2",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 87.32000000000245,
+  "last_states": [
+   [
+    157.7,
+    "BEEP",
+    ""
+   ],
+   [
+    158.2,
+    "UNDOCK",
+    ""
+   ],
+   [
+    162.0,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    162.5,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    165.6,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    166.1,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    169.4,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    171.1,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    171.6,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    171.6,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    184.9,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    209.9,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 1,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_1",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 4,
+  "contacts": {
+   "counter (struck)": [
+    99.56,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 80,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 67,
+   "front": 0
+  },
+  "crab_s": 3.4,
+  "longest_stall": [
+   247.04,
+   202.96,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.0,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_2",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 87.80000000000253,
+  "last_states": [
+   [
+    160.8,
+    "BEEP",
+    ""
+   ],
+   [
+    161.3,
+    "UNDOCK",
+    ""
+   ],
+   [
+    165.1,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    165.6,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    168.7,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    169.2,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    172.5,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    174.3,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    174.8,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    174.8,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    188.0,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    213.0,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 2,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_3",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 104,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 99,
+   "front": 0
+  },
+  "crab_s": 4.0,
+  "longest_stall": [
+   313.8,
+   136.2,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.233,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_2",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 12.079999999999918,
+  "last_states": [
+   [
+    165.2,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    165.8,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    168.8,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    169.4,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    172.6,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    174.4,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    175.0,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    175.0,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    179.8,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    181.1,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    189.5,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    214.6,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 3,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 1,
+  "order": [
+   "post_1"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 7,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 7,
+   "front": 0
+  },
+  "crab_s": 0.0,
+  "longest_stall": [
+   95.44,
+   354.56,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.31,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_2",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 57,
+  "first_wait_s": 53.639999999999034,
+  "last_states": [
+   [
+    418.4,
+    "REORDER",
+    ""
+   ],
+   [
+    418.6,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    424.2,
+    "REORDER",
+    ""
+   ],
+   [
+    424.3,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    429.9,
+    "REORDER",
+    ""
+   ],
+   [
+    430.0,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    435.6,
+    "REORDER",
+    ""
+   ],
+   [
+    435.8,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    441.3,
+    "REORDER",
+    ""
+   ],
+   [
+    441.5,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    447.0,
+    "REORDER",
+    ""
+   ],
+   [
+    447.2,
+    "GO_TO_POST",
+    "prestage"
+   ]
+  ]
+ },
+ {
+  "seed": 4,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_4",
+   "post_1",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 140,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 133,
+   "front": 0
+  },
+  "crab_s": 5.8,
+  "longest_stall": [
+   250.64,
+   199.36,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.4,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_2",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 53.83999999999903,
+  "last_states": [
+   [
+    156.3,
+    "DOCK",
+    ""
+   ],
+   [
+    161.7,
+    "BEEP",
+    ""
+   ],
+   [
+    162.2,
+    "UNDOCK",
+    ""
+   ],
+   [
+    166.0,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    166.5,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    169.6,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    170.1,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    173.4,
+    "DEPART_CLEAR_STOP",
+    "pullout destination is behind"
+   ],
+   [
+    173.9,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    174.0,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    198.1,
+    "WAIT_POST",
+    "post occupied, waiting off its departure path"
+   ],
+   [
+    223.1,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 5,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_1",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 295,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 286,
+   "front": 0
+  },
+  "crab_s": 11.6,
+  "longest_stall": [
+   257.52,
+   192.48,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.146,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_2",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 91.00000000000303,
+  "last_states": [
+   [
+    171.7,
+    "BEEP",
+    ""
+   ],
+   [
+    172.2,
+    "UNDOCK",
+    ""
+   ],
+   [
+    176.0,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    176.5,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    179.6,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    180.1,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    183.4,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    185.2,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    185.7,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    185.7,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    199.0,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    224.0,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 6,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_4",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 159,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 147,
+   "front": 0
+  },
+  "crab_s": 6.6,
+  "longest_stall": [
+   244.12,
+   205.88,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.275,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_2",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 53.75999999999903,
+  "last_states": [
+   [
+    149.3,
+    "DOCK",
+    ""
+   ],
+   [
+    154.7,
+    "BEEP",
+    ""
+   ],
+   [
+    155.2,
+    "UNDOCK",
+    ""
+   ],
+   [
+    159.0,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    159.5,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    162.6,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    163.1,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    166.4,
+    "DEPART_CLEAR_STOP",
+    "pullout destination is behind"
+   ],
+   [
+    166.9,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    167.0,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    191.0,
+    "WAIT_POST",
+    "post occupied, waiting off its departure path"
+   ],
+   [
+    216.1,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 7,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_4",
+   "post_1",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 96,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 94,
+   "front": 0
+  },
+  "crab_s": 4.1,
+  "longest_stall": [
+   248.92,
+   201.08,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.061,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_2",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 53.91999999999903,
+  "last_states": [
+   [
+    154.3,
+    "DOCK",
+    ""
+   ],
+   [
+    159.8,
+    "BEEP",
+    ""
+   ],
+   [
+    160.4,
+    "UNDOCK",
+    ""
+   ],
+   [
+    164.1,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    164.6,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    167.7,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    168.2,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    171.5,
+    "DEPART_CLEAR_STOP",
+    "pullout destination is behind"
+   ],
+   [
+    172.0,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    172.1,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    196.2,
+    "WAIT_POST",
+    "post occupied, waiting off its departure path"
+   ],
+   [
+    221.2,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 8,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_1",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 44,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 34,
+   "front": 0
+  },
+  "crab_s": 2.0,
+  "longest_stall": [
+   304.68,
+   145.32,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.442,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_2",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 89.20000000000275,
+  "last_states": [
+   [
+    172.3,
+    "BEEP",
+    ""
+   ],
+   [
+    172.8,
+    "UNDOCK",
+    ""
+   ],
+   [
+    176.6,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    177.1,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    180.2,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    180.7,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    184.0,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    185.8,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    186.3,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    186.4,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    199.6,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    224.6,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 9,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_1",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 21,
+  "contacts": {
+   "counter (struck)": [
+    94.0,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 44,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 34,
+   "front": 0
+  },
+  "crab_s": 1.8,
+  "longest_stall": [
+   232.2,
+   217.8,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.0,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_2",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 98.56000000000421,
+  "last_states": [
+   [
+    156.8,
+    "BEEP",
+    ""
+   ],
+   [
+    157.4,
+    "UNDOCK",
+    ""
+   ],
+   [
+    161.1,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    161.6,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    164.7,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    165.2,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    168.5,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    170.3,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    170.8,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    170.9,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    184.1,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    209.1,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 0,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 21,
+  "contacts": {
+   "counter (struck)": [
+    96.2,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 89,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 69,
+   "front": 0
+  },
+  "crab_s": 3.5,
+  "longest_stall": [
+   251.8,
+   198.2,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.0,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_3",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 12.319999999999913,
+  "last_states": [
+   [
+    162.6,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    163.1,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    166.2,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    166.7,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    170.0,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    171.8,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    172.3,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    172.4,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    176.5,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    183.0,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    191.8,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    216.9,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 1,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 104,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 100,
+   "front": 0
+  },
+  "crab_s": 4.4,
+  "longest_stall": [
+   271.04,
+   178.96,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.154,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_3",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 11.479999999999931,
+  "last_states": [
+   [
+    165.0,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    165.5,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    168.8,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    170.6,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    171.1,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    171.1,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    175.4,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    181.6,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    185.7,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    193.6,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    198.3,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    223.3,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 2,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_2",
+   "post_1",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 49,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 35,
+   "front": 0
+  },
+  "crab_s": 2.2,
+  "longest_stall": [
+   252.12,
+   197.88,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.003,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_3",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 86.08000000000226,
+  "last_states": [
+   [
+    164.9,
+    "BEEP",
+    ""
+   ],
+   [
+    165.4,
+    "UNDOCK",
+    ""
+   ],
+   [
+    169.2,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    169.7,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    172.8,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    173.3,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    176.6,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    178.4,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    178.9,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    178.9,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    191.9,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    217.0,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 3,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 47,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 31,
+   "front": 0
+  },
+  "crab_s": 2.0,
+  "longest_stall": [
+   232.04,
+   217.96,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.346,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_3",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 0,
+  "first_wait_s": 87.0000000000024,
+  "last_states": [
+   [
+    116.8,
+    "BEEP",
+    ""
+   ],
+   [
+    117.3,
+    "UNDOCK",
+    ""
+   ],
+   [
+    121.0,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    121.6,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    124.6,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    125.2,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    128.4,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    130.3,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    130.8,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    130.8,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    143.8,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    168.9,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 4,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_4",
+   "post_2",
+   "post_1"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 97,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 96,
+   "front": 0
+  },
+  "crab_s": 3.8,
+  "longest_stall": [
+   196.04,
+   253.96,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.274,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_3",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 0,
+  "first_wait_s": 91.00000000000303,
+  "last_states": [
+   [
+    120.9,
+    "BEEP",
+    ""
+   ],
+   [
+    121.4,
+    "UNDOCK",
+    ""
+   ],
+   [
+    125.2,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    125.7,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    128.8,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    129.3,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    132.6,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    134.3,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    134.8,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    134.9,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    148.0,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    173.1,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 5,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 107,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 73,
+   "front": 0
+  },
+  "crab_s": 4.1,
+  "longest_stall": [
+   307.28,
+   142.72,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.211,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_3",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 11.99999999999992,
+  "last_states": [
+   [
+    170.2,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    170.8,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    174.0,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    175.8,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    176.4,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    176.4,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    181.1,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    190.7,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    194.7,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    202.9,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    207.2,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    232.3,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 6,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 157,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 157,
+   "front": 0
+  },
+  "crab_s": 6.5,
+  "longest_stall": [
+   188.28,
+   261.72,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.193,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_3",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 0,
+  "first_wait_s": 86.48000000000232,
+  "last_states": [
+   [
+    112.4,
+    "BEEP",
+    ""
+   ],
+   [
+    112.9,
+    "UNDOCK",
+    ""
+   ],
+   [
+    116.6,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    117.2,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    120.2,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    120.8,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    124.0,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    125.8,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    126.4,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    126.4,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    139.5,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    164.5,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 7,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_4",
+   "post_2",
+   "post_1"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 123,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 123,
+   "front": 0
+  },
+  "crab_s": 5.1,
+  "longest_stall": [
+   203.48,
+   246.52,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.379,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_3",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 0,
+  "first_wait_s": 91.16000000000305,
+  "last_states": [
+   [
+    117.4,
+    "BEEP",
+    ""
+   ],
+   [
+    117.9,
+    "UNDOCK",
+    ""
+   ],
+   [
+    121.7,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    122.2,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    125.3,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    125.8,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    129.1,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    130.9,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    131.4,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    131.5,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    144.7,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    169.8,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 8,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 43,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 24,
+   "front": 0
+  },
+  "crab_s": 2.0,
+  "longest_stall": [
+   353.76,
+   96.24,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.34,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_3",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 12.559999999999908,
+  "last_states": [
+   [
+    170.4,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    170.9,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    174.2,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    175.8,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    176.4,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    176.4,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    180.9,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    188.1,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    192.1,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    200.3,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    204.7,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    229.8,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 9,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 2,
+  "struck_steps": 19,
+  "contacts": {
+   "counter (routed)": [
+    96.64,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (struck)": [
+    96.72,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 25,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 15,
+   "front": 0
+  },
+  "crab_s": 1.4,
+  "longest_stall": [
+   236.96,
+   136.68,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.0,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_3",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 12.9599999999999,
+  "last_states": [
+   [
+    160.9,
+    "BEEP",
+    ""
+   ],
+   [
+    161.4,
+    "UNDOCK",
+    ""
+   ],
+   [
+    165.2,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    165.7,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    168.8,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    169.3,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    172.6,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    174.3,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    174.8,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    174.9,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    187.9,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    213.0,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 0,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_1",
+   "post_2"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 32,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 22,
+   "front": 0
+  },
+  "crab_s": 1.6,
+  "longest_stall": [
+   214.24,
+   235.76,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.345,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_4",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 0,
+  "first_wait_s": 87.32000000000245,
+  "last_states": [
+   [
+    114.7,
+    "BEEP",
+    ""
+   ],
+   [
+    115.2,
+    "UNDOCK",
+    ""
+   ],
+   [
+    119.0,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    119.5,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    122.6,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    123.1,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    126.4,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    128.2,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    128.7,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    128.7,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    141.7,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    166.8,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 1,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_1",
+   "post_2"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 22,
+  "contacts": {
+   "counter (struck)": [
+    99.44,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 93,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 90,
+   "front": 0
+  },
+  "crab_s": 3.9,
+  "longest_stall": [
+   194.16,
+   255.84,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.0,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_4",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 0,
+  "first_wait_s": 87.80000000000253,
+  "last_states": [
+   [
+    118.2,
+    "BEEP",
+    ""
+   ],
+   [
+    118.7,
+    "UNDOCK",
+    ""
+   ],
+   [
+    122.4,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    123.0,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    126.0,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    126.6,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    129.8,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    131.6,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    132.1,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    132.2,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    145.2,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    170.2,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 2,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_2",
+   "post_1",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 49,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 35,
+   "front": 0
+  },
+  "crab_s": 2.2,
+  "longest_stall": [
+   188.72,
+   261.28,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.003,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_4",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 0,
+  "first_wait_s": 86.08000000000226,
+  "last_states": [
+   [
+    113.4,
+    "BEEP",
+    ""
+   ],
+   [
+    114.0,
+    "UNDOCK",
+    ""
+   ],
+   [
+    117.7,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    118.2,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    121.3,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    121.8,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    125.1,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    126.9,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    127.4,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    127.5,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    140.7,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    165.7,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 3,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_2",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 47,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 31,
+   "front": 0
+  },
+  "crab_s": 2.0,
+  "longest_stall": [
+   246.08,
+   203.92,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.346,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_4",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 87.0000000000024,
+  "last_states": [
+   [
+    160.0,
+    "BEEP",
+    ""
+   ],
+   [
+    160.6,
+    "UNDOCK",
+    ""
+   ],
+   [
+    164.3,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    164.8,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    167.9,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    168.4,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    171.7,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    173.5,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    174.0,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    174.1,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    187.3,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    212.4,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 4,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_2",
+   "post_1",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 117,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 102,
+   "front": 0
+  },
+  "crab_s": 5.0,
+  "longest_stall": [
+   255.04,
+   194.96,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.198,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_4",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 11.439999999999932,
+  "last_states": [
+   [
+    172.8,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    173.4,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    176.6,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    178.4,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    179.0,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    179.0,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    183.3,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    189.8,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    194.0,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    202.0,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    206.8,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    231.8,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 5,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_1",
+   "post_2"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 109,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 106,
+   "front": 0
+  },
+  "crab_s": 4.5,
+  "longest_stall": [
+   193.84,
+   256.16,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.146,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_4",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 0,
+  "first_wait_s": 91.00000000000303,
+  "last_states": [
+   [
+    117.5,
+    "BEEP",
+    ""
+   ],
+   [
+    118.0,
+    "UNDOCK",
+    ""
+   ],
+   [
+    121.8,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    122.3,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    125.4,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    125.9,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    129.2,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    131.0,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    131.5,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    131.5,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    144.5,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    169.6,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 6,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_2",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 438,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 438,
+   "front": 0
+  },
+  "crab_s": 16.9,
+  "longest_stall": [
+   235.2,
+   214.8,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.193,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_4",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 86.48000000000232,
+  "last_states": [
+   [
+    159.6,
+    "BEEP",
+    ""
+   ],
+   [
+    160.2,
+    "UNDOCK",
+    ""
+   ],
+   [
+    163.9,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    164.4,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    167.5,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    168.0,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    171.3,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    173.1,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    173.6,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    173.7,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    186.8,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    211.9,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 7,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_2",
+   "post_1",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 97,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 96,
+   "front": 0
+  },
+  "crab_s": 3.7,
+  "longest_stall": [
+   263.84,
+   186.16,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.049,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_4",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 1,
+  "first_wait_s": 11.599999999999929,
+  "last_states": [
+   [
+    168.0,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    168.5,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    171.8,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    173.5,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    174.0,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    174.1,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    178.7,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    188.6,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    192.7,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    200.8,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    205.2,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    230.3,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 8,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_1",
+   "post_2"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 44,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 34,
+   "front": 0
+  },
+  "crab_s": 2.0,
+  "longest_stall": [
+   194.8,
+   255.2,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.442,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_4",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 0,
+  "first_wait_s": 89.20000000000275,
+  "last_states": [
+   [
+    118.7,
+    "BEEP",
+    ""
+   ],
+   [
+    119.2,
+    "UNDOCK",
+    ""
+   ],
+   [
+    123.0,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    123.5,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    126.6,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    127.1,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    130.4,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    132.2,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    132.7,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    132.8,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    145.8,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    170.8,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 9,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_1",
+   "post_2"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 21,
+  "contacts": {
+   "counter (struck)": [
+    94.0,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 44,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 34,
+   "front": 0
+  },
+  "crab_s": 1.8,
+  "longest_stall": [
+   305.4,
+   144.6,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.0,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_4",
+  "mode": "fri_pass_v5",
+  "arm": "base",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 0,
+  "first_wait_s": 141.32000000000616,
+  "last_states": [
+   [
+    114.2,
+    "BEEP",
+    ""
+   ],
+   [
+    114.8,
+    "UNDOCK",
+    ""
+   ],
+   [
+    118.5,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    119.0,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    122.1,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    122.6,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    125.9,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    127.7,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    128.2,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    128.3,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    141.3,
+    "WAIT_POST",
+    "post occupied, waiting here"
+   ],
+   [
+    166.4,
+    "GO_TO_POST",
+    ""
+   ]
+  ]
+ },
+ {
+  "seed": 0,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 261.4,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 47,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 31,
+   "front": 0
+  },
+  "crab_s": 2.1,
+  "longest_stall": [
+   54.76,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.355,
+  "invalid_beeps": [],
+  "beep_gap": 0.379,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_1",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 241.23999999998628,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 54.15999999999902,
+  "last_states": [
+   [
+    239.7,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    241.2,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    241.8,
+    "UNDOCK",
+    ""
+   ],
+   [
+    245.7,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    246.2,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    249.3,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    249.8,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    253.1,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    255.4,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    255.9,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    255.9,
+    "EXIT",
+    ""
+   ],
+   [
+    261.4,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 1,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 265.08,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 104,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 91,
+   "front": 0
+  },
+  "crab_s": 3.9,
+  "longest_stall": [
+   54.12,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.204,
+  "invalid_beeps": [],
+  "beep_gap": 0.375,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_1",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 244.95999999998554,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 53.51999999999904,
+  "last_states": [
+   [
+    243.3,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    245.0,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    245.5,
+    "UNDOCK",
+    ""
+   ],
+   [
+    249.4,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    249.9,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    253.0,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    253.5,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    256.8,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    259.0,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    259.6,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    259.6,
+    "EXIT",
+    ""
+   ],
+   [
+    265.1,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 2,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 272.48,
+  "trades": 3,
+  "order": [
+   "post_2",
+   "post_3",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 482,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 463,
+   "front": 0
+  },
+  "crab_s": 19.5,
+  "longest_stall": [
+   54.96,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.216,
+  "invalid_beeps": [],
+  "beep_gap": 0.378,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_1",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 251.2399999999843,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 54.35999999999902,
+  "last_states": [
+   [
+    249.4,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    251.2,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    251.8,
+    "UNDOCK",
+    ""
+   ],
+   [
+    256.0,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    256.5,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    259.6,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    260.1,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    263.4,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    266.1,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    266.6,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    266.7,
+    "EXIT",
+    ""
+   ],
+   [
+    272.5,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 3,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 263.4,
+  "trades": 3,
+  "order": [
+   "post_2",
+   "post_4",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 85,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 69,
+   "front": 0
+  },
+  "crab_s": 3.6,
+  "longest_stall": [
+   195.04,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.058,
+  "invalid_beeps": [],
+  "beep_gap": 0.425,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_1",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 238.99999999998673,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 11.719999999999926,
+  "last_states": [
+   [
+    235.0,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    239.0,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    239.5,
+    "UNDOCK",
+    ""
+   ],
+   [
+    246.3,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    246.8,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    249.9,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    250.4,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    253.7,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    256.8,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    257.3,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    257.3,
+    "EXIT",
+    ""
+   ],
+   [
+    263.4,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 4,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 249.64,
+  "trades": 3,
+  "order": [
+   "post_4",
+   "post_2",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 269,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 269,
+   "front": 0
+  },
+  "crab_s": 10.4,
+  "longest_stall": [
+   184.44,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.344,
+  "invalid_beeps": [],
+  "beep_gap": 0.381,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_1",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 228.43999999998883,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 91.00000000000303,
+  "last_states": [
+   [
+    226.6,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    228.4,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    229.0,
+    "UNDOCK",
+    ""
+   ],
+   [
+    233.2,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    233.7,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    236.8,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    237.3,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    240.7,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    243.4,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    243.9,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    244.0,
+    "EXIT",
+    ""
+   ],
+   [
+    249.6,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 5,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 275.64,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 107,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 96,
+   "front": 0
+  },
+  "crab_s": 4.6,
+  "longest_stall": [
+   54.84,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.357,
+  "invalid_beeps": [],
+  "beep_gap": 0.381,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_1",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 255.47999999998345,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 54.23999999999902,
+  "last_states": [
+   [
+    253.9,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    255.5,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    256.0,
+    "UNDOCK",
+    ""
+   ],
+   [
+    260.0,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    260.5,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    263.5,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    264.0,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    267.3,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    269.6,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    270.1,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    270.2,
+    "EXIT",
+    ""
+   ],
+   [
+    275.6,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 6,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 254.44,
+  "trades": 3,
+  "order": [
+   "post_2",
+   "post_4",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 150,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 150,
+   "front": 0
+  },
+  "crab_s": 6.2,
+  "longest_stall": [
+   189.8,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.293,
+  "invalid_beeps": [],
+  "beep_gap": 0.376,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_1",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 233.67999999998779,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 11.639999999999928,
+  "last_states": [
+   [
+    231.8,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    233.7,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    234.2,
+    "UNDOCK",
+    ""
+   ],
+   [
+    238.4,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    238.9,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    242.0,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    242.5,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    245.5,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    248.2,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    248.7,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    248.7,
+    "EXIT",
+    ""
+   ],
+   [
+    254.4,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 7,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 250.36,
+  "trades": 3,
+  "order": [
+   "post_4",
+   "post_2",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 289,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 285,
+   "front": 0
+  },
+  "crab_s": 11.7,
+  "longest_stall": [
+   185.4,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.355,
+  "invalid_beeps": [],
+  "beep_gap": 0.378,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_1",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 229.15999999998868,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 91.16000000000305,
+  "last_states": [
+   [
+    227.3,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    229.2,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    229.7,
+    "UNDOCK",
+    ""
+   ],
+   [
+    233.9,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    234.4,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    237.4,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    238.0,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    241.4,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    244.1,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    244.6,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    244.7,
+    "EXIT",
+    ""
+   ],
+   [
+    250.4,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 8,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 266.4,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 48,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 17,
+   "front": 0
+  },
+  "crab_s": 2.2,
+  "longest_stall": [
+   55.2,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.35,
+  "invalid_beeps": [],
+  "beep_gap": 0.375,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_1",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 246.35999999998526,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 54.599999999999014,
+  "last_states": [
+   [
+    244.7,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    246.4,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    246.9,
+    "UNDOCK",
+    ""
+   ],
+   [
+    250.8,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    251.3,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    254.4,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    254.9,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    258.2,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    260.4,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    260.9,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    260.9,
+    "EXIT",
+    ""
+   ],
+   [
+    266.4,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 9,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 270.6,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 504,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 491,
+   "front": 0
+  },
+  "crab_s": 20.4,
+  "longest_stall": [
+   55.72,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.282,
+  "invalid_beeps": [],
+  "beep_gap": 0.376,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_1",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 249.55999999998463,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 55.119999999999,
+  "last_states": [
+   [
+    247.8,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    249.6,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    250.1,
+    "UNDOCK",
+    ""
+   ],
+   [
+    254.2,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    254.7,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    257.8,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    258.3,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    261.6,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    264.3,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    264.8,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    264.9,
+    "EXIT",
+    ""
+   ],
+   [
+    270.6,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 0,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 247.36,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_1",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 32,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 22,
+   "front": 0
+  },
+  "crab_s": 1.6,
+  "longest_stall": [
+   99.68,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.345,
+  "invalid_beeps": [],
+  "beep_gap": 0.561,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_2",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 227.519999999989,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 87.32000000000245,
+  "last_states": [
+   [
+    226.0,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    227.5,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    228.0,
+    "UNDOCK",
+    ""
+   ],
+   [
+    231.8,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    232.4,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    235.4,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    236.0,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    239.2,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    241.4,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    241.9,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    242.0,
+    "EXIT",
+    ""
+   ],
+   [
+    247.4,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 1,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 252.0,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_1",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 4,
+  "contacts": {
+   "counter (struck)": [
+    99.56,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 80,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 67,
+   "front": 0
+  },
+  "crab_s": 3.4,
+  "longest_stall": [
+   102.4,
+   24.6,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.0,
+  "invalid_beeps": [],
+  "beep_gap": 0.375,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_2",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 231.35999999998825,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 87.80000000000253,
+  "last_states": [
+   [
+    228.8,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    231.4,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    231.9,
+    "UNDOCK",
+    ""
+   ],
+   [
+    235.9,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    236.4,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    239.5,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    240.0,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    243.3,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    245.8,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    246.3,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    246.4,
+    "EXIT",
+    ""
+   ],
+   [
+    252.0,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 2,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 252.96,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_3",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 104,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 99,
+   "front": 0
+  },
+  "crab_s": 4.0,
+  "longest_stall": [
+   190.12,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.233,
+  "invalid_beeps": [],
+  "beep_gap": 0.383,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_2",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 232.599999999988,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 12.079999999999918,
+  "last_states": [
+   [
+    230.2,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    232.6,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    233.1,
+    "UNDOCK",
+    ""
+   ],
+   [
+    237.1,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    237.6,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    240.6,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    241.2,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    244.4,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    246.8,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    247.3,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    247.4,
+    "EXIT",
+    ""
+   ],
+   [
+    253.0,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 3,
+  "result": "timeout",
+  "exited": false,
+  "time_s": 450.0,
+  "trades": 1,
+  "order": [
+   "post_1"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 7,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 7,
+   "front": 0
+  },
+  "crab_s": 0.0,
+  "longest_stall": [
+   95.44,
+   354.56,
+   "GO_TO_POST"
+  ],
+  "min_other_gap_m": 0.31,
+  "invalid_beeps": [],
+  "beep_gap": null,
+  "blocked_at_beep": null,
+  "back_s": 0.0,
+  "post": "post_2",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": null,
+  "attempts": 0,
+  "reorders": 57,
+  "first_wait_s": 53.639999999999034,
+  "last_states": [
+   [
+    418.4,
+    "REORDER",
+    ""
+   ],
+   [
+    418.6,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    424.2,
+    "REORDER",
+    ""
+   ],
+   [
+    424.3,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    429.9,
+    "REORDER",
+    ""
+   ],
+   [
+    430.0,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    435.6,
+    "REORDER",
+    ""
+   ],
+   [
+    435.8,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    441.3,
+    "REORDER",
+    ""
+   ],
+   [
+    441.5,
+    "GO_TO_POST",
+    "prestage"
+   ],
+   [
+    447.0,
+    "REORDER",
+    ""
+   ],
+   [
+    447.2,
+    "GO_TO_POST",
+    "prestage"
+   ]
+  ]
+ },
+ {
+  "seed": 4,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 265.96,
+  "trades": 3,
+  "order": [
+   "post_4",
+   "post_1",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 140,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 133,
+   "front": 0
+  },
+  "crab_s": 5.8,
+  "longest_stall": [
+   54.44,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.354,
+  "invalid_beeps": [],
+  "beep_gap": 0.379,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_2",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 245.7199999999854,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 53.83999999999903,
+  "last_states": [
+   [
+    244.1,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    245.7,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    246.2,
+    "UNDOCK",
+    ""
+   ],
+   [
+    250.2,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    250.7,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    253.8,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    254.3,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    257.6,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    259.9,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    260.4,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    260.5,
+    "EXIT",
+    ""
+   ],
+   [
+    266.0,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 5,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 262.2,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_1",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 295,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 286,
+   "front": 0
+  },
+  "crab_s": 11.6,
+  "longest_stall": [
+   199.56,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.146,
+  "invalid_beeps": [],
+  "beep_gap": 0.376,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_2",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 241.79999999998617,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 91.00000000000303,
+  "last_states": [
+   [
+    239.4,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    241.8,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    242.3,
+    "UNDOCK",
+    ""
+   ],
+   [
+    246.3,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    246.8,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    249.9,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    250.4,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    253.7,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    256.1,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    256.6,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    256.6,
+    "EXIT",
+    ""
+   ],
+   [
+    262.2,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 6,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 259.24,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_4",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 159,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 147,
+   "front": 0
+  },
+  "crab_s": 6.6,
+  "longest_stall": [
+   54.36,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.275,
+  "invalid_beeps": [],
+  "beep_gap": 0.38,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_2",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 239.1999999999867,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 53.75999999999903,
+  "last_states": [
+   [
+    237.6,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    239.2,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    239.7,
+    "UNDOCK",
+    ""
+   ],
+   [
+    243.6,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    244.2,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    247.2,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    247.7,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    251.0,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    253.2,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    253.7,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    253.8,
+    "EXIT",
+    ""
+   ],
+   [
+    259.2,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 7,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 264.24,
+  "trades": 3,
+  "order": [
+   "post_4",
+   "post_1",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 96,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 94,
+   "front": 0
+  },
+  "crab_s": 4.1,
+  "longest_stall": [
+   54.52,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.061,
+  "invalid_beeps": [],
+  "beep_gap": 0.375,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_2",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 244.03999999998572,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 53.91999999999903,
+  "last_states": [
+   [
+    242.4,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    244.0,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    244.6,
+    "UNDOCK",
+    ""
+   ],
+   [
+    248.5,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    249.0,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    252.1,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    252.6,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    255.9,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    258.2,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    258.7,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    258.8,
+    "EXIT",
+    ""
+   ],
+   [
+    264.2,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 8,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 263.24,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_1",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 44,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 34,
+   "front": 0
+  },
+  "crab_s": 2.0,
+  "longest_stall": [
+   103.64,
+   24.6,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.356,
+  "invalid_beeps": [],
+  "beep_gap": 0.381,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_2",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 242.87999999998596,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 89.20000000000275,
+  "last_states": [
+   [
+    240.5,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    242.9,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    243.4,
+    "UNDOCK",
+    ""
+   ],
+   [
+    247.4,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    247.9,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    251.0,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    251.5,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    254.8,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    257.1,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    257.6,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    257.7,
+    "EXIT",
+    ""
+   ],
+   [
+    263.2,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 9,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 248.52,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_1",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 21,
+  "contacts": {
+   "counter (struck)": [
+    94.0,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 44,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 34,
+   "front": 0
+  },
+  "crab_s": 1.8,
+  "longest_stall": [
+   99.16,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.0,
+  "invalid_beeps": [],
+  "beep_gap": 0.378,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_2",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 227.519999999989,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 98.56000000000421,
+  "last_states": [
+   [
+    225.7,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    227.5,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    228.0,
+    "UNDOCK",
+    ""
+   ],
+   [
+    232.2,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    232.7,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    235.8,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    236.3,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    239.5,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    242.2,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    242.8,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    242.8,
+    "EXIT",
+    ""
+   ],
+   [
+    248.5,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 0,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 256.72,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 21,
+  "contacts": {
+   "counter (struck)": [
+    96.2,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 89,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 69,
+   "front": 0
+  },
+  "crab_s": 3.5,
+  "longest_stall": [
+   192.44,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.0,
+  "invalid_beeps": [],
+  "beep_gap": 0.374,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_3",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 236.0799999999873,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 12.319999999999913,
+  "last_states": [
+   [
+    233.5,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    236.1,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    236.6,
+    "UNDOCK",
+    ""
+   ],
+   [
+    240.7,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    241.2,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    244.2,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    244.8,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    248.0,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    250.6,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    251.1,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    251.1,
+    "EXIT",
+    ""
+   ],
+   [
+    256.7,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 1,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 260.68,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 104,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 100,
+   "front": 0
+  },
+  "crab_s": 4.4,
+  "longest_stall": [
+   198.88,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.154,
+  "invalid_beeps": [],
+  "beep_gap": 0.343,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_3",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 239.39999999998665,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 11.479999999999931,
+  "last_states": [
+   [
+    238.8,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    239.4,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    239.9,
+    "UNDOCK",
+    ""
+   ],
+   [
+    244.5,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    245.0,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    248.1,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    248.6,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    251.9,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    254.7,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    255.2,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    255.3,
+    "EXIT",
+    ""
+   ],
+   [
+    260.7,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 2,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 255.32,
+  "trades": 3,
+  "order": [
+   "post_2",
+   "post_1",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 49,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 35,
+   "front": 0
+  },
+  "crab_s": 2.2,
+  "longest_stall": [
+   98.28,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.003,
+  "invalid_beeps": [],
+  "beep_gap": 0.556,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_3",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 235.51999999998742,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 86.08000000000226,
+  "last_states": [
+   [
+    234.0,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    235.5,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    236.0,
+    "UNDOCK",
+    ""
+   ],
+   [
+    239.3,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    239.8,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    242.9,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    243.4,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    246.7,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    249.2,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    249.7,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    249.7,
+    "EXIT",
+    ""
+   ],
+   [
+    255.3,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 3,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 209.32,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 47,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 31,
+   "front": 0
+  },
+  "crab_s": 2.0,
+  "longest_stall": [
+   144.44,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.346,
+  "invalid_beeps": [],
+  "beep_gap": 0.378,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_3",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 188.3199999999968,
+  "attempts": 1,
+  "reorders": 0,
+  "first_wait_s": 87.0000000000024,
+  "last_states": [
+   [
+    186.5,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    188.3,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    188.8,
+    "UNDOCK",
+    ""
+   ],
+   [
+    193.0,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    193.5,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    196.6,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    197.1,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    200.4,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    203.1,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    203.6,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    203.6,
+    "EXIT",
+    ""
+   ],
+   [
+    209.3,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 4,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 212.48,
+  "trades": 3,
+  "order": [
+   "post_4",
+   "post_2",
+   "post_1"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 97,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 96,
+   "front": 0
+  },
+  "crab_s": 3.8,
+  "longest_stall": [
+   148.64,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.274,
+  "invalid_beeps": [],
+  "beep_gap": 0.374,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_3",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 191.3599999999962,
+  "attempts": 1,
+  "reorders": 0,
+  "first_wait_s": 91.00000000000303,
+  "last_states": [
+   [
+    189.5,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    191.4,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    191.9,
+    "UNDOCK",
+    ""
+   ],
+   [
+    196.1,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    196.6,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    199.7,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    200.2,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    203.5,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    206.2,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    206.7,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    206.8,
+    "EXIT",
+    ""
+   ],
+   [
+    212.5,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 5,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 272.48,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 107,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 73,
+   "front": 0
+  },
+  "crab_s": 4.1,
+  "longest_stall": [
+   207.84,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.211,
+  "invalid_beeps": [],
+  "beep_gap": 0.376,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_3",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 251.95999999998415,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 11.99999999999992,
+  "last_states": [
+   [
+    249.8,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    252.0,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    252.5,
+    "UNDOCK",
+    ""
+   ],
+   [
+    256.5,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    257.0,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    260.0,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    260.6,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    263.8,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    266.3,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    266.8,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    266.8,
+    "EXIT",
+    ""
+   ],
+   [
+    272.5,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 6,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 204.36,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 157,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 157,
+   "front": 0
+  },
+  "crab_s": 6.5,
+  "longest_stall": [
+   140.08,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.193,
+  "invalid_beeps": [],
+  "beep_gap": 0.38,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_3",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 183.55999999999776,
+  "attempts": 1,
+  "reorders": 0,
+  "first_wait_s": 86.48000000000232,
+  "last_states": [
+   [
+    181.8,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    183.6,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    184.1,
+    "UNDOCK",
+    ""
+   ],
+   [
+    188.2,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    188.8,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    191.8,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    192.3,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    195.4,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    198.1,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    198.6,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    198.6,
+    "EXIT",
+    ""
+   ],
+   [
+    204.4,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 7,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 208.16,
+  "trades": 3,
+  "order": [
+   "post_4",
+   "post_2",
+   "post_1"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 123,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 123,
+   "front": 0
+  },
+  "crab_s": 5.1,
+  "longest_stall": [
+   145.32,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.353,
+  "invalid_beeps": [],
+  "beep_gap": 0.378,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_3",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 187.75999999999692,
+  "attempts": 1,
+  "reorders": 0,
+  "first_wait_s": 91.16000000000305,
+  "last_states": [
+   [
+    185.3,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    187.8,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    188.3,
+    "UNDOCK",
+    ""
+   ],
+   [
+    192.3,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    192.8,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    195.9,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    196.4,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    199.7,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    202.0,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    202.6,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    202.6,
+    "EXIT",
+    ""
+   ],
+   [
+    208.2,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 8,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 270.04,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 43,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 24,
+   "front": 0
+  },
+  "crab_s": 2.0,
+  "longest_stall": [
+   205.32,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.34,
+  "invalid_beeps": [],
+  "beep_gap": 0.379,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_3",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 249.35999999998467,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 12.559999999999908,
+  "last_states": [
+   [
+    247.5,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    249.4,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    249.9,
+    "UNDOCK",
+    ""
+   ],
+   [
+    254.1,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    254.6,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    257.7,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    258.2,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    261.3,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    263.8,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    264.4,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    264.4,
+    "EXIT",
+    ""
+   ],
+   [
+    270.0,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 9,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 253.52,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_2",
+   "post_4"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 2,
+  "struck_steps": 19,
+  "contacts": {
+   "counter (routed)": [
+    96.64,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (struck)": [
+    96.72,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 25,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 15,
+   "front": 0
+  },
+  "crab_s": 1.4,
+  "longest_stall": [
+   188.52,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.0,
+  "invalid_beeps": [],
+  "beep_gap": 0.379,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_3",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 232.23999999998807,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 12.9599999999999,
+  "last_states": [
+   [
+    230.4,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    232.2,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    232.8,
+    "UNDOCK",
+    ""
+   ],
+   [
+    237.0,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    237.5,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    240.6,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    241.1,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    244.8,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    247.4,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    247.9,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    247.9,
+    "EXIT",
+    ""
+   ],
+   [
+    253.5,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 0,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 204.04,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_1",
+   "post_2"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 32,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 22,
+   "front": 0
+  },
+  "crab_s": 1.6,
+  "longest_stall": [
+   142.32,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.303,
+  "invalid_beeps": [],
+  "beep_gap": 0.328,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_4",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 182.75999999999792,
+  "attempts": 1,
+  "reorders": 0,
+  "first_wait_s": 87.32000000000245,
+  "last_states": [
+   [
+    182.2,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    182.8,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    183.3,
+    "UNDOCK",
+    ""
+   ],
+   [
+    187.9,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    188.4,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    191.5,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    192.0,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    195.3,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    198.1,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    198.6,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    198.6,
+    "EXIT",
+    ""
+   ],
+   [
+    204.0,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 1,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 210.48,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_1",
+   "post_2"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 22,
+  "contacts": {
+   "counter (struck)": [
+    99.44,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 93,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 90,
+   "front": 0
+  },
+  "crab_s": 3.9,
+  "longest_stall": [
+   145.8,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.0,
+  "invalid_beeps": [],
+  "beep_gap": 0.385,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_4",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 189.4399999999966,
+  "attempts": 1,
+  "reorders": 0,
+  "first_wait_s": 87.80000000000253,
+  "last_states": [
+   [
+    187.6,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    189.4,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    190.0,
+    "UNDOCK",
+    ""
+   ],
+   [
+    194.1,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    194.6,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    197.7,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    198.2,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    201.6,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    204.2,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    204.8,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    204.8,
+    "EXIT",
+    ""
+   ],
+   [
+    210.5,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 2,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 204.96,
+  "trades": 3,
+  "order": [
+   "post_2",
+   "post_1",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 49,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 35,
+   "front": 0
+  },
+  "crab_s": 2.2,
+  "longest_stall": [
+   141.28,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.003,
+  "invalid_beeps": [],
+  "beep_gap": 0.381,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_4",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 183.99999999999767,
+  "attempts": 1,
+  "reorders": 0,
+  "first_wait_s": 86.08000000000226,
+  "last_states": [
+   [
+    182.2,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    184.0,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    184.5,
+    "UNDOCK",
+    ""
+   ],
+   [
+    188.7,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    189.2,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    192.3,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    192.8,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    196.4,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    198.7,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    199.2,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    199.3,
+    "EXIT",
+    ""
+   ],
+   [
+    205.0,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 3,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 250.96,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_2",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 47,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 31,
+   "front": 0
+  },
+  "crab_s": 2.0,
+  "longest_stall": [
+   101.76,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.346,
+  "invalid_beeps": [],
+  "beep_gap": 0.383,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_4",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 230.31999999998845,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 87.0000000000024,
+  "last_states": [
+   [
+    227.7,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    230.3,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    230.8,
+    "UNDOCK",
+    ""
+   ],
+   [
+    234.9,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    235.4,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    238.5,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    239.0,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    242.3,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    244.8,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    245.3,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    245.4,
+    "EXIT",
+    ""
+   ],
+   [
+    251.0,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 4,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 270.36,
+  "trades": 3,
+  "order": [
+   "post_2",
+   "post_1",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 117,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 102,
+   "front": 0
+  },
+  "crab_s": 5.0,
+  "longest_stall": [
+   207.4,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.198,
+  "invalid_beeps": [],
+  "beep_gap": 0.373,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_4",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 250.27999999998448,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 11.439999999999932,
+  "last_states": [
+   [
+    247.9,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    250.3,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    250.8,
+    "UNDOCK",
+    ""
+   ],
+   [
+    254.7,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    255.2,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    258.3,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    258.8,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    262.1,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    264.3,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    264.8,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    264.8,
+    "EXIT",
+    ""
+   ],
+   [
+    270.4,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 5,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 210.04,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_1",
+   "post_2"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 109,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 106,
+   "front": 0
+  },
+  "crab_s": 4.5,
+  "longest_stall": [
+   145.12,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.146,
+  "invalid_beeps": [],
+  "beep_gap": 0.378,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_4",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 189.15999999999664,
+  "attempts": 1,
+  "reorders": 0,
+  "first_wait_s": 91.00000000000303,
+  "last_states": [
+   [
+    187.3,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    189.2,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    189.7,
+    "UNDOCK",
+    ""
+   ],
+   [
+    193.8,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    194.4,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    197.4,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    197.9,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    201.2,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    203.8,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    204.3,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    204.4,
+    "EXIT",
+    ""
+   ],
+   [
+    210.0,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 6,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 251.52,
+  "trades": 3,
+  "order": [
+   "post_1",
+   "post_2",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 438,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 438,
+   "front": 0
+  },
+  "crab_s": 16.9,
+  "longest_stall": [
+   187.44,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.193,
+  "invalid_beeps": [],
+  "beep_gap": 0.38,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_4",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 230.47999999998842,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 86.48000000000232,
+  "last_states": [
+   [
+    228.6,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    230.5,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    231.0,
+    "UNDOCK",
+    ""
+   ],
+   [
+    235.2,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    235.7,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    238.8,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    239.3,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    242.6,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    245.3,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    245.8,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    245.8,
+    "EXIT",
+    ""
+   ],
+   [
+    251.5,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 7,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 268.52,
+  "trades": 3,
+  "order": [
+   "post_2",
+   "post_1",
+   "post_3"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 97,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 96,
+   "front": 0
+  },
+  "crab_s": 3.7,
+  "longest_stall": [
+   205.84,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.049,
+  "invalid_beeps": [],
+  "beep_gap": 0.384,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_4",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 248.07999999998492,
+  "attempts": 1,
+  "reorders": 1,
+  "first_wait_s": 11.599999999999929,
+  "last_states": [
+   [
+    245.7,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    248.1,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    248.6,
+    "UNDOCK",
+    ""
+   ],
+   [
+    252.6,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    253.1,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    256.2,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    256.7,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    260.0,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    262.4,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    262.9,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    263.0,
+    "EXIT",
+    ""
+   ],
+   [
+    268.5,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 8,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 210.76,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_1",
+   "post_2"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 44,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 34,
+   "front": 0
+  },
+  "crab_s": 2.0,
+  "longest_stall": [
+   146.4,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.35,
+  "invalid_beeps": [],
+  "beep_gap": 0.373,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_4",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 190.11999999999645,
+  "attempts": 1,
+  "reorders": 0,
+  "first_wait_s": 89.20000000000275,
+  "last_states": [
+   [
+    188.2,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    190.1,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    190.6,
+    "UNDOCK",
+    ""
+   ],
+   [
+    194.8,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    195.4,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    198.4,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    199.0,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    201.9,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    204.5,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    205.0,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    205.0,
+    "EXIT",
+    ""
+   ],
+   [
+    210.8,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ },
+ {
+  "seed": 9,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 206.2,
+  "trades": 3,
+  "order": [
+   "post_3",
+   "post_1",
+   "post_2"
+  ],
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 21,
+  "contacts": {
+   "counter (struck)": [
+    94.0,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 44,
+  "pass_modes": {
+   "opp": 0,
+   "crab": 34,
+   "front": 0
+  },
+  "crab_s": 1.8,
+  "longest_stall": [
+   141.92,
+   24.56,
+   "WAIT_POST"
+  ],
+  "min_other_gap_m": 0.0,
+  "invalid_beeps": [],
+  "beep_gap": 0.38,
+  "blocked_at_beep": 0.0,
+  "back_s": 0.0,
+  "post": "post_4",
+  "mode": "fri_pass_v5",
+  "arm": "close",
+  "attempt_s": 185.51999999999737,
+  "attempts": 1,
+  "reorders": 0,
+  "first_wait_s": 141.32000000000616,
+  "last_states": [
+   [
+    183.0,
+    "GO_TO_POST",
+    "blocked post: closing to the robot"
+   ],
+   [
+    185.5,
+    "ATTEMPTED",
+    "blocked_attempt_not_trade"
+   ],
+   [
+    186.0,
+    "UNDOCK",
+    ""
+   ],
+   [
+    190.1,
+    "UNDOCK_STOP",
+    ""
+   ],
+   [
+    190.6,
+    "DEPART_TURN",
+    ""
+   ],
+   [
+    193.7,
+    "DEPART_STOP",
+    ""
+   ],
+   [
+    194.2,
+    "DEPART_PULL",
+    ""
+   ],
+   [
+    197.5,
+    "DEPART_ALIGN",
+    ""
+   ],
+   [
+    200.0,
+    "DEPART_CLEAR_STOP",
+    ""
+   ],
+   [
+    200.6,
+    "DEPART_COMPLETE",
+    ""
+   ],
+   [
+    200.6,
+    "EXIT",
+    ""
+   ],
+   [
+    206.2,
+    "DONE",
+    "exited; visited=3; score=pending_penalty"
+   ]
+  ]
+ }
+]
