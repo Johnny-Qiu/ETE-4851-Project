@@ -1,0 +1,40 @@
+{
+  "_notes": "Measured robot facts shared by the real-car code and the CoppeliaSim/Nav2 model. SI units. null = not measured yet. Change a value only after measuring it, and note the change in NOTES.md.",
+  "wheel_diameter_m": 0.108,
+  "wheel_radius_m": 0.054,
+  "mass_kg": 3.9,
+  "wheelbase_m": 0.225,
+  "track_width_m": 0.195,
+  "steering_lock_angle_deg": 15.84,
+  "steering_travel_us_full_lock": 400,
+  "_steering_notes": "Full lock = dashboard travel 400 us each side of servo centre (set by user). steering_lock_angle_deg is the only wheel-angle limit for symmetric opposite-phase steering; null = unmeasured. Radius is derived as wheelbase_m/(2*tan(lock_angle_rad)); do not enter a separate radius.",
+  "steering": "dual Ackermann: front and rear axles steer (opposite phase = tight turn, same phase = crab)",
+  "drive": "one brushed motor per axle (front, rear), BTS7960 drivers",
+  "top_speed_mps_measured": 1.67,
+  "encoder_counts_per_meter": 5783,
+  "command_rate_hz": 25,
+  "telemetry_rate_hz": 25,
+  "lidar_rate_hz": 10,
+  "steering_center_to_lock_s": 0.21,
+  "_wheel_notes": "108 mm CAD wheel diameter retained pending tire OD confirmation. Odometry MUST use measured encoder_counts_per_meter=5783, independent of tire size/gearing.",
+  "drive_calibration": {
+    "source": "SHARED_NOTES.md J2/J5/J7, 2026-11-30 and 2026-12-01; reverse model symmetric per Johnny",
+    "speed_90_percent_s": 0.5,
+    "launch_slip_duration_s": 0.15,
+    "launch_slip_min_throttle": 0.75,
+    "front_launch_extra_distance_m": 0.07,
+    "steering_drift_deg_per_5m_range": [7, 31],
+    "pavement": {
+      "throttle_speed_mps": [[0, 0], [0.25, 0.39], [0.5, 0.83], [0.75, 1.26], [1, 1.67]],
+      "coast_stop_distance_m": 0.37,
+      "coast_stop_time_s": 0.64
+    },
+    "grass": {
+      "throttle_speed_mps": [[0, 0], [0.5, 0.72], [1, 1.51]],
+      "coast_stop_distance_m": 0.23,
+      "coast_stop_time_s": 0.45
+    }
+  },
+  "lidar_mount": "see lidar_mount.json",
+  "imu": "BNO055 upside down, FW9 flashed, remap 0x24/0x05. H is NDOF magnetometer-fused heading, not gyro-only. FW10 magnetometer-free input pending; do not fuse absolute compass heading."
+}

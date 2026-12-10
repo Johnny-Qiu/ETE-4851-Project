@@ -24,6 +24,11 @@ from geometry_msgs.msg import TwistStamped
 from rclpy.clock import Clock, ClockType
 from coppeliasim_zmqremoteapi_client import RemoteAPIClient
 from acceptance import Monitor,ROOT,windows_path
+# E4N_GEOMETRY_FILE (2026-12-10, harness only): the geometry the E4N run uses everywhere (bridge, game inputs, events).
+# The bridge refuses a geometry that differs from the one AGV_Events34_Lyrical.ttt was built with (3d19249: lock 15.84 deg);
+# johnny/config now carries the unmeasured 17.42 deg guess (b067093), so a run without a rebuilt scene pins
+# simulation/coppeliasim/config/robot_geometry_scene_3d19249.json. Default: johnny/config/robot_geometry.json (unchanged).
+GEOMETRY=Path(os.environ.get('E4N_GEOMETRY_FILE') or ROOT/'johnny/config/robot_geometry.json').resolve()
 from robot_navigation.bridge_math import command_is_fresh, finite_command
 from robot_navigation.simulation_fixtures import docking_restarts,undock_travel
 
@@ -291,16 +296,16 @@ def main():
         if event4_base is not None:   # C10 opt-ins (E4N_THROTTLE_FLOOR / E4N_SAFETY_REFLEX): its own bridge launch; the
             # bridge drive_model / reflex params (james/trader-sim) stay off so nothing is applied twice
             bridge = [str(Path(__file__).with_name('event4_bridge.launch.py'))] if event4_base is not None else ['robot_navigation', 'sim.launch.py']
-            launch(['ros2','launch',*bridge,f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json',f'sim_host:={a.sim_host}',f'sim_port:={a.port}','native_pacer:=true','truth_localization:=true',f'surface:={a.surface}'],'bridge')
+            launch(['ros2','launch',*bridge,f'geometry_file:={GEOMETRY}',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json',f'sim_host:={a.sim_host}',f'sim_port:={a.port}','native_pacer:=true','truth_localization:=true',f'surface:={a.surface}'],'bridge')
         else:
-            launch(['ros2','launch','robot_navigation','sim.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json',f'sim_host:={a.sim_host}',f'sim_port:={a.port}','native_pacer:=true','truth_localization:=true',f'surface:={a.surface}',*([] if a.base_safety_creep is None else ['safety_reflex:=true',f'safety_creep_mps:={a.base_safety_creep}']),*(['drive_model_speed:=true',f'drive_setup_file:={ROOT}/johnny/config/drive_setup.json'] if a.drive_model else []),*(['allow_crab:=true'] if a.allow_crab else [])],'bridge')
+            launch(['ros2','launch','robot_navigation','sim.launch.py',f'geometry_file:={GEOMETRY}',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json',f'sim_host:={a.sim_host}',f'sim_port:={a.port}','native_pacer:=true','truth_localization:=true',f'surface:={a.surface}',*([] if a.base_safety_creep is None else ['safety_reflex:=true',f'safety_creep_mps:={a.base_safety_creep}']),*(['drive_model_speed:=true',f'drive_setup_file:={ROOT}/johnny/config/drive_setup.json'] if a.drive_model else []),*(['allow_crab:=true'] if a.allow_crab else [])],'bridge')
         if not monitor.wait(lambda:monitor.pose is not None,25):raise RuntimeError('No fresh truth pose')
         if a.perception_mode=='tracker':
             launch(['ros2','run','robot_perception','tracker_node','--ros-args','-p','use_sim_time:=true','-p','frame:=map','-p',f'posts_file:={ROOT}/ros2_ws/src/robot_navigation/config/event_posts.json',*[x for p in a.tracker_param for x in ('-p',p)]],'tracker')
             result['tracker_params']=list(a.tracker_param)
-        launch([sys.executable,'-m','robot_navigation.sim_game_inputs','--ros-args','-p','use_sim_time:=true','-p',f'scenario_file:={scenario_file}','-p',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json','-p',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json','-p',f'camera_geometry_file:={ROOT}/johnny/config/camera_geometry.json','-p',f'posts_file:={ROOT}/ros2_ws/src/robot_navigation/config/event_posts.json','-p',f'perception_mode:={a.perception_mode}',*([] if a.base_safety_creep is None else ['-p','car_blocked_for:=true'])],'inputs')
+        launch([sys.executable,'-m','robot_navigation.sim_game_inputs','--ros-args','-p','use_sim_time:=true','-p',f'scenario_file:={scenario_file}','-p',f'geometry_file:={GEOMETRY}','-p',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json','-p',f'camera_geometry_file:={ROOT}/johnny/config/camera_geometry.json','-p',f'posts_file:={ROOT}/ros2_ws/src/robot_navigation/config/event_posts.json','-p',f'perception_mode:={a.perception_mode}',*([] if a.base_safety_creep is None else ['-p','car_blocked_for:=true'])],'inputs')
         launched=time.monotonic()
-        nav=launch(['ros2','launch','robot_navigation','events.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'geofence_map_file:={geofence_map}',f'exit_map_file:={exit_map}',f'role:={scenario["role"]}',f'surface:={a.surface}',f'tuning_file:={Path(a.tuning_file).resolve()}',f'forward_only:={str(a.forward_only).lower()}',f'align_deployment:={str(a.align_deployment).lower()}',f'controller:={a.controller}',*([f'trader_block_layout:={scenario["trader_block_layout"]}'] if scenario.get('trader_block_layout') else []),*nav_options],'events')
+        nav=launch(['ros2','launch','robot_navigation','events.launch.py',f'geometry_file:={GEOMETRY}',f'geofence_map_file:={geofence_map}',f'exit_map_file:={exit_map}',f'role:={scenario["role"]}',f'surface:={a.surface}',f'tuning_file:={Path(a.tuning_file).resolve()}',f'forward_only:={str(a.forward_only).lower()}',f'align_deployment:={str(a.align_deployment).lower()}',f'controller:={a.controller}',*([f'trader_block_layout:={scenario["trader_block_layout"]}'] if scenario.get('trader_block_layout') else []),*nav_options],'events')
         try:
             if not monitor.ready(seconds=60,process=nav):raise RuntimeError('Navigation lifecycle did not activate')
             if not monitor.wait(monitor.action.server_is_ready,10):raise RuntimeError('NavigateToPose action server unavailable')
@@ -311,6 +316,7 @@ def main():
         result['launch_to_ready_wall_s']=time.monotonic()-launched
         # Proof that TRADER_* settings reach the Trader (it logs none): the live event_runner's environment.
         from trader_env_probe import trader_env
+        result['geometry_file']=str(GEOMETRY)
         result['trader_env']=trader_env();print('trader_env',json.dumps(result['trader_env']),flush=True)
         if a.friday:
             keys=['role','use_sim_time','evader_block_layout','evader_profile','evader_hide_seed']

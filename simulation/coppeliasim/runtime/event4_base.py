@@ -16,7 +16,7 @@ class Event4Base:
         from robot_hardware.safety import SafetyReflex
 
         config = root / 'johnny/config'
-        geometry = load_geometry(config / 'robot_geometry.json')
+        geometry = load_geometry(os.environ.get('E4N_GEOMETRY_FILE') or config / 'robot_geometry.json')   # same pin as event_match
         self.model = DriveModel(geometry, json.loads((config / 'drive_setup.json').read_text()), 'grass')
         # Floor speed = what the car moves at on its minimum grass throttle. Default: the drive table at min_throttle
         # (0.30 m/s for min_moving_throttle_grass 0.21; 0.216 m/s at 0.15). E4N_FLOOR_MPS overrides it, e.g. 0.15 =
