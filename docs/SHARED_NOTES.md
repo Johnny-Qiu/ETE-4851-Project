@@ -3347,3 +3347,18 @@ Results: `johnny/test_logs/2026-12-09_e4n_clock_s20261201_n4/` (README + `clock_
   (2/4 end up to 0.7 s over). Levers that shorten GO_TO_POST (prestage distance / heading, transit speed) are where
   time is. No throttle ramp or launch slip in the sim, so the real car is probably a few seconds slower.
 - From now on every E4N Trader run (incl. THIRD) uses the realistic clock unless `--no-drive-model` is given.
+
+## 2026-12-09 19:50 - E4N traffic baseline for THIRD (levers off, reflex + realistic clock): 2/12; three contact classes (James THIRD, Claude on James's desktop)
+
+Source james/trader-sim 0a923b1. `trader_traffic.py --controller simple --n 4`, seeds 20261201-03.
+Results: `johnny/test_logs/2026-12-09_e4n_traffic_clock_s2026120{1,2,3}_n4/` (README table in s20261201).
+
+- **2/12 PASS** (0/4, 2/4, 0/4). The two passes take 205 / 210 s with traffic (vs 180 s alone).
+- **WAIT_POST in the departing rival's exit path, 4 runs**: we reach the first post at ~25 s, it is occupied, we wait or
+  step off, and the rival leaves head-on into us. This is the lever case for `TRADER_WAIT_ESTIMATE` / yield-lane.
+- **Counter trader at our departure, 4 runs** (t 110-117 s): the next GO_TO_POST leg meets it 0.4 m ahead head-on.
+  On the old clock this was the counter docking into us from behind during UNDOCK; we are faster now.
+- **First-leg side crossing, 2 runs** (t 12 s), unseen by the front reflex.
+- Every contact is a scripted (non-reacting) robot moving into us. **Waiting for functional-hollerith's trader2d lever
+  results** to run THIRD (lever on, same seeds). Meanwhile the crab plant for FOURTH is on branch james/e4n-crab
+  (not merged).

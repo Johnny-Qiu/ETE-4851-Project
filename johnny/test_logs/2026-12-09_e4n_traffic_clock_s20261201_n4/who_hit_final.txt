@@ -1,0 +1,20 @@
+== trader_01_seed20261201_traffic  outcome 'yield to robot (WAIT_POST)'  contact_steps 33  end t 35.2  us (9.09,-6.57,-81)
+   last transitions: [(26.1, 'GO_TO_POST', 'prestage'), (27.1, 'WAIT_POST', 'post occupied, waiting here'), (33.1, 'YIELD', 'yield to robot (WAIT_POST)')]
+   core: {'state': 'YIELD', 'result': 'yield to robot (WAIT_POST)', 'goal': None, 'visited': []}
+   rival     0.25 m: ahead +0.03 side -0.25  its speed 0.81 heading 159 deg vs ours, closing +0.36 m/s
+   counter  17.15 m: ahead -1.26 side -17.11  its speed 0.25 heading -54 deg vs ours, closing -0.19 m/s
+== trader_02_seed20261201_traffic  outcome 'yield to robot (WAIT_POST)'  contact_steps 40  end t 34.6  us (6.62,9.11,-9)
+   last transitions: [(24.9, 'GO_TO_POST', 'prestage'), (25.8, 'WAIT_POST', 'post occupied, stepping off the run-in'), (32.4, 'YIELD', 'yield to robot (WAIT_POST)')]
+   core: {'state': 'YIELD', 'result': 'yield to robot (WAIT_POST)', 'goal': None, 'visited': []}
+   rival     0.27 m: ahead +0.07 side -0.26  its speed 0.81 heading 178 deg vs ours, closing +0.23 m/s
+   counter  17.17 m: ahead +4.09 side -16.68  its speed 0.12 heading 144 deg vs ours, closing +0.09 m/s
+== trader_03_seed20261201_traffic  outcome 'prestage'  contact_steps 1  end t 115.0  us (5.44,9.26,107)
+   last transitions: [(111.4, 'DEPART_CLEAR_STOP', ''), (111.8, 'DEPART_COMPLETE', ''), (111.9, 'GO_TO_POST', 'prestage')]
+   core: {'state': 'GO_TO_POST', 'result': 'prestage', 'goal': [-9.886984564714913, 9.886984564714913, -0.7853981633974483], 'visited': ['post_1', 'post_3']}
+   rival    15.70 m: ahead -0.58 side +15.68  its speed 0.82 heading 151 deg vs ours, closing -0.42 m/s
+   counter   0.35 m: ahead +0.34 side -0.04  its speed 0.58 heading -114 deg vs ours, closing +0.17 m/s
+== trader_04_seed20261201_traffic  outcome 'prestage'  contact_steps 23  end t 12.1  us (-6.59,8.33,176)
+   last transitions: [(0.1, 'GO_TO_POST', 'prestage')]
+   core: {'state': 'GO_TO_POST', 'result': 'prestage', 'goal': [-9.886984564714913, 9.886984564714913, -0.7853981633974483], 'visited': []}
+   rival     0.27 m: ahead -0.01 side +0.27  its speed 0.82 heading -47 deg vs ours, closing +0.62 m/s
+   counter  14.17 m: ahead -2.88 side +13.88  its speed 0.61 heading 56 deg vs ours, closing -0.42 m/s

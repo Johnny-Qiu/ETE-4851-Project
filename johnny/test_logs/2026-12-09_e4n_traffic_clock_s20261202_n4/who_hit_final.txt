@@ -1,0 +1,20 @@
+== trader_01_seed20261202_traffic  outcome 'exited; visited=4; score=pending_penalty'  contact_steps 0  end t 204.6  us (-15.32,-7.29,180)
+   last transitions: [(196.7, 'DEPART_COMPLETE', ''), (196.8, 'EXIT', ''), (203.8, 'DONE', 'exited; visited=4; score=pending_penalty')]
+   core: {'state': 'DONE', 'result': 'exited; visited=4; score=pending_penalty', 'goal': None, 'visited': ['post_1', 'post_2', 'post_3', 'post_4']}
+   rival     8.57 m: ahead +0.50 side +8.55  its speed 0.00 heading None deg vs ours, closing +0.00 m/s
+   counter  23.13 m: ahead +0.58 side -23.13  its speed 0.00 heading None deg vs ours, closing -0.00 m/s
+== trader_02_seed20261202_traffic  outcome 'prestage'  contact_steps 40  end t 114.9  us (-9.62,3.84,-90)
+   last transitions: [(109.5, 'DEPART_CLEAR_STOP', ''), (110.0, 'DEPART_COMPLETE', ''), (110.0, 'GO_TO_POST', 'prestage')]
+   core: {'state': 'GO_TO_POST', 'result': 'prestage', 'goal': [-9.886984564714913, -9.886984564714913, 0.7853981633974483], 'visited': ['post_1', 'post_2']}
+   rival    17.23 m: ahead +13.98 side +10.08  its speed 0.92 heading 96 deg vs ours, closing -0.45 m/s
+   counter   0.37 m: ahead +0.32 side -0.19  its speed 0.54 heading 174 deg vs ours, closing +0.49 m/s
+== trader_03_seed20261202_traffic  outcome 'prestage'  contact_steps 40  end t 117.5  us (9.69,2.75,-91)
+   last transitions: [(111.1, 'DEPART_CLEAR_STOP', ''), (111.5, 'DEPART_COMPLETE', ''), (111.6, 'GO_TO_POST', 'prestage')]
+   core: {'state': 'GO_TO_POST', 'result': 'prestage', 'goal': [9.886984564714913, -9.886984564714913, 2.356194490192345], 'visited': ['post_1', 'post_2']}
+   rival    15.97 m: ahead +13.11 side -9.13  its speed 0.85 heading -77 deg vs ours, closing -0.63 m/s
+   counter   0.39 m: ahead +0.31 side +0.24  its speed 0.51 heading -172 deg vs ours, closing +0.44 m/s
+== trader_04_seed20261202_traffic  outcome 'exited; visited=4; score=pending_penalty'  contact_steps 0  end t 209.9  us (7.30,-15.28,-90)
+   last transitions: [(202.0, 'DEPART_COMPLETE', ''), (202.1, 'EXIT', ''), (209.1, 'DONE', 'exited; visited=4; score=pending_penalty')]
+   core: {'state': 'DONE', 'result': 'exited; visited=4; score=pending_penalty', 'goal': None, 'visited': ['post_1', 'post_2', 'post_3', 'post_4']}
+   rival     8.55 m: ahead +0.55 side +8.54  its speed 0.00 heading None deg vs ours, closing -0.00 m/s
+   counter  23.15 m: ahead +0.59 side -23.14  its speed 0.00 heading None deg vs ours, closing +0.00 m/s

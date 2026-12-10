@@ -1,0 +1,5 @@
+trader_01_seed20261201_traffic: success=False outcome=yield to robot (WAIT_POST) trades=0 contacts=33 time=None restart-like=0 [] beep_gaps=[] dock_mean_speed=[]
+trader_02_seed20261201_traffic: success=False outcome=yield to robot (WAIT_POST) trades=0 contacts=40 time=None restart-like=0 [] beep_gaps=[] dock_mean_speed=[]
+beep keys: ['completed', 'duration_s', 'elapsed_s', 'post', 'role', 'valid']
+trader_03_seed20261201_traffic: success=False outcome=prestage trades=2 contacts=1 time=None restart-like=0 [] beep_gaps=[0.038, 0.055] dock_mean_speed=[0.215, 0.215]
+trader_04_seed20261201_traffic: success=False outcome=prestage trades=0 contacts=23 time=None restart-like=0 [] beep_gaps=[] dock_mean_speed=[]
