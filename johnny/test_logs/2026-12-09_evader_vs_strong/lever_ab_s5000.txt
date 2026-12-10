@@ -1,0 +1,24 @@
+Evader wins vs ['strong_hybrid:1.35:tall', 'strong_hybrid:1.5:tall'], seeds 5000..5059, cameras True
+  strong_hybrid:1.35:tall typical                      split   27/60 ( 45.0 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 33}  HIDE ended {'discovered': 42, 'minute over, Hunter not in view': 18}
+  strong_hybrid:1.35:tall cam8                         split   27/60 ( 45.0 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 33}  HIDE ended {'discovered': 42, 'minute over, Hunter not in view': 18}
+  strong_hybrid:1.35:tall cam8wide                     split   27/60 ( 45.0 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 33}  HIDE ended {'discovered': 42, 'minute over, Hunter not in view': 18}
+  strong_hybrid:1.35:tall cam10                        split   27/60 ( 45.0 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 33}  HIDE ended {'discovered': 42, 'minute over, Hunter not in view': 18}
+  strong_hybrid:1.5:tall typical                      split   30/60 ( 50.0 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 30}  HIDE ended {'discovered': 46, 'minute over, Hunter not in view': 14}
+  strong_hybrid:1.5:tall cam8                         split   30/60 ( 50.0 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 30}  HIDE ended {'discovered': 46, 'minute over, Hunter not in view': 14}
+  strong_hybrid:1.5:tall cam8wide                     split   30/60 ( 50.0 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 30}  HIDE ended {'discovered': 46, 'minute over, Hunter not in view': 14}
+  strong_hybrid:1.5:tall cam10                        split   30/60 ( 50.0 %)  hide r median 13.0 m  losses {'hunter_wins_hit': 30}  HIDE ended {'discovered': 46, 'minute over, Hunter not in view': 14}
+
+Paired (same cell, same seeds): A vs B  only-A / only-B  sign test p
+  strong_hybrid:1.35:tall typical/split                  vs cam8/split                       0 /   0  p = 1.000
+  strong_hybrid:1.35:tall typical/split                  vs cam8wide/split                   0 /   0  p = 1.000
+  strong_hybrid:1.35:tall typical/split                  vs cam10/split                      0 /   0  p = 1.000
+  strong_hybrid:1.35:tall cam8/split                     vs cam8wide/split                   0 /   0  p = 1.000
+  strong_hybrid:1.35:tall cam8/split                     vs cam10/split                      0 /   0  p = 1.000
+  strong_hybrid:1.35:tall cam8wide/split                 vs cam10/split                      0 /   0  p = 1.000
+  strong_hybrid:1.5:tall typical/split                  vs cam8/split                       0 /   0  p = 1.000
+  strong_hybrid:1.5:tall typical/split                  vs cam8wide/split                   0 /   0  p = 1.000
+  strong_hybrid:1.5:tall typical/split                  vs cam10/split                      0 /   0  p = 1.000
+  strong_hybrid:1.5:tall cam8/split                     vs cam8wide/split                   0 /   0  p = 1.000
+  strong_hybrid:1.5:tall cam8/split                     vs cam10/split                      0 /   0  p = 1.000
+  strong_hybrid:1.5:tall cam8wide/split                 vs cam10/split                      0 /   0  p = 1.000
+  553 s wall
