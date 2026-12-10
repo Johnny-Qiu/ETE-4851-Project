@@ -63,3 +63,20 @@ Friday line: `TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1`, controller simple, c
   - The stuck post costs about 53 s. Afterwards only 1 more trade fits, and exit_by leaves at about 135 s.
 - **Where the stuck post is 3rd or 4th, exit_by ends the heat before any attempt.** All 4 heats still exit by 180 s.
 - **Gap this run cannot test:** E4N's C10 path does not feed `blocked_for` (reflex stop) to the Trader, so blocked_close's "reflex stopped us" trigger cannot fire in E4N. Here the attempt came from the gap or time trigger. On the car, the reflex may trigger it earlier.
+
+## Step 1 rerun: arm A with the exit_by fixes (5261dd2 stall fix + 10a377e measured trade cycle), 2 rivals, seed 20261204, n=10, source f280c0b
+
+| | A before the fixes (aebadc5 run) | **A after the fixes** | B, no TRADER_ vars |
+|---|---|---|---|
+| Trades | 27/40 (3 in 7 heats) | **20/40 (2 in every heat)** | 40/40 (30 by 180 s) |
+| Exited | 9/10 (1 EXIT stall) | **10/10** | 10/10 |
+| DONE by 180 s | 8/10 | **10/10** (125.4 / 129.4 / 135.7 s) | 0/10 |
+| EXIT decided at | 123-172 s | 117.4-125.0 s (after the 2nd departure) | n/a |
+| Contact heats | 3 | 2: 01 (4 steps), 07 (246 steps) | 2 |
+
+- **The stall is gone.** No heat got stuck in EXIT.
+- **Every heat now stops after 2 trades and exits at about 118-125 s, leaving about 45-55 s unused.**
+  - With the measured cycle (about 25.6 s) and the 0.7 x speed drive estimate, `too_late` judges a 3rd trade plus the exit past 175 s.
+  - The before-fix run shows what a 3rd trade actually costs on the same seed. In the 7 heats that took it, DONE came at 174.9-180.4 s (median 177.2): 6/7 inside 180 s, and 1 at 180.4 s.
+  - So the fixed estimate is right about the risk, and the 5 s margin turns a mostly-on-time 3rd trade into a sure 2-trade exit.
+- **Contacts.** Both episodes are the scripted counter-trader (T1) driving into us at +0.24 to +0.50 m/s during our departure, while our motion is 0 or away. That is the harness artifact. In heat 07 it shoves us for 7 s (246 steps). See `step1rerun_episodes.txt`.

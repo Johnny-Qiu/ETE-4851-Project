@@ -1,0 +1,7 @@
+=== thu1c_line_s20261204
+trader_01
+   own_traffic t_ref= 120.5- 120.5 steps=  1 us=(6.91,9.21,yaw 164) v=-0.02 state~EXIT/DEPART_PULL we-toward-it -0.02 | T1 toward-us +0.45 dist 0.38
+   own_traffic t_ref= 121.4- 121.4 steps=  3 us=(7.20,9.10,yaw 91) v=-0.17 state~EXIT/DEPART_ALIGN we-toward-it -0.17 | T1 toward-us +0.24 dist 0.33
+trader_07
+   own_traffic t_ref= 120.3- 127.1 steps=246 us=(-9.36,6.70,yaw -173) v=-0.18 state~EXIT/DEPART_ALIGN we-toward-it -0.09 | T1 toward-us +0.50 dist 0.33
+

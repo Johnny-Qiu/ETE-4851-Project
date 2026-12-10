@@ -4331,3 +4331,13 @@ simq 1210-124532; johnny/dev 5261dd2; fri_real + wait_clear 3.0 + close-early + 
 - Caveat: `blocked_for` is not wired in the E4N C10 path, so the reflex-stop trigger of blocked_close is untested here.
 - Details: `johnny/test_logs/2026-12-10_e4n_thursday/README.md`, step3_*.
 - **Step (4), crab ON:** waiting for the planner to say the crab gate passed. Simulator idle.
+
+## 2026-12-10 15:00 - James Thursday row: step (1) arm A rerun with 5261dd2 + 10a377e (2 rivals, s20261204 n=10, source f280c0b)
+
+- **Results:** **10/10 exited and DONE by 180 s** (125-136 s), no EXIT stall, **but 2 trades in every heat (20/40)**. Before the fixes: 27/40 trades, 8/10 on time, 1 stall.
+- **Why:** exit_by now decides EXIT right after the 2nd departure (117-125 s), leaving about 50 s unused. The measured cycle (about 25.6 s), the 0.7 x speed drive estimate and the 5 s margin together put a 3rd trade plus the exit past 175 s.
+- **What a 3rd trade actually cost (same seed, before-fix run):** DONE at 174.9-180.4 s (6/7 under 180, 1 at 180.4).
+- **Decision for the planner:** a 2-trade sure exit or a 3-trade exit that usually lands at 175-180 s. Levers would be EXIT_BY_MARGIN_S, EXIT_SPEED_FRACTION, or TRADER_EXIT_BY itself. I did not change the Trader.
+- **Contacts:** 2 heats, both the scripted counter driving into our departure (harness artifact).
+- **Details:** `johnny/test_logs/2026-12-10_e4n_thursday/README.md`.
+- Simulator idle. Step (4) waits for the planner's crab gate.
