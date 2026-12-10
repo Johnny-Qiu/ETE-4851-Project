@@ -3334,3 +3334,25 @@ Same setup as 19:45 (fri, traffic, s0-39 + s100-139, paired); simq 1209-180520.
 - If a shorter wait is still wanted, the only safe version adds a "meet it again" penalty of about one rival trade
   to the reorder cost, which ends up close to the fixed wait. Not built, planner's call.
 - **Recommendation: keep OCCUPIED_WAIT_S 25 s; leave wait_estimate off.** The code lands default off with C/D.
+
+## 2026-12-09 20:40 — GO_TO_POST 'struck' contacts split by cause (Trader overtake baseline, Claude Code, desktop)
+
+Source: trader2d `fri` baseline (traffic, s0-39 + s100-139). The 25 GO_TO_POST/prestage 'struck' contacts (24 runs),
+each classified by its first-contact geometry. Seed lists and per-contact geometry:
+`simulation/trader2d/seed_lists/goto_struck_fri_2026-12-09.json`. Re-run one with
+`realcar.run_one((seed, 'fri', 'proposal', True))`.
+
+| Class | Contacts | Seeds |
+|---|---|---|
+| (1) we drive into a slower or stopped rival ahead | **0** | - |
+| (2) the rival drives into us | 5 | 6, 27 (side by side off the start, both ~1 m/s); 102, 118, 139 (touching at the start, both still) |
+| (3) crossing / head-on | **20** | 1, 3, 8, 11, 14, 15, 24, 25, 33, 34, 102, 104, 107, 113, 115, 124, 127, 134, 135, 138 |
+
+- **Class 3 is all one case:** the counter, at 108-116 s, coming the other way (headings 177-180 deg apart), both
+  ~0.55 m/s, passing 0.23-0.28 m off centre. A head-on pass that is not wide enough, on the run to the next
+  prestage.
+- **No contact in this baseline needs an overtake.** For Johnny's overtake planner (Q2) these seeds are the "do no
+  harm" check, not the gain. A planner that also widens head-on passes would remove 20 of the 25.
+  - Note: scripted rivals never react, so in a real match the other robot also steers away. These counts overstate
+    class 3.
+- Class 2 at the start (t < 4 s) is the start layout. Not a driving fix.
