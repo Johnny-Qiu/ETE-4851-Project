@@ -1,0 +1,5658 @@
+[
+ {
+  "seed": 0,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 200.8,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 75.16,
+   "wait_post": 23.56,
+   "drive (prestage -> staging)": 17.4,
+   "stage stop + dock creep": 22.56,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.0,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   49.8,
+   94.8,
+   138.2,
+   180.8
+  ]
+ },
+ {
+  "seed": 0,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 159.2,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 56.68,
+   "wait_post": 23.56,
+   "drive (prestage -> staging)": 13.08,
+   "stage stop + dock creep": 16.84,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.68,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   49.8,
+   94.8,
+   138.2
+  ]
+ },
+ {
+  "seed": 1,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 197.8,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 9,
+  "struck_steps": 7,
+  "contacts": {
+   "counter (struck)": [
+    111.0,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (routed)": [
+    111.28,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 40,
+  "crab_s": 1.7,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 71.64,
+   "wait_post": 24.08,
+   "drive (prestage -> staging)": 17.28,
+   "stage stop + dock creep": 22.84,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.84,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   46.6,
+   92.2,
+   135.2,
+   177.8
+  ]
+ },
+ {
+  "seed": 1,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 156.2,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 9,
+  "struck_steps": 7,
+  "contacts": {
+   "counter (struck)": [
+    111.0,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (routed)": [
+    111.28,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 40,
+  "crab_s": 1.7,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 53.12,
+   "wait_post": 24.08,
+   "drive (prestage -> staging)": 12.92,
+   "stage stop + dock creep": 17.12,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.6,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   46.6,
+   92.2,
+   135.2
+  ]
+ },
+ {
+  "seed": 2,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 199.08,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 74.68,
+   "wait_post": 22.68,
+   "drive (prestage -> staging)": 17.28,
+   "stage stop + dock creep": 22.28,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.04,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   49.8,
+   94.0,
+   136.2,
+   179.1
+  ]
+ },
+ {
+  "seed": 2,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 157.16,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.96,
+   "wait_post": 22.68,
+   "drive (prestage -> staging)": 12.8,
+   "stage stop + dock creep": 16.6,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.76,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   49.8,
+   94.0,
+   136.2
+  ]
+ },
+ {
+  "seed": 3,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 198.24,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 27,
+  "crab_s": 1.2,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 71.04,
+   "wait_post": 25.16,
+   "drive (prestage -> staging)": 17.4,
+   "stage stop + dock creep": 22.68,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.8,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   46.5,
+   93.2,
+   135.7,
+   178.2
+  ]
+ },
+ {
+  "seed": 3,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 156.6,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 27,
+  "crab_s": 1.2,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 52.56,
+   "wait_post": 25.16,
+   "drive (prestage -> staging)": 13.0,
+   "stage stop + dock creep": 17.0,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.52,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   46.5,
+   93.2,
+   135.7
+  ]
+ },
+ {
+  "seed": 4,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 204.64,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 39,
+  "crab_s": 1.8,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 73.96,
+   "wait_post": 25.6,
+   "drive (prestage -> staging)": 21.52,
+   "stage stop + dock creep": 21.32,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.08,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   50.0,
+   97.0,
+   139.6,
+   184.6
+  ]
+ },
+ {
+  "seed": 4,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 160.64,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 39,
+  "crab_s": 1.8,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.92,
+   "wait_post": 25.6,
+   "drive (prestage -> staging)": 13.08,
+   "stage stop + dock creep": 17.0,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.76,
+   "exit drive": 6.88,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   50.0,
+   97.0,
+   139.6
+  ]
+ },
+ {
+  "seed": 5,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 200.16,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 52,
+  "crab_s": 2.2,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 73.64,
+   "wait_post": 24.64,
+   "drive (prestage -> staging)": 17.48,
+   "stage stop + dock creep": 22.36,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.92,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   48.5,
+   94.3,
+   137.7,
+   180.2
+  ]
+ },
+ {
+  "seed": 5,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 158.72,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 52,
+  "crab_s": 2.2,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.16,
+   "wait_post": 24.64,
+   "drive (prestage -> staging)": 13.12,
+   "stage stop + dock creep": 16.76,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "exit drive": 7.0,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   48.5,
+   94.3,
+   137.7
+  ]
+ },
+ {
+  "seed": 6,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 200.16,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 67,
+  "contacts": {
+   "rival (struck)": [
+    3.92,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 73.6,
+   "wait_post": 24.4,
+   "drive (prestage -> staging)": 17.28,
+   "stage stop + dock creep": 22.8,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.96,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   48.9,
+   94.7,
+   137.6,
+   180.2
+  ]
+ },
+ {
+  "seed": 6,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 158.64,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 67,
+  "contacts": {
+   "rival (struck)": [
+    3.92,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.08,
+   "wait_post": 24.4,
+   "drive (prestage -> staging)": 12.92,
+   "stage stop + dock creep": 17.2,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.68,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   48.9,
+   94.7,
+   137.6
+  ]
+ },
+ {
+  "seed": 7,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 205.44,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 11,
+  "struck_steps": 5,
+  "contacts": {
+   "counter (routed)": [
+    113.0,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (struck)": [
+    113.08,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 51,
+  "crab_s": 2.2,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 71.32,
+   "wait_post": 24.6,
+   "drive (prestage -> staging)": 24.76,
+   "stage stop + dock creep": 22.6,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.0,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   46.6,
+   92.8,
+   136.0,
+   185.4
+  ]
+ },
+ {
+  "seed": 7,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 157.0,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 11,
+  "struck_steps": 5,
+  "contacts": {
+   "counter (routed)": [
+    113.0,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (struck)": [
+    113.08,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 51,
+  "crab_s": 2.2,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 53.32,
+   "wait_post": 24.6,
+   "drive (prestage -> staging)": 12.96,
+   "stage stop + dock creep": 17.04,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.72,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   46.6,
+   92.8,
+   136.0
+  ]
+ },
+ {
+  "seed": 8,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 200.12,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 74,
+  "crab_s": 3.1,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 72.44,
+   "wait_post": 25.2,
+   "drive (prestage -> staging)": 17.56,
+   "stage stop + dock creep": 22.84,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.96,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   48.2,
+   94.8,
+   137.4,
+   180.1
+  ]
+ },
+ {
+  "seed": 8,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 158.28,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 74,
+  "crab_s": 3.1,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 53.88,
+   "wait_post": 25.2,
+   "drive (prestage -> staging)": 13.16,
+   "stage stop + dock creep": 17.04,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   48.2,
+   94.8,
+   137.4
+  ]
+ },
+ {
+  "seed": 9,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 202.8,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 19,
+  "contacts": {
+   "counter (struck)": [
+    109.24,
+    "YIELD"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 72.04,
+   "wait_post": 25.6,
+   "drive (prestage -> staging)": 17.24,
+   "stage stop + dock creep": 23.32,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.0,
+   "yield": 2.48,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   48.4,
+   95.1,
+   140.1,
+   182.8
+  ]
+ },
+ {
+  "seed": 9,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 161.12,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 19,
+  "contacts": {
+   "counter (struck)": [
+    109.24,
+    "YIELD"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 53.56,
+   "wait_post": 25.6,
+   "drive (prestage -> staging)": 12.88,
+   "stage stop + dock creep": 17.48,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.72,
+   "yield": 2.48,
+   "exit drive": 7.0,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   48.4,
+   95.1,
+   140.1
+  ]
+ },
+ {
+  "seed": 10,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 200.48,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 72.36,
+   "wait_post": 25.48,
+   "drive (prestage -> staging)": 17.36,
+   "stage stop + dock creep": 23.36,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.76,
+   "yield": 0.04,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   48.0,
+   95.0,
+   137.8,
+   180.5
+  ]
+ },
+ {
+  "seed": 10,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 158.76,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 53.88,
+   "wait_post": 25.48,
+   "drive (prestage -> staging)": 12.96,
+   "stage stop + dock creep": 17.52,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.48,
+   "yield": 0.04,
+   "exit drive": 7.0,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   48.0,
+   95.0,
+   137.8
+  ]
+ },
+ {
+  "seed": 11,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 200.0,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 2,
+  "struck_steps": 20,
+  "contacts": {
+   "counter (routed)": [
+    111.24,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (struck)": [
+    111.32,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 72.28,
+   "wait_post": 24.76,
+   "drive (prestage -> staging)": 17.36,
+   "stage stop + dock creep": 23.44,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.04,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   47.5,
+   94.0,
+   137.4,
+   179.9
+  ]
+ },
+ {
+  "seed": 11,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 158.44,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 2,
+  "struck_steps": 20,
+  "contacts": {
+   "counter (routed)": [
+    111.24,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (struck)": [
+    111.32,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 53.8,
+   "wait_post": 24.76,
+   "drive (prestage -> staging)": 13.0,
+   "stage stop + dock creep": 17.84,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.68,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   47.5,
+   94.0,
+   137.4
+  ]
+ },
+ {
+  "seed": 12,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 208.48,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 76.96,
+   "wait_post": 25.16,
+   "drive (prestage -> staging)": 21.08,
+   "stage stop + dock creep": 23.08,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.04,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   53.0,
+   99.4,
+   145.5,
+   188.4
+  ]
+ },
+ {
+  "seed": 12,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 166.52,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 58.28,
+   "wait_post": 25.16,
+   "drive (prestage -> staging)": 16.72,
+   "stage stop + dock creep": 17.24,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.76,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   53.0,
+   99.4,
+   145.5
+  ]
+ },
+ {
+  "seed": 13,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 202.4,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 74.0,
+   "wait_post": 24.76,
+   "drive (prestage -> staging)": 17.32,
+   "stage stop + dock creep": 22.6,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.96,
+   "yield": 1.64,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   49.6,
+   95.8,
+   139.8,
+   182.4
+  ]
+ },
+ {
+  "seed": 13,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 160.72,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.48,
+   "wait_post": 24.76,
+   "drive (prestage -> staging)": 12.96,
+   "stage stop + dock creep": 16.88,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "yield": 1.64,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   49.6,
+   95.8,
+   139.8
+  ]
+ },
+ {
+  "seed": 14,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 198.44,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 75,
+  "crab_s": 3.3,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 72.36,
+   "wait_post": 23.8,
+   "drive (prestage -> staging)": 17.4,
+   "stage stop + dock creep": 22.84,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.92,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   46.3,
+   92.8,
+   135.9,
+   178.4
+  ]
+ },
+ {
+  "seed": 14,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 156.88,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 75,
+  "crab_s": 3.3,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 53.88,
+   "wait_post": 23.8,
+   "drive (prestage -> staging)": 13.0,
+   "stage stop + dock creep": 17.24,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.6,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   46.3,
+   92.8,
+   135.9
+  ]
+ },
+ {
+  "seed": 15,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 201.52,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 79,
+  "crab_s": 3.5,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 73.68,
+   "wait_post": 25.92,
+   "drive (prestage -> staging)": 17.44,
+   "stage stop + dock creep": 22.44,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.92,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   49.3,
+   96.0,
+   139.0,
+   181.5
+  ]
+ },
+ {
+  "seed": 15,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 159.92,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 79,
+  "crab_s": 3.5,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.12,
+   "wait_post": 25.92,
+   "drive (prestage -> staging)": 13.04,
+   "stage stop + dock creep": 16.84,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   49.3,
+   96.0,
+   139.0
+  ]
+ },
+ {
+  "seed": 16,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 202.92,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 83,
+  "crab_s": 3.7,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 75.04,
+   "wait_post": 25.8,
+   "drive (prestage -> staging)": 17.16,
+   "stage stop + dock creep": 22.68,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.08,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   50.7,
+   97.4,
+   140.2,
+   182.8
+  ]
+ },
+ {
+  "seed": 16,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 161.2,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 83,
+  "crab_s": 3.7,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 56.4,
+   "wait_post": 25.8,
+   "drive (prestage -> staging)": 12.84,
+   "stage stop + dock creep": 17.08,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.76,
+   "exit drive": 6.92,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   50.7,
+   97.4,
+   140.2
+  ]
+ },
+ {
+  "seed": 17,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 199.8,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 73.68,
+   "wait_post": 25.6,
+   "drive (prestage -> staging)": 15.8,
+   "stage stop + dock creep": 22.6,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.0,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   49.7,
+   96.6,
+   139.1,
+   179.7
+  ]
+ },
+ {
+  "seed": 17,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 160.08,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.68,
+   "wait_post": 25.6,
+   "drive (prestage -> staging)": 12.76,
+   "stage stop + dock creep": 17.04,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   49.7,
+   96.6,
+   139.1
+  ]
+ },
+ {
+  "seed": 18,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 198.0,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 82,
+  "crab_s": 3.2,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 73.76,
+   "wait_post": 23.72,
+   "drive (prestage -> staging)": 15.44,
+   "stage stop + dock creep": 22.96,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.0,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   49.6,
+   95.1,
+   137.1,
+   178.0
+  ]
+ },
+ {
+  "seed": 18,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 158.08,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 82,
+  "crab_s": 3.2,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.76,
+   "wait_post": 23.72,
+   "drive (prestage -> staging)": 12.4,
+   "stage stop + dock creep": 17.12,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.72,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   49.6,
+   95.1,
+   137.1
+  ]
+ },
+ {
+  "seed": 19,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 199.92,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 1,
+  "contacts": {
+   "counter (struck)": [
+    112.08,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 74.36,
+   "wait_post": 24.08,
+   "drive (prestage -> staging)": 16.64,
+   "stage stop + dock creep": 22.8,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.92,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   48.7,
+   94.5,
+   137.2,
+   179.9
+  ]
+ },
+ {
+  "seed": 19,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 158.2,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 1,
+  "contacts": {
+   "counter (struck)": [
+    112.08,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.68,
+   "wait_post": 24.08,
+   "drive (prestage -> staging)": 12.36,
+   "stage stop + dock creep": 17.08,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   48.7,
+   94.5,
+   137.2
+  ]
+ },
+ {
+  "seed": 20,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 212.44,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 75.76,
+   "wait_post": 23.92,
+   "drive (prestage -> staging)": 25.28,
+   "stage stop + dock creep": 22.76,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.16,
+   "yield": 2.44,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   51.8,
+   104.2,
+   149.6,
+   192.4
+  ]
+ },
+ {
+  "seed": 20,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 170.6,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 57.0,
+   "wait_post": 23.92,
+   "drive (prestage -> staging)": 20.88,
+   "stage stop + dock creep": 17.16,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.88,
+   "yield": 2.44,
+   "exit drive": 6.92,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   51.8,
+   104.2,
+   149.6
+  ]
+ },
+ {
+  "seed": 21,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 195.08,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 39,
+  "crab_s": 1.6,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 71.16,
+   "wait_post": 23.8,
+   "drive (prestage -> staging)": 14.8,
+   "stage stop + dock creep": 23.12,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.04,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   47.2,
+   90.9,
+   131.8,
+   175.0
+  ]
+ },
+ {
+  "seed": 21,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 152.84,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 39,
+  "crab_s": 1.6,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 52.36,
+   "wait_post": 23.8,
+   "drive (prestage -> staging)": 10.36,
+   "stage stop + dock creep": 17.16,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.76,
+   "exit drive": 7.0,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   47.2,
+   90.9,
+   131.8
+  ]
+ },
+ {
+  "seed": 22,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 197.48,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 55,
+  "crab_s": 2.4,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 70.6,
+   "wait_post": 24.76,
+   "drive (prestage -> staging)": 17.16,
+   "stage stop + dock creep": 22.88,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.96,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   45.7,
+   92.3,
+   134.8,
+   177.4
+  ]
+ },
+ {
+  "seed": 22,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 155.76,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 55,
+  "crab_s": 2.4,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 52.0,
+   "wait_post": 24.76,
+   "drive (prestage -> staging)": 12.84,
+   "stage stop + dock creep": 17.16,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   45.7,
+   92.3,
+   134.8
+  ]
+ },
+ {
+  "seed": 23,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 199.32,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 58,
+  "crab_s": 2.3,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 71.92,
+   "wait_post": 25.36,
+   "drive (prestage -> staging)": 17.36,
+   "stage stop + dock creep": 22.56,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.96,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   47.6,
+   94.2,
+   136.8,
+   179.2
+  ]
+ },
+ {
+  "seed": 23,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 157.76,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 58,
+  "crab_s": 2.3,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 53.44,
+   "wait_post": 25.36,
+   "drive (prestage -> staging)": 13.0,
+   "stage stop + dock creep": 16.96,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.6,
+   "exit drive": 7.0,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   47.6,
+   94.2,
+   136.8
+  ]
+ },
+ {
+  "seed": 24,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 197.56,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 62,
+  "crab_s": 2.7,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 71.84,
+   "wait_post": 23.04,
+   "drive (prestage -> staging)": 17.28,
+   "stage stop + dock creep": 23.32,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.92,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   45.7,
+   92.0,
+   135.0,
+   177.5
+  ]
+ },
+ {
+  "seed": 24,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 155.96,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 62,
+  "crab_s": 2.7,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 53.36,
+   "wait_post": 23.04,
+   "drive (prestage -> staging)": 12.96,
+   "stage stop + dock creep": 17.6,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.6,
+   "exit drive": 7.0,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   45.7,
+   92.0,
+   135.0
+  ]
+ },
+ {
+  "seed": 25,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 197.84,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 71.52,
+   "wait_post": 24.28,
+   "drive (prestage -> staging)": 17.44,
+   "stage stop + dock creep": 22.56,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.92,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   46.3,
+   92.1,
+   135.4,
+   177.8
+  ]
+ },
+ {
+  "seed": 25,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 156.36,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 53.04,
+   "wait_post": 24.28,
+   "drive (prestage -> staging)": 13.04,
+   "stage stop + dock creep": 17.0,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   46.3,
+   92.1,
+   135.4
+  ]
+ },
+ {
+  "seed": 26,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 202.24,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 1,
+  "struck_steps": 23,
+  "contacts": {
+   "counter (routed)": [
+    114.56,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (struck)": [
+    114.6,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 17,
+  "crab_s": 1.1,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 74.64,
+   "wait_post": 25.48,
+   "drive (prestage -> staging)": 16.68,
+   "stage stop + dock creep": 23.2,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.12,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   50.0,
+   96.0,
+   140.0,
+   182.2
+  ]
+ },
+ {
+  "seed": 26,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 161.0,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 1,
+  "struck_steps": 23,
+  "contacts": {
+   "counter (routed)": [
+    114.56,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (struck)": [
+    114.6,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 17,
+  "crab_s": 1.1,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 56.24,
+   "wait_post": 25.48,
+   "drive (prestage -> staging)": 12.68,
+   "stage stop + dock creep": 17.4,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.84,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   50.0,
+   96.0,
+   140.0
+  ]
+ },
+ {
+  "seed": 27,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 199.76,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 10,
+  "contacts": {
+   "rival (struck)": [
+    3.72,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 72,
+  "crab_s": 2.9,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 72.96,
+   "wait_post": 25.16,
+   "drive (prestage -> staging)": 17.44,
+   "stage stop + dock creep": 22.0,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.04,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   48.4,
+   94.1,
+   137.0,
+   179.7
+  ]
+ },
+ {
+  "seed": 27,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 158.08,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 10,
+  "contacts": {
+   "rival (struck)": [
+    3.72,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 72,
+  "crab_s": 2.9,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 54.28,
+   "wait_post": 25.16,
+   "drive (prestage -> staging)": 13.08,
+   "stage stop + dock creep": 16.44,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.76,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   48.4,
+   94.1,
+   137.0
+  ]
+ },
+ {
+  "seed": 28,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 201.12,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 73.16,
+   "wait_post": 25.08,
+   "drive (prestage -> staging)": 17.56,
+   "stage stop + dock creep": 23.28,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.92,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   48.4,
+   95.1,
+   138.3,
+   181.1
+  ]
+ },
+ {
+  "seed": 28,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 159.28,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 54.6,
+   "wait_post": 25.08,
+   "drive (prestage -> staging)": 13.12,
+   "stage stop + dock creep": 17.48,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   48.4,
+   95.1,
+   138.3
+  ]
+ },
+ {
+  "seed": 29,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 205.24,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 77.24,
+   "wait_post": 25.12,
+   "drive (prestage -> staging)": 17.68,
+   "stage stop + dock creep": 23.12,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.92,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   53.1,
+   99.3,
+   142.4,
+   185.2
+  ]
+ },
+ {
+  "seed": 29,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 163.44,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 58.72,
+   "wait_post": 25.12,
+   "drive (prestage -> staging)": 13.32,
+   "stage stop + dock creep": 17.28,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   53.1,
+   99.3,
+   142.4
+  ]
+ },
+ {
+  "seed": 30,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 202.2,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 27,
+  "contacts": {
+   "counter (struck)": [
+    114.2,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 45,
+  "crab_s": 2.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 73.92,
+   "wait_post": 25.96,
+   "drive (prestage -> staging)": 17.2,
+   "stage stop + dock creep": 23.04,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.96,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   48.9,
+   95.6,
+   139.4,
+   182.2
+  ]
+ },
+ {
+  "seed": 30,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 160.4,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 27,
+  "contacts": {
+   "counter (struck)": [
+    114.2,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 45,
+  "crab_s": 2.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.44,
+   "wait_post": 25.96,
+   "drive (prestage -> staging)": 12.84,
+   "stage stop + dock creep": 17.08,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.68,
+   "exit drive": 7.0,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   48.9,
+   95.6,
+   139.4
+  ]
+ },
+ {
+  "seed": 31,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 198.44,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 1,
+  "struck_steps": 20,
+  "contacts": {
+   "counter (routed)": [
+    108.64,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (struck)": [
+    108.68,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 72.72,
+   "wait_post": 23.32,
+   "drive (prestage -> staging)": 17.24,
+   "stage stop + dock creep": 23.12,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.88,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   47.2,
+   92.2,
+   135.6,
+   178.4
+  ]
+ },
+ {
+  "seed": 31,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 156.52,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 1,
+  "struck_steps": 20,
+  "contacts": {
+   "counter (routed)": [
+    108.64,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (struck)": [
+    108.68,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 54.04,
+   "wait_post": 23.32,
+   "drive (prestage -> staging)": 12.88,
+   "stage stop + dock creep": 17.32,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.6,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   47.2,
+   92.2,
+   135.6
+  ]
+ },
+ {
+  "seed": 32,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 209.6,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 73.0,
+   "wait_post": 24.32,
+   "drive (prestage -> staging)": 25.76,
+   "stage stop + dock creep": 22.2,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.0,
+   "yield": 2.2,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   48.4,
+   101.6,
+   146.4,
+   189.6
+  ]
+ },
+ {
+  "seed": 32,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 167.36,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 54.16,
+   "wait_post": 24.32,
+   "drive (prestage -> staging)": 21.36,
+   "stage stop + dock creep": 16.28,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.68,
+   "yield": 2.2,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   48.4,
+   101.6,
+   146.4
+  ]
+ },
+ {
+  "seed": 33,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 198.76,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 13,
+  "crab_s": 0.9,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 74.0,
+   "wait_post": 22.72,
+   "drive (prestage -> staging)": 17.36,
+   "stage stop + dock creep": 22.64,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.92,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   47.4,
+   93.3,
+   136.1,
+   178.8
+  ]
+ },
+ {
+  "seed": 33,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 157.12,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 13,
+  "crab_s": 0.9,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.44,
+   "wait_post": 22.72,
+   "drive (prestage -> staging)": 13.0,
+   "stage stop + dock creep": 16.96,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   47.4,
+   93.3,
+   136.1
+  ]
+ },
+ {
+  "seed": 34,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 200.92,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 78,
+  "crab_s": 3.1,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 73.56,
+   "wait_post": 24.92,
+   "drive (prestage -> staging)": 17.52,
+   "stage stop + dock creep": 22.84,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.96,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   49.3,
+   95.6,
+   138.2,
+   180.9
+  ]
+ },
+ {
+  "seed": 34,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 159.24,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 78,
+  "crab_s": 3.1,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.0,
+   "wait_post": 24.92,
+   "drive (prestage -> staging)": 13.12,
+   "stage stop + dock creep": 17.16,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.68,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   49.3,
+   95.6,
+   138.2
+  ]
+ },
+ {
+  "seed": 35,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 200.84,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 72.16,
+   "wait_post": 25.68,
+   "drive (prestage -> staging)": 17.48,
+   "stage stop + dock creep": 23.36,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.04,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   48.1,
+   94.9,
+   138.2,
+   180.8
+  ]
+ },
+ {
+  "seed": 35,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 159.2,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 53.64,
+   "wait_post": 25.68,
+   "drive (prestage -> staging)": 13.12,
+   "stage stop + dock creep": 17.64,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.76,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   48.1,
+   94.9,
+   138.2
+  ]
+ },
+ {
+  "seed": 36,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 202.44,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 74.88,
+   "wait_post": 25.48,
+   "drive (prestage -> staging)": 17.36,
+   "stage stop + dock creep": 22.64,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.96,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   50.2,
+   96.8,
+   139.8,
+   182.4
+  ]
+ },
+ {
+  "seed": 36,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 160.8,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 56.4,
+   "wait_post": 25.48,
+   "drive (prestage -> staging)": 13.0,
+   "stage stop + dock creep": 16.92,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   50.2,
+   96.8,
+   139.8
+  ]
+ },
+ {
+  "seed": 37,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 207.72,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 75.32,
+   "wait_post": 22.24,
+   "drive (prestage -> staging)": 25.96,
+   "stage stop + dock creep": 22.0,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.04,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   51.7,
+   95.8,
+   138.1,
+   187.7
+  ]
+ },
+ {
+  "seed": 37,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 159.16,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 57.32,
+   "wait_post": 22.24,
+   "drive (prestage -> staging)": 13.4,
+   "stage stop + dock creep": 17.08,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.76,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   51.7,
+   95.8,
+   138.1
+  ]
+ },
+ {
+  "seed": 38,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 197.36,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 71.76,
+   "wait_post": 23.24,
+   "drive (prestage -> staging)": 17.48,
+   "stage stop + dock creep": 22.92,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.84,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   46.2,
+   91.2,
+   134.5,
+   177.3
+  ]
+ },
+ {
+  "seed": 38,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 155.52,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 53.2,
+   "wait_post": 23.24,
+   "drive (prestage -> staging)": 13.08,
+   "stage stop + dock creep": 17.12,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.52,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   46.2,
+   91.2,
+   134.5
+  ]
+ },
+ {
+  "seed": 39,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 204.28,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 76.0,
+   "wait_post": 25.72,
+   "drive (prestage -> staging)": 17.56,
+   "stage stop + dock creep": 22.88,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.0,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   51.4,
+   98.4,
+   141.8,
+   184.2
+  ]
+ },
+ {
+  "seed": 39,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 162.76,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 57.48,
+   "wait_post": 25.72,
+   "drive (prestage -> staging)": 13.2,
+   "stage stop + dock creep": 17.32,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.68,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   51.4,
+   98.4,
+   141.8
+  ]
+ },
+ {
+  "seed": 100,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 202.92,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 92,
+  "crab_s": 3.8,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 74.68,
+   "wait_post": 25.76,
+   "drive (prestage -> staging)": 17.36,
+   "stage stop + dock creep": 23.0,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.0,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   50.1,
+   97.1,
+   140.1,
+   182.9
+  ]
+ },
+ {
+  "seed": 100,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 161.08,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 92,
+  "crab_s": 3.8,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 56.0,
+   "wait_post": 25.76,
+   "drive (prestage -> staging)": 12.96,
+   "stage stop + dock creep": 17.28,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.72,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   50.1,
+   97.1,
+   140.1
+  ]
+ },
+ {
+  "seed": 101,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 203.72,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 74.96,
+   "wait_post": 25.8,
+   "drive (prestage -> staging)": 17.56,
+   "stage stop + dock creep": 23.24,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.04,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   50.5,
+   97.2,
+   140.8,
+   183.7
+  ]
+ },
+ {
+  "seed": 101,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 161.8,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 56.4,
+   "wait_post": 25.8,
+   "drive (prestage -> staging)": 13.2,
+   "stage stop + dock creep": 17.28,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.76,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   50.5,
+   97.2,
+   140.8
+  ]
+ },
+ {
+  "seed": 102,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 201.04,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 2,
+  "struck_steps": 22,
+  "contacts": {
+   "rival (struck)": [
+    2.52,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (routed)": [
+    112.08,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (struck)": [
+    112.16,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 74.36,
+   "wait_post": 24.56,
+   "drive (prestage -> staging)": 17.32,
+   "stage stop + dock creep": 22.64,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.0,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   48.3,
+   94.5,
+   138.2,
+   181.0
+  ]
+ },
+ {
+  "seed": 102,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 159.16,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 2,
+  "struck_steps": 22,
+  "contacts": {
+   "rival (struck)": [
+    2.52,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (routed)": [
+    112.08,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (struck)": [
+    112.16,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.6,
+   "wait_post": 24.56,
+   "drive (prestage -> staging)": 12.96,
+   "stage stop + dock creep": 16.96,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.72,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   48.3,
+   94.5,
+   138.2
+  ]
+ },
+ {
+  "seed": 103,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 196.44,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 86,
+  "crab_s": 3.6,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 71.32,
+   "wait_post": 22.92,
+   "drive (prestage -> staging)": 17.16,
+   "stage stop + dock creep": 22.96,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.92,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   45.4,
+   90.4,
+   133.2,
+   176.4
+  ]
+ },
+ {
+  "seed": 103,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 154.2,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 86,
+  "crab_s": 3.6,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 52.56,
+   "wait_post": 22.92,
+   "drive (prestage -> staging)": 12.72,
+   "stage stop + dock creep": 17.0,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   45.4,
+   90.4,
+   133.2
+  ]
+ },
+ {
+  "seed": 104,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 210.64,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 54,
+  "crab_s": 2.5,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 71.0,
+   "wait_post": 25.2,
+   "drive (prestage -> staging)": 30.84,
+   "stage stop + dock creep": 21.52,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.96,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   46.8,
+   92.7,
+   136.1,
+   190.6
+  ]
+ },
+ {
+  "seed": 104,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 157.12,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 54,
+  "crab_s": 2.5,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 53.0,
+   "wait_post": 25.2,
+   "drive (prestage -> staging)": 13.08,
+   "stage stop + dock creep": 16.88,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "exit drive": 6.92,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   46.8,
+   92.7,
+   136.1
+  ]
+ },
+ {
+  "seed": 105,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 197.0,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 71.36,
+   "wait_post": 23.76,
+   "drive (prestage -> staging)": 17.48,
+   "stage stop + dock creep": 22.32,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.92,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   46.4,
+   92.0,
+   134.6,
+   177.0
+  ]
+ },
+ {
+  "seed": 105,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 155.52,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 52.88,
+   "wait_post": 23.76,
+   "drive (prestage -> staging)": 13.12,
+   "stage stop + dock creep": 16.76,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   46.4,
+   92.0,
+   134.6
+  ]
+ },
+ {
+  "seed": 106,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 203.88,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 11,
+  "struck_steps": 0,
+  "contacts": {
+   "rival (routed)": [
+    13.6,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 73.6,
+   "wait_post": 25.96,
+   "drive (prestage -> staging)": 17.36,
+   "stage stop + dock creep": 22.6,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.0,
+   "yield": 2.2,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   49.4,
+   96.3,
+   141.1,
+   183.8
+  ]
+ },
+ {
+  "seed": 106,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 162.12,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 11,
+  "struck_steps": 0,
+  "contacts": {
+   "rival (routed)": [
+    13.6,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.08,
+   "wait_post": 25.96,
+   "drive (prestage -> staging)": 12.96,
+   "stage stop + dock creep": 16.88,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "yield": 2.2,
+   "exit drive": 7.0,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   49.4,
+   96.3,
+   141.1
+  ]
+ },
+ {
+  "seed": 107,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 199.52,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 72.6,
+   "wait_post": 25.2,
+   "drive (prestage -> staging)": 17.24,
+   "stage stop + dock creep": 22.4,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.96,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   47.4,
+   93.8,
+   137.0,
+   179.5
+  ]
+ },
+ {
+  "seed": 107,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 157.96,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 54.04,
+   "wait_post": 25.2,
+   "drive (prestage -> staging)": 12.88,
+   "stage stop + dock creep": 16.84,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   47.4,
+   93.8,
+   137.0
+  ]
+ },
+ {
+  "seed": 108,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 201.16,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 16,
+  "struck_steps": 20,
+  "contacts": {
+   "rival (routed)": [
+    13.04,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (routed)": [
+    112.44,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (struck)": [
+    112.52,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 74.32,
+   "wait_post": 25.28,
+   "drive (prestage -> staging)": 17.36,
+   "stage stop + dock creep": 22.2,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.88,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   48.6,
+   95.4,
+   139.2,
+   181.2
+  ]
+ },
+ {
+  "seed": 108,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 160.16,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 16,
+  "struck_steps": 20,
+  "contacts": {
+   "rival (routed)": [
+    13.04,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (routed)": [
+    112.44,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (struck)": [
+    112.52,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.88,
+   "wait_post": 25.28,
+   "drive (prestage -> staging)": 13.08,
+   "stage stop + dock creep": 16.96,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.6,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   48.6,
+   95.4,
+   139.2
+  ]
+ },
+ {
+  "seed": 109,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 199.96,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 90,
+  "crab_s": 3.6,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 72.12,
+   "wait_post": 21.0,
+   "drive (prestage -> staging)": 21.24,
+   "stage stop + dock creep": 23.64,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.84,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   51.4,
+   93.7,
+   137.0,
+   180.0
+  ]
+ },
+ {
+  "seed": 109,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 158.0,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 90,
+  "crab_s": 3.6,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 53.56,
+   "wait_post": 21.0,
+   "drive (prestage -> staging)": 16.88,
+   "stage stop + dock creep": 17.64,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.56,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   51.4,
+   93.7,
+   137.0
+  ]
+ },
+ {
+  "seed": 110,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 198.64,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 72.76,
+   "wait_post": 23.96,
+   "drive (prestage -> staging)": 17.36,
+   "stage stop + dock creep": 22.48,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.96,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   47.4,
+   93.0,
+   136.1,
+   178.6
+  ]
+ },
+ {
+  "seed": 110,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 157.08,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 54.28,
+   "wait_post": 23.96,
+   "drive (prestage -> staging)": 13.0,
+   "stage stop + dock creep": 16.76,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.68,
+   "exit drive": 7.0,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   47.4,
+   93.0,
+   136.1
+  ]
+ },
+ {
+  "seed": 111,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 200.84,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 87,
+  "crab_s": 3.6,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 74.08,
+   "wait_post": 24.6,
+   "drive (prestage -> staging)": 17.44,
+   "stage stop + dock creep": 22.6,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.0,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   49.5,
+   95.6,
+   138.4,
+   180.8
+  ]
+ },
+ {
+  "seed": 111,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 159.36,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 87,
+  "crab_s": 3.6,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.6,
+   "wait_post": 24.6,
+   "drive (prestage -> staging)": 13.08,
+   "stage stop + dock creep": 17.0,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.72,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   49.5,
+   95.6,
+   138.4
+  ]
+ },
+ {
+  "seed": 112,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 206.04,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 76.04,
+   "wait_post": 25.68,
+   "drive (prestage -> staging)": 17.48,
+   "stage stop + dock creep": 22.48,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.0,
+   "yield": 2.2,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   51.5,
+   98.4,
+   143.2,
+   186.0
+  ]
+ },
+ {
+  "seed": 112,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 164.2,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 57.36,
+   "wait_post": 25.68,
+   "drive (prestage -> staging)": 13.12,
+   "stage stop + dock creep": 16.76,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.72,
+   "yield": 2.2,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   51.5,
+   98.4,
+   143.2
+  ]
+ },
+ {
+  "seed": 113,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 201.96,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 74.04,
+   "wait_post": 25.6,
+   "drive (prestage -> staging)": 17.4,
+   "stage stop + dock creep": 22.84,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.96,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   49.6,
+   96.1,
+   139.4,
+   182.0
+  ]
+ },
+ {
+  "seed": 113,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 160.44,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.52,
+   "wait_post": 25.6,
+   "drive (prestage -> staging)": 13.04,
+   "stage stop + dock creep": 17.24,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.68,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   49.6,
+   96.1,
+   139.4
+  ]
+ },
+ {
+  "seed": 114,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 198.52,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 71.56,
+   "wait_post": 24.72,
+   "drive (prestage -> staging)": 17.2,
+   "stage stop + dock creep": 22.96,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.96,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   46.7,
+   93.2,
+   136.1,
+   178.5
+  ]
+ },
+ {
+  "seed": 114,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 157.04,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 53.08,
+   "wait_post": 24.72,
+   "drive (prestage -> staging)": 12.84,
+   "stage stop + dock creep": 17.36,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.68,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   46.7,
+   93.2,
+   136.1
+  ]
+ },
+ {
+  "seed": 115,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 199.12,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 73.44,
+   "wait_post": 24.16,
+   "drive (prestage -> staging)": 17.28,
+   "stage stop + dock creep": 22.2,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.92,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   47.7,
+   93.0,
+   136.4,
+   179.1
+  ]
+ },
+ {
+  "seed": 115,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 157.4,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 54.76,
+   "wait_post": 24.16,
+   "drive (prestage -> staging)": 12.88,
+   "stage stop + dock creep": 16.6,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   47.7,
+   93.0,
+   136.4
+  ]
+ },
+ {
+  "seed": 116,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 203.84,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 74.16,
+   "wait_post": 25.8,
+   "drive (prestage -> staging)": 17.04,
+   "stage stop + dock creep": 22.88,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.08,
+   "yield": 1.76,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   49.8,
+   97.2,
+   141.8,
+   183.8
+  ]
+ },
+ {
+  "seed": 116,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 162.8,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.72,
+   "wait_post": 25.8,
+   "drive (prestage -> staging)": 13.08,
+   "stage stop + dock creep": 17.36,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.76,
+   "yield": 1.76,
+   "exit drive": 6.92,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   49.8,
+   97.2,
+   141.8
+  ]
+ },
+ {
+  "seed": 117,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 198.72,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 1,
+  "struck_steps": 20,
+  "contacts": {
+   "counter (routed)": [
+    109.84,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (struck)": [
+    109.88,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 71.52,
+   "wait_post": 24.56,
+   "drive (prestage -> staging)": 17.36,
+   "stage stop + dock creep": 23.08,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.08,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   46.1,
+   92.6,
+   136.0,
+   178.7
+  ]
+ },
+ {
+  "seed": 117,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 157.04,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 1,
+  "struck_steps": 20,
+  "contacts": {
+   "counter (routed)": [
+    109.84,
+    "GO_TO_POST/prestage"
+   ],
+   "counter (struck)": [
+    109.88,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 53.04,
+   "wait_post": 24.56,
+   "drive (prestage -> staging)": 12.96,
+   "stage stop + dock creep": 17.36,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.76,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   46.1,
+   92.6,
+   136.0
+  ]
+ },
+ {
+  "seed": 118,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 204.16,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 1,
+  "contacts": {
+   "counter (struck)": [
+    2.76,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 74.16,
+   "wait_post": 25.56,
+   "drive (prestage -> staging)": 17.4,
+   "stage stop + dock creep": 23.0,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.96,
+   "yield": 1.96,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   50.0,
+   97.2,
+   141.7,
+   184.2
+  ]
+ },
+ {
+  "seed": 118,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 162.68,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 1,
+  "contacts": {
+   "counter (struck)": [
+    2.76,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.64,
+   "wait_post": 25.56,
+   "drive (prestage -> staging)": 13.04,
+   "stage stop + dock creep": 17.44,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.68,
+   "yield": 1.96,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   50.0,
+   97.2,
+   141.7
+  ]
+ },
+ {
+  "seed": 119,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 200.08,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 71.88,
+   "wait_post": 24.44,
+   "drive (prestage -> staging)": 16.08,
+   "stage stop + dock creep": 23.12,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.16,
+   "yield": 2.28,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   47.1,
+   91.6,
+   137.1,
+   180.0
+  ]
+ },
+ {
+  "seed": 119,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 158.08,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 53.2,
+   "wait_post": 24.44,
+   "drive (prestage -> staging)": 11.68,
+   "stage stop + dock creep": 17.28,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.84,
+   "yield": 2.28,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   47.1,
+   91.6,
+   137.1
+  ]
+ },
+ {
+  "seed": 120,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 202.64,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 75.6,
+   "wait_post": 25.8,
+   "drive (prestage -> staging)": 16.12,
+   "stage stop + dock creep": 23.04,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.96,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   52.0,
+   96.8,
+   139.8,
+   182.6
+  ]
+ },
+ {
+  "seed": 120,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 160.76,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 57.0,
+   "wait_post": 25.8,
+   "drive (prestage -> staging)": 11.8,
+   "stage stop + dock creep": 17.16,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.68,
+   "exit drive": 6.92,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   52.0,
+   96.8,
+   139.8
+  ]
+ },
+ {
+  "seed": 121,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 205.88,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 74.56,
+   "wait_post": 25.32,
+   "drive (prestage -> staging)": 17.48,
+   "stage stop + dock creep": 24.28,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.96,
+   "yield": 2.16,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   50.5,
+   97.0,
+   142.6,
+   185.8
+  ]
+ },
+ {
+  "seed": 121,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 163.56,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 56.04,
+   "wait_post": 25.32,
+   "drive (prestage -> staging)": 13.08,
+   "stage stop + dock creep": 17.96,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "yield": 2.16,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   50.5,
+   97.0,
+   142.6
+  ]
+ },
+ {
+  "seed": 122,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 198.68,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 60,
+  "crab_s": 2.4,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 72.36,
+   "wait_post": 24.8,
+   "drive (prestage -> staging)": 17.2,
+   "stage stop + dock creep": 22.2,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.0,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   47.3,
+   93.8,
+   136.9,
+   178.7
+  ]
+ },
+ {
+  "seed": 122,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 157.88,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 60,
+  "crab_s": 2.4,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 53.96,
+   "wait_post": 24.8,
+   "drive (prestage -> staging)": 12.88,
+   "stage stop + dock creep": 17.16,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.72,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   47.3,
+   93.8,
+   136.9
+  ]
+ },
+ {
+  "seed": 123,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 207.4,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 72.96,
+   "wait_post": 24.24,
+   "drive (prestage -> staging)": 25.44,
+   "stage stop + dock creep": 22.52,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.08,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   48.8,
+   94.8,
+   136.4,
+   187.3
+  ]
+ },
+ {
+  "seed": 123,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 157.48,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 54.96,
+   "wait_post": 24.24,
+   "drive (prestage -> staging)": 11.64,
+   "stage stop + dock creep": 17.52,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.72,
+   "exit drive": 7.0,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   48.8,
+   94.8,
+   136.4
+  ]
+ },
+ {
+  "seed": 124,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 201.52,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 23,
+  "contacts": {
+   "counter (struck)": [
+    112.56,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 74.16,
+   "wait_post": 24.84,
+   "drive (prestage -> staging)": 17.52,
+   "stage stop + dock creep": 22.84,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.0,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   49.3,
+   95.4,
+   138.9,
+   181.4
+  ]
+ },
+ {
+  "seed": 124,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 159.88,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 23,
+  "contacts": {
+   "counter (struck)": [
+    112.56,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.64,
+   "wait_post": 24.84,
+   "drive (prestage -> staging)": 13.12,
+   "stage stop + dock creep": 17.24,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.68,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   49.3,
+   95.4,
+   138.9
+  ]
+ },
+ {
+  "seed": 125,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 203.52,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 69,
+  "crab_s": 3.1,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 75.16,
+   "wait_post": 25.84,
+   "drive (prestage -> staging)": 17.32,
+   "stage stop + dock creep": 23.04,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.04,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   50.9,
+   98.0,
+   140.9,
+   183.5
+  ]
+ },
+ {
+  "seed": 125,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 161.92,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 69,
+  "crab_s": 3.1,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 56.68,
+   "wait_post": 25.84,
+   "drive (prestage -> staging)": 12.96,
+   "stage stop + dock creep": 17.36,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.72,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   50.9,
+   98.0,
+   140.9
+  ]
+ },
+ {
+  "seed": 126,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 197.36,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 79,
+  "crab_s": 3.4,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 73.64,
+   "wait_post": 22.2,
+   "drive (prestage -> staging)": 16.76,
+   "stage stop + dock creep": 22.72,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.92,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   46.9,
+   92.7,
+   135.4,
+   177.4
+  ]
+ },
+ {
+  "seed": 126,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 156.4,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 79,
+  "crab_s": 3.4,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.28,
+   "wait_post": 22.2,
+   "drive (prestage -> staging)": 13.0,
+   "stage stop + dock creep": 16.92,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   46.9,
+   92.7,
+   135.4
+  ]
+ },
+ {
+  "seed": 127,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 200.76,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 73.52,
+   "wait_post": 25.48,
+   "drive (prestage -> staging)": 17.28,
+   "stage stop + dock creep": 22.44,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.92,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   48.4,
+   95.0,
+   138.2,
+   180.8
+  ]
+ },
+ {
+  "seed": 127,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 159.2,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.0,
+   "wait_post": 25.48,
+   "drive (prestage -> staging)": 12.96,
+   "stage stop + dock creep": 16.76,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   48.4,
+   95.0,
+   138.2
+  ]
+ },
+ {
+  "seed": 128,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 199.48,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 9,
+  "struck_steps": 0,
+  "contacts": {
+   "rival (routed)": [
+    10.88,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 72.48,
+   "wait_post": 25.08,
+   "drive (prestage -> staging)": 17.04,
+   "stage stop + dock creep": 22.76,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.96,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   47.4,
+   93.2,
+   136.6,
+   179.5
+  ]
+ },
+ {
+  "seed": 128,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 157.68,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 9,
+  "struck_steps": 0,
+  "contacts": {
+   "rival (routed)": [
+    10.88,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 53.8,
+   "wait_post": 25.08,
+   "drive (prestage -> staging)": 12.68,
+   "stage stop + dock creep": 17.04,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.72,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   47.4,
+   93.2,
+   136.6
+  ]
+ },
+ {
+  "seed": 129,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 195.96,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 25,
+  "crab_s": 0.7,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 70.28,
+   "wait_post": 25.04,
+   "drive (prestage -> staging)": 16.28,
+   "stage stop + dock creep": 22.2,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.04,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   46.6,
+   92.4,
+   133.2,
+   176.0
+  ]
+ },
+ {
+  "seed": 129,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 154.28,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 25,
+  "crab_s": 0.7,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 51.56,
+   "wait_post": 25.04,
+   "drive (prestage -> staging)": 11.96,
+   "stage stop + dock creep": 16.6,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.76,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   46.6,
+   92.4,
+   133.2
+  ]
+ },
+ {
+  "seed": 130,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 201.56,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 73.76,
+   "wait_post": 25.16,
+   "drive (prestage -> staging)": 17.44,
+   "stage stop + dock creep": 23.16,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.92,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   49.6,
+   96.0,
+   138.8,
+   181.6
+  ]
+ },
+ {
+  "seed": 130,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 159.76,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.28,
+   "wait_post": 25.16,
+   "drive (prestage -> staging)": 13.08,
+   "stage stop + dock creep": 17.2,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.64,
+   "exit drive": 7.0,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   49.6,
+   96.0,
+   138.8
+  ]
+ },
+ {
+  "seed": 131,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 205.36,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 74.04,
+   "wait_post": 24.96,
+   "drive (prestage -> staging)": 21.28,
+   "stage stop + dock creep": 22.92,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.04,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   48.5,
+   95.4,
+   138.2,
+   185.3
+  ]
+ },
+ {
+  "seed": 131,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 159.16,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.64,
+   "wait_post": 24.96,
+   "drive (prestage -> staging)": 12.52,
+   "stage stop + dock creep": 16.96,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.72,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   48.5,
+   95.4,
+   138.2
+  ]
+ },
+ {
+  "seed": 132,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 202.96,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 72.92,
+   "wait_post": 25.6,
+   "drive (prestage -> staging)": 17.44,
+   "stage stop + dock creep": 22.6,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.04,
+   "yield": 2.2,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   48.0,
+   95.0,
+   140.1,
+   182.9
+  ]
+ },
+ {
+  "seed": 132,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 161.12,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 54.2,
+   "wait_post": 25.6,
+   "drive (prestage -> staging)": 13.0,
+   "stage stop + dock creep": 17.04,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.76,
+   "yield": 2.2,
+   "exit drive": 6.92,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   48.0,
+   95.0,
+   140.1
+  ]
+ },
+ {
+  "seed": 133,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 201.4,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 55,
+  "crab_s": 2.4,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 73.6,
+   "wait_post": 25.72,
+   "drive (prestage -> staging)": 17.36,
+   "stage stop + dock creep": 22.64,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.96,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   49.3,
+   96.4,
+   139.5,
+   181.4
+  ]
+ },
+ {
+  "seed": 133,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 160.44,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 55,
+  "crab_s": 2.4,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.16,
+   "wait_post": 25.72,
+   "drive (prestage -> staging)": 13.08,
+   "stage stop + dock creep": 17.48,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.68,
+   "exit drive": 6.92,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   49.3,
+   96.4,
+   139.5
+  ]
+ },
+ {
+  "seed": 134,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 201.84,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 67,
+  "crab_s": 2.9,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 74.08,
+   "wait_post": 25.56,
+   "drive (prestage -> staging)": 17.44,
+   "stage stop + dock creep": 22.68,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.96,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   50.2,
+   96.6,
+   139.4,
+   181.8
+  ]
+ },
+ {
+  "seed": 134,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 160.4,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 67,
+  "crab_s": 2.9,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.6,
+   "wait_post": 25.56,
+   "drive (prestage -> staging)": 13.08,
+   "stage stop + dock creep": 17.08,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.68,
+   "exit drive": 7.0,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   50.2,
+   96.6,
+   139.4
+  ]
+ },
+ {
+  "seed": 135,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 203.6,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 71.88,
+   "wait_post": 25.0,
+   "drive (prestage -> staging)": 21.56,
+   "stage stop + dock creep": 23.04,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.0,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   47.1,
+   98.0,
+   141.0,
+   183.6
+  ]
+ },
+ {
+  "seed": 135,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 162.04,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 53.2,
+   "wait_post": 25.0,
+   "drive (prestage -> staging)": 17.4,
+   "stage stop + dock creep": 17.36,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.72,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   47.1,
+   98.0,
+   141.0
+  ]
+ },
+ {
+  "seed": 136,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 199.8,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 12,
+  "crab_s": 0.9,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 72.0,
+   "wait_post": 25.32,
+   "drive (prestage -> staging)": 17.52,
+   "stage stop + dock creep": 22.8,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.0,
+   "exit drive": 5.96,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   47.2,
+   94.0,
+   136.9,
+   179.8
+  ]
+ },
+ {
+  "seed": 136,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 157.96,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 12,
+  "crab_s": 0.9,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 53.28,
+   "wait_post": 25.32,
+   "drive (prestage -> staging)": 13.04,
+   "stage stop + dock creep": 17.24,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.72,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   47.2,
+   94.0,
+   136.9
+  ]
+ },
+ {
+  "seed": 137,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 205.32,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 17,
+  "contacts": {
+   "counter (struck)": [
+    111.28,
+    "YIELD"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 74.44,
+   "wait_post": 25.8,
+   "drive (prestage -> staging)": 17.44,
+   "stage stop + dock creep": 23.0,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 37.16,
+   "yield": 2.36,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   50.3,
+   97.3,
+   142.4,
+   185.3
+  ]
+ },
+ {
+  "seed": 137,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 163.48,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 17,
+  "contacts": {
+   "counter (struck)": [
+    111.28,
+    "YIELD"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.88,
+   "wait_post": 25.8,
+   "drive (prestage -> staging)": 13.08,
+   "stage stop + dock creep": 17.16,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.84,
+   "yield": 2.36,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   50.3,
+   97.3,
+   142.4
+  ]
+ },
+ {
+  "seed": 138,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 200.96,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 73.44,
+   "wait_post": 25.4,
+   "drive (prestage -> staging)": 17.4,
+   "stage stop + dock creep": 22.68,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.92,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   48.7,
+   95.2,
+   138.5,
+   180.9
+  ]
+ },
+ {
+  "seed": 138,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 159.48,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 0,
+  "contacts": {},
+  "restarts": 0,
+  "passing_steps": 0,
+  "crab_s": 0.0,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 55.04,
+   "wait_post": 25.4,
+   "drive (prestage -> staging)": 13.08,
+   "stage stop + dock creep": 16.96,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.6,
+   "exit drive": 7.0,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   48.7,
+   95.2,
+   138.5
+  ]
+ },
+ {
+  "seed": 139,
+  "result": "exited; visited=4; score=pending_penalty",
+  "exited": true,
+  "time_s": 199.96,
+  "trades": 4,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 5,
+  "contacts": {
+   "rival (struck)": [
+    2.16,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 62,
+  "crab_s": 2.9,
+  "arm": "line",
+  "budget": {
+   "drive (to prestage)": 73.16,
+   "wait_post": 25.24,
+   "drive (prestage -> staging)": 16.88,
+   "stage stop + dock creep": 22.6,
+   "beep": 2.08,
+   "undock": 17.12,
+   "depart (turn / pull / align)": 36.96,
+   "exit drive": 5.92,
+   "other (DONE)": 0.0
+  },
+  "late_skips": 0,
+  "attempts": 0,
+  "beeps": [
+   48.2,
+   94.0,
+   136.9,
+   180.0
+  ]
+ },
+ {
+  "seed": 139,
+  "result": "exited; visited=3; score=pending_penalty",
+  "exited": true,
+  "time_s": 157.88,
+  "trades": 3,
+  "contact_steps": 0,
+  "routed_contact_steps": 0,
+  "struck_steps": 5,
+  "contacts": {
+   "rival (struck)": [
+    2.16,
+    "GO_TO_POST/prestage"
+   ]
+  },
+  "restarts": 0,
+  "passing_steps": 62,
+  "crab_s": 2.9,
+  "arm": "exit180",
+  "budget": {
+   "drive (to prestage)": 54.44,
+   "wait_post": 25.24,
+   "drive (prestage -> staging)": 12.52,
+   "stage stop + dock creep": 16.64,
+   "beep": 1.56,
+   "undock": 12.84,
+   "depart (turn / pull / align)": 27.68,
+   "exit drive": 6.96,
+   "other (DONE)": -0.0
+  },
+  "late_skips": 1,
+  "attempts": 0,
+  "beeps": [
+   48.2,
+   94.0,
+   136.9
+  ]
+ }
+]
