@@ -248,6 +248,12 @@ EXIT_BY_MARGIN_S=5.
 # fri_real TRADER_PRESTAGE=1.5 seed 12, 2026-12-10: exit decided at staging of post_1, parked 300 s). Inside it the
 # trade is finished (the estimate is conservative) and the exit follows from the departure, which turns away.
 EXIT_BY_COMMIT_M=2.5
+# ...and the trade time it adds is the car's own: the mean of this heat's measured cycles (first STAGE_STOP of a post ->
+# DEPART_COMPLETE), never below TRADE_CYCLE_S nor above TRADE_CYCLE_MAX_S; before the first cycle ends,
+# TRADE_CYCLE_FIRST_S. CoppeliaSim E4N (James 2026-12-10, 10 heats): cycles 25.5-26 s against the fixed 18 s, so heat 02
+# took its 3rd post and crossed the boundary at 180.4 s (no finish). The grass dock is probably as slow (planner 13:35).
+TRADE_CYCLE_FIRST_S=26.
+TRADE_CYCLE_MAX_S=40.
 
 
 def exit_by_setting():
@@ -292,6 +298,7 @@ class TradingPost:
         self.state='GO_TO_POST';self.visited=set();self.attempted=set();self.undock_start=None
         self.blocked_close=blocked_close_setting() if blocked_close=='default' else blocked_close;self.close_since=None
         self.exit_by_s=exit_by_setting() if exit_by_s=='default' else exit_by_s;self.late_skips=0
+        self.cycle_start=None;self.cycles=[]
         self.blocker=None;self.early_attempts=0;self.early_post=None   # [post, ref xy, since, last seen] of the robot in our next post's opening
         self.time_limit=time_limit;self.missed_penalty=missed_penalty;self.trade_until=None
         self.skipped=set()
@@ -356,10 +363,15 @@ class TradingPost:
         nx,ny=post['outward'];x,y,yaw=post['staging']
         return (x+nx*d,y+ny*d,yaw)
 
+    def trade_cycle_s(self):
+        """exit_by: one trade's time: max(TRADE_CYCLE_S, this heat's mean measured cycle); TRADE_CYCLE_FIRST_S before one ends."""
+        if not self.cycles:return TRADE_CYCLE_FIRST_S
+        return min(max(TRADE_CYCLE_S,sum(self.cycles)/len(self.cycles)),TRADE_CYCLE_MAX_S)
+
     def too_late(self,o):
         """exit_by: one more trade at order[0] and the exit from there would end after exit_by_s - EXIT_BY_MARGIN_S."""
         staging=self.posts[self.order[0]]['staging'];v=max(self.speed*EXIT_SPEED_FRACTION,.1)
-        finish=(o.now+distance(o.pose,staging)/v+TRADE_CYCLE_S
+        finish=(o.now+distance(o.pose,staging)/v+self.trade_cycle_s()
                 +distance(staging,self.exit_goal(tuple(staging)))/v)
         return finish>self.exit_by_s-EXIT_BY_MARGIN_S
 
@@ -607,6 +619,9 @@ class TradingPost:
 
     def tick(self,o):
         d=self._tick(o)
+        if d.state=='STAGE_STOP' and self.cycle_start is None:self.cycle_start=o.now
+        elif d.state=='DEPART_COMPLETE' and self.cycle_start is not None:
+            self.cycles.append(o.now-self.cycle_start);self.cycle_start=None
         if d.velocity and d.state in ('UNDOCK','DEPART_TURN','DEPART_PULL','DEPART_ALIGN','WAIT_POST') and self.yield_needed(o,d.velocity):
             return Decision('YIELD',velocity=(0.,0.),result='yield to robot ('+d.state+')')
         d=self.rear_guard(o,d)

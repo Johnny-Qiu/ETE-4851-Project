@@ -34,7 +34,7 @@ class ExitBy(unittest.TestCase):
 
     def test_late_skips_the_rest_and_exits(self):
         c = self.core(180.)
-        out = c.tick(Observation(150., (0., 0., 0.)))     # ~11 m to staging + 18 s trade + ~6.6 m exit at 0.7 m/s: too late
+        out = c.tick(Observation(150., (0., 0., 0.)))     # ~11 m to staging + 26 s trade + ~6.6 m exit at 0.7 m/s: too late
         self.assertEqual(out.state, 'EXIT')
         self.assertEqual(c.order, [])
         self.assertEqual(c.late_skips, 2)
@@ -48,6 +48,22 @@ class ExitBy(unittest.TestCase):
         self.assertTrue(c.too_late(Observation(175., pose)))
         self.assertNotEqual(c.tick(Observation(175., pose)).state, 'EXIT')
         self.assertEqual(c.order[0], POSTS[0]['id'])
+
+    def test_measured_trade_cycles_replace_the_18_s(self):
+        c = self.core(180.)
+        self.assertEqual(c.trade_cycle_s(), trader.TRADE_CYCLE_FIRST_S)   # 26 s until a cycle is measured
+        c.cycles = [26., 25.6]                       # CoppeliaSim E4N: 25.5-26 s per trade
+        self.assertAlmostEqual(c.trade_cycle_s(), 25.8)
+        c.cycles = [12.]
+        self.assertEqual(c.trade_cycle_s(), trader.TRADE_CYCLE_S)     # never below the 18 s floor
+        c.cycles = [90.]
+        self.assertEqual(c.trade_cycle_s(), trader.TRADE_CYCLE_MAX_S)
+        pose = (0., 0., 0.)
+        c.cycles = [18.]
+        t_ok = next(t for t in range(100, 180) if c.too_late(Observation(float(t), pose)))
+        c.cycles = [26.]
+        t_slow = next(t for t in range(100, 180) if c.too_late(Observation(float(t), pose)))
+        self.assertEqual(t_ok - t_slow, 8)          # a slower car decides 8 s earlier
 
     def test_off_never_skips(self):
         c = self.core(None)
