@@ -103,11 +103,12 @@ class FollowerNav:
         self.pass_boxes = list(obstacles)
         self.passing_steps = 0
         self._hist = []
+        self._noise = {}
         self._still = 0.
 
     def _rivals(self, pose, others):
         """Tracker-like rival estimates, not the truth (the car's tracker is a ~10 Hz LiDAR track): 0.2 s old, velocity
-        noise sigma 0.15 m/s, 10 % of the frames dropped (the last estimate is held). trader2d has no tracker model."""
+        noise sigma 0.15 m/s (AR(1), 0.5 s), 10 % of the frames dropped (the last estimate is held). trader2d has no tracker model."""
         t = self.run.t
         cur = {}
         for o in others:
@@ -120,8 +121,13 @@ class FollowerNav:
             self._held = {}
             old = self._hist[0][1]
             for k, (x, y, yaw, l, w, vx, vy) in old.items():
+                nx, ny = self._noise.get(k, (0., 0.))      # AR(1), tau 0.5 s: a tracker's velocity error is not white
+                f = math.exp(-.04 / .5)
+                nx = nx * f + self.run.rng2.gauss(0, .15) * math.sqrt(1 - f * f)
+                ny = ny * f + self.run.rng2.gauss(0, .15) * math.sqrt(1 - f * f)
+                self._noise[k] = (nx, ny)
                 self._held[k] = dict(x=x + vx * .2, y=y + vy * .2, yaw=yaw, length=l, width=w,   # re-extrapolated to now
-                                     vx=vx + self.run.rng2.gauss(0, .15), vy=vy + self.run.rng2.gauss(0, .15))
+                                     vx=vx + nx, vy=vy + ny)
         return [r for k, r in self._held.items() if k in cur or any(k in h for _, h in self._hist)]
 
     def _may_pass(self, pose):
