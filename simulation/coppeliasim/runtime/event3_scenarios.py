@@ -7,12 +7,17 @@ import random
 
 ROOT = Path(__file__).resolve().parents[3]
 CONFIG = ROOT / 'ros2_ws/src/robot_navigation/config'
-# match2d OPPONENTS['strong'] Hunter: 1.35 m/s, 12 m front 180 deg LiDAR (its 8 m 90 deg stereo camera lies inside
-# it), chases the last seen position (pushed 1.5 s along the last velocity) for 8 s (MemoryHunter). 'typical' adds
-# nothing. Every LiDAR is 12 m since match2d c8d7906 (Johnny 2026-12-06: assume every team has a 12 m LiDAR):
-# typical 6 -> 12 m, strong front 10 -> 12 m.
 OPPONENT_LIDAR_RANGE_M = 12.
-STRONG_HUNTER = dict(speed_mps=1.35, sensing_range_m=OPPONENT_LIDAR_RANGE_M, sensing_fov_deg=180., memory_s=8., memory_lead_s=1.5)
+STRONG_HUNTER_MEMORY = dict(memory_s=8., memory_lead_s=1.5)
+STRONG_LEGACY = dict(speed_mps=1.35, sensing_fov_deg=180., **STRONG_HUNTER_MEMORY)
+# Match2d strong_hybrid uses a 30 cm square differential-drive body and forward sensors.
+# Mount heights are unmeasured. These planes model the low LiDAR below the 8 in cover
+# and the high stereo camera above it, using the existing 17 cm and 30 cm fixture planes.
+STRONG_HYBRID = dict(
+    length_m=.30, width_m=.30, speed_mps=1.35,
+    sensing_fov_deg=180., sensing_height_m=.15,
+    camera_range_m=8., camera_fov_deg=90., camera_height_m=.28,
+)
 
 
 def friday_scenario(role: str, seed: int, opponent_height_m: float, opponent_kind: str = 'typical') -> dict:
@@ -21,8 +26,10 @@ def friday_scenario(role: str, seed: int, opponent_height_m: float, opponent_kin
         raise ValueError(f'Invalid Friday Event 3 role: {role}')
     if opponent_height_m not in (.17, .30):
         raise ValueError('Friday opponent height must be 0.17 or 0.30 m')
-    if opponent_kind not in ('typical', 'strong') or (opponent_kind == 'strong' and role != 'evader'):
-        raise ValueError('Friday opponent must be typical, or strong (a scripted Hunter) for our Evader')
+    if opponent_kind not in ('typical', 'strong', 'strong_hybrid', 'strong_legacy'):
+        raise ValueError(f'Invalid Friday Event 3 opponent: {opponent_kind}')
+    if opponent_kind == 'strong_legacy' and role != 'evader':
+        raise ValueError('The strong_legacy opponent is a scripted Hunter for our Evader')
     blocks = json.loads((CONFIG / 'event_blocks.json').read_text())
     posts = json.loads((CONFIG / 'event_posts.json').read_text())
     layout = random.Random(f'coin/{seed}').choice(('ccw', 'cw'))
@@ -71,10 +78,14 @@ def friday_scenario(role: str, seed: int, opponent_height_m: float, opponent_kin
         obstacles=obstacles, sensor_obstacles=sensor_obstacles, patrol=patrol, hide=hide,
         escape=[-4. * sx, -4. * sy], field_limit_m=14.74,
     )
-    if opponent_kind == 'strong':
-        opponent.update(STRONG_HUNTER)
+    if opponent_kind == 'strong_legacy':
+        opponent.update(STRONG_LEGACY)
+    elif opponent_kind in ('strong', 'strong_hybrid'):
+        opponent.update(STRONG_HYBRID)
+        if opponent_role == 'hunter':
+            opponent.update(STRONG_HUNTER_MEMORY)
     return dict(name=f'friday_{role}_seed{seed}_opp{round(100 * opponent_height_m):02d}'
-                     + ('_strong' if opponent_kind == 'strong' else ''),
+                     + (f'_{opponent_kind}' if opponent_kind != 'typical' else ''),
                 role=role, seed=seed, block_layout=layout, friday=True, rules='event3_friday',
                 start_pose=[0., 0., evader_yaw if role == 'evader' else hunter_yaw],
                 maximum_wall_s=205., covers=covers, opponent=opponent)
