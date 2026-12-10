@@ -24,6 +24,7 @@ from nav2_msgs.action import NavigateToPose
 from nav2_msgs.msg import SpeedLimit
 from nav2_msgs.srv import LoadMap
 from std_msgs.msg import String
+from robot_navigation.pass_planner import crab_ok
 from tf2_ros import Buffer,TransformListener
 from .events import Evader,Hunter,TradingPost,Observation,Track,inside,plan_posts
 from .trader import PRESTAGE_HEADING_RAD,PRESTAGE_HEADING_SIMPLE_RAD
@@ -39,6 +40,10 @@ class EventNode(Node):
         if not self.has_parameter('use_sim_time'):self.declare_parameter('use_sim_time',False)
         self.declare_parameter('forward_only',False)
         self.forward_only=self.get_parameter('forward_only').value
+        # Trader crab dodge (2026-12-10, default off): pass the follower's cmd_vel linear.y (crab) through, at most the
+        # same-phase lock (15.84 deg) off the heading. Set by events.launch.py trader_crab_dodge.
+        self.declare_parameter('allow_crab_nav',False)
+        self.allow_crab_nav=bool(self.get_parameter('allow_crab_nav').value)
         self.declare_parameter('align_deployment',True)
         # controller simple (goal_follower) plans Dubins paths to the hide heading itself: the Evader's short align arcs
         # made it orbit the start for 26-33 s (CoppeliaSim C2 2026-12-08 re-run, MPPI ~4 s), park at DEPLOY_STOP
@@ -191,7 +196,8 @@ class EventNode(Node):
     def nav(self,msg):self.nav_command=(time.monotonic(),msg)
     def nav_allowed(self,msg):
         return (all(math.isfinite(value) for value in (msg.twist.linear.x,msg.twist.linear.y,msg.twist.angular.z))
-                and abs(msg.twist.linear.y)<1e-8 and (not self.forward_only or msg.twist.linear.x>=0.))
+                and (abs(msg.twist.linear.y)<1e-8 or crab_ok(self.allow_crab_nav,msg.twist.linear.x,msg.twist.linear.y))
+                and (not self.forward_only or msg.twist.linear.x>=0.))
     def costmap(self,msg):self.map=msg;self.map_wall=time.monotonic()
     def odometry(self,msg):self.motion=(time.monotonic(),msg.twist.twist.linear.x,msg.twist.twist.angular.z)
 

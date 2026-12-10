@@ -65,3 +65,20 @@ class EventsLaunchTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class CrabDodgeLaunchTest(unittest.TestCase):
+    def setUp(self):
+        self.launch = load_launch()
+
+    def on(self, **kw):
+        return self.launch.crab_dodge({'trader_crab_dodge': 'false', 'controller': 'simple', 'role': 'trader', **kw}.get)
+
+    def test_default_off_and_trader_only(self):
+        self.assertFalse(self.on())
+        self.assertTrue(self.on(trader_crab_dodge='true'))
+        self.assertFalse(self.on(trader_crab_dodge='true', role='evader'))
+
+    def test_needs_the_simple_follower(self):
+        with self.assertRaises(RuntimeError):
+            self.on(trader_crab_dodge='true', controller='mppi')

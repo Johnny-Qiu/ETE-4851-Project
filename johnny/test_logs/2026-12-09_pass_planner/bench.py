@@ -8,7 +8,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[2] / 'simulation' / 'trader2d'))
 import realcar  # noqa: E402
 
-ARMS = {'off': 'fri', 'all': 'fri_pass_all', 'opp': 'fri_pass_opp', 'front': 'fri_pass_front', 'fixed': 'fri_pass_fixed', 'wc': 'fri', 'wc_all': 'fri_pass_all', 'drift': 'fri_pass_all_drift'}   # wc*: TRADER_WAIT_CLEAR=3.0 (33df44a, the likely Friday default)
+ARMS = {'off': 'fri', 'all': 'fri_pass_all', 'opp': 'fri_pass_opp', 'front': 'fri_pass_front', 'fixed': 'fri_pass_fixed', 'wc': 'fri', 'wc_all': 'fri_pass_all', 'drift': 'fri_pass_all_drift',
+        'v5': 'fri_pass_v5', 'v5d': 'fri_pass_v5_drift', 'v5dn': 'fri_pass_v5_drift_nohold'}   # v5: crab-only, strict trigger, base_node crab_hold; run with BENCH_WC=1   # wc*: TRADER_WAIT_CLEAR=3.0 (33df44a, the likely Friday default)
 KEEP = ('seed', 'result', 'exited', 'time_s', 'trades', 'passed', 'contact_steps', 'routed_contact_steps', 'struck_steps',
         'contacts', 'restarts', 'passing_steps', 'pass_modes', 'crab_s', 'longest_stall', 'min_other_gap_m')
 
@@ -16,7 +17,7 @@ KEEP = ('seed', 'result', 'exited', 'time_s', 'trades', 'passed', 'contact_steps
 def job(a):
     arm, seed = a
     import os
-    if arm.startswith('wc'):
+    if arm.startswith('wc') or os.environ.get('BENCH_WC'):
         os.environ['TRADER_WAIT_CLEAR'] = '3.0'
     r = realcar.run_one((seed, ARMS[arm], 'proposal', True))
     os.environ.pop('TRADER_WAIT_CLEAR', None)

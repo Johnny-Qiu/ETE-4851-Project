@@ -3,6 +3,31 @@
 Order matters: each step makes the next one safe. Results go in `docs/SHARED_NOTES.md` (Claude can write them up
 if you paste the output). Pi address over Tailscale: see the start command in your notes.
 
+## J42b: Trader crab dodge on grass (~15 min, Johnny + a walker; desktop Claude 2026-12-10)
+
+What: the Friday Trader line with the crab dodge ON. The car should sidestep in crab (heading kept) past (1) a person
+walking slowly ahead the same way and (2) a person walking toward it, then rebuild onto its path. Open grass, no posts
+nearer than 4 m to the test line, start well clear of the field corners. Kill switch: drop `allow_crab:=true` /
+`trader_crab_dodge:=true` (or dashboard card Crab dodge `off`).
+
+Set-up: a routed leg needs the Trader running, so use the dashboard card "4. Trader" (Crab dodge `on`, default) or the
+runbook section 4 hand lines. The first post must be at least 8 m away along open grass, and the walker starts **after
+20 s** (the dodge never starts earlier). The tracker must see the walker: game_car's 8 m tracker range is fine. Record:
+`ros2 topic echo /goal_follower/status > ~/logs/j42b_status.txt` and `ros2 bag record /cmd_vel /perception/tracks /odometry/filtered`.
+
+1. **Overtake (3 runs):** after GO, at about 20-25 s the walker walks at ~0.3-0.4 m/s along the car's line, 3-4 m in front of it.
+   Pass = the car crabs out (status `dodge` OUT -> ABREAST -> RETURN, `crab_vy` != 0), keeps >= 0.4 m from the walker, its heading
+   changes < 8 deg (J40b rule), it returns to its line and the Trader carries on. Fail = it stops behind the walker for more
+   than 3 s (dodge did not start: note the status line), turns instead of crabbing, or weaves.
+2. **Oncoming (3 runs):** the walker walks toward the car on its line at ~0.8 m/s from ~6 m. Pass = crab out early (time to
+   contact < 4 s), >= 0.4 m clearance, back on line after. Walker: step aside if the car keeps coming at < 1.5 m (the base
+   reflex should stop it; note it if it does).
+3. **Do-no-harm (1 run):** a walker standing still on the line: the car must NOT dodge (a stationary robot is neither
+   case). It stops on the reflex and the follower routes as today.
+
+Report to Claude: per run pass/fail, the closest distance, the heading change, and the j42b_status.txt + bag.
+If 1 or 2 fails in a way that is not the walker's, Friday runs Crab dodge `off`.
+
 ## 2026-12-09 Wednesday: order of the day (planner, written 2026-12-08 22:00; ~4 h of car time)
 
 Each step needs the one before it. Rows are in docs/TASKS.md "Waiting on Johnny"; paste the SUMMARY lines to Claude.
