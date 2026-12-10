@@ -3,7 +3,8 @@
 Every C10 native traffic heat ended at the first contact with 0 trades: in 3 of 4 the scripted rival (a fixed timetable
 that never reacts) drove out of its post through our car while we stood still waiting at the same post; in the 4th
 (both E4N options off) we rear-ended the rival on the shared first leg at 1.0 m/s. trader2d keeps such heats running
-and counts them as `struck` steps. Kinds, per contact step:
+and counts them as `struck` steps. Kinds, per contact step (an episode = steps less than 0.5 s apart; its kind is decided at its first step from our
+speed lookback_s BEFORE it, because a scripted trader shoving us makes our measured speed non-zero during the contact):
   struck       a ScriptedTrader* body touched us while we stood still (|v| < still_mps)
   own_traffic  a ScriptedTrader* body touched us while we moved
   static       only other world shapes (blocks, posts, walls)
@@ -12,7 +13,7 @@ and counts them as `struck` steps. Kinds, per contact step:
 import bisect
 
 
-def classify_contacts(batches, samples, still_mps=.05):
+def classify_contacts(batches, samples, still_mps=.05, lookback_s=.2):
     times = [s['t'] for s in samples]
     steps = dict(struck=0, own_traffic=0, static=0, unknown=0)
     episodes = []
@@ -33,12 +34,17 @@ def classify_contacts(batches, samples, still_mps=.05):
         else:
             aliases = list(aliases)
             if any(str(a).startswith('ScriptedTrader') for a in aliases):
-                v = 0.
-                if times:
-                    i = min(range(max(0, bisect.bisect_left(times, row['t']) - 1), min(len(times), bisect.bisect_left(times, row['t']) + 1)),
-                            key=lambda k: abs(times[k] - row['t']))
-                    v = samples[i].get('v', 0.)
-                kind = 'struck' if abs(v) < still_mps else 'own_traffic'
+                last = episodes[-1] if episodes else None
+                if last and last['kind'] in ('struck', 'own_traffic') and row['t'] - last['end_t'] <= .5:
+                    kind = last['kind']                     # the same shove: keep the episode's kind
+                else:
+                    v = 0.
+                    if times:
+                        q = row['t'] - lookback_s
+                        j = bisect.bisect_left(times, q)
+                        i = min(range(max(0, j - 1), min(len(times), j + 1)), key=lambda k: abs(times[k] - q))
+                        v = samples[i].get('v', 0.)
+                    kind = 'struck' if abs(v) < still_mps else 'own_traffic'
             else:
                 kind = 'static' if aliases else 'unknown'
         steps[kind] += n

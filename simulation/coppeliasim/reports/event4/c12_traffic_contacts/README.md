@@ -33,3 +33,24 @@ The counter trader was 11-17 m away every time. We found no contact-detector fal
 - `trader_traffic.py`: each summary row also prints `trades` and `contact_steps_by_kind`.
 
 No Trader behaviour or default launch changed.
+
+## Smoke (simq 1210-033239, bdd7dc6 + classifier fix)
+
+`E4N_THROTTLE_FLOOR=1 E4N_SAFETY_REFLEX=1 E4N_CONTINUE_ON_CONTACT=1`, trader_traffic seed 20261201 n 2, output
+`/opt/agv-lyrical/runs/event4_c12_smoke_on/`, rescored by `rescore.py` (`smoke_on.out`).
+
+| Heat | Trades | End | Contact episodes (referee s) | RTF |
+|---|---|---|---|---|
+| 01 | 4 | exited, DONE | struck 34.6-36.6 (ScriptedTrader0 = rival, 95 steps) | 0.64 |
+| 02 | 4 | DEPART_PULL at the wall limit | struck 33.6-35.3 (rival, 80); own_traffic 113.2-114.6 (ScriptedTrader1 = counter, 32) | 0.59 |
+
+- Contact telemetry now names the body. Each heat continues past the 34 s rival shove that ended every C10 traffic heat,
+  and both heats reach 4 trades.
+- The classifier first counted the shove as `own_traffic`, because the push gives us speed. Each episode's kind is now
+  decided from our speed 0.2 s before its first step.
+- **Caveat:** RTF was 0.59-0.64 (timing gate failed), because two light benches (8 match workers) ran beside it on this
+  desktop. Treat the dynamics as degraded, and do not take heat 02's own contact with the counter as a Trader finding
+  without a re-run at RTF >= 0.95.
+- Next, for James's E4N traffic step: run with `E4N_CONTINUE_ON_CONTACT=1` and report `contact_steps_by_kind` and trades.
+  The struck class is the scripted rival leaving post_3 through our prestage, and the Trader cannot avoid it except by
+  waiting farther from that post's exit line. That would be a Trader change, so it is noted for Claude, not made here.
