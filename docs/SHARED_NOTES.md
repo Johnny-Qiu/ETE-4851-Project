@@ -3148,3 +3148,15 @@ Pure evidence, no code change. simq jobs `ev_fresh_s19` / `hu_fresh_s19` (owner 
 - **Main opponent: the tall strong robot with the stereo camera** (low front LiDAR + high stereo that sees over blocks = match2d `strong_hybrid`). Rank work by what it changes against this robot.
 - **Camera fusion is back in scope (Johnny: "48 % over 10 % is worth the push"), gated on the number:** hybrid_bench.py runs with our cameras ON by default, so the 26-35/60 for typical vs strong_hybrid already includes fusion. The laptop is benching typical vs strong_hybrid tall (1.35 / 1.5 m/s, s5000-5059) cameras on vs off; the result decides the go/no-go (SHARED_NOTES to follow).
 - Johnny's Event 4 asks: (2) pass a slower rival instead of creeping behind it (options: a lateral pass lever or a small sampled-arc planner with predicted rivals, NOT the Event 3 Nav2 MPPI); (3) a busy post is skipped and revisited, and **all trades must be done before exiting** (today: the last post ends in `blocked_attempt_not_trade`, and the 3rd perception timeout skips a post for good).
+
+## 2026-12-09 19:10 - Camera fusion vs the strong stereo robot: no gain in match2d -> not on the car Friday (laptop planner)
+
+`hybrid_bench.py --seeds 60 --first-seed 5000 --cell strong_hybrid:1.35:tall --cell strong_hybrid:1.5:tall --setting typical --deploy split`, with and without `--no-cameras` (the bench default is cameras ON, so the 26-35/60 in the 07:55 section already included fusion):
+
+| Opponent (tall) | typical, cameras ON | typical, cameras OFF |
+|---|---|---|
+| strong_hybrid 1.35 m/s | 27/60 | 28/60 |
+| strong_hybrid 1.5 m/s | 30/60 | 28/60 |
+| total | 57/120 (48 %) | 56/120 (47 %) |
+
+The HIDE outcome counts are identical (discovered 42/46, minute over 18/14): the stereo robot finds our open hide either way, and seeing it earlier does not change the flee. The old "strong tall 10 -> 48 % with cameras" was the strong_tall profile against the older strong model, a cell the Friday setup does not use (typical beats strong_tall vs strong_hybrid, p <= 0.001). **Decision: camera detector/fusion stays off the car for Friday.** Files: simulation/match2d/results/2026-12-09_strong_hybrid/typical_tall_cameras_{on,off}.txt.
