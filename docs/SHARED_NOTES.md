@@ -3698,3 +3698,19 @@ Johnny re-stated these at 04:40 (some were lost in a cleared chat). Each one wit
 - Do-no-harm bench 1210-032213: no v5 result in git yet.
 - Headless launch of the card's lines: the laptop has no ROS or WSL. Only checked that every argument and script option exists. The
   desktop launched the crab Trader line in WSL (04:30 section).
+
+## 2026-12-10 04:20 - Crab dodge v5 bench 1210-032213 fails the do-no-harm gate (Claude Code, laptop T2 reading 6f64e6d)
+
+The gate (04:00 section) was no extra contacts or timeouts on the do-no-harm seeds. trader2d, traffic, wait_clear 3.0, 80 paired seeds:
+
+| Arm | 4 trades + exit | Timeouts | Routed contacts, all 80 | Routed, do-no-harm 60 | Routed, gain set 20 | Struck, all 80 | Median time |
+|---|---|---|---|---|---|---|---|
+| off | 80 | 0 | 9 | 7 | 2 | 16 | 201 s |
+| v5 (heading hold, no drift) | 80 | 0 | 16 (p 0.09) | 12 (p 0.13) | 4 | 24 | 201 s |
+| v5d (hold + J40 drift) | 80 | 0 | 18 (p 0.035) | 14 (p 0.039) | 4 | 26 | 201 s |
+| v5dn (drift, no hold) | 73 | 6 | 17 (p 0.08) | 13 (p 0.11) | 4 | 26 | 201 s |
+
+- No trades lost and no timeouts with the hold, but more contacts, no time gained, and no gain on the head-on seeds it was built for.
+- This is the bench's clock. The car's clock fault (review section above) hides most of it: **fixing only that fault would bring these extra contacts to the car.**
+- Scripted rivals never react, so the counts overstate real contacts. That applies to every arm.
+- Recommendation: crab dodge OFF for Friday unless a fixed version passes a new bench. Johnny decides; Johnny asked for it ON.
