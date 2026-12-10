@@ -128,5 +128,25 @@ class DesignRulePredictable(unittest.TestCase):
         self.assertGreater(d.unpredictable, 0)
 
 
+class ReReviewStoppedRival(unittest.TestCase):
+    """T2 re-review: a rival that stops (or vanishes) during the pass stays a rival until the pass ends."""
+
+    def test_stopped_and_vanished_rivals_kept_during_a_pass(self):
+        d = CrabDodge([], [], clutter_filter=False)
+        warm(d, 0., oncoming)
+        self.assertIsNotNone(d.command(0., 100., (0., 0., 0.), 1., (10., 0., 0.), 1., 0., False))
+        self.assertNotEqual(d.pp.state, 'IDLE')
+        stopped = [dict(oncoming(.1)[0], vx=0., moving_for=0.)]
+        d.update_tracks(.1, stopped)
+        rv = d.rivals(.1, (0., 0., 0.), active=True)
+        self.assertEqual(len(rv), 1)
+        self.assertEqual((rv[0]['vx'], rv[0]['vy']), (0., 0.))
+        self.assertEqual(d.rivals(.1, (0., 0., 0.)), [])                 # it could not START a pass
+        d.update_tracks(.2, [])                                            # gone from the tracks
+        rv = d.rivals(.2, (0., 0., 0.), active=True)
+        self.assertEqual(len(rv), 1)
+        self.assertAlmostEqual(rv[0]['x'], stopped[0]['x'])
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -109,36 +109,56 @@ def predict(rv, t):
             rv['y'] - sp / w * (math.cos(h + w * t) - math.cos(h)), h + w * t)
 
 
+def _polyfit(ts, vs, deg):
+    """Least-squares polynomial (deg 1 or 2) through (ts, vs), ts centred by the caller. -> coefficients c0, c1[, c2]."""
+    n = deg + 1
+    A = [[sum(t ** (i + j) for t in ts) for j in range(n)] for i in range(n)]
+    r = [sum(v * t ** i for t, v in zip(ts, vs)) for i in range(n)]
+    for i in range(n):                                       # Gauss-Jordan, n <= 3
+        piv = max(range(i, n), key=lambda k: abs(A[k][i]))
+        if abs(A[piv][i]) < 1e-12:
+            return None
+        A[i], A[piv], r[i], r[piv] = A[piv], A[i], r[piv], r[i]
+        for k in range(n):
+            if k != i:
+                f = A[k][i] / A[i][i]
+                A[k] = [x - f * y for x, y in zip(A[k], A[i])]
+                r[k] -= f * r[i]
+    return [r[i] / A[i][i] for i in range(n)]
+
+
 def ctrv_fit(hist):
-    """Fit [(t, x, y)] (oldest first) with constant speed + constant turn rate. -> (speed, heading at the newest
-    sample, wz, rms position residual m) or None with too few / too close samples."""
+    """Fit [(t, x, y)] (oldest first) over the whole window with x(t), y(t) least-squares polynomials (position noise
+    averages out; T2 re-review: step headings with 2-3 cm noise rejected real robots). A line (constant velocity) is
+    used unless the quadratic (a curve: a turn rate) cuts the residual clearly. -> (speed, heading and turn rate at the
+    newest sample, rms position residual m), or None with fewer than 4 samples."""
     if len(hist) < 4:
         return None
-    steps = []
-    for (t0, x0, y0), (t1, x1, y1) in zip(hist, hist[1:]):
-        d = math.hypot(x1 - x0, y1 - y0)
-        if t1 > t0 and d > 1e-4:
-            steps.append(((t0 + t1) / 2, math.atan2(y1 - y0, x1 - x0), d, t1 - t0))
-    if len(steps) < 3:
+    tn = hist[-1][0]
+    ts = [h[0] - tn for h in hist]
+    xs, ys = [h[1] for h in hist], [h[2] for h in hist]
+
+    def rms(cx, cy):
+        e = sum((sum(c * t ** i for i, c in enumerate(cx)) - x) ** 2 + (sum(c * t ** i for i, c in enumerate(cy)) - y) ** 2
+                for t, x, y in zip(ts, xs, ys))
+        return math.sqrt(e / len(ts))
+
+    lx, ly = _polyfit(ts, xs, 1), _polyfit(ts, ys, 1)
+    if lx is None or ly is None:
         return None
-    hs = [steps[0][1]]
-    for st in steps[1:]:                                  # unwrap the heading
-        hs.append(hs[-1] + math.atan2(math.sin(st[1] - hs[-1]), math.cos(st[1] - hs[-1])))
-    ts = [st[0] for st in steps]
-    tm, hm = sum(ts) / len(ts), sum(hs) / len(hs)
-    var = sum((a - tm) ** 2 for a in ts)
-    w = sum((a - tm) * (b - hm) for a, b in zip(ts, hs)) / var if var > 1e-9 else 0.0
-    span = hist[-1][0] - hist[0][0]
-    sp = sum(st[2] for st in steps) / span if span > 0 else 0.0
-    # integrate the fit from the oldest sample and compare positions
-    x, y = hist[0][1], hist[0][2]
-    err = 0.0
-    for (ta, _, _), (tb, xb, yb) in zip(hist, hist[1:]):
-        h = hm + w * ((ta + tb) / 2 - tm)
-        x += sp * math.cos(h) * (tb - ta)
-        y += sp * math.sin(h) * (tb - ta)
-        err += (x - xb) ** 2 + (y - yb) ** 2
-    return sp, hm + w * (hist[-1][0] - tm), w, math.sqrt(err / (len(hist) - 1))
+    r1 = rms(lx, ly)
+    vx, vy, w = lx[1], ly[1], 0.0
+    r = r1
+    if len(hist) >= 6:
+        qx, qy = _polyfit(ts, xs, 2), _polyfit(ts, ys, 2)
+        if qx is not None and qy is not None:
+            r2 = rms(qx, qy)
+            if r2 < 0.6 * r1 and r1 > 0.01:                  # clearly curved: CTRV turn rate from the quadratic
+                vx, vy = qx[1], qy[1]
+                sp2 = vx * vx + vy * vy
+                w = (vx * 2 * qy[2] - vy * 2 * qx[2]) / sp2 if sp2 > 1e-6 else 0.0
+                r = r2
+    return math.hypot(vx, vy), math.atan2(vy, vx), w, r
 
 
 def _seg_dist(px, py, ax, ay, bx, by):
@@ -488,6 +508,7 @@ class CrabDodge:
         self.hist = {}                                       # track id -> [(t, x, y)] over fit_s
         self.fits = {}                                       # track id -> ctrv_fit result of the newest tracks
         self.unpredictable = 0                               # moving tracks refused as not predictable (diagnostics)
+        self.pass_rivals = {}                                # id -> last rival dict, while a pass runs
         self.clutter = None
         if clutter_filter:                                   # J36: grass clutter (the Trader line runs without the tracker's)
             try:
@@ -528,9 +549,12 @@ class CrabDodge:
         self.fits = {key: (ctrv_fit(h) if h and h[-1][0] - h[0][0] >= self.min_fit_s else None)
                      for key, h in self.hist.items()}
 
-    def rivals(self, t, pose):
+    def rivals(self, t, pose, active=False):
+        """Rivals for the planner. Starting a pass (active False): only predictable ones (confirmed moving track,
+        good CTRV fit). During a pass (T2 re-review): every tracked robot within range, a stopped one included, and a
+        pass rival that vanished stays at its last position (still) until the pass ends."""
         if t - self.tracks_t > self.track_max_age_s:
-            return []
+            return [dict(r, vx=0., vy=0., wz=0.) for r in self.pass_rivals.values()] if active else []
         out = []
         for k in self.tracks:
             try:
@@ -540,6 +564,9 @@ class CrabDodge:
             if math.hypot(x - pose[0], y - pose[1]) >= self.track_range_m or k.get('known_post') or k.get('grey_block'):
                 continue
             vx, vy = float(k.get('vx') or 0.), float(k.get('vy') or 0.)
+            if active:                                       # during a pass: every tracked robot, moving or not
+                out.append(self._rival(k, x, y, vx, vy, 0.0))
+                continue
             if float(k.get('moving_for') or 0.) < self.min_moving_s or math.hypot(vx, vy) < self.min_speed_mps:
                 continue                                     # not a confirmed moving robot (clutter, a parked robot)
             fit = self.fits.get(k.get('id'))
@@ -548,10 +575,18 @@ class CrabDodge:
                 continue                                     # new / erratic / spinning: no dodge (the reflex brakes)
             sp = math.hypot(vx, vy)
             vx, vy = sp * math.cos(fit[1]), sp * math.sin(fit[1])   # heading = direction of travel, no sideways part
-            length, width = float(k.get('length') or 0.), float(k.get('width') or 0.)   # LiDAR sees one side only
-            out.append(dict(x=x, y=y, yaw=float(k.get('yaw') or 0.), length=max(length, width, self.min_length_m),
-                            width=max(min(length, width), self.min_width_m), vx=vx, vy=vy, wz=fit[2]))
+            out.append(self._rival(k, x, y, vx, vy, fit[2]))
+        if active:                                           # a pass rival that dropped out of the tracks: where it was
+            seen = {r['id'] for r in out}
+            out += [dict(r, vx=0., vy=0., wz=0.) for key, r in self.pass_rivals.items() if key not in seen]
+            for r in out:
+                self.pass_rivals[r['id']] = r
         return out
+
+    def _rival(self, k, x, y, vx, vy, wz):
+        length, width = float(k.get('length') or 0.), float(k.get('width') or 0.)   # LiDAR sees one side only
+        return dict(id=k.get('id'), x=x, y=y, yaw=float(k.get('yaw') or 0.), length=max(length, width, self.min_length_m),
+                    width=max(min(length, width), self.min_width_m), vx=vx, vy=vy, wz=wz)
 
     def may_pass(self, pose):
         cfg = self.pp.cfg
@@ -578,8 +613,15 @@ class CrabDodge:
             return None
         if not (active or self.may_pass(pose)):
             return None
-        plan = pp.step(match_t, pose, goal, follower_v, self.rivals(t, pose), self.boxes, self.posts_xy)
+        if not active:
+            self.pass_rivals = {}
+        rv = self.rivals(t, pose, active)
+        plan = pp.step(match_t, pose, goal, follower_v, rv, self.boxes, self.posts_xy)
+        if not active and pp.state != 'IDLE':
+            self.pass_rivals = {r['id']: r for r in rv}       # a pass started: remember who it is about
         if plan is None:
+            if pp.state == 'IDLE':
+                self.pass_rivals = {}
             return None
         pv, pk, pvy, _mode = plan
         v = min(pv, speed_limit) if speed_limit and speed_limit > 0 else pv
