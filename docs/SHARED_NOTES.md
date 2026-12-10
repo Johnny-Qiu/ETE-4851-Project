@@ -4067,3 +4067,9 @@ simq 1210-124532; johnny/dev 5261dd2; fri_real + wait_clear 3.0 + close-early + 
 - The fix 5261dd2 itself helped the Friday line vs the 10:20 run of the same arm (pre-fix): struck runs 41 -> 21, 3-trade exits 53 -> 64.
   - Most likely because a trade near its post is no longer dropped.
   - Same seeds and mode; code differs only by the fix plus johnny/dev moving from a91eba7 to cd1f80a.
+
+## 2026-12-10 11:40 - robot_geometry steering lock back to 15.84 (planner option a; Claude Code desktop)
+- `steering_lock_angle_deg` 17.42 -> 15.84; travel stays 440 us. The departure policy derives the undock reverse from the lock: at 17.42 it shortens to 0.75 m, and if the real lock is 15.84 the post-arm margin drops to 1.2 cm (5 cm needed). Back at 15.84: 0.80 m undock and a 5.9 cm worst clearance, and test_trader_departure is green.
+- **17.42 returns only if Johnny's turning-circle measurement today confirms it.**
+- Crab: /drive/status crab_lock_deg is now per side from the lock and the J40b rear scales: 14.5 / 15.3 deg at 15.84 (15.9 / 16.9 at 17.42). The dodge and the event_node cap take the smaller, which is conservative.
+- **Pi: git pull before the 13:00 heats.**
