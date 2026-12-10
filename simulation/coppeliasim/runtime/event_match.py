@@ -215,7 +215,7 @@ def main():
     sources+=['ros2_ws/src/robot_navigation/robot_navigation/'+name+'.py' for name in ('events','event_node','sim_game_inputs','parameters','simulation_fixtures','bridge','trader')]
     if a.friday:
         sources+=['simulation/coppeliasim/lua/sensors.lua','simulation/coppeliasim/runtime/event3_scenarios.py',
-                  'simulation/coppeliasim/runtime/event3_friday_evidence.py']
+                  'simulation/coppeliasim/runtime/event3_friday_batch.py','simulation/coppeliasim/runtime/event3_friday_evidence.py']
         sources+=['ros2_ws/src/robot_navigation/robot_navigation/'+name+'.py' for name in ('evader','hunter','goal_follower','friday_referee')]
         sources+=['ros2_ws/src/robot_perception/robot_perception/'+name+'.py' for name in ('tracking','tracker_node')]
         sources+=['ros2_ws/src/robot_navigation/launch/'+name+'.launch.py' for name in ('events','nav2_initial')]

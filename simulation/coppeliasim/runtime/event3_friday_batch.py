@@ -83,6 +83,11 @@ def friday_cases(args):
             for height in dict.fromkeys(args.heights_cm)]
 
 
+def summarize(rows):
+    return dict(completed=len(rows), wins=sum(row['won'] for row in rows), passes=sum(row['success'] for row in rows),
+                outcomes=dict(Counter(row['result'] or 'no_referee_result' for row in rows)))
+
+
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--sim-host', required=True)
@@ -123,10 +128,10 @@ def main():
         scenario = friday_scenario(role, seed, height / 100, kind)
         row = run_case(args, output, scenario, controller, profile, height, kind)
         rows.append(row)
-        write_json(report_file, dict(complete=len(rows) == len(cases), planned=len(cases), completed=len(rows),
-                                     wins=sum(r['won'] for r in rows), passes=sum(r['success'] for r in rows),
-                                     outcomes=dict(Counter(r['result'] or 'no_referee_result' for r in rows)),
-                                     seeds=list(seeds), surface='grass', truth_localization=True,
+        by_role = {role: summarize([row for row in rows if row['role'] == role]) for role in dict.fromkeys(args.roles)}
+        write_json(report_file, dict(complete=len(rows) == len(cases), planned=len(cases), **summarize(rows),
+                                     by_role=by_role, dashboard=args.dashboard, seeds=list(seeds),
+                                     surface='grass', truth_localization=True,
                                      perception='Native front LiDAR on the real tracker; oracle tag geometry gated by scan',
                                      runs=rows))
         print(json.dumps(dict(run=row['run'], result=row['result'], success=row['success'],

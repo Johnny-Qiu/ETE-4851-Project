@@ -139,8 +139,9 @@ def encounter_evidence(role, final, trace, refs, start, end):
     opponent = next((row for row in reversed(opponent_rows)
                      if start is not None and start <= row['t'] <= end + 1e-6), {})
     discovery = opponent.get('first_discovery_s', final.get('first_discovery_s'))
-    engagement = next((row for row in refs if (row.get('core') or {}).get('state') in ('INTERCEPT', 'SHOOT')), None)
-    flight = next((row for row in refs if (row.get('core') or {}).get('state') == 'FLEE'), None)
+    in_match = [row for row in refs if start + row['elapsed_s'] <= end + 1e-6]
+    engagement = next((row for row in in_match if (row.get('core') or {}).get('state') in ('INTERCEPT', 'SHOOT')), None)
+    flight = next((row for row in in_match if (row.get('core') or {}).get('state') == 'FLEE'), None)
     hit = next((shot for shot in final.get('beeps', []) if shot.get('valid') and shot.get('completed')), None)
     flight_core = (flight.get('core') or {}) if flight else {}
     return dict(scripted_role='hunter' if role == 'evader' else 'evader',
@@ -262,7 +263,8 @@ def render_failure_clip(path, result, trace, audit):
             sensor = encounter['scripted_discovery_sensor']
             detail = f"Scripted {encounter['scripted_role']} discovery"
             if sensor:
-                detail += f" via {'LiDAR and camera' if sensor == 'both' else sensor}"
+                name = {'lidar': 'LiDAR', 'camera': 'camera', 'both': 'LiDAR and camera'}.get(sensor, sensor)
+                detail += f' via {name}'
             findings.append(dict(kind='scripted_discovery', elapsed_s=encounter['scripted_discovery_s'], detail=detail))
         if encounter['our_hunter_lidar_engagement_s'] is not None:
             findings.append(dict(kind='hunter_engagement', elapsed_s=encounter['our_hunter_lidar_engagement_s'],
