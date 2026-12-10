@@ -3356,3 +3356,33 @@ each classified by its first-contact geometry. Seed lists and per-contact geomet
   - Note: scripted rivals never react, so in a real match the other robot also steers away. These counts overstate
     class 3.
 - Class 2 at the start (t < 4 s) is the start layout. Not a driving fix.
+
+## 2026-12-09 21:05 — C last_post_race: never fires; D wait_clear 3.0 m: PASSES (trader2d, Claude Code, desktop)
+
+All four Trader levers are now on sim/event3, **default OFF** (trader.py + 4 test files; 347 tests pass):
+`must_complete` (TRADER_MUST_COMPLETE), `wait_estimate` (TRADER_WAIT_ESTIMATE), `last_post_race`
+(TRADER_LAST_POST_RACE) and `wait_clear_m` (TRADER_WAIT_CLEAR=<m>). Same setup as 19:45 (fri, traffic,
+s0-39 + s100-139, paired).
+
+**C last_post_race** (race a slower robot for the last post when we reach staging ≥3 s ahead of it): identical to the
+baseline on every seed. In this traffic the last post is never contested when we arrive, so there are no extra
+contacts to split into "a reacting rival would avoid it" or not. Leave it off; a real test needs a scenario
+where the rival heads for our last post.
+
+**D wait_clear_m** (yield-lane class). While a robot is in our post's pocket or lane, do not wait within X m of
+staging (that is its way out); wait at hold_pose (HOLD_OUT_M) instead. simq 1209-200937.
+
+| Arm | 4 trades | passed | timeouts | runs struck | struck in YIELD | struck in GO_TO_POST | median time |
+|---|---|---|---|---|---|---|---|
+| fri (today) | 80/80 | 78 | 0 | 35 | 22 | 25 | 201.0 s |
+| **wait_clear 3.0 m** | **80/80** | **80** | **0** | **16** | **2** | 15 | **200.8 s** |
+| wait_clear 4.0 m | 80/80 | 78 | 0 | 28 | 4 | 25 | 201.2 s |
+
+- **3.0 m:** 24 runs lose all struck contacts and 5 gain one (19, 30, 31, 117, 125); paired sign test p = 0.0006.
+- No run loses a trade or a pass. Mean time +0.1 s.
+- 4.0 m is worse: the hold point is farther out, and 2 runs (29, 32) drop a pass.
+- **Proposal: TRADER_WAIT_CLEAR=3.0 for Friday.** Meets the bar (fewer contacts, no fewer trades, no timeouts,
+  p < 0.1). The planner and Johnny decide; default stays off.
+- Car check: J row (car test of wait_clear) in TASKS.
+- Caveat: the scripted rivals never react. On the car, the rival's reversing exit is what this lever protects
+  against (E4N s20261201 r3 / s20261202 r2 were this case).
