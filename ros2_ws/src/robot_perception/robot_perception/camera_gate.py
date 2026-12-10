@@ -1,5 +1,7 @@
 """Camera gate: which camera robot detections the event code may believe (Johnny 2026-12-09). Pure Python.
 
+Rates: the Pi CPU detector may give only ~1-2 frames/s per camera, so the triangulation window is 4 s (4 rays).
+
 Our LiDAR scans at 0.163 m, below the 8 in (0.203 m) cinder blocks and U posts; the cameras (lens 0.205 m) see a tall
 robot's top over them. The field is open grass with people standing around, so the rules are:
 
@@ -76,7 +78,7 @@ def crossing(rays):
 
 
 class CameraGate:
-    def __init__(self, boxes, confirm_deg=5., confirm_s=.5, bearing_deg=5., window_s=3., min_rays=4,
+    def __init__(self, boxes, confirm_deg=5., confirm_s=.5, bearing_deg=5., window_s=4., min_rays=4,
                  min_baseline_m=.3, max_miss_m=.12, min_condition=2e-3, behind_m=1., face_gap_m=.25, hold_s=1.,
                  inflate_m=.03, front_margin_m=.15):
         self.boxes = [tuple(float(v) for v in b[:5]) for b in boxes]

@@ -41,7 +41,7 @@ def generate_launch_description():
              # Event 3 camera gate (default off): detector weights on the Pi, coin-flip layout, assumed robot height
              # (range from the box top when its base is hidden behind a block)
              ('camera_gate', 'false'), ('camera_weights', ''), ('camera_block_layout', ''),
-             ('camera_target_height_m', '0.30'), ('camera_confidence', '0.25'))]
+             ('camera_target_height_m', '0.30'), ('camera_confidence', '0.25'), ('camera_imgsz', '640'))]
     L = LaunchConfiguration
     return LaunchDescription(args + [
         Node(package='tf2_ros', executable='static_transform_publisher', name='map_to_odom_start_pose',
@@ -68,7 +68,8 @@ def generate_launch_description():
              condition=IfCondition(L('camera_gate')),
              parameters=[{'weights': L('camera_weights'),
                           'target_height_m': ParameterValue(L('camera_target_height_m'), value_type=float),
-                          'confidence': ParameterValue(L('camera_confidence'), value_type=float)}]),
+                          'confidence': ParameterValue(L('camera_confidence'), value_type=float),
+                          'imgsz': ParameterValue(L('camera_imgsz'), value_type=int)}]),
         Node(package='robot_hardware', executable='beeper_node', output='screen',
              parameters=[{'line': L('beeper_line'), 'dry_run': L('beeper_dry_run')}]),
     ])
