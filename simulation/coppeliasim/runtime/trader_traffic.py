@@ -205,6 +205,8 @@ def main():
         results.append(r)
         row = {k: r.get(k) for k in ('success', 'outcome', 'won', 'collision_steps', 'undock_passed', 'route_reverse_passed',
                                      'timing_passed', 'delivery_passed', 'real_time_factor', 'base_safety', 'error')}
+        row['trades'] = len((r.get('referee') or {}).get('referee_visited') or [])
+        row['contact_steps_by_kind'] = (r.get('contact_classes') or {}).get('steps')   # C12, with E4N_CONTINUE_ON_CONTACT=1
         print(scenario['name'], json.dumps(row), flush=True)
     (out / 'result.json').write_text(json.dumps(results, indent=2) + '\n')
 

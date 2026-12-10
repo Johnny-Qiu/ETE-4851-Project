@@ -1,0 +1,34 @@
+== event4_c10_traffic_off_v2 trader_01_seed20261201_traffic end 39.72 outcome prestage coll 38
+ first contact t=39.78 (referee 34.76)  us x=9.04 y=-6.89 yaw=-1.52 v=-0.38 w=-2.11 state=[{'elapsed_s': 35.340000001, 'state': 'GO_TO_POST', 'pose': [9.128645789915971, -6.5243205054768305, -1.7160127990360172], 'result': 'prestage'}]
+   rival    at (8.77,-7.00,-4.91) dist 0.28 m  its speed 0.81 toward-us -0.45  size None
+   counter  at (-7.92,-7.92,7.07) dist 16.99 m  its speed 0.09 toward-us 0.07  size None
+== event4_c10_traffic_off_v2 trader_02_seed20261201_traffic end 14.659999999 outcome prestage coll 4
+ first contact t=14.70 (referee 9.68)  us x=6.87 y=-5.33 yaw=-0.70 v=0.97 w=0.32 state=[{'elapsed_s': 0.13999999999999968, 'state': 'GO_TO_POST', 'pose': [0.19442516150325598, -0.23275014279876874, 0.7658798905999564], 'result': 'prestage'}]
+   rival    at (6.75,-5.57,-0.67) dist 0.27 m  its speed 0.81 toward-us 0.15  size None
+   counter  at (-3.95,-3.35,3.81) dist 11.01 m  its speed 0.57 toward-us 0.37  size None
+== event4_c10_traffic_on_v2 trader_01_seed20261201_traffic end 39.9 outcome prestage coll 31
+ first contact t=39.90 (referee 34.70)  us x=9.06 y=-6.96 yaw=-1.41 v=-0.28 w=-2.28 state=[{'elapsed_s': 35.360000001, 'state': 'GO_TO_POST', 'pose': [9.073443185892048, -6.9381565476020555, -1.5761880388245475], 'result': 'prestage'}]
+   rival    at (8.76,-7.04,-4.91) dist 0.31 m  its speed 0.81 toward-us -0.36  size None
+   counter  at (-7.91,-7.91,7.07) dist 17.00 m  its speed 0.04 toward-us 0.03  size None
+== event4_c10_traffic_on_v2 trader_02_seed20261201_traffic end 38.66 outcome yield to robot (WAIT_POST) coll 37
+ first contact t=38.70 (referee 33.68)  us x=8.93 y=-7.09 yaw=-0.87 v=-0.30 w=-1.09 state=[{'elapsed_s': 32.280000001000005, 'state': 'YIELD', 'pose': [8.900741986486247, -7.144980927576745, -0.718039213504312], 'result': 'yield to robot (WAIT_POST)'}]
+   rival    at (8.72,-7.28,-4.91) dist 0.28 m  its speed 0.81 toward-us -0.65  size None
+   counter  at (-8.05,-8.05,7.07) dist 17.00 m  its speed 0.12 toward-us -0.09  size None
+
+--- approach: 2.0 / 1.0 / 0.5 s before first contact
+ffic_off_v2 trader_01
+   -2.0s dist 1.56  our v -0.00 closing -0.00   rival speed 0.00 closing +0.00
+   -1.0s dist 0.85  our v -0.00 closing -0.00   rival speed 0.81 closing +0.78
+   -0.5s dist 0.47  our v -0.00 closing -0.00   rival speed 0.81 closing +0.72
+ffic_off_v2 trader_02
+   -2.0s dist 0.54  our v +1.00 closing +0.78   rival speed 0.81 closing -0.61
+   -1.0s dist 0.38  our v +1.00 closing +0.62   rival speed 0.81 closing -0.47
+   -0.5s dist 0.31  our v +1.00 closing +0.46   rival speed 0.81 closing -0.33
+affic_on_v2 trader_01
+   -2.0s dist 1.52  our v -0.00 closing -0.00   rival speed 0.00 closing +0.00
+   -1.0s dist 0.87  our v -0.00 closing -0.00   rival speed 0.81 closing +0.77
+   -0.5s dist 0.51  our v -0.00 closing -0.00   rival speed 0.81 closing +0.68
+affic_on_v2 trader_02
+   -2.0s dist 1.40  our v -0.00 closing -0.00   rival speed 0.01 closing -0.01
+   -1.0s dist 0.97  our v -0.00 closing -0.00   rival speed 0.81 closing +0.80
+   -0.5s dist 0.58  our v -0.00 closing -0.00   rival speed 0.81 closing +0.78

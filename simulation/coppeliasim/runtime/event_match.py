@@ -187,6 +187,11 @@ def main():
     scenario_file=Path(a.scenario).resolve();scenario=json.loads(scenario_file.read_text())
     throttle_floor = os.environ.get('E4N_THROTTLE_FLOOR') == '1'
     safety_reflex = os.environ.get('E4N_SAFETY_REFLEX') == '1'
+    # C12: keep a traffic heat running after contact (trader2d parity: contacts become struck / own steps), default off
+    continue_on_contact = os.environ.get('E4N_CONTINUE_ON_CONTACT') == '1'
+    traffic = bool(scenario.get('traders'))
+    if continue_on_contact and (scenario['role'] != 'trader' or not traffic):
+        p.error('E4N_CONTINUE_ON_CONTACT requires a Trader traffic scenario')
     event4_base = None
     if throttle_floor or safety_reflex:
         if scenario['role'] != 'trader' or a.surface != 'grass':
@@ -237,12 +242,12 @@ def main():
     sim=client.require('sim')
     if sim.getSimulationState()!=sim.simulation_stopped:raise RuntimeError('Dedicated simulator must be stopped')
     scene=ROOT/'simulation/coppeliasim/scenes/AGV_Events34_Lyrical.ttt';sim.loadScene(windows_path(scene));fixtures(sim,scenario)
-    if a.friday:
+    if a.friday or traffic:
         body=sim.getObject('/AGV')
         cfg=sim.unpackTable(sim.readCustomDataBlock(body,'LYRICAL_CONFIG'))
-        cfg['simulationOnly']['contactTelemetry']=True
+        cfg['simulationOnly']['contactTelemetry']=True   # per-step contact aliases (C12: which body we touched)
         # The Friday game launch uses the LiDAR tracker and has no camera detector.
-        cfg['simulationOnly']['skipCameraRendering']=True
+        if a.friday:cfg['simulationOnly']['skipCameraRendering']=True
         sim.writeCustomDataBlock(body,'LYRICAL_CONFIG',sim.packTable(cfg))
         # Inject run-only telemetry without resaving the calibrated production scene.
         sim.setScriptStringParam(sim.getObject('/AGV/LyricalSensors'),sim.scriptstringparam_text,
@@ -354,7 +359,7 @@ def main():
             if approach_post and monitor.referee and approach_post in monitor.referee.get('referee_visited',[]) and approach_post in monitor.referee.get('core',{}).get('visited',[]):return True
             if monitor.referee and monitor.referee.get('core',{}).get('state')=='DONE':return True
             if monitor.referee and monitor.referee.get('out_of_bounds'):return True
-            if monitor.collisions:return True
+            if monitor.collisions and not continue_on_contact:return True
             return False
         done=monitor.wait(terminal,scenario['maximum_wall_s'])
         match_end_t=monitor.sim_time
@@ -374,6 +379,10 @@ def main():
             result['perception_input']=dict(track_messages=monitor.track_messages,max_tracks_per_message=monitor.max_tracks,
                                             opponent_pose_samples=len(monitor.opponent_rows))
         result.update(outcome=outcome,won=won,collision_steps=monitor.collisions,final_pose=monitor.pose)
+        if traffic:
+            from contact_classes import classify_contacts
+            result['continue_on_contact']=continue_on_contact
+            result['contact_classes']=classify_contacts(monitor.contact_rows,monitor.samples)
         if role=='trader':
             policy=core.get('departure_policy');result['departure_policy']=policy
             geometry=dict(policy,posts=json.loads((ROOT/'ros2_ws/src/robot_navigation/config/event_posts.json').read_text())) if policy else None
