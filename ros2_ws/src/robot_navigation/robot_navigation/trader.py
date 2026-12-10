@@ -163,6 +163,24 @@ def wait_clear_setting():
     return None if value in ('off','0','none','false') else float(value)
 
 
+# blocked_close (2026-12-10, Johnny 04:40 "robot stuck in a post: go close, beep, move on"; default OFF = None): the
+# blocked-post attempt needs our box within ATTEMPT_GAP_M of the robot, but an occupied post's goal is staging, and with
+# a robot docked in the pocket staging is ~0.49 m from it (trader2d stuck-post bench: the car parked at staging until the
+# 450 s timeout). When on, at staging we creep straight in at this speed and beep at ATTEMPT_GAP_M or at the first
+# safety-reflex stop (blocked_for > 0), whichever comes first (BLOCKED_CLOSE_S backstop). We hold still through the beep
+# and then leave as after a trade (UNDOCK reverse -> UNDOCK_STOP -> DEPART_TURN / PULL / ALIGN -> Nav2): a plain EXIT
+# goal from there, nose toward the post, drove the forward-only follower into the reflex stop for the rest of the heat.
+ATTEMPT_GAP_M=.35
+BLOCKED_CLOSE_S=4.
+BLOCKED_CLOSE_STAGE_M=.3     # start the creep only this close to staging (else Nav2 takes us to staging first)
+
+
+def blocked_close_setting():
+    """TRADER_BLOCKED_CLOSE=<m/s> turns blocked_close on (e.g. 0.1; default off)."""
+    value=os.environ.get('TRADER_BLOCKED_CLOSE','').strip().lower()
+    return None if value in ('','off','0','none','false') else float(value)
+
+
 def last_post_race_setting():
     """TRADER_LAST_POST_RACE=1 turns last_post_race on (default off)."""
     return os.environ.get('TRADER_LAST_POST_RACE','').strip().lower() in ('1','on','true','yes')
@@ -192,10 +210,12 @@ class TradingPost:
                  prestage_distance_m='default',obstacles=(),occupied_wait_s=OCCUPIED_WAIT_S,
                  prestage_heading_rad=PRESTAGE_HEADING_RAD,min_request_mps='default',rear_hold_s='default',perception_wait_s=PERCEPTION_WAIT_S,
                  must_complete='default',must_complete_until_s=MUST_COMPLETE_UNTIL_S,wait_estimate='default',
-                 other_trade_s=OTHER_TRADE_S,last_post_race='default',wait_clear_m='default'):
+                 other_trade_s=OTHER_TRADE_S,last_post_race='default',wait_clear_m='default',
+                 blocked_close='default'):
         self.posts={p['id']:p for p in posts};self.estimate,self.order=plan_posts(base,posts,speed)
         self.wheelbase=wheelbase;self.track=track;self.speed=speed
         self.state='GO_TO_POST';self.visited=set();self.attempted=set();self.undock_start=None
+        self.blocked_close=blocked_close_setting() if blocked_close=='default' else blocked_close;self.close_since=None
         self.time_limit=time_limit;self.missed_penalty=missed_penalty;self.trade_until=None
         self.skipped=set()
         self.departure_policy=departure_policy;self.stop_since=None;self.departure_turn_start=None;self.departure_direction=1
@@ -567,7 +587,7 @@ class TradingPost:
                         return Decision('WAIT_POST',velocity=(0.,0.),result='post occupied, waiting here')
                     return Decision('WAIT_POST',goal=self.hold_pose(o,post),goal_checker='staging_goal_checker',speed_limit=min(self.speed,FINAL_APPROACH_SPEED_MPS),
                                     result='post occupied, waiting beside the lane')
-            elif not occupied:self.wait_since=None;self.lane_free_since=None;self.aside_target=None;self.aside_done=False
+            elif not occupied:self.wait_since=None;self.lane_free_since=None;self.aside_target=None;self.aside_done=False;self.close_since=None
             if (occupied or o.blocked_for>5) and len(self.order)>1:
                 self.state='GO_TO_POST';self.order.append(self.order.pop(0));return Decision('REORDER',velocity=(0.,0.))
             if occupied and self.keep_trying(o):
@@ -577,9 +597,17 @@ class TradingPost:
             if occupied:
                 # Keep a 0.3 m gap to the observed robot (adapter supplies tracks).
                 near=min((exterior_gap(corners(o.pose,.4,.3),corners((*t.xy,t.yaw),t.length,t.width)) for t in o.tracks),default=math.inf)
-                if near<=.35:
-                    self.attempted.add(pid);self.order.pop(0)
+                creeping=self.close_since is not None
+                if near<=ATTEMPT_GAP_M or (creeping and (o.blocked_for>0 or o.now-self.close_since>=BLOCKED_CLOSE_S)):
+                    self.attempted.add(pid);self.close_since=None
+                    if self.blocked_close and self.departure_policy:
+                        # leave as after a trade (DEPART_CLEAR_STOP pops the post), after holding still for the beep
+                        self.state='UNDOCK';self.undock_start=o.pose;self.trade_until=o.now+.5
+                    else:self.order.pop(0)
                     return Decision('ATTEMPTED',velocity=(0.,0.),beep_s=.5,result='blocked_attempt_not_trade')
+                if self.blocked_close and (creeping or at_stage<BLOCKED_CLOSE_STAGE_M):
+                    if not creeping:self.close_since=o.now
+                    return Decision('GO_TO_POST',velocity=(self.blocked_close,0.),result='blocked post: closing to the robot')
             if not occupied and capture and abs(o.linear_speed_mps)<=.23 and abs(o.angular_speed_rps)<=.4:
                 if self.state!='STAGE_STOP' or not stopped:
                     self.state='STAGE_STOP'
@@ -617,6 +645,8 @@ class TradingPost:
             if not self.wheels_inside(o.pose,post):
                 self.state='DOCK';return Decision('TRADE_INVALID',velocity=(0.,0.))
             self.visited.add(pid);self.undock_start=o.pose;self.state='UNDOCK'
+        if self.state=='UNDOCK' and pid in self.attempted and o.now<self.trade_until:
+            return Decision('ATTEMPTED',velocity=(0.,0.),result='blocked attempt: beep')
         if self.state=='UNDOCK':
             # Signed projection prevents sideways drift counting as reverse travel.
             reversed_m=(o.pose[0]-self.undock_start[0])*nx+(o.pose[1]-self.undock_start[1])*ny
