@@ -3401,3 +3401,19 @@ so any GO_TO_POST saving goes straight into the score.
   Event 4 launch. Or raise drive_setup `min_moving_throttle` to ~0.21 (all slow moves, Event 2 tiles too: decide).
 - Logs: `johnny/test_logs/2026-12-09_j35_dock_speed/`.
 
+
+## 2026-12-09 21:40 - E4N on the Friday line (TRADER_MIN_REQUEST=0.30): alone 4/4 in 161-163 s, beeps at the 0.03 m floor; traffic 0/12 (James THIRD baseline, Claude on James's desktop)
+
+After J35 (55da286): `TRADER_MIN_REQUEST=0.30`, reflex + blocked_for + DriveModel clock, source ed5a961.
+Folders: `johnny/test_logs/2026-12-09_e4n_fri_s20261201_n4/`, `.../2026-12-09_e4n_traffic_fri_s2026120{1,2,3}_n4/`.
+
+- **No traffic, seed 20261201 n=4: 4/4, 161.0-162.8 s** (179-181 s at 0.08 requests). In the sim DOCK runs at 0.30 m/s
+  (drive table), twice the ~0.15 m/s J35 measured, so the real car will be slower (estimate ~185 s).
+- **Beep back-wall gaps 0.030-0.056 m; four of 16 are 0.030-0.034 m, at the 0.03 floor.** At a 0.30 m/s dock the stop
+  overshoots toward the wall. It is valid in the sim, but there is no margin if the real dock is faster than ~0.15 m/s.
+  Worth a look at the dock stop distance for the 0.30 floor (car J-test or trader2d).
+- **Traffic seeds 20261201-03: 0/12** (2/12 at 0.08). By class: **counter trader docks into us from behind during
+  UNDOCK 5** (t 168-184 s, the most frequent now: being faster puts us at the last corner post when the scripted
+  counter trader docks there), WAIT_POST in the rival's exit path 4, first-leg side crossing 2, start 1. All are
+  scripted, non-reacting robots. This is the lever-off baseline THIRD will compare against (same seeds, Friday line).
+- THIRD levers: still nothing posted by functional-hollerith. FOURTH: crab plant ready (a2f0411), no pass_planner.py yet.

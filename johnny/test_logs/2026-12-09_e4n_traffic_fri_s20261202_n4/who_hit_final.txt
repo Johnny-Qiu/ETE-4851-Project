@@ -1,0 +1,20 @@
+== trader_01_seed20261202_traffic  outcome ''  contact_steps 34  end t 172.8  us (-7.88,7.88,-45)
+   last transitions: [(44.7, 'STAGE_STOP', ''), (44.8, 'DOCK', ''), (172.3, 'BEEP', '')]
+   core: {'state': 'BEEP', 'result': '', 'goal': None, 'visited': []}
+   rival    25.02 m: ahead +11.07 side -22.44  its speed 0.00 heading None deg vs ours, closing +0.00 m/s
+   counter   0.34 m: ahead -0.34 side -0.00  its speed 0.12 heading 0 deg vs ours, closing +0.12 m/s
+== trader_02_seed20261202_traffic  outcome 'yield to robot (UNDOCK)'  contact_steps 42  end t 183.9  us (7.82,7.82,-135)
+   last transitions: [(44.0, 'DOCK', ''), (182.6, 'BEEP', ''), (183.1, 'YIELD', 'yield to robot (UNDOCK)')]
+   core: {'state': 'YIELD', 'result': 'yield to robot (UNDOCK)', 'goal': None, 'visited': ['post_1']}
+   rival    24.99 m: ahead +11.03 side +22.42  its speed 0.00 heading None deg vs ours, closing -0.00 m/s
+   counter   0.32 m: ahead -0.32 side +0.00  its speed 0.12 heading 0 deg vs ours, closing +0.12 m/s
+== trader_03_seed20261202_traffic  outcome 'prestage'  contact_steps 15  end t 2.6  us (-0.87,0.69,152)
+   last transitions: [(0.1, 'GO_TO_POST', 'prestage')]
+   core: {'state': 'GO_TO_POST', 'result': 'prestage', 'goal': [-9.886984564714913, 9.886984564714913, -0.7853981633974483], 'visited': []}
+   rival     0.67 m: ahead +0.58 side -0.34  its speed 0.85 heading -24 deg vs ours, closing -0.85 m/s
+   counter   1.76 m: ahead -0.65 side +1.64  its speed 0.00 heading None deg vs ours, closing +0.00 m/s
+== trader_04_seed20261202_traffic  outcome ''  contact_steps 41  end t 168.2  us (-7.85,-7.90,26)
+   last transitions: [(46.7, 'STAGE_STOP', ''), (46.7, 'DOCK', ''), (167.7, 'BEEP', '')]
+   core: {'state': 'BEEP', 'result': '', 'goal': None, 'visited': []}
+   rival    24.98 m: ahead +17.94 side -17.39  its speed 0.00 heading None deg vs ours, closing -0.00 m/s
+   counter   0.35 m: ahead -0.34 side -0.08  its speed 0.12 heading 19 deg vs ours, closing +0.12 m/s
