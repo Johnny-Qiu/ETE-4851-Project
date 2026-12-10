@@ -1,0 +1,34 @@
+trader_04_seed20261201_traffic steps {'struck': 2, 'own_traffic': 38, 'static': 0, 'unknown': 0} rs 3.7 sample keys ['t', 'wall', 'x', 'y', 'yaw', 'v', 'w']
+  own_traffic t_ref= 111.1- 111.3 steps=  5 us=(-9.14,7.36,yaw -133) v=-0.39 state~YIELD/DEPART_PULL | we-toward-it -0.39 | T1() at (-9.41,7.13) v=(0.07,0.60) toward-us +0.44 dist 0.35
+  struck      t_ref= 111.3- 111.3 steps=  2 us=(-9.12,7.41,yaw -139) v=+0.04 state~YIELD/DEPART_PULL | we-toward-it +0.04 | T1() at (-9.39,7.25) v=(0.07,0.60) toward-us +0.35 dist 0.32
+  own_traffic t_ref= 111.3- 112.0 steps= 33 us=(-9.11,7.42,yaw -150) v=-0.26 state~YIELD/DEPART_PULL | we-toward-it -0.26 | T1() at (-9.39,7.27) v=(0.07,0.60) toward-us +0.34 dist 0.31
+trader_05_seed20261201_traffic steps {'struck': 19, 'own_traffic': 274, 'static': 0, 'unknown': 0} rs 3.8000000000000003 sample keys 
+  struck      t_ref=   2.3-   2.3 steps=  2 us=(0.89,-0.68,yaw -36) v=-0.00 state~GO_TO_POST/- | we-toward-it -0.00 | T0() at (1.06,-1.06) v=(0.00,0.00) toward-us +0.00 dist 0.42
+  own_traffic t_ref= 111.7- 113.6 steps= 98 us=(5.36,9.37,yaw 166) v=-0.42 state~GO_TO_POST/DEPART_ALIGN | we-toward-it -0.37 | T1() at (5.05,9.64) v=(0.57,-0.06) toward-us +0.48 dist 0.41
+  struck      t_ref= 113.6- 113.7 steps=  5 us=(6.47,9.61,yaw -91) v=-0.04 state~GO_TO_POST/GO_TO_POST | we-toward-it -0.01 | T1() at (6.17,9.51) v=(0.57,-0.06) toward-us +0.53 dist 0.32
+  own_traffic t_ref= 113.7- 115.3 steps= 75 us=(6.50,9.61,yaw -77) v=+0.20 state~GO_TO_POST/GO_TO_POST | we-toward-it +0.03 | T1() at (6.23,9.51) v=(0.57,-0.06) toward-us +0.52 dist 0.29
+  struck      t_ref= 115.3- 115.4 steps=  5 us=(7.43,9.50,yaw -79) v=+0.03 state~GO_TO_POST/GO_TO_POST | we-toward-it +0.00 | T1() at (7.14,9.41) v=(0.57,-0.06) toward-us +0.53 dist 0.30
+  own_traffic t_ref= 115.4- 116.0 steps= 20 us=(7.48,9.50,yaw -73) v=+0.09 state~GO_TO_POST/GO_TO_POST | we-toward-it +0.01 | T1() at (7.20,9.40) v=(0.57,-0.06) toward-us +0.52 dist 0.30
+  struck      t_ref= 116.0- 116.0 steps=  2 us=(7.80,9.46,yaw -81) v=+0.05 state~GO_TO_POST/GO_TO_POST | we-toward-it +0.01 | T1() at (7.52,9.36) v=(0.57,-0.06) toward-us +0.52 dist 0.29
+  own_traffic t_ref= 116.0- 116.6 steps= 25 us=(7.83,9.46,yaw -76) v=+0.08 state~GO_TO_POST/GO_TO_POST | we-toward-it +0.01 | T1() at (7.54,9.36) v=(0.57,-0.06) toward-us +0.52 dist 0.30
+  struck      t_ref= 116.7- 116.7 steps=  1 us=(8.18,9.41,yaw -81) v=+0.04 state~GO_TO_POST/GO_TO_POST | we-toward-it +0.01 | T1() at (7.90,9.32) v=(0.57,-0.06) toward-us +0.52 dist 0.29
+  own_traffic t_ref= 116.8- 117.3 steps= 16 us=(8.25,9.43,yaw -71) v=+0.08 state~GO_TO_POST/GO_TO_POST | we-toward-it +0.00 | T1() at (7.97,9.31) v=(0.57,-0.06) toward-us +0.51 dist 0.31
+  struck      t_ref= 117.3- 117.3 steps=  1 us=(8.57,9.39,yaw -70) v=+0.03 state~GO_TO_POST/GO_TO_POST | we-toward-it +0.00 | T1() at (8.29,9.28) v=(0.57,-0.06) toward-us +0.50 dist 0.30
+  own_traffic t_ref= 117.5- 118.2 steps= 35 us=(8.63,9.40,yaw -61) v=+0.25 state~GO_TO_POST/GO_TO_POST | we-toward-it -0.01 | T1() at (8.38,9.27) v=(0.57,-0.06) toward-us +0.48 dist 0.28
+  struck      t_ref= 118.7- 118.7 steps=  3 us=(9.34,9.28,yaw -81) v=-0.04 state~GO_TO_POST/GO_TO_POST | we-toward-it -0.01 | T1() at (9.06,9.19) v=(0.57,-0.06) toward-us +0.53 dist 0.30
+  own_traffic t_ref= 118.8- 119.1 steps=  5 us=(9.43,9.29,yaw -70) v=+0.07 state~GO_TO_POST/GO_TO_POST | we-toward-it +0.00 | T1() at (9.15,9.18) v=(0.57,-0.06) toward-us +0.51 dist 0.30
+trader_06_seed20261201_traffic steps {'struck': 28, 'own_traffic': 4, 'static': 0, 'unknown': 0} rs 3.72 sample keys 
+  struck      t_ref= 108.4- 108.4 steps=  1 us=(7.44,9.10,yaw 106) v=-0.37 state~YIELD/DEPART_PULL | we-toward-it -0.37 | T1() at (7.32,9.39) v=(0.63,-0.07) toward-us +0.31 dist 0.31
+  own_traffic t_ref= 108.4- 108.5 steps=  4 us=(7.46,9.09,yaw 100) v=-0.34 state~YIELD/DEPART_PULL | we-toward-it -0.34 | T1() at (7.36,9.38) v=(0.63,-0.07) toward-us +0.28 dist 0.31
+  struck      t_ref= 108.7- 109.2 steps= 27 us=(7.52,9.06,yaw 85) v=-0.00 state~DEPART_CLEAR_STOP/DEPART_PULL | we-toward-it -0.00 | T1() at (7.51,9.37) v=(0.63,-0.07) toward-us +0.09 dist 0.31
+trader_09_seed20261201_traffic steps {'struck': 9, 'own_traffic': 18, 'static': 0, 'unknown': 0} rs 3.68 sample keys 
+  struck      t_ref=   2.5-   2.6 steps=  7 us=(0.91,-0.68,yaw -95) v=-0.02 state~GO_TO_POST/- | we-toward-it -0.01 | T1() at (1.06,-1.06) v=(0.00,0.00) toward-us +0.00 dist 0.41
+  own_traffic t_ref=   2.6-   2.7 steps=  7 us=(0.90,-0.68,yaw -100) v=+0.10 state~GO_TO_POST/- | we-toward-it +0.09 | T1() at (1.06,-1.06) v=(0.00,0.00) toward-us +0.00 dist 0.42
+  struck      t_ref=   2.8-   2.8 steps=  2 us=(0.88,-0.69,yaw -109) v=-0.00 state~GO_TO_POST/- | we-toward-it -0.00 | T1() at (1.06,-1.06) v=(0.00,0.00) toward-us +0.00 dist 0.41
+  own_traffic t_ref= 112.6- 112.6 steps=  1 us=(-4.15,9.54,yaw 9) v=+0.12 state~GO_TO_POST/DEPART_CLEAR_STOP | we-toward-it +0.11 | T1() at (-3.84,9.77) v=(-0.55,-0.06) toward-us +0.48 dist 0.39
+  own_traffic t_ref= 113.3- 113.5 steps= 10 us=(-4.35,9.45,yaw 75) v=-0.27 state~GO_TO_POST/GO_TO_POST | we-toward-it -0.27 | T1() at (-4.23,9.73) v=(-0.55,-0.06) toward-us +0.27 dist 0.31
+trader_10_seed20261201_traffic steps {'struck': 6, 'own_traffic': 16, 'static': 0, 'unknown': 0} rs 3.68 sample keys 
+  own_traffic t_ref= 110.4- 110.7 steps= 11 us=(7.63,9.07,yaw 100) v=-0.16 state~YIELD/DEPART_PULL | we-toward-it -0.16 | T1() at (7.52,9.36) v=(0.64,-0.07) toward-us +0.30 dist 0.31
+  struck      t_ref= 110.8- 110.8 steps=  5 us=(7.74,9.00,yaw 62) v=-0.02 state~DEPART_CLEAR_STOP/DEPART_ALIGN | we-toward-it -0.02 | T1() at (7.74,9.34) v=(0.64,-0.07) toward-us +0.07 dist 0.34
+  own_traffic t_ref= 110.9- 110.9 steps=  5 us=(7.76,8.99,yaw 51) v=+0.11 state~DEPART_CLEAR_STOP/DEPART_ALIGN | we-toward-it +0.09 | T1() at (7.80,9.33) v=(0.64,-0.07) toward-us -0.00 dist 0.34
+  struck      t_ref= 111.0- 111.0 steps=  1 us=(7.78,8.99,yaw 42) v=-0.04 state~DEPART_CLEAR_STOP/DEPART_ALIGN | we-toward-it -0.04 | T1() at (7.86,9.33) v=(0.64,-0.07) toward-us -0.09 dist 0.35

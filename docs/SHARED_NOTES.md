@@ -3748,3 +3748,19 @@ python3 simulation/coppeliasim/runtime/trader_traffic.py --sim-host "$SIM_HOST" 
 - **Details:** `johnny/test_logs/2026-12-10_e4n_overnight/` (README.md, step2_*).
 - **Floor caveat:** the shipped default floor is 0.30 m/s, not 0.216 (see 03:40).
 - **Next:** Step 3 (traffic, C12 continue-on-contact, n=10) started automatically at 04:35. Step 4 (floor 0.15, n=10) follows it.
+
+## 2026-12-10 05:25 - James overnight E4N Step 3 result (traffic, C12 continue-on-contact, floor 0.216)
+
+`trader_traffic.py --controller simple --seed 20261201 --n 10 --no-base-safety` with `E4N_THROTTLE_FLOOR=1 E4N_SAFETY_REFLEX=1 E4N_CONTINUE_ON_CONTACT=1 E4N_FLOOR_MPS=0.216`, source adc2662.
+
+- **Cause** (C12 bdd7dc6, confirmed): the scripted keyframe traders never react, and `event_match` ended the heat at the first contact. That is why C10 had 0 trades. Harness fix = C12; no Trader change.
+- **Results:**
+  - 40/40 trades, 10/10 exited, and 5/10 heats with contact.
+  - Only **3 trades by 180 s** in every heat: the 4th beep comes at 183-203 s, and EXIT at 199-218 s. Traffic costs about 25 s.
+  - Beep gaps min 0.032 m.
+- **Contacts:**
+  - (1) In all 5 contact heats, at 108-113 s, scripted counter-trader T1 (0.55-0.64 m/s, wall lane) drives into us during DEPART_PULL, YIELD or ALIGN. It closes at +0.3-0.5 m/s while we back away or stand still. In heat 05 it shoves us about 4 m. This is a harness artifact. C12's `own_traffic` label over-counts it, because we were moving away.
+  - (2) In 2 heats, at about 2.5 s, our first turn in place clips a rival still parked on its base 0.41 m away. That is a real Trader-side start contact; I did not touch the Trader.
+- **Open:** a LiDAR-style hold for the scripted traders, mirrored into the oracle tracks. It needs lua, sensors.lua, the bridge and sim_game_inputs, so I left it for the planner.
+- **Details:** `johnny/test_logs/2026-12-10_e4n_overnight/` README.md, step3_*/episodes.txt.
+- **Step 4** (floor 0.15, n=10) is running now; ETA about 05:55.

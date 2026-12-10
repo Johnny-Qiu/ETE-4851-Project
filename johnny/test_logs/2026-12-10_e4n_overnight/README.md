@@ -21,3 +21,51 @@ The default C10 floor is now `speed_for(0.21)` = 0.3024 m/s, because grass min t
 `timing_passed` in result.json checks sensor rate and RTF only. It is not the 180 s heat clock.
 
 Compared with the Friday-line runs at a 0.30 m/s dock (2026-12-09_e4n_fri_*: gaps about 0.023-0.056, one 0.023 beep with a contact), the 0.216 floor gives about 0.01 m more back-wall margin.
+
+Step 2 timing detail: the 4th beep comes at 158.0-160.6 s, Trader EXIT at about 173-175 s and DONE at about 180 s. So all 4 trades fit inside 180 s. The 0-2 s overrun is the drive-out after EXIT.
+
+## Step 3: scripted traffic, C12 harness fix, `E4N_THROTTLE_FLOOR=1 E4N_SAFETY_REFLEX=1 E4N_CONTINUE_ON_CONTACT=1 E4N_FLOOR_MPS=0.216`, n=10
+
+Folder: `step3_traffic_c12_f216_s20261201_n10`. Command: `trader_traffic.py --controller simple --seed 20261201 --n 10 --no-base-safety`, source adc2662 (C12 merged), run 04:35-05:11. I passed `--no-base-safety` so the james/trader-sim bridge reflex stays off and only the C10 `Event4Base` reflex runs. `episodes.txt` is the output of `ep3.py`: each contact episode with our state and speed, plus the touching trader's keyframe pose and closing speed.
+
+### Cause (from the C10 traces, C12 bdd7dc6, confirmed here)
+
+The scripted traders are kinematic keyframe boxes (`lua/trader_opponent.lua`) and never react. In C10, the rival left the shared first post and drove through our stationary Trader at prestage or WAIT_POST. `event_match` then ended every match at the first contact step, so every C10 traffic heat had 0 trades.
+
+**Harness fix (C12):**
+- contact aliases for traffic heats;
+- `E4N_CONTINUE_ON_CONTACT=1` (the heat keeps running after contact, as trader2d does);
+- `contact_classes`.
+
+No Trader change was made, and the defaults are unchanged.
+
+### Results
+
+| Metric | Result |
+|---|---|
+| Trades (whole heat) | **40/40** (4/4 in all 10 heats). C10 had 0/16. |
+| Trades completed by 180 s | **3 in every heat.** The 4th beep comes at 183.0-203.3 s. |
+| Exit | 10/10 exited. EXIT at 198.7-218.3 s, DONE at 205.5-224.7 s (**25-45 s past 180 s**). |
+| Heats with contact | **5/10** (04, 05, 06, 09, 10). C12 counts them as struck 64 and own_traffic 350 steps. |
+| Beep gaps | 40 beeps: min 0.032, median 0.049 m |
+| `success` | 5/10. Only the contact-free heats pass, because `success` still requires 0 collisions. |
+
+### Contact classes (from `episodes.txt`)
+
+1. **Counter-trader drives into our departure (all 5 contact heats, referee 108-113 s).**
+   - Scripted trader T1 runs at 0.55-0.64 m/s along the wall lane (y ≈ 9.4, or x ≈ -9.4). It hits us while we are in DEPART_PULL, YIELD or DEPART_ALIGN.
+   - Its closing speed toward us is +0.3 to +0.5 m/s. Ours is -0.16 to -0.39 m/s (backing away) or 0.
+   - In heat 05 it pushes our car about 4 m along the wall (x 5.1 to 9.4) over 7 s. That costs about 15 s and gives the 218 s exit.
+   - C12's `own_traffic` label (our |v| > 0.05) over-counts these. We were moving away from the trader, not into it.
+   - **This is a harness artifact. A robot with any obstacle stop would not do this.**
+2. **Start-zone clip (heats 05 and 09, referee 2.3-2.8 s, 2-16 steps).**
+   - Our first turn in place, at (0.89, -0.68), clips a rival still parked on its base at (1.06, -1.06), 0.41 m away. Both are near 0 m/s.
+   - The Trader's own footprint swings into a stationary robot. This is the "start contact" class from THIRD and is real-world relevant. The Trader was not changed, per instructions.
+
+Traffic adds about 25 s of waiting and yielding. The 4th trade then lands after 180 s, so on Friday traffic like this means **3 trades, not 4**.
+
+Not done:
+- scripted traders that stop for our car (a LiDAR-style hold);
+- oracle tracks mirrored from the delayed lua timeline.
+
+That change touches `trader_opponent.lua`, `sensors.lua`, `bridge.py` and `sim_game_inputs`, plus a rebuild. I left it for the planner rather than land it 1.5 h before the 07:00 freeze.
