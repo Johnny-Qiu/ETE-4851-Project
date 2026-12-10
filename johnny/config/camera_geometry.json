@@ -16,8 +16,8 @@
   },
   "front": {
     "device": "NexiGo N60 Apr_21_2023 (/dev/v4l/by-id/...Apr_21_2023-20:00:20...)",
-    "horizon_row_px": 85,
-    "tilt_deg": 10.7,
+    "horizon_row_px": 130.9622835067346,
+    "tilt_deg": 6.297544955422507,
     "lens_x_m": 0.17,
     "lens_to_edge_m": 0.0,
     "_mount_notes": "Lens 17 cm ahead of the car centre, on the centreline, exactly at the front edge (tire line). May move back 1-2 cm in the final hardware change: update lens_x_m / lens_to_edge_m then.",
@@ -32,7 +32,11 @@
       "lens_x_m": -0.11,
       "lens_to_edge_m": 0.055,
       "_mount_notes": "Lens 11 cm behind the car centre, on the centreline, 5.5 cm ahead of the rear edge (tire line; edge 16.5 cm behind centre vs front 17 cm). Distance to the tape from the car's edge = tape_distance_m - lens_to_edge_m."
-    }
+    },
+    "camera_height_m": 0.237,
+    "yaw_deg": -0.4894708629702525,
+    "focal_x_px": 454.1607247070413,
+    "focal_y_px": 444.3526417444839
   },
   "focal_length_px": 499,
   "horizontal_fov_deg_estimate": 72,
