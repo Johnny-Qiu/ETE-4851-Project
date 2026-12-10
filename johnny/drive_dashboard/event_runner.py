@@ -12,13 +12,17 @@ closes the port), runs the event's own program(s), and reopens the bridge when t
           johnny/event3/game_go.py --check waits until every node/topic is up and prints READY. Car must sit on its
           start pose at Start (the EKF starts at zero there). GO (at the referee signal) = game_go.py --go:
           arm + /game/start, prints the game; Stop = Ctrl+C = /game/reset + disarm, then the stack goes down.
-  trader: listed, not startable (no real-car tag detections yet).
+  trader  (2026-12-09) Event 4, the J38 stack: car.launch.py surface:=grass safety_creep_mps:=0.10 (or safety:=false, the
+          J38 fallback) + game_car.launch.py post_localize:=true (post fits move map->odom; Event 4 needs it) +
+          events_car.launch.py role:=trader controller:=simple [trader_block_layout:=<layout>], then game_go.py --check. GO = game_go.py --go as event3.
+          J38 (dock with LiDAR safety on, grass) is still pending: the card says so. Hand-typed backup: docs/FRIDAY_RUNBOOK.md.
 
 Safety: stop() sends SIGINT to each program's process group (the programs disarm on Ctrl+C), then SIGTERM /
 SIGKILL if they do not exit. The page must keep polling (touch()): no poll for LEASE_S stops the event.
 """
 import collections
 import json
+import math
 import os
 import signal
 import subprocess
@@ -31,7 +35,6 @@ ROS_SETUP = ('source /opt/ros/lyrical/setup.bash && '
              'source "$HOME/ETE-4851-Project/ros2_ws/install/setup.bash" && ')
 LEASE_S = 3.0
 STOP_WAIT_S = 6.0
-NOT_ON_CAR = 'Not ready on the car: the Trader needs real post-tag detections (only simulated so far).'
 
 EVENTS = {
     'teleop': dict(label='Teleop (WASD)', ready=True, settings={}),
@@ -42,9 +45,14 @@ EVENTS = {
     'race': dict(label='2. Speed race', ready=True, go='GO - race',
                  settings={'course_length_m': dict(label='Course length (m)', default=28.96, min=5, max=60),
                            'speed_fraction': dict(label='Speed fraction', default=0.5,
-                                                  choices=[0.25, 0.5, 0.75, 1.0])},
+                                                  choices=[0.25, 0.5, 0.75, 1.0]),
+                           # 2026-12-09: Friday Event 2 mode = lane filter (wheels + IMU + both cameras steer to the
+                           # lane centre), SHARED_NOTES "Claude C5 worker: Event 2 lane filter in CoppeliaSim"; needs
+                           # DAYLIGHT. 'false' = the older heading-hold race (James's 2026-12-03 runs).
+                           'lane_filter': dict(label='Lane filter (daylight)', default='true', choices=['true', 'false'])},
                  note='Start brings the race stack up DISARMED (base, lane cameras, race node). Stage the car, '
-                      'then GO arms and races (race_go.py, 90 s limit). Stop disarms and shuts it down.'),
+                      'then GO arms and races (race_go.py, 90 s limit). Stop disarms and shuts it down. '
+                      'Lane filter true = Friday mode (J32 checks it in daylight); false = the 12-03 mode.'),
     'event3': dict(label='3. Evader / Hunter', ready=True, go='GO - referee start',
                    settings={'role': dict(label='Role', default='hunter', choices=['hunter', 'evader']),
                              'block_layout': dict(label='Blocks (coin flip)', default='ccw', choices=['ccw', 'cw']),
@@ -53,7 +61,11 @@ EVENTS = {
                              'start_yaw_deg': dict(label='Car faces (deg, 0 = +x east, 90 = north)', default=0,
                                                    min=-180, max=180),
                              'controller': dict(label='Controller', default='simple', choices=['simple', 'mppi']),
-                             'max_speed': dict(label='Max speed (m/s)', default=1.0, min=0.3, max=1.6),
+                             # 0 = the role's sim default (events.launch.py follower_max_speed): Evader 1.5 (its FLEE
+                             # speed; CoppeliaSim 10/12 at 1.5 vs 7/12 at 1.2 and 0/12 at 1.0, deploy stays 1.0), Hunter
+                             # 1.0. J31 confirms the Evader's 1.5 on grass; type 1.2 here if J31 only passes 1.2.
+                             'max_speed': dict(label='Max speed (m/s, 0 = role default: Evader 1.5, Hunter 1.0)',
+                                               default=0, min=0, max=1.6),
                              # 2026-12-09 CoppeliaSim vs the 12 m scripted Evader: Hunter 12/12 with a 12 m tracker
                              # (2 points past 8 m) vs 10/12 at 8 m (planner_1209b_hu_trk12 / 1209a_hu). Evader keeps
                              # 8 m (its stationary-minute flee waits for 8 m anyway). Field gate on (no tracks past the 30.48 m field edge;
@@ -63,7 +75,23 @@ EVENTS = {
                    note='Car ON ITS START POSE (origin, facing the heading you enter) before Start: Start brings the '
                         'stack up DISARMED and waits for READY (simple ~15 s, mppi 40+ s). GO at the referee signal '
                         'arms and starts the game. Stop disarms. Evader: the log says which way to face the car.'),
-    'trader': dict(label='4. Trader', ready=False, reason=NOT_ON_CAR, settings={}),
+    'trader': dict(label='4. Trader (J38 pending)', ready=True, go='GO - referee start',
+                   settings={'start_x': dict(label='Start pose x (m): confirm with Johnny', default=0.0, min=-15.24, max=15.24),
+                             'start_y': dict(label='Start pose y (m): confirm with Johnny', default=0.0, min=-15.24, max=15.24),
+                             'start_yaw_deg': dict(label='Start pose heading (deg, 0 = +x east): confirm with Johnny',
+                                                   default=0, min=-180, max=180),
+                             # J38 (TASKS): (1) creep passes the dock with the LiDAR reflex on; (2) only if it fails,
+                             # safety off (no reflex: a marshal watches the back wall).
+                             'safety': dict(label='LiDAR safety (J38 pending)', default='creep', choices=['creep', 'off']),
+                             # config/event4_blocks.json layouts ('proposal' = the docs/RULES_CHANGES.md block proposal);
+                             # none = the Trader is not told where blocks are (today's car behaviour). Set it to the
+                             # organisers' announced layout only if it matches one of these.
+                             'blocks': dict(label="Known blocks layout (none unless the organisers' layout matches)",
+                                            default='none', choices=['none', 'proposal'])},
+                   note='J38 NOT DONE YET: the dock with LiDAR safety on has not been run on grass. Car ON ITS START POSE '
+                        '(the pose you enter; the EKF starts at zero there) before Start: Start brings the stack up DISARMED '
+                        'and waits for READY. GO at the referee signal arms and starts the game. Stop disarms. Safety = creep '
+                        '(0.10 m/s through the reflex) first; off only if J38 says creep fails. Log: ~/logs/event_trader.log.'),
 }
 
 
@@ -93,11 +121,13 @@ def commands(event, settings):
     if event == 'tug':
         return (f'exec python3 -u "{REPO}/johnny/tug_of_war/high_school_demo.py" --duty {settings["duty"]:g}', None)
     if event == 'race':
+        lane = (' lane_filter:=true finish_odom_extension_m:=0.10 filter_rear_lane_jumps:=true lane_lookahead_per_mps:=1.4'
+                if settings.get('lane_filter', 'true') == 'true' else '')   # C5 Friday parameters (lookahead 1.4 = launch default, passed so the log shows it)
         return (ROS_SETUP + 'exec ros2 launch robot_bringup race_car.launch.py '
-                f'course_length_m:={settings["course_length_m"]:g} speed_fraction:={settings["speed_fraction"]:g}',
+                f'course_length_m:={settings["course_length_m"]:g} speed_fraction:={settings["speed_fraction"]:g}' + lane,
                 ROS_SETUP + f'exec python3 -u "{REPO}/johnny/race/race_go.py" --timeout 90')
     if event == 'event3':
-        import math
+        max_speed = settings['max_speed'] or (1.5 if settings['role'] == 'evader' else 1.0)
         launches = [
             'ros2 launch robot_bringup car.launch.py surface:=grass',
             f'ros2 launch robot_bringup game_car.launch.py start_yaw:={math.radians(settings["start_yaw_deg"]):.4f} '
@@ -106,8 +136,20 @@ def commands(event, settings):
                if settings['role'] == 'hunter' and settings.get('hunter_tracker_m', 8) == 12 else ''),
             f'ros2 launch robot_navigation events_car.launch.py role:={settings["role"]} '
             f'block_layout:={settings["block_layout"]} controller:={settings["controller"]} '
-            f'max_speed:={settings["max_speed"]:g}'
+            f'max_speed:={max_speed:g}'
             + (f' evader_profile:={settings["evader_profile"]}' if settings['role'] == 'evader' else '')]
+        check = f'python3 -u "{REPO}/johnny/event3/game_go.py" --check --wait 150'
+        return (ROS_SETUP + ' & '.join(launches) + f' & sleep 3; {check}; wait',
+                ROS_SETUP + f'exec python3 -u "{REPO}/johnny/event3/game_go.py" --go')
+    if event == 'trader':
+        creep = ' safety_creep_mps:=0.10' if settings['safety'] == 'creep' else ' safety:=false'
+        launches = [
+            'ros2 launch robot_bringup car.launch.py surface:=grass' + creep,
+            f'ros2 launch robot_bringup game_car.launch.py start_x:={settings["start_x"]:.1f} '
+            f'start_y:={settings["start_y"]:.1f} start_yaw:={math.radians(settings["start_yaw_deg"]):.4f} '
+            'post_localize:=true beeper_dry_run:=false',
+            'ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple'
+            + (f' trader_block_layout:={settings["blocks"]}' if settings['blocks'] != 'none' else '')]
         check = f'python3 -u "{REPO}/johnny/event3/game_go.py" --check --wait 150'
         return (ROS_SETUP + ' & '.join(launches) + f' & sleep 3; {check}; wait',
                 ROS_SETUP + f'exec python3 -u "{REPO}/johnny/event3/game_go.py" --go')
@@ -202,7 +244,7 @@ class EventRunner:
             if self.demo:
                 raise ValueError('Events are off in --demo mode (simulated board)')
             if not EVENTS[event]['ready']:
-                raise ValueError(EVENTS[event]['reason'])
+                raise ValueError(EVENTS[event].get('reason', 'Not ready'))
             if self.phase != 'idle':
                 raise ValueError(f'{EVENTS[self.event]["label"]} is still running: Stop it first')
             settings = check_settings(event, data or {})
@@ -232,7 +274,7 @@ class EventRunner:
         with self.lock:
             if (not EVENTS[self.event].get('go') or self.phase != 'ready' or not self.main
                     or not self.main.running()):
-                raise ValueError('GO is for the speed race / Event 3 once its stack is up (and not already running)')
+                raise ValueError('GO is for the speed race / Events 3-4 once its stack is up (and not already running)')
             _, go_cmd = commands(self.event, self.settings)
             self.touch()
             if self.event == 'race':

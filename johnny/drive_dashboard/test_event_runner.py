@@ -1,6 +1,7 @@
 """EventRunner with fake processes: no car, no ROS, no serial port.
 Run: python3 -m unittest johnny/drive_dashboard/test_event_runner.py"""
 import io
+import json
 import signal
 import sys
 import tempfile
@@ -82,7 +83,7 @@ class EventRunnerTests(unittest.TestCase):
         self.assertEqual((self.r.phase, self.r.event), ('idle', 'teleop'))
 
     def test_refuses_not_ready_demo_bad_settings_and_double_start(self):
-        for ev in ('trader', 'teleop', 'nope'):
+        for ev in ('teleop', 'nope'):
             with self.assertRaises(ValueError):
                 self.r.start(ev)
         with self.assertRaises(ValueError):
@@ -100,12 +101,66 @@ class EventRunnerTests(unittest.TestCase):
 
     def test_settings_defaults(self):
         self.assertEqual(check_settings('tug', {}), {'duty': 100})
-        self.assertEqual(check_settings('race', {}), {'course_length_m': 28.96, 'speed_fraction': 0.5})
+        self.assertEqual(check_settings('race', {}), {'course_length_m': 28.96, 'speed_fraction': 0.5, 'lane_filter': 'true'})
+
+    def test_trader_card_is_the_j38_stack(self):
+        self.assertTrue(event_runner.EVENTS['trader']['ready'])
+        self.assertIn('J38 pending', event_runner.EVENTS['trader']['label'])
+        d = check_settings('trader', {})
+        self.assertEqual(d, {'start_x': 0.0, 'start_y': 0.0, 'start_yaw_deg': 0, 'safety': 'creep', 'blocks': 'none'})
+        main, go = event_runner.commands('trader', d)
+        for part in ('ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10 &',
+                     'ros2 launch robot_bringup game_car.launch.py start_x:=0.0 start_y:=0.0 start_yaw:=0.0000 '
+                     'post_localize:=true beeper_dry_run:=false &',
+                     'ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple &',
+                     'game_go.py" --check --wait 150'):
+            self.assertIn(part, main)
+        self.assertIn('game_go.py" --go', go)
+        off, _ = event_runner.commands('trader', check_settings('trader', {'safety': 'off', 'start_yaw_deg': 90, 'start_x': -1.5}))
+        self.assertIn('car.launch.py surface:=grass safety:=false &', off)
+        self.assertNotIn('safety_creep_mps', off)
+        self.assertIn('start_x:=-1.5 start_y:=0.0 start_yaw:=1.5708 post_localize:=true', off)
+        self.assertNotIn('trader_block_layout', main)            # default = today's car behaviour
+        blk, _ = event_runner.commands('trader', check_settings('trader', {'blocks': 'proposal'}))
+        self.assertIn('role:=trader controller:=simple trader_block_layout:=proposal &', blk)
+        cfg = json.loads((Path(__file__).resolve().parents[2] / 'ros2_ws/src/robot_navigation/config/event4_blocks.json').read_text())
+        self.assertEqual(event_runner.EVENTS['trader']['settings']['blocks']['choices'], ['none'] + list(cfg['layouts']))
+        for bad in ({'blocks': 'loop'}, {'safety': 'maybe'}, {'start_x': 99}, {'start_yaw_deg': 400}, {'start_y': 'a'}):
+            with self.assertRaises(ValueError):
+                check_settings('trader', bad)
+
+    def test_trader_start_go_stop_reuses_the_event3_flow(self):
+        self.r.start('trader', {})
+        self.assertEqual(self.r.phase, 'ready')
+        self.assertIn('post_localize:=true', FakePopen.made[0].argv[2])
+        self.r.go()
+        self.assertIn('game_go.py" --go', FakePopen.made[1].argv[2])
+        self.assertEqual(self.r.phase, 'racing')
+        self.r.stop('test')
+        self.assertEqual(self.calls, ['release', 'reopen'])
+
+    def test_race_lane_filter_default_on_and_off_switch(self):
+        main, go = event_runner.commands('race', check_settings('race', {}))
+        self.assertIn('lane_filter:=true finish_odom_extension_m:=0.10 filter_rear_lane_jumps:=true lane_lookahead_per_mps:=1.4', main)
+        self.assertIn('race_go.py" --timeout 90', go)
+        main, _ = event_runner.commands('race', check_settings('race', {'lane_filter': 'false'}))
+        self.assertNotIn('lane_filter', main)
+        with self.assertRaises(ValueError):
+            check_settings('race', {'lane_filter': 'maybe'})
+
+    def test_event3_max_speed_defaults_by_role_and_can_be_overridden(self):
+        ev = lambda **k: event_runner.commands('event3', check_settings('event3', k))[0]   # noqa: E731
+        self.assertEqual(check_settings('event3', {})['max_speed'], 0)
+        self.assertIn('role:=evader block_layout:=ccw controller:=simple max_speed:=1.5 evader_profile:=typical', ev(role='evader'))
+        self.assertRegex(ev(role='hunter'), r'role:=hunter block_layout:=ccw controller:=simple max_speed:=1 ')
+        self.assertIn('max_speed:=1.2 evader_profile', ev(role='evader', max_speed=1.2))
+        self.assertIn('max_speed:=1.5 ', ev(role='hunter', max_speed=1.5))
 
     def test_race_go_answers_yes_then_back_to_ready_when_race_go_exits(self):
         self.r.start('race', {'speed_fraction': 1.0})
         self.assertEqual(self.r.phase, 'ready')
-        self.assertIn('race_car.launch.py course_length_m:=28.96 speed_fraction:=1', FakePopen.made[0].argv[2])
+        self.assertIn('race_car.launch.py course_length_m:=28.96 speed_fraction:=1 lane_filter:=true '
+                      'finish_odom_extension_m:=0.10 filter_rear_lane_jumps:=true lane_lookahead_per_mps:=1.4', FakePopen.made[0].argv[2])
         self.r.go()
         go = FakePopen.made[1]
         self.assertIn('race_go.py', go.argv[2])
@@ -130,7 +185,7 @@ class EventRunnerTests(unittest.TestCase):
         self.assertEqual(self.r.phase, 'ready')
         cmd = FakePopen.made[0].argv[2]
         for part in ('car.launch.py surface:=grass', 'game_car.launch.py start_yaw:=1.5708 beeper_dry_run:=false',
-                     'events_car.launch.py role:=evader block_layout:=cw controller:=simple max_speed:=1',
+                     'events_car.launch.py role:=evader block_layout:=cw controller:=simple max_speed:=1.5',
                      'evader_profile:=strong_tall', 'game_go.py" --check --wait 150'):
             self.assertIn(part, cmd)
         self.assertNotIn('tracker_max_range', cmd)   # Evader keeps the 8 m tracker

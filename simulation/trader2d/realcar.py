@@ -321,11 +321,16 @@ for _name, _loc in (('inl30', dict(fix_min_inliers=30)), ('turn02', dict(fix_max
     MODES['car_creep_' + _name] = replace(MODES['car_creep_blk'], loc=_loc)
     MODES['car_creep_' + _name + '_nopw'] = replace(MODES['car_creep_blk'], loc=_loc, trader=NOPW)
 MODES['car_creep_nav_odom_turn02'] = replace(MODES['car_creep_nav_odom'], loc=dict(fix_max_turn_rad_s=.2))
+# Friday Event 4 stack as launched (2026-12-09): car_creep_blk + the game_car.launch turn guard default 0.2 rad/s.
+# _detour / _backup = the follower's blocked recoveries (both default off on the car) on top of it.
+MODES['fri'] = MODES['car_creep_turn02']
+MODES['fri_detour'] = replace(MODES['fri'], follower={'blocked_detour_s': 2.0})
+MODES['fri_backup'] = replace(MODES['fri'], follower={'blocked_backup_s': 3.0})
 
 
 def run_one(args):
-    seed, mode, blocks, traffic = (*args, False)[:4]
-    cfg = TraderConfig(seed=seed, blocks=blocks, traffic=traffic)
+    seed, mode, blocks, traffic, told, blind = (*args, False, None, False)[:6]
+    cfg = TraderConfig(seed=seed, blocks=blocks, traffic=traffic, told_blocks=told, tell_trader_blocks=not blind)
     run = TraderRun(cfg) if MODES[mode] is None else RealCarRun(cfg, MODES[mode])
     s = run.run()
     s['mode'] = mode
@@ -338,7 +343,9 @@ def main(argv=None):
     ap.add_argument('--seeds', type=int, default=0)
     ap.add_argument('--first-seed', type=int, default=0)
     ap.add_argument('--seed', type=int, default=None)
-    ap.add_argument('--blocks', default='proposal')
+    ap.add_argument('--blocks', default='proposal', help="PHYSICAL blocks: a layout, 'none', or layout@in2 / layout@rot45")
+    ap.add_argument('--told', default=None, help='layout the Trader is told (default: the physical --blocks)')
+    ap.add_argument('--blind', action='store_true', help='do not tell the Trader where the blocks are')
     ap.add_argument('--modes', default='oracle,plant,drift,all')
     ap.add_argument('--traffic', action='store_true', help='two scripted dumb traders (trader2d --traffic)')
     ap.add_argument('--workers', type=int, default=0, help='pool size (default: all cores but one)')
@@ -346,7 +353,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     modes = a.modes.split(',')
     seeds = [a.seed] if a.seed is not None else list(range(a.first_seed, a.first_seed + max(a.seeds, 1)))
-    jobs = [(s, m, a.blocks, a.traffic) for m in modes for s in seeds]
+    jobs = [(s, m, a.blocks, a.traffic, a.told, a.blind) for m in modes for s in seeds]
     if len(jobs) <= 2:
         rows = [run_one(j) for j in jobs]
     else:

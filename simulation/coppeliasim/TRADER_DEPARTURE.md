@@ -50,8 +50,8 @@ diameter plus the same envelope and margin.
   0.63, 0.99 and 0.88 m of additional reverse on the first three legs.
   The stronger handoff replay also fails because that version lacks
   the pullout and alignment. Both results are retained in
-  `reports/event_trader_controlled_initial.json` and
-  `reports/trader_initial_reaudit.json`.
+  `reports/event4/event_trader_controlled_initial.json` and
+  `reports/event4/trader_initial_reaudit.json`.
 - The pullout candidate passed all 12 native probe cases from actual dock
   poses, covering both drift signs at 31 deg/5 m, both dock yaw extremes
   at 0.12 rad, and three choices of next staging or exit. See

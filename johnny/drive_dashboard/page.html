@@ -120,7 +120,7 @@ $('evStart').onclick=async()=>{const k=$('evSel').value,settings={};$('evStart')
  for(const i of $('evSettings').querySelectorAll('[data-key]'))settings[i.dataset.key]=(i.tagName==='SELECT'&&isNaN(Number(i.value)))?i.value:Number(i.value);
  if(k==='tug'&&!confirm(`TUG: the car ARMS and PULLS at ${settings.duty} % as soon as you press OK, until Stop. Rope on, area clear?`))return;
  stopNow();try{renderEvent(await postEvent({action:'start',event:k,settings}));say('Started '+ev.events[k].label,false,3000);}catch(e){say('Start failed: '+e.message);}};
-$('evGo').onclick=async()=>{$('evGo').blur();if(!confirm(ev.event==='race'?'RACE: car staged behind the start line, lane clear, someone ready to press STOP?':'EVENT 3: log says READY, car on its start pose, field clear, someone ready to press STOP?'))return;
+$('evGo').onclick=async()=>{$('evGo').blur();if(!confirm(ev.event==='race'?'RACE: car staged behind the start line, lane clear, someone ready to press STOP?':'EVENT 3/4: log says READY, car on its start pose, field clear, someone ready to press STOP?'))return;
  try{renderEvent(await postEvent({action:'go'}));}catch(e){say('GO failed: '+e.message);}};
 $('evStop').onclick=()=>{$('evStop').blur();stopEvent('Stop event pressed');};
 function stopNow(reason){held.clear();paintKeys();if(!drive)return;post('stop').then(()=>{if(reason)say(reason,false,2500);}).catch(e=>say('STOP request failed: '+e.message));}

@@ -24,7 +24,21 @@ class Game(unittest.TestCase):
         obs = g.observation(105.1)
         self.assertTrue(obs['start'])
         self.assertAlmostEqual(obs['tracks'][0]['seen'], 5.0)
-        self.assertEqual(set(obs), {'start', 'tracks', 'occupied_posts', 'tags', 'blocked_for', 'hit_confirmed'})
+        self.assertEqual(set(obs), {'start', 'tracks', 'occupied_posts', 'tags', 'blocked_for', 'hit_confirmed',
+                                    'referee_start_s'})
+
+    def test_referee_start_s_is_the_seen_origin(self):
+        g = GameCore(POSTS)
+        self.assertNotIn('referee_start_s', g.observation(99.0))   # optional: absent until the start
+        g.set_tracks(dict(stamp=105.0, frame='map', tracks=[TRACK]))
+        g.start(100.0)
+        g.start(103.0)
+        obs = g.observation(105.1)
+        self.assertEqual(obs['referee_start_s'], 100.0)
+        self.assertAlmostEqual(obs['tracks'][0]['seen'], TRACK['seen'] - obs['referee_start_s'])
+        json.dumps(obs, allow_nan=False)
+        g.reset()
+        self.assertNotIn('referee_start_s', g.observation(106.0))
 
     def test_event_code_accepts_the_observation(self):
         nav = HERE.parents[2] / 'robot_navigation'
@@ -162,6 +176,39 @@ class PostTags(unittest.TestCase):
         self.assertTrue(math.isnan(r[0]))       # 0.05 m ahead of the LiDAR = inside the car's own outline
         self.assertTrue(math.isinf(r[1]))
         self.assertTrue(math.isnan(r[2]) and math.isnan(r[3]))
+
+
+
+class CameraGateInObservation(unittest.TestCase):
+    """camera_gate (2026-12-09): camera tracks reach the event code only from behind a known block; seen relative."""
+    def test_occluded_detection_becomes_a_track_and_open_one_does_not(self):
+        import math
+        sys.path.insert(0, str(HERE.parents[2] / 'robot_perception'))
+        from robot_perception.camera_gate import CameraGate
+        core = GameCore([])
+        core.camera_gate = CameraGate([(4.0, 0.0, math.pi / 2, 0.4064, 0.2032)])
+        core.pose = (0., 0., 0.)
+        core.start(100.)
+
+        def det(target, t):
+            b = math.atan2(target[1], target[0] - .2)
+            return dict(t=t, bearing=b, range_m=math.hypot(target[0] - .2, target[1]), sigma_r=.4, sigma_b=.01,
+                        lens_x=.2, cam_yaw=0.)
+        core.set_tracks(dict(stamp=99.5, frame='map', tracks=[]))
+        core.add_camera([det((4.3, 2.5), 99.5)])                         # in the open, inside LiDAR range: dropped
+        self.assertEqual(core.observation(99.5)['tracks'], [])
+        for t in (100.2, 100.4):
+            core.set_tracks(dict(stamp=t, frame='map', tracks=[]))
+            core.add_camera([det((4.5, 0.05), t)])                       # behind the block
+            obs = core.observation(t)
+        ids = [tr['id'] for tr in obs['tracks']]
+        self.assertEqual(ids, ['cam_occluded'])
+        self.assertAlmostEqual(obs['tracks'][0]['seen'], 0.4, places=3)
+        self.assertEqual(core.camera_gate.counts['open_dropped'], 1)
+        core.camera_gate = None                                          # off: detections ignored
+        core.add_camera([det((4.5, 0.05), 100.6)])
+        core.set_tracks(dict(stamp=100.6, frame='map', tracks=[]))
+        self.assertEqual(core.observation(100.6)['tracks'], [])
 
 
 if __name__ == '__main__':

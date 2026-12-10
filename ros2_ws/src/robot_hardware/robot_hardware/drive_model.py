@@ -91,6 +91,33 @@ class DriveModel:
     def yaw_rate(self, v, delta):
         return self.axle_factor * v * math.tan(delta) / self.wheelbase
 
+    # --- general 4WS: crab (same phase) and mixed, base_node allow_crab --------------------------
+    def axle_angles(self, v, vy, wz):
+        """Physical wheel angles (front, rear), rad, + = left, for body velocity v (forward), vy (left), wz with the
+        axles at +-wheelbase/2: tan(front) = (vy + wz L/2) / v, tan(rear) = (vy - wz L/2) / v, each clamped to the
+        lock. vy = 0 is the opposite-phase pair (delta_for, -delta_for); wz = 0 is crab (both equal, heading
+        constant, travel at atan(vy / v) off the heading, at most the lock: 15.8 deg = 0.28 m sideways per m).
+        None below min_speed (the car cannot steer its path standing still)."""
+        if not (math.isfinite(v) and math.isfinite(vy) and math.isfinite(wz)) or abs(v) < self.min_speed:
+            return None
+        h = wz * self.wheelbase / 2
+        clamp = lambda a: max(-self.lock, min(self.lock, a))  # noqa: E731
+        return clamp(math.atan((vy + h) / v)), clamp(math.atan((vy - h) / v))
+
+    def axle_values(self, front, rear):
+        """Physical wheel angles -> steering units of the physical front and rear axle. steer(s) points the front
+        at +delta and the rear at -delta (opposite phase, delta = steer_left_sign s lock), so equal values are
+        opposite phase and opposite values are crab."""
+        c = lambda s: max(-1.0, min(1.0, s))  # noqa: E731
+        return c(self.steer_left_sign * front / self.lock), c(-self.steer_left_sign * rear / self.lock)
+
+    def slip_angle(self, front_value, rear_value):
+        """Direction of travel off the heading (rad, + = left) for physical axle values (inverse of axle_values):
+        tan(beta) = (tan(front) + tan(rear)) / 2. 0 for any opposite-phase pair."""
+        front = self.steer_left_sign * max(-1.0, min(1.0, front_value)) * self.lock
+        rear = -self.steer_left_sign * max(-1.0, min(1.0, rear_value)) * self.lock
+        return math.atan((math.tan(front) + math.tan(rear)) / 2)
+
     # --- steer mode ----------------------------------------------------------------------------
     @property
     def axle_factor(self):

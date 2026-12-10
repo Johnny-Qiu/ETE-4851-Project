@@ -11,6 +11,9 @@ Event 4 tags (post_tags, default on): each /scan near a post is fitted to the kn
 (robot_perception.post_fit) and the Trader gets the same tag fields the simulation oracle gives. publish_map_odom
 (default off): also broadcast map -> odom corrected by the post fits (then game_car.launch.py drops its static
 start-pose transform); off = the static transform stays and only the tags use the correction.
+camera_gate (default off, Event 3): /perception/camera_detections (robot_perception opponent_detector_node) through
+robot_perception.camera_gate.CameraGate with the known blocks (camera_blocks_file / camera_block_layout, '' = both
+coin-flip layouts) and posts: camera tracks only behind cover; counts logged every 5 s.
 The fit runs on its own thread on the newest scan (older ones are dropped): a first fit searches +-0.5 m / +-12 deg
 (~0.3 s on the laptop), and the 25 Hz heartbeat must never wait for it.
 """
@@ -46,7 +49,9 @@ class GameAdapter(Node):
                               ('start_yaw', 0.), ('self_box', [-0.30, 0.22, -0.20, 0.20]),
                               # PostLocalizer map-correction guards (0 = off; post_fit.PostLocalizer docstring)
                               ('post_fix_min_inliers', 0), ('post_fix_max_turn_rad_s', 0.), ('post_fix_gate_m', 0.),
-                              ('post_fix_gate_deg', 0.)):
+                              ('post_fix_gate_deg', 0.),
+                              ('camera_gate', False), ('camera_blocks_file', ''), ('camera_block_layout', ''),
+                              ('camera_lidar_range_m', 8.)):
             self.declare_parameter(name, default)
         g = lambda n: self.get_parameter(n).value  # noqa: E731
         localizer = None
@@ -61,6 +66,21 @@ class GameAdapter(Node):
                                       fix_gate_m=off(g('post_fix_gate_m')),
                                       fix_gate_rad=None if gate_deg is None else math.radians(gate_deg))
         self.core = GameCore(posts, localizer=localizer)
+        if g('camera_gate'):
+            from robot_perception.camera_gate import CameraGate, box_from_post
+            bf = g('camera_blocks_file')
+            if not bf:
+                from ament_index_python.packages import get_package_share_directory
+                bf = str(Path(get_package_share_directory('robot_navigation')) / 'config' / 'event_blocks.json')
+            cfg = json.loads(Path(bf).expanduser().read_text())
+            size = cfg['block_size_m']
+            layouts = [g('camera_block_layout')] if g('camera_block_layout') else list(cfg['layouts'])
+            boxes = [(b['x'], b['y'], b['yaw_rad'], size['length'], size['width'])
+                     for name in layouts for b in cfg['layouts'][name]]
+            boxes += [box_from_post(p) for p in posts if 'outward' in p and 'width_m' in p]
+            self.core.camera_gate = CameraGate(boxes, lidar_range_m=float(g('camera_lidar_range_m')))
+            self.camera_log = 0.
+            self.get_logger().info(f'camera gate ON: {len(boxes)} known boxes ({", ".join(layouts)} + posts)')
         self.self_box = tuple(g('self_box'))
         self.publish_map_odom = bool(g('publish_map_odom')) and localizer is not None
         self.tf = Buffer()
@@ -75,6 +95,8 @@ class GameAdapter(Node):
             threading.Thread(target=self.fit_loop, daemon=True).start()
         self.pub = self.create_publisher(String, '/simulation/game_observations', 10)
         self.create_subscription(String, 'perception/tracks', self.on_tracks, 10)
+        if self.core.camera_gate is not None:
+            self.create_subscription(String, '/perception/camera_detections', self.on_camera, 10)
         # blocked_for: base_node's safety stop and the simple follower's no-progress abort
         self.create_subscription(String, 'drive/status', self.on_drive_status, 10)
         self.create_subscription(String, 'goal_follower/status', self.on_follower_status, 10)
@@ -105,6 +127,12 @@ class GameAdapter(Node):
             self.core.set_tracks(json.loads(msg.data))
         except ValueError as exc:
             self.get_logger().error(f'bad tracks JSON: {exc}')
+
+    def on_camera(self, msg):
+        try:
+            self.core.add_camera(json.loads(msg.data).get('detections', []))
+        except (ValueError, AttributeError) as exc:
+            self.get_logger().error(f'bad camera detections JSON: {exc}', throttle_duration_sec=5)
 
     def _odom_at(self, stamp):
         try:
@@ -179,6 +207,15 @@ class GameAdapter(Node):
                 t.transform.translation.x, t.transform.translation.y = x, y
                 t.transform.rotation.z, t.transform.rotation.w = math.sin(yaw / 2), math.cos(yaw / 2)
                 self.tf_out.sendTransform(t)
+        if self.core.camera_gate is not None:
+            try:
+                tr = self.tf.lookup_transform('map', 'base_link', Time()).transform
+                self.core.pose = (tr.translation.x, tr.translation.y, _yaw(tr.rotation))
+            except TransformException:
+                pass
+            if self.now() - self.camera_log >= 5.:
+                self.camera_log = self.now()
+                self.get_logger().info(f'camera gate counts {json.dumps(self.core.camera_gate.counts)}')
         obs = self.core.observation(self.now())
         for w in self.core.warnings:
             if w not in self.warned:

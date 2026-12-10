@@ -3,6 +3,7 @@ The base_link -> laser TF comes from johnny/start_lidar_tf.sh (already started b
 
     ros2 launch robot_hardware base.launch.py surface:=grass heading_hold:=true
     safety_creep_mps:=0.10 lets slow forward requests (the Event 4 dock, 0.08 m/s) through the LiDAR reflex.
+    allow_crab:=true: cmd_vel linear.y steers both axles the same way (crab); default false ignores linear.y.
 """
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
@@ -15,6 +16,7 @@ def generate_launch_description():
     args = [DeclareLaunchArgument('surface', default_value='pavement'),
             DeclareLaunchArgument('safety', default_value='true'),
             DeclareLaunchArgument('safety_creep_mps', default_value='0.0'),
+            DeclareLaunchArgument('allow_crab', default_value='false'),
              DeclareLaunchArgument('heading_hold', default_value='false'),
              DeclareLaunchArgument('heading_hold_blend', default_value='false'),
              DeclareLaunchArgument('heading_hold_keep_target', default_value='false')]
@@ -22,6 +24,7 @@ def generate_launch_description():
                 parameters=[{'surface': LaunchConfiguration('surface'),
                              'safety': LaunchConfiguration('safety'),
                              'safety_creep_mps': ParameterValue(LaunchConfiguration('safety_creep_mps'), value_type=float),
+                             'allow_crab': ParameterValue(LaunchConfiguration('allow_crab'), value_type=bool),
                              'heading_hold': LaunchConfiguration('heading_hold'),
                              'heading_hold_blend': LaunchConfiguration('heading_hold_blend'),
                              'heading_hold_keep_target': LaunchConfiguration('heading_hold_keep_target')}])

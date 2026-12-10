@@ -204,6 +204,7 @@ class Control(BaseControl):
         self.damaged_lines = 0  # consecutive
         self.damaged_total = 0
         self.steering = 0
+        self.channel_steering = None  # steer_channels(): per-channel values (crab), else both = steering
         self.axles = dict(front=1, rear=1)  # 0 = hold that axle centred (steer mode)
         self.settings = dict(motor1=1, motor2=-1, front=1, rear=-1, travel=25,
                              front_center=1500, rear_center=1500)
@@ -211,6 +212,7 @@ class Control(BaseControl):
     def stop(self):
         super().stop()
         self.steering = 0
+        self.channel_steering = None
         self.axles = dict(front=1, rear=1)
 
     def set_steer_mode(self, mode):
@@ -263,10 +265,24 @@ class Control(BaseControl):
         if type(value) not in (int, float) or not math.isfinite(value) or abs(value) > 1:
             raise ValueError('Steering must be -1..1')
         self.steering = value
+        self.channel_steering = None
+
+    def steer_channels(self, s1, s2):
+        """Independent values for the S1 ('front' key) and S2 ('rear' key) servo channels, same units as steer().
+        Equal values = steer(value) (opposite phase); opposite values = same phase (crab). steer() and stop()
+        go back to the single value. The steer-mode axle hold (0 = centred) still applies."""
+        if self.state != 'armed':
+            raise ValueError('Arm first')
+        for value in (s1, s2):
+            if type(value) not in (int, float) or not math.isfinite(value) or abs(value) > 1:
+                raise ValueError('Steering must be -1..1')
+        self.steering = (s1 + s2) / 2
+        self.channel_steering = dict(front=s1, rear=s2)
 
     def pulses(self):
+        values = self.channel_steering or dict(front=self.steering, rear=self.steering)
         return [round(max(1000, min(2000, self.settings[k+'_center'] +
-                                   self.steering*self.axles[k]*self.settings['travel']*self.settings[k])))
+                                   values[k]*self.axles[k]*self.settings['travel']*self.settings[k])))
                 for k in ('front', 'rear')]
 
     def next_frame(self):

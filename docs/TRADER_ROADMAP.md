@@ -106,7 +106,7 @@ python3 -m pytest -q ros2_ws/src/robot_navigation/test
 Measured on Johnny's machine without ROS, 2026-12-03: **121 passed, 16 skipped**. The skips are the ROS-only files
 `test_bridge_stream`, `test_event_lifecycle` and `test_simulation_referee`. Committed leg bundles replay offline:
 ```bash
-python3 simulation/coppeliasim/runtime/replay_trader_leg.py simulation/coppeliasim/reports/trader_legs/dubins_20261203_seed01_post_4 --post post_4
+python3 simulation/coppeliasim/runtime/replay_trader_leg.py simulation/coppeliasim/reports/event4/trader_legs/dubins_20261203_seed01_post_4 --post post_4
 ```
 
 ### 4B. Full simulator on the Mac (S0; expect 1–2 sessions)
@@ -210,9 +210,9 @@ Workflow:
   read the whole file), and your rows in `docs/TASKS.md`.
 - **Save rule:** commit and push after every step that passes its tests or produces a result.
 - **Reports:**
-  - Commit benchmark summaries as `simulation/coppeliasim/reports/trader_<topic>_<yyyymmdd>.json` (the benchmark
+  - Commit benchmark summaries as `simulation/coppeliasim/reports/event4/trader_<topic>_<yyyymmdd>.json` (the benchmark
     `result.json`).
-  - Commit leg bundles under `reports/trader_legs/` for every failing or interesting leg.
+  - Commit leg bundles under `reports/event4/trader_legs/` for every failing or interesting leg.
   - Never commit `trace.json` (17 MB) or whole run directories. Never open `trace.json` raw: use bundles and scripts.
 - **Stopping, for any reason including credits:** append to the end of `docs/SHARED_NOTES.md`:
   ```
@@ -272,7 +272,7 @@ all four bundles replay to the S1 table). 4B blocked: no Ubuntu ARM64 VM/ISO yet
 
 ### [ ] S1 — Close the post_4 route-reverse gate (Milestone A)
 **Johnny's reference result (2026-12-03, source 64b3e0d, oracle tags + truth localization, grass; report
-`reports/trader_dubins_staging_acceptance_20261203.json`).** Order in both seeds: post_3 -> post_1 -> post_2 ->
+`reports/event4/trader_dubins_staging_acceptance_20261203.json`).** Order in both seeds: post_3 -> post_1 -> post_2 ->
 post_4 -> exit.
 
 | Seed run | Result | Time | Trades / contacts / restarts | Departures (≤0.85) | Route reverse by leg (≤1.60): ->post_1 / ->post_2 / **->post_4** / ->exit |
@@ -299,7 +299,7 @@ speed with a heading far from the staging yaw. That is an **arrival-geometry pro
    - Unit-test the transitions, and that occupied-post/`REORDER`/`ATTEMPTED` logic is unchanged.
    - Run the focused post_4 scenario, then both seeds.
    - **Status 2026-12-03:** steps 1 and 2 done offline (dc0ea24, `runtime/trader_leg_analysis.py`,
-     `reports/trader_legs/s1_leg_analysis_20261203.txt`, `test/test_trader_prestage.py`). Sim result pending:
+     `reports/event4/trader_legs/s1_leg_analysis_20261203.txt`, `test/test_trader_prestage.py`). Sim result pending:
      SIM REQUEST "prestage-A" in TASKS.md.
 3. Candidate B (tuning): a Trader-only `config/mppi_trader.json` (shape of `mppi_tuned.json`) adding forward
    preference.
@@ -389,7 +389,7 @@ stops every dock 0.12 m short, 0/40).
 
 The 2 traffic failures (seeds 1, 17) and the no-traffic one (20) are localization, not robots. A post fit during
 DEPART_TURN shifts the pose 0.7-0.9 m, and the next leg runs into a centreline block; the reflex stops it there for
-good. Traffic adds ~26 s, so no heat with traffic finishes inside 3:00. johnny/test_logs/2026-12-09_dumb_robots/.
+good. Traffic adds ~26 s, so no heat with traffic finishes inside 3:00. johnny/event4/test_logs/2026-12-09_dumb_robots/.
 
 **Exit:** both native traffic matches pass every gate with valid timing, then `--n 4`.
 

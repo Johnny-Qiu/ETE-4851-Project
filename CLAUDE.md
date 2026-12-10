@@ -8,7 +8,7 @@ stay outside the repo; redacted copies are in `docs/claude_context/`.
   Only private/machine-local things live outside it (CLAUDE.md, NOTES.md, sync_notes.sh, raw data dumps).
 - Claude's real-car code: johnny/<area>/. Add a subfolder there before a new top-level folder; ask before
   any new top-level folder.
-- Test data: johnny/test_logs/YYYY-MM-DD_<short-name>/. Sim code/results: simulation/<sim>/.
+- Test data: johnny/test_logs/YYYY-MM-DD_<short-name>/; Event 4 (Trader) test data in johnny/event4/test_logs/ (index johnny/event4/README.md). Sim code/results: simulation/<sim>/.
   Shared docs: docs/. CAD/FEA: hardware/mechanical/.
 - Updated Files/ and autonomous_testing/ are frozen snapshots: don't add to them unless asked.
 - Throwaway experiments: C:\Users\johnn\Projects\_scratch\ (never Projects root, home or Desktop).

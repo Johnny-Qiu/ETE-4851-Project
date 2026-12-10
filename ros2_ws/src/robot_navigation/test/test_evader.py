@@ -499,6 +499,88 @@ class EvaderTallOpponent(unittest.TestCase):
         self.assertLess(t, 60.8)
 
 
+class EvaderFleeAway(unittest.TestCase):
+    """T5 flee_away_deg (2026-12-09): CoppeliaSim s4/s7/s13/s16 lost when the first flee leg ran within 6-11 deg of
+    the Hunter coming straight down our centreline."""
+
+    @staticmethod
+    def hidden_at_seed04(**kw):
+        from robot_navigation.evader import EVADER_PROFILES
+        from robot_navigation.event_common import zone
+        e = Evader([], **dict(EVADER_PROFILES['typical'], hide_seed=1, **kw))
+        e.hide, e.hide_yaw = (12.69, -.93), math.radians(-164.)
+        pose = (*e.hide, e.hide_yaw)
+        e.state, e.arrive, e.home = 'HIDE', 30., zone(pose)
+        return e, pose
+
+    def flee(self, **kw):
+        """The Hunter drives at us at 1 m/s from 7 m along the match2d twin's seed04 line (it was at (6.57, 0.49)
+        when we fled, our first leg 22 deg off it); returns (evader, pose, (flee time, track), next decision)."""
+        e, pose = self.hidden_at_seed04(**kw)
+        a = math.atan2(.49 - pose[1], 6.57 - pose[0])
+        ux, uy = math.cos(a), math.sin(a)
+        t = 70.
+        while t < 76.:
+            t = round(t + .05, 2)
+            d = 7. - (t - 70.)
+            h = Track('h', pose[0] + ux * d, pose[1] + uy * d, -ux, -uy, seen=t)
+            dec = e.tick(Observation(t, pose, tracks=[h]))
+            if e.state == 'FLEE':
+                e.backout_from = None
+                return e, pose, (t, h), e.tick(Observation(t + .05, pose, tracks=[h]))
+        self.fail('never fled')
+
+    @staticmethod
+    def off_hunter_deg(pose, q, h):
+        a = math.atan2(q[1] - pose[1], q[0] - pose[0]) - math.atan2(h.y - pose[1], h.x - pose[0])
+        return abs(math.degrees(math.remainder(a, 2 * math.pi)))
+
+    def test_off_by_default_the_first_leg_heads_at_the_hunter(self):
+        e, pose, (_, h), d = self.flee()
+        self.assertEqual(e.flee_away_deg, 0.)
+        self.assertIsNone(e.flee_away)
+        self.assertLess(self.off_hunter_deg(pose, e.route[0], h), 45.)
+
+    def test_first_leg_goes_across_the_hunter_bearing_inside_the_field(self):
+        from robot_navigation.event_common import inside
+        e, pose, (_, h), d = self.flee(flee_away_deg=45.)
+        self.assertEqual(d.state, 'FLEE')
+        q = e.flee_away[0]
+        self.assertEqual(e.route[0], q)
+        self.assertGreaterEqual(self.off_hunter_deg(pose, q, h), 89.)
+        self.assertAlmostEqual(math.dist(q, pose[:2]), 2.5, places=6)
+        self.assertTrue(inside(q, .6))
+        self.assertGreater(len(e.route), 1)                      # and the escape continues from it
+
+    def test_side_waypoint_is_held_then_released(self):
+        e, pose, (t, h), _ = self.flee(flee_away_deg=45.)
+        q, until = e.flee_away
+        self.assertAlmostEqual(until, t + 3., places=6)
+        e.tick(Observation(t + 1., pose, tracks=[h]))              # replan time passed: still held
+        self.assertEqual((e.flee_away[0], e.route[0]), (q, q))
+        e.tick(Observation(t + 3.1, pose, tracks=[h]))             # hold time over: planned normally
+        self.assertIsNone(e.flee_away)
+        self.assertTrue(e.flee_away_tried)
+        e2, _, (t2, h2), _ = self.flee(flee_away_deg=45.)
+        q2 = e2.flee_away[0]
+        near = (q2[0] + .3, q2[1], 0.)                             # within 0.5 m of the waypoint: released
+        e2.tick(Observation(t2 + .5, near, tracks=[h2]))
+        self.assertIsNone(e2.flee_away)
+
+    def test_no_side_leg_when_the_first_leg_is_already_off_the_hunter(self):
+        e, pose = self.hidden_at_seed04(flee_away_deg=45.)
+        route = [(pose[0], pose[1] - 3.)]                         # due south; Hunter due west
+        self.assertIsNone(e.flee_away_leg(pose, route, (pose[0] - 6., pose[1])))
+        self.assertIsNotNone(e.flee_away_leg(pose, [(pose[0] - 3., pose[1])], (pose[0] - 6., pose[1])))
+
+    def test_side_waypoint_outside_the_field_is_not_used(self):
+        e, _ = self.hidden_at_seed04(flee_away_deg=45., flee_away_angles_deg=(90.,))
+        pose = (14.2, 0., math.pi / 2)                             # 0.6 m line: both sides at x = 14.2 +- 0
+        out = e.flee_away_leg(pose, [(14.2, 3.)], (14.2, 6.))      # Hunter due north, 1st leg north
+        for q in (out or [])[:1]:
+            self.assertLessEqual(abs(q[0]), 15.24 - .6)
+
+
 class EvaderBlockTracks(unittest.TestCase):
     """CoppeliaSim C2 2026-12-08: the car's LiDAR tracker never sets grey_block, so block faces came through as still
     "Hunter" tracks (typical: HIDE held until discovered; strong: 'Hunter within 2 m' during deployment)."""

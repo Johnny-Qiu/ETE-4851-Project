@@ -162,6 +162,7 @@ def main():
     if a.evader_profile!='default':nav_options.append(f'evader_profile:={a.evader_profile}')
     if os.environ.get('EVENT3_MAX_SPEED'):nav_options.append(f'max_speed:={float(os.environ["EVENT3_MAX_SPEED"])}')  # car cap (events_car 1.0 until J31)
     if os.environ.get('EVENT3_EVADER_DEPLOY_SPEED'):nav_options.append(f'evader_deploy_speed:={float(os.environ["EVENT3_EVADER_DEPLOY_SPEED"])}')  # Evader DEPLOY speed (0 = 1.0)
+    if os.environ.get('EVENT3_EVADER_FLEE_AWAY_DEG'):nav_options.append(f'evader_flee_away_deg:={float(os.environ["EVENT3_EVADER_FLEE_AWAY_DEG"])}')  # T5 side-first flee (0 = off)
     if os.environ.get('EVENT3_BLOCKED_DETOUR'):nav_options.append(f'blocked_detour_s:={float(os.environ["EVENT3_BLOCKED_DETOUR"])}')  # follower detour (6b913c1)
     client=RemoteAPIClient(host=a.sim_host,port=a.port);client.timeout=10
     sim=client.require('sim')

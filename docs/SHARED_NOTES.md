@@ -626,7 +626,7 @@ Environment limit:
 
 ## 2026-12-01 — Codex handoff: Trader two trades; staging delay and reverse-cap failure exposed
 
-- First full Trader trial FAILS at 450 s with only post_3/post_1 traded, zero collisions and passing timing/delivery. First staging took 86.9 s, second 112 s; 0.025 m target precision repeatedly entered progress recovery. Actual tag/LiDAR approach and continuous wheels-in-pocket beeps worked at both posts. reports/event_trader_initial.json preserves this timeout.
+- First full Trader trial FAILS at 450 s with only post_3/post_1 traded, zero collisions and passing timing/delivery. First staging took 86.9 s, second 112 s; 0.025 m target precision repeatedly entered progress recovery. Actual tag/LiDAR approach and continuous wheels-in-pocket beeps worked at both posts. reports/event4/event_trader_initial.json preserves this timeout.
 - Measured direct undock already reaches ~0.252 m from a 0.245 m feedback cutoff. Whole truth-trace departure replay exposes the larger problem: Nav2 continues reversing after handoff, total 0.8193 / 0.9545 m before 5 cm continuous forward travel. These violate the current 0.25 m policy; do not accept a short direct-command phase as proof of the physical cap. Post-run source start stamp was read live from SIM_REFEREE (23.899999999 s) and is explicitly labelled in the report.
 - Prepared correction: stopped staging at 0.10 m / 0.06 rad and a bounded outer tag-servo capture region; tighter lateral/yaw bounds still apply before entering the pocket. Direct reverse cutoff now 0.235 m (15 mm pose/delivery/coast reserve). New independent undock validator measures actual reverse path, includes coast/curves and rejects further Nav2 reversal. New runs record source revision/hashes and referee epoch. These changes alone do not solve the extra-reverse departure geometry.
 - 23 calibration/event, four live-configuration and four fixture tests PASS; harness compiles. Next: native forward-only departure probe using measured radius/source geometry and physical contacts. User clarification pending: STRATEGY says '0.25 m (tune), never more'; is that a hard course rule or a strategy target? Keep strict validation until clarified. No permission to silently relax it is inferred.
@@ -648,7 +648,7 @@ Environment limit:
 
 ## 2026-12-01 — Codex handoff: Trader four trades/exit measured; reverse policy still FAIL
 
-- Optimized Trader capture run completed four independent valid trades and exit in 235.9 s (DONE observed 236.0), zero contacts/out-of-bounds and passing timing/delivery. Actual tag/LiDAR capture, continuous wheels-in-pocket beeps and exit map transition now exercised. reports/event_trader_capture.json includes source revision/hashes and configured checker readback. Oracle tags/truth localization are explicit; no real perception claim.
+- Optimized Trader capture run completed four independent valid trades and exit in 235.9 s (DONE observed 236.0), zero contacts/out-of-bounds and passing timing/delivery. Actual tag/LiDAR capture, continuous wheels-in-pocket beeps and exit map transition now exercised. reports/event4/event_trader_capture.json includes source revision/hashes and configured checker readback. Oracle tags/truth localization are explicit; no real perception claim.
 - Acceptance remains FAIL: physical whole-departure reverse distances 0.7683 / 0.8442 / 0.8086 / 3.1302 m (last is exit planning), all over the current 0.25 m bound. Direct cutoff reserve alone cannot prevent subsequent Nav2 reverse plans. The independent validator catches the issue; no gate was relaxed. User question on hard rule versus strategy target remains pending.
 - Course/event task rows remain distinct: event rows await that departure decision; top Open Event 2 course is claimed and in source preparation. Next native race-side step: validate front/rear/4ws steering modes with measured J6/radii, then generate parameterized lane course. Do not edit hardware-owned packages.
 - Uncommitted preparation: robot_navigation/bridge.py and lua/base.lua steering-mode changes, not yet embedded or native-tested. All other code/reports in this checkpoint are pushed. Native pacer idle/available; no Pi/hardware access.
@@ -900,7 +900,7 @@ Environment limit:
 ## 2026-12-02 — Codex handoff — Trader live acceptance failing
 
 - **Trader is half-done and remains In progress.** Both seeded ROS runs recorded four valid trades, zero contacts, zero out-of-bounds events, and passing sensor timing and delivery. All eight controlled departures passed the independent 0.85 m bound (0.795–0.800 m; unrounded values in the report). Seed 1 timed out before exit after entering EXIT at 433.64 s. Seed 2 exited at 377.04 s. Both failed the 1.60 m cumulative route-reverse limit. Seed 1 accumulated 4.95 m approaching post 1 and 6.27 m approaching post 4. Seed 2 accumulated 5.14 m approaching post 1. Moving reverse on those legs stayed within 0.61 m of staging. Nav2 progress failures and repeated dock realignments are visible in the logs.
-- Result and board update are in e511787. The report is `simulation/coppeliasim/reports/trader_pullout_20261202.json`. The two runs have identical scene and recorded source hashes. Per-seed `scenario.json`, `trace.json`, `events.log`, `bridge.log` and `match.log` are retained at `/opt/agv-lyrical/runs/trader_pullout_20261202/trader_0{1,2}_seed20261201/`. Next Trader step is a short post-1 staging/realignment reproduction from the recorded approach. Keep the stopped docking entry and 0.85 m departure check, and test reduced staging retries before rerunning full matches.
+- Result and board update are in e511787. The report is `simulation/coppeliasim/reports/event4/trader_pullout_20261202.json`. The two runs have identical scene and recorded source hashes. Per-seed `scenario.json`, `trace.json`, `events.log`, `bridge.log` and `match.log` are retained at `/opt/agv-lyrical/runs/trader_pullout_20261202/trader_0{1,2}_seed20261201/`. Next Trader step is a short post-1 staging/realignment reproduction from the recorded approach. Keep the stopped docking entry and 0.85 m departure check, and test reduced staging retries before rerunning full matches.
 - **Evader next:** The selected sensor-facing alignment and REEDS_SHEPP/MPPI approach passed both oracle seeds (`reports/event_evader_align_1.json` and `event_evader_align_2.json`). Keep that baseline and check whether fresh tracked cover/opponent inputs preserve clean hide, discovery and opposite-zone extraction when the perception inputs are available. The opt-in forward-only variant remains unselected.
 - **Hunter next:** Both seeded oracle matches passed, with the stationary-target stand-off and valid-beep hold already tested. Use a moving-target fixture before shot confirmation to exercise intercept, closing-gap and occlusion handling. Run the tracker comparison when the ROS tracker is available. Neither state machine was run or changed in this session.
 - **Camera and test scope:** The regression now checks the J19 0.205 m height, 499 px vertical focal length, 85/114 px horizon rows, and front/rear pitch near 10.7°/7.5°. The saved scene and bridge still need the J19 mount and horizontal projection update. The Trader runs used the merged oracle FOV, truth localization and scan-gated oracle tags. The test did not validate rendered camera calibration, real tag detection, localization or low-duty transfer. AGV-Lyrical built `robot_navigation` successfully. Full navigation suite: 116 passed and 47 subtests passed. MPPI remains the bc6806c candidate (prior 28/28), Nav2 1.5.2 Ackermann with 0.39651 m equivalent opposite-phase radius, J6 0.21 s, and 25 Hz command/feedback.
@@ -957,7 +957,7 @@ Plan: GO_TO_POST keeps Nav2 for transit. Where the car has already reached a rec
 
 ## 2026-12-02 — Codex handoff — first post replay passes, full Trader runs next
 
-Committed def913a. Same recorded 153.54 s post_1 DOCK pose, independent ROS/referee and native plant, fresh controller, at rest. Original core returned REALIGN twice. Candidate recorded one credited trade at 10.80 s and zero REALIGN or contacts. Both runs passed timing/delivery. Ten focused tests passed. No full match result yet. Report: simulation/coppeliasim/reports/trader_seed1_post1_replay.json. No Pi or firmware work. Staging on the incoming leg is still a separate full-match gate.
+Committed def913a. Same recorded 153.54 s post_1 DOCK pose, independent ROS/referee and native plant, fresh controller, at rest. Original core returned REALIGN twice. Candidate recorded one credited trade at 10.80 s and zero REALIGN or contacts. Both runs passed timing/delivery. Ten focused tests passed. No full match result yet. Report: simulation/coppeliasim/reports/event4/trader_seed1_post1_replay.json. No Pi or firmware work. Staging on the incoming leg is still a separate full-match gate.
 
 From the AGV-Lyrical repo root, source /opt/agv-lyrical/environment.bash then /opt/agv-lyrical/install/setup.bash. With the Windows native pacer on 23010, run:
 
@@ -1229,7 +1229,7 @@ Seed 2 passed all gates at 271.06 s with the original def913a capture. The short
 
 ## 2026-12-03 — Codex handoff — Trader post_1 realignment fixed, post_4 navigation still open
 
-- **Done.** Retained the stopped staging handoff and forward docking controller from def913a in 608cd11. The saved seed-1 post_1 replay reproduced two docking restarts on the old controller and zero on the fix. On the refreshed camera scene, the latest replay credited the trade at 10.80 s, with zero restarts, approach reverse, or contacts. The replay checker now detects a return to staging even when the one-tick REALIGN message falls between status samples. See simulation/coppeliasim/reports/trader_seed1_post1_replay.json.
+- **Done.** Retained the stopped staging handoff and forward docking controller from def913a in 608cd11. The saved seed-1 post_1 replay reproduced two docking restarts on the old controller and zero on the fix. On the refreshed camera scene, the latest replay credited the trade at 10.80 s, with zero restarts, approach reverse, or contacts. The replay checker now detects a return to staging even when the one-tick REALIGN message falls between status samples. See simulation/coppeliasim/reports/event4/trader_seed1_post1_replay.json.
 - **Full matches.** The retained controller completed four trades and exited on both original seeds, in 291.72 s and 271.06 s. Zero contacts, out-of-bounds events or docking restarts. All eight departures satisfied 0.85 m. Seed 1 used 0.623 m approaching post_1 (previously 4.945 m), but used 1.824 m approaching post_4 against 1.60 m. Seed 2 passed all gates. Raw data: /opt/agv-lyrical/runs/trader_staging_20261202/full. Report: trader_staging_first_acceptance.json.
 - **Rejected experiment.** Moving every staging goal 0.25 m outward (5236204) improved the short post_4 transit, but failed both full seeds. Seed 1 used 3.239 m approaching post_1 and restarted docking once. Seed 2 moved in reverse 14.643 m from the target staging point, beyond the permitted zone. Both completed four trades and exited, with zero contacts. Raw data under the sibling final directory; report trader_offset_staging_acceptance.json. The branch uses the original staging goal again.
 - **Current scene verification.** Two initial runs with the refreshed J19 camera scene stopped before the event because the sensor publication queue filled. 45dbad1 applies the centered axis-aligned calibration crop with Pillow's bicubic resize. An isolated 640 x 360 test measured about 1.9 ms/image versus 17.1 ms for the general affine call. The live post_1 replay passed at 30 Hz front/rear, 25 Hz wheel/IMU, 10 Hz scan, RTF 0.984 and passing delivery. The navigation package built; 11 targeted event/fixture tests passed and 8 camera tests plus 2 subtests passed. Only the short replay ran on the refreshed scene. Full-match results above used the recorded earlier scene. Oracle tags were gated by simulated LiDAR with truth localization. No real perception, hardware or firmware tests. No Pi access. The session's local pacer was stopped.
@@ -1272,7 +1272,7 @@ python3 simulation/coppeliasim/runtime/event_benchmark.py --sim-host 192.168.86.
   `evader.py`, `hunter.py`, `trader.py`. `events.py` only re-exports, so every existing import works. Full
   `robot_navigation` suite 128 passed + 47 subtests before and after. `sim/dev` fast-forwarded to 9aeb2ab.
 - **Measured: both full Trader seeds on 64b3e0d** (Dubins `DockApproach` staging planner, MPPI REEDS_SHEPP default,
-  oracle tags + truth localization, grass). Report `simulation/coppeliasim/reports/trader_dubins_staging_acceptance_20261203.json`.
+  oracle tags + truth localization, grass). Report `simulation/coppeliasim/reports/event4/trader_dubins_staging_acceptance_20261203.json`.
   Raw runs `/opt/agv-lyrical/runs/trader_dubins_full.3mXmZF` (Johnny's machine). Order post_3 -> post_1 -> post_2 -> post_4 -> exit.
   - Seed run 1: FAIL. 308.14 s, 4 trades, 0 contacts, 0 restarts, departures 0.796–0.797 m. Route reverse by leg
     0.241 / 0.150 / **1.605 (into post_4, limit 1.60)** / 0. Staging-zone max 0.42 m (limit 1.10).
@@ -1528,7 +1528,7 @@ rate work. The pre-existing local demo scene edit remains unstaged.
   `test_bridge_stream`, `test_event_lifecycle` and `test_simulation_referee` skip.
 - New `simulation/coppeliasim/runtime/export_trader_leg.py` crops a full match to one leg (`result.json` plus
   `trace.json.gz`). `replay_trader_leg.py` now reads either a plain or a gzip trace. Four bundles were committed under
-  `simulation/coppeliasim/reports/trader_legs/` (seed 1/2, post_1/post_4). Each replays identically to its full trace.
+  `simulation/coppeliasim/reports/event4/trader_legs/` (seed 1/2, post_1/post_4). Each replays identically to its full trace.
 - Post_4 leg: the Dubins global plan had 0 m reverse in both seeds. Seed 1 arrived ≤4 m from staging at heading
   −1.794 rad (staging yaw +0.785) at 0.99 m/s. MPPI then issued 18 reverse runs, and route start -> capture took 57.2 s.
   Seed 2 arrived at −1.295 rad: 2 reverse runs, 22.6 s. The roadmap's next step is arrival shaping (pre-staging
@@ -1552,7 +1552,7 @@ rate work. The pre-existing local demo scene edit remains unstaged.
 
 ## 2026-12-04 — Codex handoff (Evader + Trader prestage-A)
 
-- Trader request complete on `sim/trader` in `52f848c` (tested `58b01a3`, candidate `dc0ea24`). Both cases made four trades and exited with zero contacts and restarts. Case 1 passed in 290.40 s. Case 2 failed the staging-zone reverse rule in 290.44 s. The report, post_4 bundles and exact build/run commands are on that branch. View them with `git show 52f848c:simulation/coppeliasim/reports/trader_prestage_a_acceptance_20261204.md` and `git show 52f848c:docs/SHARED_NOTES.md | tail -n 43`. Teammate #3 owns follow-up. Run directory `/opt/agv-lyrical/runs/trader_prestage_a.4HTYZH`. First launch stopped before simulation in `/opt/agv-lyrical/runs/trader_prestage_a.8dDICZ` because WSL Git needed native worktree paths.
+- Trader request complete on `sim/trader` in `52f848c` (tested `58b01a3`, candidate `dc0ea24`). Both cases made four trades and exited with zero contacts and restarts. Case 1 passed in 290.40 s. Case 2 failed the staging-zone reverse rule in 290.44 s. The report, post_4 bundles and exact build/run commands are on that branch. View them with `git show 52f848c:simulation/coppeliasim/reports/event4/trader_prestage_a_acceptance_20261204.md` and `git show 52f848c:docs/SHARED_NOTES.md | tail -n 43`. Teammate #3 owns follow-up. Run directory `/opt/agv-lyrical/runs/trader_prestage_a.4HTYZH`. First launch stopped before simulation in `/opt/agv-lyrical/runs/trader_prestage_a.8dDICZ` because WSL Git needed native worktree paths.
 - Evader temporarily assigned to Codex at `cc8dbba`. Next action is to rebuild into `/opt/agv-lyrical/event3`, reproduce both Evader cases and inspect the final ten seconds of case 1 before choosing a fix. Remaining work covers hiding and extraction, event scoring and tracked-input trials. Hunter remains with Claude.
 
 ## 2026-12-04 — Claude: Hunter parked-target and line-of-sight fix (Event 3)
@@ -1672,18 +1672,18 @@ Record the stopped rear tire's distance from the actual tape and note
 whether the car crossed a lane seam on the descent.
 
 ## 2026-12-03 — Trader handoff (S1)
-- Done: merged origin/sim/dev (2ecb784). S0 offline parts: suite green, four leg bundles replay to the S1 table, core files read. S1 step 1: `simulation/coppeliasim/runtime/trader_leg_analysis.py` (summary tables, reverse-run starts; output in `reports/trader_legs/s1_leg_analysis_20261203.txt`). Finding: seed 1 post_4 arrives heading-aligned (|err| < 0.05 rad from 222 s) but 0.27 m off staging and shunts ±0.2 m/s for ~30 s (18 reverse runs) before capture; other legs reverse 2–4 times within 0.12 m. S1 step 2, candidate A (dc0ea24): `trader.py` sends a waypoint 2.0 m out on the staging axis facing the post, switches to staging inside 0.6 m and 0.35 rad, 30 s timeout fallback, skipped within 1 m of staging, run-in capped at 0.5 m/s; decision state stays GO_TO_POST (result `prestage`). `TRADER_PRESTAGE=off` selects the old behaviour. 8 new tests in `test/test_trader_prestage.py`.
+- Done: merged origin/sim/dev (2ecb784). S0 offline parts: suite green, four leg bundles replay to the S1 table, core files read. S1 step 1: `simulation/coppeliasim/runtime/trader_leg_analysis.py` (summary tables, reverse-run starts; output in `reports/event4/trader_legs/s1_leg_analysis_20261203.txt`). Finding: seed 1 post_4 arrives heading-aligned (|err| < 0.05 rad from 222 s) but 0.27 m off staging and shunts ±0.2 m/s for ~30 s (18 reverse runs) before capture; other legs reverse 2–4 times within 0.12 m. S1 step 2, candidate A (dc0ea24): `trader.py` sends a waypoint 2.0 m out on the staging axis facing the post, switches to staging inside 0.6 m and 0.35 rad, 30 s timeout fallback, skipped within 1 m of staging, run-in capped at 0.5 m/s; decision state stays GO_TO_POST (result `prestage`). `TRADER_PRESTAGE=off` selects the old behaviour. 8 new tests in `test/test_trader_prestage.py`.
 - Measured: machine Apple M1 Pro, 16 GB, own Mac, CoppeliaSim 4.10.0 rev0 on macOS. No sim runs on this Mac (no valid runs; nothing judged). Offline: 132 passed, 16 skipped, 47 subtests.
 - Sim setup state: 4A fine (CoppeliaSim installed; UTM installed). 4B blocked: no Ubuntu 26.04 ARM64 VM; the ISO download (2–3 GB) was not yet approved by the Mac's owner, so ROS 2 / Nav2 cannot run here.
 - Half-done / next step: wait for Johnny's "Sim result" on SIM REQUEST "prestage-A"; analyse the exported post_4 leg with `trader_leg_analysis.py`. If route reverse still > 1.60 m, try candidate B (`config/mppi_trader.json`, forward preference; check `parameters.apply_tuning` accepts an added critic). Once the ISO download is approved, set up 4B and do the S0 two-seed baseline.
-- Commands: `source .venv/bin/activate; export PYTHONPATH="$PWD/ros2_ws/src/robot_navigation:$PWD/ros2_ws/src/robot_description"; python3 -m pytest -q ros2_ws/src/robot_navigation/test`; `python3 simulation/coppeliasim/runtime/trader_leg_analysis.py simulation/coppeliasim/reports/trader_legs/*`
+- Commands: `source .venv/bin/activate; export PYTHONPATH="$PWD/ros2_ws/src/robot_navigation:$PWD/ros2_ws/src/robot_description"; python3 -m pytest -q ros2_ws/src/robot_navigation/test`; `python3 simulation/coppeliasim/runtime/trader_leg_analysis.py simulation/coppeliasim/reports/event4/trader_legs/*`
 - Uncommitted files: none   Unpushed commits: none
 - Needs Johnny: SIM REQUEST Trader prestage-A (section 5); no section 7 item yet.
 
 ## 2026-12-04 — Codex handoff (Evader + Trader prestage-A)
 
 - Trader reference request complete on sim/trader. Candidate dc0ea24 was tested at 58b01a3 on the native Windows simulator with ROS 2 Lyrical in WSL2. Both cases had valid timing and delivery, four credited trades and exit, zero contacts and zero docking restarts. Case 1 passed in 290.40 s (baseline 308.14 s). Case 2 finished in 290.44 s (baseline 271.16 s) and failed the staging-zone gate.
-- On post_2 → post_4, case 1 route reverse went from 1.605 to 0.001 m and capture time went from 57.20 to 23.70 s. Case 2 route reverse went from 0.196 to 0.002 m and capture time went from 22.58 to 24.54 s. Case 2 reversed above 0.03 m/s at 1.785 m from staging, beyond the 1.099 m limit. The [report and replay-verified bundles](../simulation/coppeliasim/reports/trader_prestage_a_acceptance_20261204.md) contain the full leg comparison.
+- On post_2 → post_4, case 1 route reverse went from 1.605 to 0.001 m and capture time went from 57.20 to 23.70 s. Case 2 route reverse went from 0.196 to 0.002 m and capture time went from 22.58 to 24.54 s. Case 2 reversed above 0.03 m/s at 1.785 m from staging, beyond the 1.099 m limit. The [report and replay-verified bundles](../simulation/coppeliasim/reports/event4/trader_prestage_a_acceptance_20261204.md) contain the full leg comparison.
 - The benchmark output is at /opt/agv-lyrical/runs/trader_prestage_a.4HTYZH. Startup log retained under /opt/agv-lyrical/runs/trader_prestage_a.8dDICZ, where WSL Git failed to resolve the Windows worktree pointer before stepping. The environment exports below corrected that path for the successful attempt. Teammate3 can inspect the failed case 2 post_4 bundle before judging the candidate.
 
 On Windows, with port 23010 free, from the Trader worktree:
@@ -2557,7 +2557,7 @@ Claimed C7 in d305ba8. Run the three assigned batches on the shared queue with d
 - Claude (laptop) checkpoint 2026-12-08 ~20:10. **Done:** C2 early flee (5cf026f, on sim/event3 4a8efd6), 12 m
   re-baseline (56f76ff, sim/event3 c8d7906), Event 4 post-fit tags (bd95111) + real-car trader2d + window fix
   (d5b41cc). **Next (Event 4 row in TASKS, steps 1-4):** (1) read
-  johnny/test_logs/2026-12-08_event4_realcar/realcar_20seeds_window.txt (the rerun of all / all_drift4 / car /
+  johnny/event4/test_logs/2026-12-08_event4_realcar/realcar_20seeds_window.txt (the rerun of all / all_drift4 / car /
   all_stall20 on d5b41cc; if missing or empty, rerun `python simulation/trader2d/realcar.py --seeds 20 --modes
   all,all_drift4,car,all_stall20`, ~15 min) and compare with realcar_20seeds.txt; (2) car-mode contacts;
   (3) all_stall20 timeouts; (4) new-LiDAR re-check Wednesday. **Uncommitted:** only that rerun output (still being
@@ -2633,7 +2633,7 @@ Per-match outcomes, revisions, faults and relative evidence paths are in simulat
   gate: route_reverse_limit_m / staging_reverse_zone_m / undock reverse_limit_m in trader2d `passed`); 0.30 m/s floor
   still 0/20 (timeouts). **Next = the Event 4 row's Next list in TASKS, step (1):** `python simulation/trader2d/realcar.py
   --seed 0 -v --modes car`, find which reverse gate the follower breaks and why. **Uncommitted:** nothing of this work.
-- Claude (laptop) checkpoint 2026-12-08 ~21:30 (supersedes ~20:30). Event 4 steps (1)+(3) investigated, no code change yet; results + tools in johnny/test_logs/2026-12-08_event4_realcar/ (README.md). **Car mode 0/20 = the `far` reverse gate only** (contacts gone since d5b41cc): prestage heading mismatch (follower 0.6 rad vs Trader PRESTAGE_HEADING_RAD 0.35) -> event_node re-send -> follower backs up 0.6 m at the prestage, 2.2-2.7 m from staging. PRESTAGE_HEADING_RAD 0.6: car 14/20, stand-in 17/20 (was 18); TRADER_PRESTAGE=off: car 15/20, stand-in 13/20. **all_stall20** = DOCK requests 0.08 m/s, a car that stalls below 0.25 never moves; with a 0.30 m/s request floor 14/20 pass, 20/20 four trades. **Next:** Johnny's call on the prestage fix (heading 0.6 for simple, or accept one follower back-up) and on a 0.25 m/s Trader request floor; then the all / all_drift4 failures. **Uncommitted:** none of this work (hardware/mechanical/lidar_spine/ and 2026-12-06_v9_rear_camera/hunter_modes* are not mine).
+- Claude (laptop) checkpoint 2026-12-08 ~21:30 (supersedes ~20:30). Event 4 steps (1)+(3) investigated, no code change yet; results + tools in johnny/event4/test_logs/2026-12-08_event4_realcar/ (README.md). **Car mode 0/20 = the `far` reverse gate only** (contacts gone since d5b41cc): prestage heading mismatch (follower 0.6 rad vs Trader PRESTAGE_HEADING_RAD 0.35) -> event_node re-send -> follower backs up 0.6 m at the prestage, 2.2-2.7 m from staging. PRESTAGE_HEADING_RAD 0.6: car 14/20, stand-in 17/20 (was 18); TRADER_PRESTAGE=off: car 15/20, stand-in 13/20. **all_stall20** = DOCK requests 0.08 m/s, a car that stalls below 0.25 never moves; with a 0.30 m/s request floor 14/20 pass, 20/20 four trades. **Next:** Johnny's call on the prestage fix (heading 0.6 for simple, or accept one follower back-up) and on a 0.25 m/s Trader request floor; then the all / all_drift4 failures. **Uncommitted:** none of this work (hardware/mechanical/lidar_spine/ and 2026-12-06_v9_rear_camera/hunter_modes* are not mine).
 
 ## 2026-12-08 — Claude (laptop T2): Hunter vs the 12 m Friday scripted Evader (match2d twin)
 
@@ -2663,7 +2663,7 @@ flees after 0.35 s of the Hunter closing, < 1.1 m, or 60 s after parking; friday
   beeps; CoppeliaSim re-run s02/s04 with shot_back_m 0.07. **Uncommitted:** nothing. Scratch scripts:
   C:\Users\johnn\Projects\_scratch\t2_friday_replay.py, t2_shots.py.
 - Claude (laptop T2) 21:12: origin/johnny/dev f0af6f0 (Pi static checks) had `johnny/test_logs/2026-12-08_pi_static/pids_A.txt<CR>` (name ending in a carriage return, empty file): Windows could not merge johnny/dev. Renamed to pids_A_cr.txt without a checkout (ce582d8), merged (00776bb). Pi: quote file names in the static-check script (the CR came from a Windows-edited line ending).
-- Claude (laptop) checkpoint 2026-12-08 ~23:00 (supersedes ~21:30). **Event 4 fixes on johnny/dev (Johnny chose):** Trader prestage heading 0.6 rad with `controller:=simple` (event_node passes PRESTAGE_HEADING_SIMPLE_RAD = follower yaw_tol; Nav2 keeps 0.35): trader2d car 0 -> 14/20 passed, stand-in 18/20 unchanged. `TRADER_MIN_REQUEST` env floor (off by default) for open-loop requests AND speed limits: new mode car_stall20 0 -> 17/20 (20/20 four trades); grass test J35 decides whether Friday sets it. Remaining car failures = the follower's own one-time heading back-up at a corner prestage (2.1-2.7 m from staging; gate kept). 294 nav tests pass. **Pi: pull + build robot_navigation before any Trader test.** Details: johnny/test_logs/2026-12-08_event4_realcar/README.md. **Next:** the 2 `all` / 7 `all_drift4` failures; new-LiDAR post_fit re-check Wednesday. **Uncommitted:** nothing of this work.
+- Claude (laptop) checkpoint 2026-12-08 ~23:00 (supersedes ~21:30). **Event 4 fixes on johnny/dev (Johnny chose):** Trader prestage heading 0.6 rad with `controller:=simple` (event_node passes PRESTAGE_HEADING_SIMPLE_RAD = follower yaw_tol; Nav2 keeps 0.35): trader2d car 0 -> 14/20 passed, stand-in 18/20 unchanged. `TRADER_MIN_REQUEST` env floor (off by default) for open-loop requests AND speed limits: new mode car_stall20 0 -> 17/20 (20/20 four trades); grass test J35 decides whether Friday sets it. Remaining car failures = the follower's own one-time heading back-up at a corner prestage (2.1-2.7 m from staging; gate kept). 294 nav tests pass. **Pi: pull + build robot_navigation before any Trader test.** Details: johnny/event4/test_logs/2026-12-08_event4_realcar/README.md. **Next:** the 2 `all` / 7 `all_drift4` failures; new-LiDAR post_fit re-check Wednesday. **Uncommitted:** nothing of this work.
 - Claude (laptop) checkpoint 2026-12-08 ~22:00 (T3 + T4 for the planner). **T4 done (ac6018b):** johnny/diagnostics/sensor_bringup.py, NEXT_TESTS "Wed sensor bring-up (J34)", J34 row. **Wed blocker found:** the LiDAR port and both cameras are opened by /dev/.../by-id names that contain the unit serials (start_lidar.sh in the frozen Updated Files/, start_cameras_wide.sh): the replacement units will not start until those paths are changed; `--devices-only` prints the new ones. **T3 done:** hunter.py `guard_outward` (default off) + simulation/match2d/friday_escapes.py; no match2d gain (twin default 240/240, CoppeliaSim escapes not reproduced; outward r=1 ties, league 84.7 -> 84.2 %), recommendation: keep off; optional SIM REQUEST row. CoppeliaSim Hunter first moved 7 s after release (67 s). Merged origin/sim/event3 (73fe57b); 2 Hunter rule tests pinned to shot_back_m 0 (0839f44); my Event 4 DOCK test renumbered J35. Details: johnny/test_logs/2026-12-08_t3_hunter_guard/README.md. **Uncommitted:** nothing of this work.
 
 ## 2026-12-08 22:00 — Planner: grass top-speed estimate from existing logs (J31 still decides)
@@ -2763,17 +2763,17 @@ Next is Johnny's J33 field check. This handoff is the only uncommitted change fr
 - The expected failure is the measured 0.30 m right-of-centre front view. The saved image reports −0.053 m against −0.30 ± 0.10 m. Separate fits above and below its transverse joint gave −0.060 and −0.147 m. The latter fit implied a 1.178 m lane, below the existing 1.219 m width gate. These observations did not support a detector or tolerance change.
 - Light-lane job `1209-042020-codex-c3_j22_offsets` replayed the stored J22 sample outputs in `simulation/coppeliasim/reports/j22_ramp_{centre,right}_20261203.json`. At the daylight right pose, front passed 20/21 and rear 10/19. The ten in-tolerance rear samples had inferred heading 3.67–5.14°, while the nine misses had 6.19–12.94°. Both groups had median ground luma 131. The heading split gives a way to identify suspect fits for review. It comes from one stationary pose, so it cannot establish a driving rejection threshold.
 - Next evidence for the seam row is a labelled rear burst to identify which seam each fit followed, measured real tape distance and verified effective exposure under J22, then the supervised daylight J23 run. J33 remains assigned to Johnny. All Codex changes from this pass are included in the replay and handoff commits.
-- Claude (laptop T1) checkpoint 2026-12-09 ~00:45. Merged origin/sim/event3 (2179866). **Done:** `johnny/diagnostics/post_fit_check.py`
+- Claude (laptop T1) checkpoint 2026-12-09 ~00:45. Merged origin/sim/event3 (2179866). **Done:** `johnny/event4/post_fit_check.py`
   (U-post fit on real /scan vs a taped pose, saves scans for laptop replay, 5 offline tests) + **J37** row (after J34, before any
   docking test); realcar.py pool leaves one core free, new mode `car_drift4`. **Finding:** the car-mode `far` failures go away with a
   looser controller:=simple prestage capture: PRESTAGE_HEADING_SIMPLE_RAD 0.6 / 0.8 / 1.0 = car 14 / 18 / 20 of 20 passed (seeds 0-19,
-  johnny/test_logs/2026-12-08_event4_realcar/phs_sweep_seeds0-19.txt); the Trader switches to the staging goal before the follower's
+  johnny/event4/test_logs/2026-12-08_event4_realcar/phs_sweep_seeds0-19.txt); the Trader switches to the staging goal before the follower's
   own yaw retry backs up. **Next:** fresh seeds 20-39 (car, car_drift4, car_stall20 + floor) running; change the constant only if they
   agree. **Uncommitted:** none.
 - Claude (laptop T1) checkpoint 2026-12-09 ~01:10 (supersedes ~00:45). **Done:** 13dc17b trader.py `PRESTAGE_HEADING_SIMPLE_RAD` 0.6 -> 0.8
   (controller:=simple only; Nav2 keeps 0.35; event_node unchanged, it imports the constant). Fresh seeds 20-39 confirm: car 12 -> 20/20,
   car_drift4 13 -> 15, car_stall20 + TRADER_MIN_REQUEST 0.25 9 -> 20; 1.0 ties (README table in
-  johnny/test_logs/2026-12-08_event4_realcar/). nav tests 293 pass (test_camera_geometry needs robot_description: laptop env only).
+  johnny/event4/test_logs/2026-12-08_event4_realcar/). nav tests 293 pass (test_camera_geometry needs robot_description: laptop env only).
   **Desktop: trader.py + test_trader_prestage.py changed on johnny/dev (13dc17b), cherry-pick to sim/event3 if CoppeliaSim Trader runs
   should use it.** Earlier: post_fit_check.py + J37 (a767bca, 2bfb696), realcar `car_drift4` mode (46f863d). **Next:** car_drift4 route
   failures (2.0-2.2 m reverse budget after drift); replay J37 scans when Johnny sends them. **Uncommitted:** none.
@@ -2790,7 +2790,7 @@ The seam row is parked for J22/J23 and C6 has no outstanding requested rerun. C4
 - Claude (laptop T1) checkpoint 2026-12-09 ~05:32 (the "~04:55" line above was written at 04:48). **Done:** PRESTAGE_HEADING_SIMPLE_RAD
   sweep on the cdb2d2c follower, seeds 0-39, car + car_drift4: 0.8 / 1.0 / 1.2 / any = 75 / 76 / 79 / 78 of 80; the remaining failures
   are the follower's yaw retry at the corner prestage (reverse 1.8-2.3 m from staging, zone 1.10 m). Not significant -> trader.py
-  unchanged (0.8). Table: johnny/test_logs/2026-12-08_event4_realcar/README.md. **Next (T1):** fresh seeds 40-79 at 0.8 vs 1.2 +
+  unchanged (0.8). Table: johnny/event4/test_logs/2026-12-08_event4_realcar/README.md. **Next (T1):** fresh seeds 40-79 at 0.8 vs 1.2 +
   car_stall20/floor at 1.2; change to 1.2 only if it holds. J35/J37 still wait on Johnny. **Uncommitted:** none.
 
 ## 2026-12-09 05:50 - Pi pre-flight of origin/johnny/dev 4a01e6e (worker 93): PASS, nothing to fix
@@ -2804,10 +2804,10 @@ Method: `git archive` of origin/johnny/dev into `_scratch/preflight_0912/src` (l
 - Next: E4N (native Event 4 with the simple controller).
 
 - Claude (laptop T1) checkpoint 2026-12-09 ~06:05. Merged origin/sim/event3 (abe2ca0). **Running:** fresh seeds 40-79, PRESTAGE_HEADING_SIMPLE_RAD 0.8 vs 1.2, modes car / car_drift4 / car_creep_blk (= Friday: safety on + creep 0.10 + blocked_for, 4a01e6e). **Uncommitted:** none.
-- Claude (laptop T1) checkpoint 2026-12-09 ~07:00. **Done:** fresh seeds 40-79 PRESTAGE_HEADING_SIMPLE_RAD 0.8 vs 1.2 (car / car_drift4 / car_creep_blk): 112 vs 116 of 120; seeds 0-79 all modes 187 vs 195 of 200, p 0.089 -> 0.8 kept. **New Friday risk:** car_creep_blk (safety on) s65/s48/s56 deadlock ~390 s in GO_TO_POST, the reflex holds the car short of a block it grazes and nothing reverses. goal_follower.py blocked recovery pushed **default OFF** (dced78e, 4 tests, nav 305 pass; desktop: cherry-pick only when it turns on). With it ON the car un-sticks but s65/s48 end out_of_bounds (pose err 8-9 m): suspect a post-fit jump, overlaps the T1 localization row (other laptop terminal; told it). Details: johnny/test_logs/2026-12-08_event4_realcar/README.md. **Next:** trace s65 _bk after the jump gate lands, then pair car_creep_blk vs _bk seeds 0-79. **Uncommitted (mine):** none; the other terminal has trader.py / post_fit.py / realcar.py / game_adapter / game_car.launch WIP.
+- Claude (laptop T1) checkpoint 2026-12-09 ~07:00. **Done:** fresh seeds 40-79 PRESTAGE_HEADING_SIMPLE_RAD 0.8 vs 1.2 (car / car_drift4 / car_creep_blk): 112 vs 116 of 120; seeds 0-79 all modes 187 vs 195 of 200, p 0.089 -> 0.8 kept. **New Friday risk:** car_creep_blk (safety on) s65/s48/s56 deadlock ~390 s in GO_TO_POST, the reflex holds the car short of a block it grazes and nothing reverses. goal_follower.py blocked recovery pushed **default OFF** (dced78e, 4 tests, nav 305 pass; desktop: cherry-pick only when it turns on). With it ON the car un-sticks but s65/s48 end out_of_bounds (pose err 8-9 m): suspect a post-fit jump, overlaps the T1 localization row (other laptop terminal; told it). Details: johnny/event4/test_logs/2026-12-08_event4_realcar/README.md. **Next:** trace s65 _bk after the jump gate lands, then pair car_creep_blk vs _bk seeds 0-79. **Uncommitted (mine):** none; the other terminal has trader.py / post_fit.py / realcar.py / game_adapter / game_car.launch WIP.
 ## 2026-12-09 06:30 — Dumb robots in our path, Event 4 (Claude Code, desktop worker 55)
 
-Full table and method: johnny/test_logs/2026-12-09_dumb_robots/README.md. trader2d realcar on 899b965, seeds 0-39.
+Full table and method: johnny/event4/test_logs/2026-12-09_dumb_robots/README.md. trader2d realcar on 899b965, seeds 0-39.
 
 **Found first: no Event 4 dock with LiDAR safety on.**
 - The reflex stops the car at <= 0.10 m clear; the Trader beeps only at 0.03-0.07 m from the back wall.
@@ -2860,8 +2860,8 @@ Harness: simulation/match2d/parked_hunter.py (`--drive car` = real goal_follower
   - Event 4 traffic / no traffic: neutral, the same heats pass in the same time.
   - test_goal_follower 28 pass.
   - To use it: goal_follower param `blocked_detour_s:=2.0` (no launch arg yet).
-- Details: johnny/test_logs/2026-12-09_dumb_robots/README.md.
-- Claude (laptop T1) checkpoint 2026-12-09 ~07:50 (localization row, resumed the other T1 terminal's WIP). Merged origin/sim/event3 (86cdf55): goal_follower now has BOTH blocked recoveries, default off (laptop `blocked_backup_s` + desktop `blocked_detour_s`, shared `_set_obstacles`), follower 32 tests, nav suite 301 pass. **Done 8f3b968 (johnny/dev, not on sim/event3):** trader.py `PERCEPTION_WAIT_S` 6 s (no fresh tag in DOCK/STAGE_STOP -> 1st back out via prestage, 2nd reorder, 3rd skip; 6 tests); PostLocalizer map-correction guards (fix_min_inliers / fix_max_turn_rad_s / fix_gate_*, default off) wired as game_car.launch `post_fix_*` args; realcar modes `_nopw`, `car_creep_turn02/_gate/_inl30`, `car_creep_nav_odom` (= post_localize:=false). **Running:** traffic seeds 0-39, 5 modes -> johnny/test_logs/2026-12-09_event4_localization/. **Next:** pick PERCEPTION_WAIT_S on/off, guard, post_localize default from it. **Uncommitted:** nothing of T1.
+- Details: johnny/event4/test_logs/2026-12-09_dumb_robots/README.md.
+- Claude (laptop T1) checkpoint 2026-12-09 ~07:50 (localization row, resumed the other T1 terminal's WIP). Merged origin/sim/event3 (86cdf55): goal_follower now has BOTH blocked recoveries, default off (laptop `blocked_backup_s` + desktop `blocked_detour_s`, shared `_set_obstacles`), follower 32 tests, nav suite 301 pass. **Done 8f3b968 (johnny/dev, not on sim/event3):** trader.py `PERCEPTION_WAIT_S` 6 s (no fresh tag in DOCK/STAGE_STOP -> 1st back out via prestage, 2nd reorder, 3rd skip; 6 tests); PostLocalizer map-correction guards (fix_min_inliers / fix_max_turn_rad_s / fix_gate_*, default off) wired as game_car.launch `post_fix_*` args; realcar modes `_nopw`, `car_creep_turn02/_gate/_inl30`, `car_creep_nav_odom` (= post_localize:=false). **Running:** traffic seeds 0-39, 5 modes -> johnny/event4/test_logs/2026-12-09_event4_localization/. **Next:** pick PERCEPTION_WAIT_S on/off, guard, post_localize default from it. **Uncommitted:** nothing of T1.
 
 ## 2026-12-09 07:55 — Evader vs Friday's strong opponent (strong_hybrid) + deploy speed (Claude Code, desktop worker 55)
 
@@ -2889,7 +2889,7 @@ simulation/match2d/results/2026-12-09_strong_hybrid/README.md.
     41 -> 48. Pooled p = 0.044 (27 vs 45 changed matches).
   - Over all 6 profile x opponent cells: p = 0.0003.
   - Sim only; assumes the car brakes and turns at 1.5 on grass as modelled.
-- Claude (laptop T1) checkpoint 2026-12-09 ~08:50. **T1 localization row DONE.** Traffic seeds 0-39, Friday stack: as was 37/40 four trades + exit (s1/s17/s18 = fit jump while turning); PostLocalizer turn guard `fix_max_turn_rad_s` 0.2 **40/40** -> now the game_car.launch default (`post_fix_max_turn_rad_s`); jump gate 39/40 (not used); PERCEPTION_WAIT_S 6 s neutral, kept; **post_localize:=false 0/40 -> Event 4 must launch game_car with `post_localize:=true`** (added to J38; default stays false because Event 3 shares the launch; planner: put it on the Event 4 launch line / dashboard when one exists). Pi needs pull + build robot_perception + robot_bringup + robot_navigation. Details johnny/test_logs/2026-12-09_event4_localization/README.md. **Next (T1):** trace s65 with blocked recovery ON (out_of_bounds) now that the turn guard is in. **Uncommitted:** nothing of T1.
+- Claude (laptop T1) checkpoint 2026-12-09 ~08:50. **T1 localization row DONE.** Traffic seeds 0-39, Friday stack: as was 37/40 four trades + exit (s1/s17/s18 = fit jump while turning); PostLocalizer turn guard `fix_max_turn_rad_s` 0.2 **40/40** -> now the game_car.launch default (`post_fix_max_turn_rad_s`); jump gate 39/40 (not used); PERCEPTION_WAIT_S 6 s neutral, kept; **post_localize:=false 0/40 -> Event 4 must launch game_car with `post_localize:=true`** (added to J38; default stays false because Event 3 shares the launch; planner: put it on the Event 4 launch line / dashboard when one exists). Pi needs pull + build robot_perception + robot_bringup + robot_navigation. Details johnny/event4/test_logs/2026-12-09_event4_localization/README.md. **Next (T1):** trace s65 with blocked recovery ON (out_of_bounds) now that the turn guard is in. **Uncommitted:** nothing of T1.
 
 ## 2026-12-09 08:50 - E4N code + native smoke (worker 93): Trader runs native with the simple follower
 
@@ -2942,3 +2942,369 @@ Top 3 sinks: DOCK, UNDOCK, DEPART_TURN (about 19 of the ~25 s per post).
 **seed 20261201 --n 4, controller simple, no traffic (source a6a7f94): 4/4 PASS**, 16/16 valid trades + exit, beeps 0.059-0.065 m from the back wall, 0 contacts, 0 restarts, 270.8-273.8 s. Worker 93's timing hypothesis confirmed: mean measured speed in every DOCK is 0.078-0.080 m/s (= the literal 0.08 request; no throttle floor in the sim base). `johnny/test_logs/2026-12-09_e4n_s20261201_n4/` (james/trader-sim).
 
 **trader_traffic --n 4, controller simple, proposal blocks (source 8f0b26d): 0/4, new failure class.** Runs 1, 2, 4 end 6-13 s into the match: our car (~1.0 m/s) drives into the **rival** (0.81 m/s, 0.2-0.6 m ahead / alongside, same heading) on the leg to the shared first post. The simple follower doesn't avoid robots, the Trader doesn't yield in GO_TO_POST, and the native sim has no base_node LiDAR stop (J38). Run 3: 2 trades, then the scripted counter docks into post_1 while we yield there (opponent artifact). failure.gif per run + README: `johnny/test_logs/2026-12-09_e4n_traffic_s20261201_n4/`. Traders' keyframes are in referee time, not sim time (matters when matching contacts). Planner's call: base_node-equivalent stop in the native harness vs Trader-side hold behind a robot on our route.
+
+## 2026-12-09 checkpoint (worker 93, before /clear)
+- Done + pushed: Pi pre-flight (7b3f34b); E4N code 1c848f6 + 03c3449 (Trader native with `--controller simple`, `event4_trader_job.sh`); smoke 2/2 (4 trades + exit, 0 contacts); timing breakdown note d0ebf8f.
+- Running: nothing in simq from this worker. Smoke output stays at `/opt/agv-lyrical/runs/event4_e4n_smoke/`; scratch copy `_scratch/e4n`.
+- Next: verify the throttle-floor hypothesis for the 272 s vs 172 s gap (helper scripts `johnny/event4/test_logs/2026-12-09_e4n_timing/legs.py` per-state sums from result.json, `dock.py` stub for DOCK speed from trace.json; run in WSL). If the native base has no 15 % throttle floor, fix the sim base (harness only); do not change trader.py. trader_traffic.py `--controller simple` and beep checks not run native yet.
+
+## 2026-12-09 09:10 — checkpoint, desktop worker 55 (handover to laptop planner autonomous-ground-vehicle-47)
+
+**Done, all pushed on sim/event3** (dev synced by planner 7c at 31e8505):
+- Dumb robots (Event 4 creep, Event 3 parked Hunter): 1dd0d17, 7f14dd5. Follower detour 6b913c1 is merged default OFF
+  (08a7b2c) and stays off for Friday.
+- strong_hybrid bench: 2a0732c. Evader deploy_speed option, default off: 498a543. CoppeliaSim deploy 1.5 / 1.25
+  checks: 7ccd4aa. Clearance audit: 7fba65b. Decisions (planner): Evader vs = typical for all teams; deploy stays 1.0.
+- Car run report: `game_go --go` run log 75d6fba, `johnny/diagnostics/event_run_report.py` 464d55a, J38 NEXT_TESTS
+  lines (game_car post_localize:=true) 2f88b47.
+- Evader losses s13/s16 = T5 class: 31e8505 (see the 08:55 entry).
+
+**Running:** nothing. No simq jobs of mine, no background processes. Throwaway copies only in
+`C:\Users\johnn\Projects\_scratch\{deploy_speed,deploy_speed_full,strong_hybrid,dumb_robots}`.
+
+**Next (not started; assigned to 55 by planner 7c at 09:00):** the Evader flee-direction lever (T5), default off.
+- Where: evader.py FLEE branch. The route comes from plan_escape (grid), re-planned every replan_s 0.5 s, so a
+  one-off first leg must be held or the re-plan goes straight back head-on.
+- Proposal: kwarg `flee_away_deg` (0 = off, try 45). On the first FLEE route, if the first leg's bearing is within
+  that angle of the Hunter's bearing:
+  - insert a waypoint ~2.5 m out at Hunter bearing +-90 deg (or +-135 deg), keeping only points with inside(p, 0.6)
+    and clear of covers;
+  - pick the side with the lower plan_escape cost from that waypoint;
+  - hold it until within 0.5 m or 3 s, then plan normally.
+- Plumbing as evader_deploy_speed (498a543): event_node param `evader_flee_away_deg`, the events / events_car launch
+  arg, and a CoppeliaSim env.
+- Bench:
+  - `simulation/match2d/friday_hunter_twin.py --compare flee_away_deg=45 --forced-hide X,Y,YAWDEG` on s13
+    `13.19,0.76,-158`, s16 `-13.17,0.97,15`, seed04 `12.69,-0.93,-164`, seed07 `-0.8,13.2,-68`;
+  - hybrid_bench.py `--cell typical --setting typical --setting "away=typical:flee_away_deg=45"`, seeds 5000-5059;
+  - then CoppeliaSim Evader simple typical 17 cm, seeds 4, 7, 13, 16 + 4 won seeds, with and without.
+  - Pass = recovers loss seeds and loses no wins. Logic freeze: Thu 20:00.
+- Next lever after that, not built: a hide yaw tangential to the boundary.
+- Also waiting: Johnny's J29/J30/J38 logs. Run `python3 johnny/diagnostics/event_run_report.py --test J..` on them
+  (usage in NEXT_TESTS).
+
+## 2026-12-09 11:30 - Desktop planner (7c) checkpoint + HANDOVER: the laptop session is master planner from now on
+
+Johnny is at school ~12:00-19:00 and clears the desktop terminals. Master planner = laptop session
+(autonomous-ground-vehicle-47). Desktop simq runner stays up (pid 14944, idle, both lanes empty at 11:25).
+
+**Done today (all on sim/event3 and johnny/dev):**
+- Pi code: dev = sim/event3 lineage; 202 tests pass at b83cb3d; pre-flight of every Friday launch PASS (93, 7b3f34b).
+- base_node `safety_creep_mps` (Event 4 = 0.10) + game_core blocked_for wired (55, 75fbfb8); 'Safety limit' reason now
+  clears (StallBoost was off after the first clip, f91847e). J38 = full hand-started Event 4 stack incl.
+  `game_car.launch.py post_localize:=true` (REQUIRED) + game_go --go + `johnny/diagnostics/event_run_report.py` (55).
+- Event 4 localization (laptop T1): PERCEPTION_WAIT_S 6 s (8f3b968), PostLocalizer turn guard 0.2 rad/s default
+  (a3b810f): trader2d traffic s0-39 38/40 passed, 40/40 four trades.
+- Evader decisions: "Evader vs" = typical for every team incl. the strong stereo-camera robot (55, 2a0732c match2d
+  strong_hybrid); deploy stays 1.0, FLEE 1.5 (deploy 1.5 5/10 vs 7/10 in CoppeliaSim, 1.25 no gain; 498a543 option off);
+  FLEE clearance audit clean (7fba65b). Follower detour/back-up recoveries landed default OFF, not on the Friday path.
+- E4N: Trader runs natively with controller:=simple (93, 1c848f6/03c3449). James: s20261201 n4 4/4, s20261202 n10
+  10/10 (40/40 trades, beeps 0.055-0.067 m, 0 contacts) but every heat 270-274 s.
+
+**Open, in priority order (for the laptop planner):**
+1. **Johnny's grass results** (J24 -> J34 -> J36/J37/J35 -> J38 -> J31 -> J29/J30 -> J32 at the Event 2 slot): after each
+   J29/J30/J38 run, `python3 johnny/diagnostics/event_run_report.py --test J..` on the Pi (or on the pushed
+   ~/logs/game_go_*.jsonl + event log). J38 decides Friday's Event 4 launch (creep 0.10 vs safety:=false).
+2. **E4N 272 s vs trader2d ~172 s** (93 PARTIAL, SHARED_NOTES ~10:00): uniform ~25 s/post in DOCK/UNDOCK/DEPART_TURN;
+   hypothesis = the CoppeliaSim base honours 0.08 m/s requests while the real car's 15 % throttle floor makes them
+   ~0.2 m/s -> verify with `johnny/event4/test_logs/2026-12-09_e4n_timing/legs.py` / `dock.py`; if confirmed, fix the SIM base
+   (harness only), not trader.py. J35 measures the real DOCK speed.
+3. **E4N traffic 0/4 (James 7bd1040):** we drive into the slower rival on the shared first-post leg: the native harness
+   has no base_node LiDAR reflex (trader2d with the reflex: 0 own contacts). Next: emulate the reflex in the native harness
+   (or accept trader2d as the traffic evidence) - planner decides.
+4. **trader2d held-out s100-199 (James 97f5e50/96243a1):** car_creep 85/100, 9 timeouts = centreline-block deadlock
+   (reflex holds 230-400 s; blocked_for fires but the Trader never backs off the block). Laptop's next: pair the follower
+   blocked recovery (`blocked_backup_s` / `blocked_detour_s`, both default off) with turn guard 0.2 on seeds 0-79 +
+   100-199; enabling either on the car needs a grass check.
+5. **T5 Evader flee-direction lever (unowned; 55 hit its usage limit before building it):** losses s4/s7/s13/s16 = flee
+   leg within 6-11 deg of the Hunter bearing (wins 32-47 deg). Design (55): evader.py FLEE branch (~l.957), kwarg
+   `flee_away_deg` (0 = off, try 45): on the FIRST FLEE route, if |bearing(first leg) - bearing(Hunter)| < flee_away_deg,
+   insert a waypoint ~2.5 m out at Hunter bearing +-90 deg (across) or +-135 deg (away-across), inside(p, 0.6), clear of
+   covers, pick the lower plan_escape cost side, HOLD it (no replan) until within 0.5 m or ~3 s. Plumbing like
+   evader_deploy_speed (498a543: kwarg + event_node `evader_flee_away_deg` + events/events_car arg + CoppeliaSim env).
+   Bench: friday_hunter_twin.py --forced-hide s13 `13.19,0.76,-158`, s16 `-13.17,0.97,15`, seed04 `12.69,-0.93,-164`,
+   seed07 `-0.8,13.2,-68`; hybrid_bench.py `--cell typical --setting typical --setting "away=typical:flee_away_deg=45"`
+   s5000-5059; CoppeliaSim 17 cm seeds 4,7,13,16 + 1,3,15,17 with/without. Logic freeze Thu 20:00.
+6. **Waiting on Johnny:** Event 4 heat length + missed-post penalty (traffic heats ~201 s in trader2d; OCCUPIED_WAIT_S 25 s
+   stays until known); J38 creep vs safety off; J31 confirms 1.5 m/s; J33 is a REFIT (cameras moved higher).
+
+**Rules that held up today:** one simulator owner per machine (James's desktop = Event 4 native, this desktop = Event 3 +
+benches via simq); CoppeliaSim cannot test anything that needs base_node (reflex, creep, blocked detour); stage files by
+name; land code through scratch worktrees; write the planner heartbeat every tick or the watchdog starts a second planner.
+
+## 2026-12-09 ~12:00 — Event 4 files reorganised into event4 folders (laptop planner, Johnny's request)
+
+- Event 4 index: `johnny/event4/README.md` (what is here, and where the Trader code stays).
+- Moved, history kept (git mv): `johnny/test_logs/{2026-12-08_event4_realcar, 2026-12-09_dumb_robots,
+  2026-12-09_event4_localization, 2026-12-09_e4n_timing}` -> `johnny/event4/test_logs/`;
+  `johnny/diagnostics/post_fit_check.py` (+ test) -> `johnny/event4/` (J37 on the Pi:
+  `python3 ~/ETE-4851-Project/johnny/event4/post_fit_check.py`); `simulation/coppeliasim/reports/{trader_*, event_trader_*,
+  trader_legs/}` -> `simulation/coppeliasim/reports/event4/`.
+- All references in docs updated. The realcar `tools/*.py` sys.path is fixed for the extra folder level; the
+  post_fit_check tests pass.
+- NOT moved (jobs import these paths): trader.py / post_fit.py / game_* in ros2_ws, simulation/trader2d,
+  simulation/coppeliasim/runtime/trader_*.py, lua/trader_opponent.lua. Shared with Event 3: johnny/event3/game_go.py,
+  johnny/diagnostics/event_run_report.py.
+- New Event 4 test data goes to `johnny/event4/test_logs/YYYY-MM-DD_<name>/` (CLAUDE.md updated).
+- Claude (laptop T1) checkpoint 2026-12-09 ~12:00. **Done:** realcar modes `fri` / `fri_detour` / `fri_backup` (4f93ca9; `fri` = the Friday Event 4 launch incl. the turn guard, which `car_creep_blk` lacks). Held-out s100-199: fri 99/100 passed, 100/100 four trades + exit, 0 contacts; both follower blocked recoveries identical (never fire) -> **stay OFF**; James's 85/100 deadlocks = run without the turn guard (planner item 4 closed). s0-79 sweep stopped at the planner's request (laptop CPU for Johnny); heavy runs now go to the desktop as SIM REQUEST rows. **Next (T1):** J35/J37/J38 grass results -> `event_run_report.py`; nothing else queued. **Uncommitted:** none.
+
+## 2026-12-09 — Wed bring-up on the car: J24, J34, J25, J26, J31 + E2 encoder fault, FW11, E1-only odometry (Claude Code, James's laptop)
+
+Data: `johnny/test_logs/2026-12-09_j24_j34_j25_j26_j31/` (README.md has every SUMMARY line).
+
+- **J24 DONE:** pull (141 behind) + build 5/5, import OK; gpioset present, swerve already in the video group.
+- **J34 DONE (rear camera excepted):** `--devices-only` 3/3 PASS first time (the by-id paths were already in the start scripts).
+  LiDAR 10.7-11.1 Hz, tf = lidar_mount.json. Mount direction confirmed: backpack ahead -> +2 deg 0.57 m (front camera
+  shows it centred); backpack on the left -> 90-110 deg, so not mirrored. `sensor_bringup.py --left` reports FAIL anyway:
+  it takes the nearest return anywhere = the car body 5 cm behind the LiDAR -> it needs a min range (~0.15 m) or a
+  side-only window. Outdoors in full sun on an open lot only 15-19 % of points are valid, with phantom returns at sharp
+  ~0.58 m and ~1.11 m in random directions (C1 + sun, unproven; recheck in shade). Driving was not stopped by them
+  (J25/J31 had 0 phantom stops; they only capped speed briefly at 0.8 m/s). Front camera 17-20 Hz, sharp.
+  **Rear camera (Sep_8_2023 serial): moisture inside the lens, white blur. It still PASSes Hz + brightness, so a PASS
+  does not prove the picture is usable.** Front-only until it is replaced.
+- **E2 encoder fault (first J25 attempt: armed, throttle 0.55-0.87 for 10 s, the car moved, odometry 0):** raw telemetry
+  E2=0 with A2 ~= B2 ~= X2 (almost every edge invalid), P2 only ever 0 or 3 -> A and B switch together. Encoder 5 V
+  OK on both motors. Because of the slip rule (slower axle when the axles disagree), one dead axle = v 0.
+  Steps: the swap test at the header seemed to put the fault on PC8/PC9 -> **FW11** (`Updated Files/firmware/fw11_e2_pc6pc7`,
+  E2 moved to PC6/PC7, 305-byte diff vs FW10, flashed; still reports FW=9) -> PC6/PC7 shown working (independent
+  edges, X2 0) -> but with one motor's pair rewired onto them plus new jumper wires, A/B are tied again. **So the
+  fault is in that motor's encoder or its cable (water 12-08), not the Nucleo.** FW11 stays (PC6/PC7 work; FW10 = rollback).
+  Wiring now: one pair on PC10/PC11 (E1, works), the faulty pair on PC6/PC7 (E2). Which physical axle is on E1 after the rewire
+  is not confirmed. New Waiting row J39.
+- **E1-only odometry (James's call, "fix the encoder later"):** `WheelOdometry(..., encoder='both'|'e1'|'e2')`,
+  base_node reads `drive_setup.json` `odom_encoder` (default both; warns when single), test_core 38/38. drive_setup:
+  `odom_encoder: e1` + car-only **`odom_encoder_sign: 1`** (the rewired E1 pair counts the other way: a LiDAR-first hand
+  push read -0.47 m with -1, +0.47 m with +1; raw E1 confirmed 2 x 2729 counts). `encoder_forward_sign` stays -1: the
+  CoppeliaSim encoders count negative forward and the race/heading sims read it. No slip check until J39. Dashboard caveat:
+  heading_hold_bridge.py still uses encoder_forward_sign (-1), so its speed reads reversed with this E1 wiring (manual
+  dashboard only).
+- **J25 DONE:** 3 m SUCCEEDED, EKF error 0.15 m, measured 9 ft 11 in (3.02 m), weave 0.18 m. 4 m + 2 m left SUCCEEDED,
+  error 0.14 m, measured 14 ft 9 in start->stop (4.50 m vs 4.47 m goal). E1-only odometry reads ~3 % short in the turn.
+- **J26 DONE (tight):** backpack ~1.5 m ahead: Safety limit 0.50 -> 0.00 m/s at clear 0.32 m, stopped, ABORTED after 10 s,
+  no contact, but the gap was 1-4 cm (clear_ahead 0.03-0.04 m from 0.83 m/s; design margin 0.10 m -> ~6 cm late).
+  James: too close for comfort. Suggest grass margin 0.15-0.20 m (or more latency_s) + re-run J26; not changed.
+- **J31 PARTIAL:** 1.2 m/s straight x2 PASS (stop error 0.08 / 0.10 m, weave 0.04 / 0.07 m, peak 1.32 / 1.29 m/s; 9 ft 11 in measured).
+  1.5 m/s straight x2 PASS (0.13 / 0.16 m, weave 0.08 / 0.13, peak 1.65 / 1.63 = car top speed). **1.5 turn
+  (`--forward 4 --left 2`) FAIL:** 0.37 m (all lateral), weave 0.40 (p-p 0.78): S-curve overshoot (late, hard
+  correction at speed; the same turn at 0.8 m/s ended 0.05 m off). 1.2 turn **invalid**: a wheel nut came off mid-run
+  (heading +53 deg in 0.3 s, then it curled into an obstacle and the safety stopped it; disregard, goal_test_20261209_115248.csv).
+  **Remaining: 1.2 m/s turn after the wheel is fixed. Candidate Evader Max speed = 1.2 m/s** (1.5 straight-line OK).
+- Misc: `goal_follower_*.csv` are 0 bytes for every nav launch stopped with SIGINT today (the first, 10:33, has data)
+  -> the follower CSV is probably not flushed on shutdown. goal_test's "max_speed n/a" right after a nav restart = param not up yet.
+- Tailscale on James's laptop: SSH timeout + `tailscale status` "starting / NoState" = the tray app (tailscale-ipn.exe) was not running.
+
+## 2026-12-09 12:30 - Pi pre-flight #2 of origin/johnny/dev 26cc465 (desktop Claude, for J35/J37/J38): PASS, nothing to fix
+
+Asked by the laptop planner. Method as in the 05:50 entry: scratch worktree of origin/johnny/dev (`_scratch/pf2`, live folder untouched), simq `--no-sim --wsl` (job 1209-120638-claude-pf2-pi_preflight2, 553 s), clean `colcon build --symlink-install` of robot_description robot_navigation robot_hardware robot_perception robot_bringup, `HOME` pointed at a scratch dir, each launch headless 20 s plus `ros2 param dump`. Raw output `_scratch/pf2_run/out/` (not in git).
+- **Build:** 5 packages, 0 errors, 39 s; `import robot_navigation.goal_follower` OK.
+- **Tests (WSL, ROS sourced):** robot_navigation `test_trader_*.py` 43 passed (incl. test_trader_perception), robot_perception `test_post_fit.py` 10, robot_bringup `test_game.py` 11, `johnny/event4/test_post_fit_check.py` 5, `johnny/diagnostics/test_event_run_report.py` 8 (13 with the event4 file). Caveat, not a car problem: with ROS sourced, pytest's `launch_testing` plugin imports the sibling `johnny/diagnostics/test_log.py` (a hardware script that needs `--token`) while collecting and aborts with an INTERNALERROR; without ROS (as on the Pi, "no ROS needed") the file passes. Run it as `python3 -m pytest -q -p no:launch_testing johnny/diagnostics/test_event_run_report.py` if you ever do it in a ROS shell.
+- **`johnny/event4/post_fit_check.py --help`** prints its usage (--ahead/--left/--yaw-deg/--n/--scans). TASKS J37 already points at `johnny/event4/post_fit_check.py`; no stale `diagnostics/post_fit_check` reference remains outside the history notes (NEXT_TESTS has no J37 line).
+- **Launches, all parse and start their nodes:** car.launch surface:=grass safety_creep_mps:=0.10 (3 nodes); nav_car controller:=simple (7); **J38 line** car + `game_car.launch post_localize:=true beeper_dry_run:=false` + `events_car role:=trader`: game_adapter starts ("game adapter: 4 posts; waiting for /game/start") with `post_fix_max_turn_rad_s: 0.2`, `post_fix_min_inliers 0`, gates 0.0, `publish_map_odom: true`; event_runner controller simple, goal_follower lookahead_gain 1.4 max_speed 1.0. Trader (post_localize off), Evader (max_speed 1.5, typical, ccw) and Hunter (tracker max_range 12.0, far_min_points 2, field_half_m 15.24, max_speed 1.0) stacks 13 nodes each; race_car lane_filter:=true (lane_lookahead_per_mps 1.4, speed_fraction 0.5).
+- **Only errors = no hardware / WSL, same as 05:50:** base_node (no STLink serial port), lane_node (no camera), beeper_node (`gpioset` missing in WSL; on the Pi `which gpioset`), nav2 lifecycle/costmap timing out on map->base_link because base_node is down, and game_adapter/tracker_node exiting with ExternalShutdownException when the test kills the launch. No unknown-argument, missing-file or parameter-type errors (the a3b810f `ParameterValue` int/float change works).
+- Not checkable headless: base_node's `safety True (creep 0.10 m/s)` log line (needs the serial port; the param path car.launch -> base_node `safety_creep_mps` is unchanged), Evader FLEE 1.5 switch.
+- **Result for the planner: PASS on 26cc465, no code change, nothing to merge.** Worktree removed. **Uncommitted:** none.
+
+## 2026-12-09 14:15 - Fresh-seed Friday-config batch, seeds 19-24 x 17/30 cm (desktop Claude, asked by the laptop planner): Evader 8/12, Hunter 10/12; C2 closed
+
+Pure evidence, no code change. simq jobs `ev_fresh_s19` / `hu_fresh_s19` (owner claude-pf2, priority -1 so any T5 job goes first; queue was idle), `event3_friday_job.sh`, source = sim/event3 at da99f03 (the live folder; no code touched). Summaries: `simulation/coppeliasim/reports/event3_friday/planner_1209g_ev_s19_evader_simple.json` and `planner_1209g_hu_s19_hunter_simple.json` (committed by the desktop upkeep runs, f82067b and b96d94c). Opponent = scripted typical, 12 m, pinwheel, random start heading; Evader `controller:=simple`, profile typical; Hunter `controller:=simple` with `--tracker-param max_range:=12.0 far_min_points:=2 far_range:=8.0`. Win rate = referee result (the same `wins` the earlier tables use); 95 % = Wilson.
+
+| Role | Fresh s19-24 | Earlier batches, same config | Pooled |
+|---|---|---|---|
+| Evader simple typical | **8/12 = 67 % [39, 86]** | 50/72 = 69 % [58, 79] (1209a_ev_s7 9, b_latcap 8, b_trk12 8, c_latcap_s7 10, d_devmerge2 7, e_s13 8 of 12 each) | 58/84 = 69 % [59, 78] |
+| Hunter simple, tracker 12 m | **10/12 = 83 % [55, 95]** | 36/36 = 100 % [90, 100] (1209b s1-6, c s10-15, d_devmerge2 s1-6); incl. hu_trk12_s8 (s8-9 at 30 cm, 0/2): 36/38 = 95 % [83, 99] | 46/50 = 92 % [81, 97] |
+
+- **Evader: inside the old band** (the fresh interval contains the 69 % pool). All 4 losses are the known hide-radius class: the hides are 12.7-13.3 m out (s21 (-0.9,-12.7), s23 (0.8,13.3), s24 (-13.3,-0.8) x2) and the scripted Hunter sees us at 12.0 m before the flee waits for 8 m; hit at 80-96 s. Same hide radius won s19 (12.8 m) and s22 (12.7 m), so it is the seed04 class T5 targets, not a new class. No contacts, no stuck, no stationary-minute violation in any of the 12.
+- **Hunter: 2 escapes, both the known late-guard class** (s22/30 extracted at 84.3 s, s24/17 at 89.0 s): SEARCH 63-75 s found nothing, GUARD at 75 s, INTERCEPT 80.5 / 81.5 s, REACQUIRE bounces, extracted before the shot finished (s22/30 had SHOOT at 83.9 s). 10/12 equals the old 8 m tracker result (10/12) on a different seed set; the earlier 36/36 looks lucky rather than the true rate. Flags on the 10 wins are the known scripted-Evader artifacts (3x `other_contact` with ScriptedOpponent, 1x `acceptance_gate` as in planner_1209b_hu_trk12); `delivery_passed` true.
+- **Verdict:** the Friday config holds at roughly Evader 70 % / Hunter 90 % against the 12 m scripted opponent. No new failure class, so no new TASKS row. C2 (Friday full-stack Event 3 in CoppeliaSim) is covered by 1209a-1209g (about 175 matches, simple controller) and is closed.
+- Also this session: `johnny/diagnostics/test_log.py` made import-safe (da99f03 sim/event3, b9249a1 johnny/dev): a ROS-sourced pytest now collects johnny/diagnostics (48 passed, test_event_run_report 8). A conftest `collect_ignore` did not work: the launch_testing plugin imports sibling files itself and only catches `Exception`, argparse's `SystemExit` got through. **Uncommitted:** none.
+
+## 2026-12-09 14:40 - Hunter late-guard escape class: analysis, no lever accepted (desktop Claude, asked by the laptop planner)
+
+**Result: no default-off lever was built or promoted; nothing changed in hunter.py.** Reason below; the only code change is `--processes` in `simulation/match2d/friday_escapes.py` (light-lane worker cap).
+
+1. **The match2d twin cannot rank any lever (saturated).** `friday_escapes.py --bench 100` (seeds 1-100 x friday17/30, pinwheel, random yaw, Hunter 1.0 m/s, 12 m LiDAR), 200 matches per variant, Hunter first move at 67 / 72 / 76 s: default 200/200 at every start time; `ring` (+-5,+-5 search) 195/200 at 67 s (worse) and 200/200 later; `guard_from_s` 60 / 65 / 70 all 200/200. Zero losses leave no paired difference to test, so the p < 0.1 rule cannot be met by anything. The twin hits at 70-82 s; CoppeliaSim hits at 79.6-85.8 s and loses 2/12, so the twin is 3-10 s too generous (what is missing is not the first-move lag alone: 76 s start is still 200/200).
+2. **What the 12 CoppeliaSim traces of planner_1209g_hu_s19 say** (sim t, referee elapsed = t - 3.3 s): the scripted Evader parks at the corner hide (r 12.2-13.4 m: (-9.5,-9.5), (9.4,9.5), (9.0,-9.0), (8.6,-8.6), (-9.0,-9.0)), then **flees on its own 60 s timer at sim 73-77 s**, whatever our Hunter does. Our Hunter sits at the origin until ~63-66 s, spirals about 2 m, and **first INTERCEPTs at sim 71.6-81.5 s, in 11/12 runs after the Evader is already running**; it never finds the Evader first. Closest approach after the flee starts: 10 wins at 0.29-0.50 m (the beep needs the gap), s22/30 escape 0.59 m (SHOOT at 83.9 then 84.7 s, shot gap missed, extracted 84.3 s), s24/17 escape 1.83 m (INTERCEPT 81.5, REACQUIRE bounces at 82.3-84.8 s: track lost on the run-in, extracted 89.0 s). So the escapes are margin losses at the end of the run, not a search problem.
+3. **Why the two levers named by the planner are unlikely to help:** an earlier GUARD (60/65/70 s) changes nothing in match2d and in CoppeliaSim the Hunter is already waiting at the centre when the Evader arrives (GUARD from 75 s, Evader arrives 80-88 s). A raid toward the hide ring would meet the Evader's own "Hunter closing" trigger and make it run earlier, from where we are not (the twin's `ring` variant, the nearest thing, was the only one to lose matches).
+4. **Statistics of a CoppeliaSim A/B:** base escape rate is about 10 % (2/12 here, 2/12 in 1209a at 8 m, 0/36 earlier). A paired 24 + 24 run (seeds 19-24 + 7-12 x 17/30) expects 2-3 escapes in the baseline arm; even 3 -> 0 gives McNemar p about 0.25. Detecting 10 % -> 3 % needs about 100 matches per arm (about 3.5 h per arm on this simulator). Not worth it before the Thursday 20:00 freeze for a lever with no mechanism behind it.
+5. **If someone wants to attack the margin** (the real cause): (a) the run-in track loss in s24/17 (REACQUIRE x3 with the Evader 5-9 m out): tracker `far_min_points 2` + 12 m at r > 8 m (`far_range 8.0`) means tracks flicker; (b) a stationary head-on wait at the centre on the known flee diagonal (the hide is seen at 12 m only after it moves, so the diagonal is known by ~76 s) instead of INTERCEPT motion; both need CoppeliaSim-only tests (match2d is saturated). Not started.
+- **Uncommitted:** none.
+
+## 2026-12-09 15:05 - Friday match-day runbook (desktop Claude, asked by the laptop planner)
+
+`docs/FRIDAY_RUNBOOK.md`: pre-heat, Events 1-4 start/GO/stop (dashboard card or the hand-typed lines; Event 4 = the J38 line, not on the dashboard), Friday defaults with the file each value comes from, the pending grass-test decisions with their fallbacks (J31, J32, J35, J36, J37, J38), and log locations + `event_run_report.py` commands. `johnny/diagnostics/test_friday_runbook.py` (5 tests, no ROS) fails if a runbook `ros2 launch` argument or script option no longer exists, or if a quoted constant (PERCEPTION_WAIT_S 6, OCCUPIED_WAIT_S 25, prestage 0.8, turn guard 0.2, creep default 0.0, post_localize default false, dashboard Hunter tracker args) differs from the code. Things the runbook surfaces for Johnny: the dashboard race card does NOT pass `lane_filter` (the lane-filter race is hand-typed), the dashboard Evader Max speed defaults to 1.0 (J31 decides 1.5), and J37 has no coded fallback if the post fit fails. **Uncommitted:** none.
+
+## 2026-12-09 15:35 - Dashboard: race Lane filter + Evader max speed defaults (runbook findings 1 and 2; desktop Claude)
+
+`johnny/drive_dashboard/event_runner.py` (+ test_event_runner.py; the page builds its inputs from EVENTS, no page change):
+- **Race card:** new setting `lane_filter` (true/false, default **true** = the C5 Friday mode, SHARED_NOTES "Claude C5 worker: Event 2 lane filter in CoppeliaSim", d80d434). true launches `race_car.launch.py course_length_m:=28.96 speed_fraction:=0.5 lane_filter:=true finish_odom_extension_m:=0.10 filter_rear_lane_jumps:=true lane_lookahead_per_mps:=1.4` (the C5 "Friday parameters"; the last is the launch default, passed so the log shows it); false = the old 12-03 command. race_go.py unchanged. Daylight only; J32 is the grass/daylight check.
+- **Event 3 Max speed:** default 0 = the role's sim default, which is what CoppeliaSim ran (event_match.py passes no max_speed, so events.launch.py `follower_max_speed` gives the Evader 1.5 = its FLEE cap; `evader_deploy_speed` stays 0 = drive to the hide at 1.0; Hunter 1.0). So the dashboard Evader now sends `max_speed:=1.5` (was 1.0 = 0/12 in sim), Hunter `max_speed:=1`. A number 0.3-1.6 still overrides it (type 1.2 if J31 passes only 1.2). Deploy 1.5 failed in sim (5/10, w55), so deploy was deliberately not raised.
+- Runbook + `test_friday_runbook.py` read the new defaults: the by-hand race line must equal what the race card launches, and the Evader/Hunter `max_speed` in the runbook must equal what the dashboard sends. 43 tests pass (drive_dashboard 28 + runbook 7 + event_run_report 8). Finding 4 (Event 4 start pose) left for Johnny. **Uncommitted:** none.
+
+## 2026-12-09 16:00 - Dashboard card "4. Trader (J38 pending)" is startable (desktop Claude, asked by the laptop planner)
+
+`johnny/drive_dashboard/event_runner.py` EVENTS['trader'] (ready=True; the NOT_ON_CAR refusal is gone). Start brings up the J38 stack DISARMED and runs `game_go.py --check --wait 150`; GO = `game_go.py --go`; Stop = SIGINT (reset + disarm) exactly as Event 3; log `~/logs/event_trader.log`. Lines: `car.launch.py surface:=grass safety_creep_mps:=0.10`, `game_car.launch.py start_x:= start_y:= start_yaw:= post_localize:=true beeper_dry_run:=false`, `events_car.launch.py role:=trader controller:=simple`. Settings: start x / y / heading (0, 0, 0; labelled "confirm with Johnny"), LiDAR safety `creep` (default) or `off` (= `car.launch.py ... safety:=false`, the J38 fallback). Label says "J38 pending". **No block-layout setting:** `events_car.launch.py` does not declare `trader_block_layout` (only events.launch.py does), and J38 runs the Trader without known blocks; adding it needs an events_car change, not done. Page: the GO confirmation now reads "EVENT 3/4". Tests: test_event_runner (30; card lines, safety off, bad settings, start/go/stop flow) and `test_friday_runbook.py` (8; each launch line the card sends has an identical line in the runbook, by-hand backup kept; mutated once, fails). **Uncommitted:** none.
+
+## 2026-12-09 16:25 - Trader card: known-blocks layout setting + events_car `trader_block_layout` (desktop Claude, asked by the laptop planner)
+
+`events_car.launch.py` now declares `trader_block_layout` (default '' = none known = today's car behaviour) and passes it on to events.launch.py, which already set the event_runner parameter. The Trader card has a setting "Known blocks layout" (`none` default, `proposal` = config/event4_blocks.json, the only layout); `proposal` adds `trader_block_layout:=proposal` to the Trader line. Runbook section 4: "set it to the organisers' announced layout if it matches one" + the by-hand line + the evidence: every trader2d run behind the Event 4 numbers knew the proposal blocks (trader2d.py defaults `blocks='proposal'`, `tell_trader_blocks=True`): traffic s0-39 38/40 (TRADER_ROADMAP car_creep) and held-out s100-199 99/100 (`fri`, 2026-12-09_event4_localization). **No run measured the blind (no blocks) case on this stack, and none a different layout** (only test_trader2d's own `loop` blind seed-14 check). Tests: test_event_runner (30), test_friday_runbook (9: arg declared + passed through, card choices = event4_blocks.json layouts, card line == runbook line, evidence cited and true in trader2d.py). **Uncommitted:** none.
+
+## 2026-12-09 17:40 — T5 Evader flee_away_deg: CLOSED, default stays off (Claude Code, desktop)
+
+- **What it does** (d776ec0, on sim/event3, default 0 = off):
+  - On the first flee route, if the first leg points within `flee_away_deg` of the Hunter's bearing, the Evader first
+    drives to a side waypoint 2.5 m out, at the Hunter bearing ±90° or ±135°.
+  - The waypoint must pass `inside(p, 0.6)` and be clear of covers; the side with the lower `plan_escape` cost wins.
+  - It is held until within 0.5 m or 3 s.
+  - Settings: event_node `evader_flee_away_deg`, the events / events_car launch arg, CoppeliaSim env
+    `EVENT3_EVADER_FLEE_AWAY_DEG`.
+  - Tests: test_evader `EvaderFleeAway` (5) and test_events_launch (1).
+- **match2d:**
+  - `friday_hunter_twin.py --forced-hide`, 17 and 30 cm: s4 and s13 go from 0/2 to 2/2 at 30, 45 and 60. s7 and s16
+    already win 2/2 in the twin and still do.
+  - hybrid_bench typical, s5000-5059: base 41/60, away30 45 (0 vs 4, p 0.125), away45 46 (1 vs 6, p 0.125),
+    away60 47 (1 vs 7, p 0.070).
+- **CoppeliaSim paired** (Evader simple typical, same code, arms differ only in the env; summary
+  `simulation/coppeliasim/reports/event3_friday/t5_cop_flee_away_paired.json`):
+
+  | Arm | 17 cm (s1 3 4 7 13 15 16 17) | 30 cm (s4 7 13 16) | Total |
+  |---|---|---|---|
+  | base | 4/8 (W W L L L W L W) | 0/4 | 4/12 |
+  | 60 | 3/8 (s17 lost) | 1/4 (s13 won) | 4/12 |
+  | 45 | 4/8 (same as base) | 2/4 (s7, s13 won) | 6/12 |
+
+  - Not significant: 45 against base = 2 better, 0 worse.
+  - Seed04 was tagged 3.3-4.7 s after FLEE in every arm.
+  - In CoppeliaSim the flee starts with the Hunter closer than in the twin (we leave on "heading at us" at about
+    4-6 m), so a 2.5 m side leg at 1.5 m/s has no time to work.
+  - Not verified: whether the side leg fired in each CoppeliaSim run (event_node logs the profile before it adds
+    flee_away_deg, and there is no FLEE_AWAY log line).
+- **Decision (planner 17:25): keep it off.** Not on Friday's path.
+- **Only in scratch, not committed:** `C:\Users\johnn\Projects\_scratch\t5_flee_away\` (the bench wrapper scripts
+  `cop_arm.sh`, `run_twins.sh` and `run_league.sh`, plus the bench logs).
+- **Levers still open for this loss class, not built:**
+  - leave on a steady close-in from 12 m;
+  - a hide yaw tangential to the boundary.
+
+## 2026-12-09 18:10 — E4N native traffic failures classified; base_node reflex added to the sim harness (Claude Code, desktop)
+
+**Data:**
+- origin/james/trader-sim 27fc311:
+  - `johnny/test_logs/2026-12-09_e4n_traffic_s20261201_n4` (0/4);
+  - `johnny/test_logs/2026-12-09_e4n_traffic_s20261202_n4` (2/4).
+- The traces (trace.json) are only on James's desktop, so I worked from result.json: our final_pose at the referee's
+  end time against each scripted trader's keyframes. A contact ends the match, so final_pose is ~0.7 s after the
+  first contact.
+- Tool: `who_hit_final.py` on claude/e4n-creep, in the s20261202 folder. For s20261201, James's who_hit.py (with
+  trace) says the same.
+
+| Run | Outcome | Partner at the end (ahead / side, m; its speed) | Class |
+|---|---|---|---|
+| s01 r1 | prestage, 2 steps, 12.9 s | rival, rear-ended on the shared first leg (James: 0.2-0.6 m ahead, same heading, 0.81 vs our ~1.0 m/s) | **(a)** |
+| s01 r2 | prestage, 41 steps, 5.8 s | rival +0.24 ahead / -0.19 side, same heading, 0.81 m/s | **(a)** |
+| s01 r4 | prestage, 33 steps, 11.3 s | rival alongside (+0.01 / +0.27), converging at 0.70 m/s, heading -62° vs ours | (a)/(c): side-by-side; the front corridor (±0.17 m) sees it late or not at all |
+| s01 r3 | YIELD (UNDOCK), 41 steps, 128.6 s | counter 0.33 m BEHIND us, docking at 0.12 m/s; we are stopped, yielding | **(c)**: the scripted counter never reacts |
+| s02 r2 | YIELD (UNDOCK), 7 steps, 131.2 s | counter 0.33 m BEHIND us at 0.12 m/s; same as s01 r3 | **(c)** |
+| s02 r3 | prestage, 1 step, 2.4 s | rival started 1.5 m away ON our first leg (-1.06, 1.06); we overtake it at 1.0 vs 0.59 m/s and clip it (-0.22 / -0.38 at the end) | **(a)**, borderline: a 0.38 m centre offset is at the corridor edge |
+
+- **Main cause: (a)**, the sim has no base_node reflex. 3 clear + 1 partial of 6.
+  - The car's `robot_hardware.safety.SafetyReflex` stops forward motion for anything in a ±0.17 m corridor ahead of
+    the bumper (J7 stopping table + 0.25 s latency + 0.10 m margin; creep 0.10 m/s down to 0.02 m).
+  - It would have braked for a slower robot ahead on the first leg.
+- **(c) twice:** the scripted counter drives into us from behind while we yield beside the post. The reflex is
+  front-only and cannot help.
+  - A real counter robot would have its own sensors.
+  - Possible (b) follow-up, not a fix now: we yield in the post's approach lane, where an incoming docker must pass.
+- **No trader.py change** (b is not the main cause; logic freeze Thu 20:00).
+
+**Done (branch `claude/e4n-creep` off james/trader-sim, c46a971 + 6346644, pushed; NOT run in CoppeliaSim here):**
+- `bridge.py`:
+  - params `safety_reflex` (default false) and `safety_creep_mps`.
+  - Uses the same SafetyReflex class and laser-frame mount as base_node.
+  - Clips vx each tick from the published /scan (reverse cap 0.4, stale scan = no forward motion).
+  - /drive/status gets `safety_stop` / `clear_ahead`, as on the car.
+- Launch and harness options:
+  - `sim.launch.py` launch args;
+  - `event_match.py --base-safety-creep MPS` (omitted = off, unchanged; result.json `base_safety`);
+  - `trader_traffic.py` **on by default at 0.10** (`--no-base-safety` = the old runs);
+  - `event4_trader_job.sh` also builds robot_hardware.
+- Tests: `test_bridge_reflex.py` (4) checks the mount against base_node's rule, creep passes at dock speed, fast
+  requests stop, the reverse cap and stale scans. The build-only dry run of trader_traffic matches.
+- **Gap left:** `sim_game_inputs` still sends `blocked_for = 0`. On the car, game_core turns reflex stops into
+  blocked_for, and the Trader skips a post after 5 s. So sim deadlocks behind a stopped robot can run longer than on
+  the car.
+
+**Next (James, TASKS Open row):**
+- Merge `origin/claude/e4n-creep` into james/trader-sim, rebuild with event4_trader_job.sh, then re-run traffic
+  seeds 20261201 and 20261202 with n=4.
+- Expect the rear-end class to go and the counter-from-behind class to stay.
+
+## 2026-12-09 18:40 - Plan change (Johnny, via the laptop planner): freeze moved to Fri 07:00; Friday-only; strong stereo robot first
+
+- **Code/logic freeze: Fri 2026-12-11 07:00** (was Thu 20:00). Competition Fri 10:00. Johnny may test through the night. Anything not on Friday's launch lines is out (C4 as a stretch task cancelled, 588c2b2).
+- **Main opponent: the tall strong robot with the stereo camera** (low front LiDAR + high stereo that sees over blocks = match2d `strong_hybrid`). Rank work by what it changes against this robot.
+- **Camera fusion is back in scope (Johnny: "48 % over 10 % is worth the push"), gated on the number:** hybrid_bench.py runs with our cameras ON by default, so the 26-35/60 for typical vs strong_hybrid already includes fusion. The laptop is benching typical vs strong_hybrid tall (1.35 / 1.5 m/s, s5000-5059) cameras on vs off; the result decides the go/no-go (SHARED_NOTES to follow).
+- Johnny's Event 4 asks: (2) pass a slower rival instead of creeping behind it (options: a lateral pass lever or a small sampled-arc planner with predicted rivals, NOT the Event 3 Nav2 MPPI); (3) a busy post is skipped and revisited, and **all trades must be done before exiting** (today: the last post ends in `blocked_attempt_not_trade`, and the 3rd perception timeout skips a post for good).
+
+## 2026-12-09 19:10 - Camera fusion vs the strong stereo robot: no gain in match2d -> not on the car Friday (laptop planner)
+
+`hybrid_bench.py --seeds 60 --first-seed 5000 --cell strong_hybrid:1.35:tall --cell strong_hybrid:1.5:tall --setting typical --deploy split`, with and without `--no-cameras` (the bench default is cameras ON, so the 26-35/60 in the 07:55 section already included fusion):
+
+| Opponent (tall) | typical, cameras ON | typical, cameras OFF |
+|---|---|---|
+| strong_hybrid 1.35 m/s | 27/60 | 28/60 |
+| strong_hybrid 1.5 m/s | 30/60 | 28/60 |
+| total | 57/120 (48 %) | 56/120 (47 %) |
+
+The HIDE outcome counts are identical (discovered 42/46, minute over 18/14): the stereo robot finds our open hide either way, and seeing it earlier does not change the flee. The old "strong tall 10 -> 48 % with cameras" was the strong_tall profile against the older strong model, a cell the Friday setup does not use (typical beats strong_tall vs strong_hybrid, p <= 0.001). **Decision: camera detector/fusion stays off the car for Friday.** Files: simulation/match2d/results/2026-12-09_strong_hybrid/typical_tall_cameras_{on,off}.txt.
+
+## 2026-12-09 20:15 - Crab (same-phase) steering on the car, default off (laptop planner, Johnny's Event 4 passing ask)
+
+The Pi computes each servo pulse itself (protocol.Control.pulses), so crab needs no firmware change.
+- `base_node` param / `car.launch.py` arg **`allow_crab`** (default **false** = linear.y ignored, identical behaviour). With it on, `/cmd_vel` linear.y != 0 in steer mode 4ws steers the axles separately: `DriveModel.axle_angles(v, vy, wz)` (axles at +-L/2: tan front = (vy + wz L/2)/v, tan rear = (vy - wz L/2)/v, each clamped to the 15.84 deg lock). wz = 0 is pure crab: heading constant, travel at most 15.8 deg off it (0.28 m sideways per m forward; a 0.6 m sidestep costs about 2.1 m). Throttle is for the path speed hypot(v, vy); heading hold is skipped while crabbing.
+- `Control.steer_channels(s1, s2)` (per-channel values; steer() and stop() clear it). Physical -> channel mapping follows drive_setup `s1_axle` (S1 = physical rear today).
+- Odometry: slip angle from the S1/S2 readback (`axle_values_from_pulses`, `DriveModel.slip_angle`), x/y integrate along heading + beta, `/wheel/odometry` twist now carries vy (the EKF already fuses vy). Only with allow_crab.
+- Safety reflex: the corridor is checked along the travel direction (points turned by beta, box seen from that side); beta = 0 is the old rule exactly.
+- Tests: robot_hardware 43 (5 new: angles, pulse round trip incl. s1_axle, mode hold, crab odometry, reflex direction); drive_dashboard + runbook 39 pass. `johnny/diagnostics/crab_test.py` (--air direction check, drive test with odometry/EKF report). **J40** for Johnny tonight.
+- For the passing planner (fuzzy-dahl): command crab as cmd_vel (v, vy, 0) with base_node allow_crab:=true; mixed (v, vy, wz) also works. Not yet in the CoppeliaSim bridge or the Event 4 launch line.
+
+- Claude (laptop T1) checkpoint 2026-12-09 ~18:30 (resume run, asked by the laptop planner). **Merged** origin/sim/event3 into johnny/dev (62b95b6; TASKS / SHARED_NOTES / events_car.launch conflicts kept both sides; test_events_launch 5 pass). **Reviewed crab e213684, no logic bug found:** (1) S1 = physical rear mapping is consistent in base_node (s1, s2 = pr, pf) and axle_values_from_pulses (returns ch2, ch1), round-trip test uses the real drive_setup.json (s1_axle rear); the physical channel direction still needs J40 --air. (2) Reverse crab: v -0.5, vy +0.1 -> wheels -11.3 deg (point right), rolls back-left; odometry dx -0.49, dy +0.098 and twist signs correct; reflex uses the reverse cap (beta 0). (3) allow_crab false: clear_along(0) = the old corridor, odometry beta 0.0, twist vy 0.0; the only difference was the cmd clamp v*max/|v| (1 ulp off max_speed in ~5 % of over-limit commands) -> **fixed: vy == 0 uses the old clamp exactly** (base_node, robot_hardware 43 pass). (4) crab_test.py is safe (asks before arming, disarms in finally, zero cmd while waiting for answers), but **J40 lacked the start step**: added `NO_DASHBOARD=1 start_all.sh` first (without the LiDAR the stale-scan reflex blocks all forward motion and --air would look like a failure; the dashboard holds the Nucleo port). Real-config numbers: 0.6 m/s at 15 deg -> both axles 14.9 deg, values -0.943 / +0.943. **Next:** J40 on the car. **Uncommitted:** none (the planner's untracked lidar_spine/ + hunter_modes files untouched).
+
+## 2026-12-09 21:10 - Event 3 camera gate (LiDAR + camera with confidence), default off (laptop planner, Johnny's design)
+
+Johnny 19:20: fuse LiDAR and cameras with confidence levels. A camera box the LiDAR does not see is false in the open (open grass, people around, bushes far). Trust it more when a cinder block stands in front of it. A still object behind a block top = a robot. (match2d says fusion adds nothing to the Evader vs strong_hybrid (19:10); Johnny chose to build it anyway. It matters most for our Hunter, whose 0.163 m LiDAR cannot see a robot behind an 8 in block.)
+
+New `robot_perception/camera_gate.py` (`CameraGate`, pure Python, 7 tests):
+- **LiDAR-confirmed box (high):** nothing is added, the LiDAR track already goes to the event code.
+- **Open line of sight, no LiDAR (medium):** dropped (`open_dropped` count).
+- **Ray crosses a known block/post before the box (high):** after 2 consistent frames within 0.5 s, track `cam_occluded` at the camera estimate.
+- **Still robot behind a block (high, better range):** >= 4 occluded rays over >= 0.3 m of our lens travel whose least-squares crossing misses by < 0.12 m rms and lies within 1 m behind that block -> track `cam_hidden_<n>` there (v = 0). A far tree (parallel bearings) and a walking person (no common crossing) do not pass (tested).
+- Tracks are held 1 s and kept >= 0.25 m off the block face, so the Hunter/Evader block filter (0.1 m margin) does not drop them as a block face.
+
+Wiring: `GameCore.camera_gate` / `add_camera` / `pose` (camera tracks joined to the LiDAR tracks before `seen` goes relative; robot_bringup test_game +1). `game_adapter` params `camera_gate` (false), `camera_blocks_file`, `camera_block_layout` ('' = both coin-flip layouts) + the U posts as occluders; it subscribes to /perception/camera_detections and logs `camera gate counts` every 5 s. `game_car.launch.py` args `camera_gate camera_weights camera_block_layout camera_target_height_m (0.30) camera_confidence (0.25)`. With camera_gate:=true it also starts `opponent_detector_node`. The range of a box whose base is hidden comes from its top and the assumed height; the crossing fixes the range of a still robot.
+
+**Missing before it can run:** the YOLO weights (opp4_n640, desktop `_scratch/robot_detect`) exported for the Pi (NCNN) and copied there; ultralytics on the Pi (unchecked, the Pi was offline at 21:00). The detector was never tested in daylight or on a real robot through our own camera. J41 (Thu early morning, daylight) checks speed and false alarms. Not on the dashboard until J41 passes.
+## 2026-12-09 20:30 - Trader block risk sweep: blind / wrong layout lose nothing (desktop Claude)
+
+trader2d realcar `fri`, seeds 0-39, traffic on+off, arms a (proposal told) / b (blind) / c (proposal moved 2 m in, rotated 45 deg, Trader told proposal) / d (same, blind): **no difference in any arm** (4 trades + exit 40/40, 0 own contacts, 0 timeouts, p = 1.0); traffic-on `passed` 38/40 vs 37/40 for rot45 (routed contacts 7 vs 10, the dumb traders). Blocks 6-9 m out never touch the Trader's prestage/departure logic. Open: a block beside a post (only the stress `loop` seed 14 shows the blind hit). Runbook section 4: pick `none` when the layout is not proposal/unknown. New: trader2d `event4_blocks('proposal@in2'|'@rot45')` transforms and `TraderConfig.told_blocks`, realcar `--told/--blind` (defaults unchanged); data in johnny/test_logs/2026-12-09_trader2d_block_risk/. No TASKS row: no loss class. Codex C11 NOT launched by me (peer-relayed approval is not Johnny's; see my message).
+
+## 2026-12-09 22:30 - PLAN OF RECORD for Friday + James brief (laptop planner)
+
+**Event:** Fri 2026-12-11, 10:00. **Freeze: Fri 07:00.** Only work the car uses Friday. **Main opponent:** the tall strong robot with a stereo camera (low 12 m / 180 deg LiDAR that blocks stop + high 8 m / 90 deg stereo that sees over them, rear blind = match2d `strong_hybrid`). **Priority (Johnny):** Event 4 Trader tuning > Event 3 evasion.
+
+**Who does what now**
+| Who | Work | Where it reports |
+|---|---|---|
+| functional-hollerith (Johnny's desktop) | Trader: must_complete bench, GO_TO_POST contact split, `TRADER_WAIT_ESTIMATE` (fixed 25 s wait -> wait only if the rival's remaining trade, about 12.5 s, is cheaper than reordering), `TRADER_LAST_POST_RACE` (beat a slow rival into the last post, dock right after one leaves), then the yield-lane lever. All default off until benched. | SHARED_NOTES + TASKS |
+| fuzzy-dahl (Johnny's desktop) | Passing planner `pass_planner.py` (sampled arcs: opposite-phase, front-only, crab), fixing the seed-1 post pin + tracker-like noise, then the paired trader2d bench. Codex C11 (strong opponent in CoppeliaSim) waits for Johnny's own OK in that session. | same |
+| **James (his desktop, Event 4 native CoppeliaSim)** | TASKS rows in order: FIRST merge `origin/claude/e4n-creep` + re-run E4N traffic 20261201/20261202 n=4; SECOND realistic sim clock (DriveModel throttle floor in the bridge, times vs 3:00); THIRD native runs of every trader2d lever that passes; FOURTH the passing planner natively (crab in the CoppeliaSim plant). | push to james/trader-sim, johnny/test_logs/2026-12-09_e4n_<name>/ |
+| Laptop planner | camera gate, crab steering, board, Johnny's tests | - |
+| Next free terminal | Hunter-with-camera match2d bench (is the camera worth it?), Evader evasion vs strong_hybrid | TASKS Open |
+
+**Decisions so far (Johnny 2026-12-09)**
+- Camera fusion (`camera_gate.py`): LiDAR + camera together = sure. A camera-only box inside LiDAR range with an open line of sight = a false alarm, dropped. **Beyond LiDAR range = medium** (`cam_far`: the Hunter drives toward it and the LiDAR confirms it on the way in). Behind a known block/post = high (`cam_occluded`; a still robot triangulated behind a block = `cam_hidden`). **Two robots seen in the play area = low**: camera tracks are dropped for 1 s and only the LiDAR is used (only one other robot is on the field in Event 3). Boxes outside the 100 x 100 ft area are ignored. Default off; J41 (daylight Thu morning: speed + false alarms) decides; weights in johnny/perception/weights/opp4_n640 (640 and 320 NCNN; desktop 4 fps / 10 fps).
+- Crab steering on the car (`allow_crab`, default off; J40 tonight). The steering travel is ALREADY 400 us each side (drive_setup travel_us 400 = full lock). The 15.84 deg lock is the worst of 4 turning-circle fits (15.8-18.1 deg), so the real wheel angle at 400 us may be larger; J40 --air measures it. Passing rule (Johnny): crab only as far as needed (rival's LiDAR width + clearance), keep full forward speed, crab back to the path only once the LiDAR (front 180 deg) has the rival behind our rear axle and the camera (rear) or the track prediction shows the return side clear.
+- Docking stays **head-in** (LiDAR U-post fit, the only tested way; there is no camera tag detector). Reverse-in would need a new rear-camera docking path that is untested before the freeze. The weak part of head-in is the blind reverse-out: handled by the yield/undock levers + the rear camera as a later option.
+- Known blocks layout: `none` unless the organisers' layout is exactly the proposal (fuzzy-dahl block-risk sweep: blind = no loss, 8374bf2). Tell the planner if a block is announced next to a post.
+- Event 3: Evader profile `typical` vs every team (strong stereo included); Hunter simple + 12 m tracker; Evader max speed 1.5 (dashboard).
+
+**James quick start:** `git fetch && git merge origin/johnny/dev` (the plan, the crab code a7eeceb/e213684, the camera gate), read this section + the newest SHARED_NOTES, take the TASKS rows marked James FIRST..FOURTH in order, claim each (In progress) before starting, write results to SHARED_NOTES. Simulator rule on your desktop: one session owns CoppeliaSim, never two matches on one simulator.
