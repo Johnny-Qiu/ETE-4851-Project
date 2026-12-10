@@ -3331,3 +3331,19 @@ and 20261202. Results: `johnny/test_logs/2026-12-09_e4n_traffic_creep_s2026120{1
 Next (James SECOND, running): realistic clock. The bridge now passes /cmd_vel through base_node's DriveModel
 (`drive_model_speed`, 15 % throttle floor = 0.22 m/s on grass); it is on by default for Trader, and `--no-drive-model`
 gives the old clock (commit 92272a8, unit test test_bridge_drive_model.py).
+
+## 2026-12-09 19:25 - E4N realistic clock: with base_node's DriveModel on the sim bridge the Trader heat is 179-181 s, not 270 s (James SECOND, Claude on James's desktop)
+
+Commit 92272a8 (james/trader-sim). The bridge passes /cmd_vel through `DriveModel.throttle_for/speed_for`
+(`drive_model_speed`, 15 % floor = 0.216 m/s on grass, after the reflex clip as in base_node). It is **on by default for
+Trader** in event_match, and `--no-drive-model` gives the old clock. Unit test `test_bridge_drive_model.py`.
+Results: `johnny/test_logs/2026-12-09_e4n_clock_s20261201_n4/` (README + `clock_compare.py`).
+
+- Seed 20261201 n=4, no traffic: **4/4 PASS**, 16/16 trades, 0 contacts. Totals **179.1 / 179.9 / 180.0 / 180.7 s** (old
+  clock, same seed: 271.6-274.6 s). Beeps land 0.044-0.060 m from the back wall (all valid).
+- Per state, old -> new: DOCK 52 -> 20 s, UNDOCK 42 -> 16 s, DEPART_TURN 34 -> 13 s, DEPART_ALIGN 18 -> 7 s,
+  **GO_TO_POST 95 -> 94 s (now the biggest sink, 52 %)**.
+- **The throttle-floor hypothesis is confirmed**: the 270 s was the harness. The car is right at the 3:00 heat with no margin
+  (2/4 end up to 0.7 s over). Levers that shorten GO_TO_POST (prestage distance / heading, transit speed) are where
+  time is. No throttle ramp or launch slip in the sim, so the real car is probably a few seconds slower.
+- From now on every E4N Trader run (incl. THIRD) uses the realistic clock unless `--no-drive-model` is given.

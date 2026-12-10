@@ -1,0 +1,17 @@
+saved /mnt/c/Users/jpgre/ETE-4851-Project/johnny/test_logs/2026-12-09_e4n_clock_s20261201_n4 (344K)
+beep keys: ['completed', 'duration_s', 'elapsed_s', 'post', 'role', 'valid']
+trader_01_seed20261201: success=True outcome=exited; visited=4; score=pending_penalty trades=4 contacts=0 time=None rest
+trader_02_seed20261201: success=True outcome=exited; visited=4; score=pending_penalty trades=4 contacts=0 time=None rest
+trader_03_seed20261201: success=True outcome=exited; visited=4; score=pending_penalty trades=4 contacts=0 time=None rest
+trader_04_seed20261201: success=True outcome=exited; visited=4; score=pending_penalty trades=4 contacts=0 time=None rest
+run                      | clock | pass | total | beeps at
+trader_01_seed20261201   | old | True | 274.6 | [36.9, 103.1, 170.1, 237.0] | GO_TO_POST=97 STAGE_STOP=1 DOCK=52 BEEP=2 UNDOCK=42 UNDOCK_STOP=2 DEPART_TURN=34 DEPART_PULL=16 DEPART_ALIGN=17 EXIT=7
+trader_01_seed20261201   | new | True | 181.5 | [29.1, 72.6, 116.3, 159.6] | GO_TO_POST=95 STAGE_STOP=0 DOCK=20 BEEP=2 UNDOCK=16 UNDOCK_STOP=2 DEPART_TURN=13 DEPART_PULL=14 DEPART_ALIGN=7 EXIT=6
+trader_02_seed20261201   | old | True | 272.9 | [35.7, 102.1, 168.9, 235.5] | GO_TO_POST=95 STAGE_STOP=1 DOCK=53 BEEP=2 UNDOCK=42 UNDOCK_STOP=2 DEPART_TURN=34 DEPART_PULL=16 DEPART_ALIGN=18 EXIT=7
+trader_02_seed20261201   | new | True | 179.9 | [27.6, 71.2, 114.6, 157.8] | GO_TO_POST=94 STAGE_STOP=0 DOCK=20 BEEP=2 UNDOCK=16 UNDOCK_STOP=2 DEPART_TURN=13 DEPART_PULL=14 DEPART_ALIGN=7 EXIT=6
+trader_03_seed20261201   | old | True | 272.7 | [35.6, 101.4, 168.4, 234.8] | GO_TO_POST=95 STAGE_STOP=1 DOCK=52 BEEP=2 UNDOCK=41 UNDOCK_STOP=2 DEPART_TURN=34 DEPART_PULL=16 DEPART_ALIGN=17 EXIT=8
+trader_03_seed20261201   | new | True | 180.7 | [27.6, 71.3, 114.9, 158.4] | GO_TO_POST=94 STAGE_STOP=0 DOCK=20 BEEP=2 UNDOCK=16 UNDOCK_STOP=2 DEPART_TURN=13 DEPART_PULL=14 DEPART_ALIGN=7 EXIT=6
+trader_04_seed20261201   | old | True | 271.6 | [36.0, 102.1, 168.8, 234.8] | GO_TO_POST=95 STAGE_STOP=1 DOCK=52 BEEP=2 UNDOCK=42 UNDOCK_STOP=2 DEPART_TURN=33 DEPART_PULL=16 DEPART_ALIGN=18 EXIT=7
+trader_04_seed20261201   | new | True | 180.8 | [28.3, 71.5, 115.0, 158.4] | GO_TO_POST=94 STAGE_STOP=0 DOCK=20 BEEP=2 UNDOCK=16 UNDOCK_STOP=2 DEPART_TURN=13 DEPART_PULL=14 DEPART_ALIGN=7 EXIT=7
+mean old: total 273.0 s; GO_TO_POST=95.1 STAGE_STOP=0.6 DOCK=52.4 BEEP=2.0 UNDOCK=41.5 UNDOCK_STOP=1.7 DEPART_TURN=33.8 DEPART_PULL=15.7 DEPART_ALIGN=17.5 EXIT=7.1
+mean new: total 180.7 s; GO_TO_POST=94.2 STAGE_STOP=0.3 DOCK=19.7 BEEP=2.0 UNDOCK=16.0 UNDOCK_STOP=1.8 DEPART_TURN=13.1 DEPART_PULL=14.4 DEPART_ALIGN=7.2 EXIT=6.5
