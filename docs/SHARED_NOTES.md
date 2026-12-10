@@ -3494,3 +3494,8 @@ pass. `test_event3_every_background_program_gets_the_workspace` (dashboard) fail
 change too.
 
 - Claude (laptop T2) checkpoint 2026-12-09 ~22:10. **Done:** the two J30 rows as above (9bfdd23), origin/sim/event3 merged (922459a). **Edited:** hunter.py (new settings, defaults = today). **Next:** SIM REQUEST hu_clutter_cf; J36 (c) + J30 re-run; with the driving /scan bag, re-tune ClutterFilter on real data. **Uncommitted:** none of mine (lidar_spine/ and hunter_modes* are not mine).
+
+## 2026-12-09 22:40 - hu_clutter_cf: Hunter with the clutter filter ON in CoppeliaSim (desktop Claude, laptop T2 request)
+
+`laptop_1209_hu_cf` (simq 1209-221217, Hunter simple, 17 and 30 cm, seeds 1-6, tracker max_range 12, far_min_points 2, field_half_m 15.24, clutter_filter:=true, code = sim/event3 with cherry-pick 9bfdd23): **12/12 Hunter wins, but only 9/12 by a hit** (3 by the stationary-minute rule: seed 1 opp17, seed 3 opp17 and opp30; the filter-off baseline planner_1209b_hu_trk12 was 12/12 `hunter_wins_hit`). So the stated bar "hits >= 11/12" is NOT met (9/12); wins are 12/12.
+No real robot was lost as a total (no `evader_wins_*`), 4 runs carry the other_contact flag after the hit (baseline 5/12). Seeds 1 and 3 are the ones to look at: the Hunter did not hit and the Evader eventually moved inside the stationary minute, i.e. the Hunter spent the minute without closing: possible track dropped as clutter near a block (CoppeliaSim's tracker does not know the blocks). Raw per-run lines: `simq.py log 1209-221217-claude-laptop-hu_clutter_cf`; no summary json was written to reports/. Not reproduced with the filter off on the same seeds (planner_1209b may differ in seeds); a clutter_filter:=false rerun of seeds 1 and 3 would settle it.
