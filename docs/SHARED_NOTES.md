@@ -3946,3 +3946,22 @@ Rear camera model 72 deg / 4 m / 2 Hz / 20 % misses; tracks masked to the front 
 - Fit: least-squares line over the whole window (quadratic only if clearly curved). rereview.py: stop cases closest gap 0.31 m (was 0.03); 2-3 cm noise accepted 100 % (was 1-21 %); J36 0 starts.
 - trader2d realism df6da15: tracker position noise 2.5 cm, 30 % of rival driving segments with a 2-5 s stop. Realistic O9 gate queued: simq 1210-085404 (fri_real vs fri_crab_real).
 - The non-realistic gate on 6aa701d PASSED (do-no-harm routed 5 vs 7 off, struck 10 vs 12, 320/320 trades, 0 timeouts, pairing exact). It is superseded by the realistic one.
+
+## 2026-12-10 09:40 - Trader crossing guard (TRADER_CROSS_YIELD, default OFF): v1 bench done, v2 bench running (Claude laptop T2, headless run)
+**What:** on routed legs the Trader predicts both footprints 2.5 s ahead and brakes for a robot that will cross into our side (gap < 0.30 m, at most 4 s per hold).
+
+trader2d `fri` (crab off) + wait_clear 3.0 + blocked_close 0.1, seeds 0-39 + 100-139, paired. "Crosser" = the same traffic plus one robot that
+crosses our path without reacting (half straight, a quarter curving, a quarter stopping for 5 s).
+
+| v1 (commit 63c088c) | 4 trades + exit | 4 trades by 180 s | Struck heats | Struck while we moved | Struck by the crosser | Median time |
+|---|---|---|---|---|---|---|
+| Traffic, off | 80/80 | 30 | 17 | 13 | - | 200.8 s |
+| Traffic, on | 80/80 | 11 | 17 (8 fixed / 8 new) | 10 | - | 202.7 s |
+| With crosser, off | 80/80 | 21 | 53 | 50 | 41 | 202.3 s |
+| With crosser, on | 80/80 | 2 | 17 (p < 0.001) | 5 (p < 0.001) | 3 (p < 0.001) | 204.5 s |
+
+- It stops side hits, but **v1 fails "no trade loss"**: about 2 s slower, and the 4th beep sits close to 180 s in this sim, so 2 s costs 19 heats.
+- Fault found: oncoming robots were held for too, because tracker noise in their heading was read as a turn.
+  v2 also needs the robot's mean heading over 1 s to be >= 20 deg off our line. Quick model, 120 cases each: false holds for oncoming robots 93 -> 22, curving crossers that hit us 4 -> 5.
+- Claude (laptop T2) checkpoint 2026-12-10 09:40 (headless run). **Done:** guard landed default off + v1 bench. **Running:** v2 bench, laptop, `_scratch/cross_smoke/run_v2.out` + `results_v2.json`, ends ~10:05.
+  **Next:** v2 table and verdict. **Uncommitted:** none from this run.

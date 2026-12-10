@@ -57,18 +57,28 @@ class CrossYieldTests(unittest.TestCase):
             self.assertNotEqual(self.state(t), 'CROSS_YIELD', name)
 
     def test_curving_robot_is_predicted_on_its_arc(self):
-        """Parallel to us 1.6 m to the right, turning left at 0.7 rad/s into our path: seen only with the turn rate."""
+        """1.6 m to the right, turning left at 0.7 rad/s into our path (mean heading 29 deg off ours): seen only with the turn rate."""
         def run(turn):
             core, states = trader(), []
             for i in range(21):
                 t = i * .05
-                h = turn * (t - 1.)                                  # heading 0 (our way) at t = 1 s
+                h = .5 + .35 * bool(turn) + turn * (t - 1.)          # mean over the second 0.5 rad in both cases
                 states.append(core.tick(obs(t, [robot(1. + t - 1., -1.6, math.cos(h), math.sin(h))], v=.8)).state)
             return states[-1]
         self.assertEqual(run(.7), 'CROSS_YIELD')
         self.assertNotEqual(run(0.), 'CROSS_YIELD')
         self.assertEqual(turn_rate([(i * .1, .1 * i * .1) for i in range(11)]), 0.)        # 0.1 rad/s = straight
         self.assertAlmostEqual(turn_rate([(i * .1, .6 * i * .1) for i in range(11)]), .6)
+
+    def test_heading_noise_does_not_make_an_oncoming_robot_a_crosser(self):
+        """Head-on, velocity direction swinging 0.35 rad in 1 s (tracker noise): the fitted turn alone would cross us."""
+        for sign in (-1, 1):
+            core, states = trader(), set()
+            for i in range(21):
+                t = i * .05
+                h = math.pi + sign * .35 * (t - .5)
+                states.add(core.tick(obs(t, [robot(3.5 - .5 * t, .35 * sign, .5 * math.cos(h), .5 * math.sin(h))])).state)
+            self.assertNotIn('CROSS_YIELD', states)
 
     def test_holds_until_passed_then_goes_on(self):
         """Drive the decisions: with the guard the gap stays open and we arrive; without it the same robot hits us."""

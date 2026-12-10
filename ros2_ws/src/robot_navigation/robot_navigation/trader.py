@@ -138,6 +138,9 @@ CROSS_CLEAR_S=.4
 CROSS_MIN_MPS=.25
 CROSS_MOVING_S=.5
 CROSS_ANGLE_RAD=math.radians(30)
+# ... and its mean heading over the last CROSS_TURN_FIT_S must already be this far from along our line: heading noise read as
+# a turn made oncoming robots look like crossers (bench v1 2026-12-10: held for head-on rivals, moved the meeting).
+CROSS_MEAN_RAD=math.radians(20)
 
 
 # Turn rate: least-squares slope of the track's velocity direction over CROSS_TURN_FIT_S; below CROSS_TURN_MIN = straight.
@@ -595,7 +598,9 @@ class TradingPost:
             if t.known_post or t.grey_block or t.moving_for<CROSS_MOVING_S:continue
             u=math.hypot(t.vx,t.vy);h=math.atan2(t.vy,t.vx)
             if u<CROSS_MIN_MPS or distance(t.xy,(x0,y0))>CROSS_HORIZON_S*(v+u)+1.:continue
-            turn=turn_rate(self.cross_heading.get(t.id,()));tx,ty=t.xy;now=None
+            past=self.cross_heading.get(t.id) or [(o.now,h)]
+            if not CROSS_MEAN_RAD<=abs(wrap(sum(a for _,a in past)/len(past)-yaw0))<=math.pi-CROSS_MEAN_RAD:continue
+            turn=turn_rate(past);tx,ty=t.xy;now=None
             for k,m in enumerate(mine):
                 if k:tx+=u*math.cos(h)*dt;ty+=u*math.sin(h)*dt;h+=turn*dt
                 # crossing: judged at its heading now or on the way (a curving robot turns into our side)
