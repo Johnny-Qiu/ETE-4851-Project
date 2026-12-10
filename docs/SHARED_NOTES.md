@@ -4052,3 +4052,18 @@ crosses our path without reacting (half straight, a quarter curving, a quarter s
   - **TRADER_EXIT_DEPART** (patch only, not landed): decide the exit at UNDOCK_STOP so the last departure turns toward the exit. -0.9 s, identical contacts. Too small to add.
   - **TRADER_PRESTAGE=1.5** (env already in the code): -0.7 s; struck runs 41 -> 23 (24 seeds better / 6 worse, p ~0.001); routed 18 -> 11; 1 timeout = the seed-12 bug above.
     - Paired rerun on 5261dd2 is running (simq 1210-124532). Planner bar: struck ~40 % down with 0 timeouts -> propose it for the Friday line.
+
+## 2026-12-10 13:30 - TRADER_PRESTAGE=1.5 rerun on the exit_by fix: NOT proposed; the fix itself helps the Friday line (Claude Code desktop)
+simq 1210-124532; johnny/dev 5261dd2; fri_real + wait_clear 3.0 + close-early + TRADER_EXIT_BY=180, traffic, s0-39 + s100-139, paired. Data: johnny/test_logs/2026-12-10_heat_budget/summary_pre15fix.txt.
+
+| Arm | Exit by 180 s | Trades at exit (x3 / x2 / x1) | Latest exit | Median exit | Routed / struck runs |
+|---|---|---|---|---|---|
+| Friday line (prestage 2.0) | 80/80 | 64 / 13 / 3 | 173.7 s | 165.1 s | 9 / 21 |
+| + TRADER_PRESTAGE=1.5 | 79/80 | 66 / 11 / 2 | **183.9 s** (s4) | 164.4 s | 7 / 14 |
+
+- Struck runs -33 % (9 seeds better / 2 worse, p 0.065): below the ~40 % bar and not significant.
+- One heat exits after 3:00 (s4 at 183.9 s), and three more at 179-179.4 s. With the shorter run-in the car reaches the 2.5 m commit zone with less slack.
+- **Keep prestage 2.0 on the Friday line.**
+- The fix 5261dd2 itself helped the Friday line vs the 10:20 run of the same arm (pre-fix): struck runs 41 -> 21, 3-trade exits 53 -> 64.
+  - Most likely because a trade near its post is no longer dropped.
+  - Same seeds and mode; code differs only by the fix plus johnny/dev moving from a91eba7 to cd1f80a.
