@@ -3,11 +3,13 @@ TRADER_WAIT_CLEAR=3.0. One rival parked docked in post P for the whole heat (the
 at), plus 1 moving rival (trader_traffic's 'counter': our order reversed, meets us head-on). Seeds 0-9 x each of the
 4 posts. Expected (trader.py, SHARED_NOTES 04:45 item 5): wait OCCUPIED_WAIT_S 25 s -> REORDER -> when P is the last
 post, drive in to <= 0.35 m of the robot, beep 0.5 s (ATTEMPTED / blocked_attempt_not_trade), exit. 3 trades.
-Arms: base (today), close (TRADER_BLOCKED_CLOSE=0.1: creep to the 0.35 m gate / reflex stop, beep, back out; default off).
+Arms: base (today), close (TRADER_BLOCKED_CLOSE=0.1: creep to the 0.35 m gate / reflex stop, beep, leave as after a
+trade; only at the last post), early (the same + close-early: a robot still for STUCK_S when the wait ends is attempted
+right then, at any post). 'close' = early with trader.STUCK_S = inf. HEAT_S = the Event 4 heat (3:00).
 Run it from a tree whose trader.py has blocked_close (else 'close' = 'base').
     python bench.py --workers 2 --seeds 0-9 [--arms base,close] [--mode fri_pass_v5] [--tag _x]
 """
-import argparse, collections, json, multiprocessing as mp, os, statistics, sys
+import argparse, collections, json, math, multiprocessing as mp, os, statistics, sys
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -19,7 +21,8 @@ from trader_traffic import SIZE  # noqa: E402
 from robot_navigation.event_common import corners, exterior_gap  # noqa: E402
 
 BY_ID = {p['id']: p for p in POSTS}
-ARMS = {'base': None, 'close': '0.1'}
+ARMS = {'base': None, 'close': '0.1', 'early': '0.1'}
+HEAT_S = 180.
 
 
 def parked(pid, until=1e4):
@@ -36,6 +39,9 @@ def job(a):
     os.environ.pop('TRADER_BLOCKED_CLOSE', None)
     if ARMS[arm]:
         os.environ['TRADER_BLOCKED_CLOSE'] = ARMS[arm]
+    from robot_navigation import trader
+    if hasattr(trader, 'STUCK_S'):
+        trader.STUCK_S = math.inf if arm == 'close' else 20.
     cfg = TraderConfig(seed=seed, blocks='proposal', traffic=True)
     run = realcar.RealCarRun(cfg, realcar.MODES[mode])
     pk = parked(pid)
@@ -56,12 +62,14 @@ def job(a):
     s = run.run()
     tr = run.transitions
     att = [t for t, st, _ in tr if st == 'ATTEMPTED']
+    events = sorted([t for t, st, _ in tr if st in ('BEEP', 'ATTEMPTED')])   # trade beeps + attempt beeps
     out = {k: s.get(k) for k in ('seed', 'result', 'exited', 'time_s', 'trades', 'order', 'contact_steps', 'routed_contact_steps',
                                  'struck_steps', 'contacts', 'restarts', 'passing_steps', 'pass_modes', 'crab_s', 'longest_stall',
                                  'min_other_gap_m', 'invalid_beeps')}
     out.update(seen)
     out.update(post=pid, mode=mode, arm=arm, attempt_s=att[0] if att else None, attempts=len(att),
-               reorders=sum(st == 'REORDER' for _, st, _ in tr), first_wait_s=next((t for t, st, _ in tr if st == 'WAIT_POST'), None),
+               reorders=sum(st == 'REORDER' for _, st, _ in tr), fourth_s=events[3] if len(events) >= 4 else None,
+               early=getattr(run.core, 'early_attempts', None), first_wait_s=next((t for t, st, _ in tr if st == 'WAIT_POST'), None),
                last_states=[(round(t, 1), st, r) for t, st, r in tr[-12:]])
     return out
 
@@ -94,7 +102,8 @@ if __name__ == '__main__':
     (HERE / f'results{a.tag}.json').write_text(json.dumps(rows, default=list, indent=1))
     L = [f'mode {a.mode}, TRADER_WAIT_CLEAR=3.0, parked robot in post P all heat + moving counter, seeds {a.seeds}',
          f"{'arm':6s} {'post':7s} {'n':>3s} {'3tr+att+exit':>12s} {'attempt':>8s} {'beep s med (min-max)':>21s} "
-         f"{'exit s med (max)':>17s} {'timeout':>8s} {'own':>4s} {'routed':>7s} {'struck':>7s} {'beep gap m med (max)':>21s}  trades"]
+         f"{'exit s med (max)':>17s} {'4 beeps<=180':>12s} {'exit<=180':>9s} {'timeout':>8s} {'own':>4s} {'routed':>7s} {'struck':>7s} "
+         f"{'beep gap m med (max)':>21s}  trades"]
     for arm in arms:
         for p in posts + ['ALL']:
             rs = [r for r in rows if r['arm'] == arm and p in (r['post'], 'ALL')]
@@ -104,7 +113,9 @@ if __name__ == '__main__':
             gp = sorted(r['beep_gap'] for r in rs if r['beep_gap'] is not None)
             L.append(f"{arm:6s} {p:7s} {n:>3d} {sum(map(ok, rs)):>9d}/{n:<2d} {len(at):>5d}/{n:<2d} "
                      f"{(f'{statistics.median(at):.0f} ({at[0]:.0f}-{at[-1]:.0f})' if at else '-'):>21s} "
-                     f"{(f'{statistics.median(ex):.0f} ({ex[-1]:.0f})' if ex else '-'):>17s} {sum(not r['exited'] for r in rs):>8d} "
+                     f"{(f'{statistics.median(ex):.0f} ({ex[-1]:.0f})' if ex else '-'):>17s} "
+                     f"{sum(r['fourth_s'] is not None and r['fourth_s'] <= HEAT_S for r in rs):>9d}/{n:<2d} "
+                     f"{sum(r['exited'] and r['time_s'] <= HEAT_S for r in rs):>6d}/{n:<2d} {sum(not r['exited'] for r in rs):>8d} "
                      f"{sum(r['contact_steps'] > 0 for r in rs):>4d} {sum(r['routed_contact_steps'] > 0 for r in rs):>7d} "
                      f"{sum(r['struck_steps'] > 0 for r in rs):>7d} {(f'{statistics.median(gp):.2f} ({gp[-1]:.2f})' if gp else '-'):>21s}  "
                      f"{dict(sorted(collections.Counter(r['trades'] for r in rs).items()))}")
