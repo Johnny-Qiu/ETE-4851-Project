@@ -3316,3 +3316,13 @@ trader2d realcar `fri`, seeds 0-39, traffic on+off, arms a (proposal told) / b (
 - **LiDAR sees the grass ~2.5-2.8 m ahead** wherever the car is (clear_ahead and a phantom Hunter for the Evader;
   the J36 near clutter). Check the LiDAR mount is level (phone level on its top) before J30.
 
+## 2026-12-09 19:45 — J30 Hunter FAIL on grass: ground clutter + no target stickiness (car, Claude Code)
+
+- Hunter (simple, 12 m tracker, max 1.2) sat its 60 s correctly, then **changed goal 336 times in 63 s** chasing a ring
+  of static false tracks 3-7 m out (15-20 with nobody in the field; LiDAR is level), 30 m zig-zag, 0 shots.
+- Same clutter at J36 (car still) and as the J29 Evader's phantom "Hunter" 2.7 m ahead. Not in CoppeliaSim (flat ground).
+- Two HIGH Open rows in TASKS for Friday: **Hunter target stickiness** (`hunter.py`) and **Tracker ground-clutter
+  filter** (`robot_perception`). The 8 m reach fallback does not fix it. Logs: `johnny/test_logs/2026-12-09_j30_hunter_ground_clutter/`.
+- The Stop fix (SIGINT, a236ed4) worked on the car: game reset + `disarm: (True, 'Disarmed')`.
+- Note for the plan of record: it says Evader max speed 1.5, but J31 shows 1.5 fails the turn; Friday = **1.2**.
+
