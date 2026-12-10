@@ -3732,3 +3732,7 @@ The gate (04:00 section) was no extra contacts or timeouts on the do-no-harm see
 3. **LiDAR field of view is ~230-270 deg, not 180:** it sees part of the sides and rear. base_node's reflex already uses every scan point; match2d/trader2d model 180 deg (pessimistic). The rear-camera guard and the crossing guard should use the real scan sectors.
 4. **Collision rule (Johnny, competition):** a collision is a DQ if WE are at fault. We are NOT at fault if the referee sees that we evaded, stopped or tried to prevent it. => On any predicted collision: brake and stop (visible, unambiguous) is always acceptable; never keep driving into a predicted conflict. The crossing guard now always brakes (TASKS row updated). Reversing into a robot is our fault -> the rear guard matters.
 
+## 2026-12-10 06:20 - Johnny: Hunter max speed 1.6 m/s; Event 4 heat = 3:00 (laptop planner)
+- **Hunter max speed = 1.6 m/s** (the most the car can drive). Car evidence so far: J31 max_speed 1.5 gave peaks 1.63-1.65 m/s on straights; the 1.5 turn missed by 0.37 m just before a wheel nut came off. **J44 (Thursday) now runs at 1.6** (straights + the turn); if the turn misses by > 0.3 m or weaves, the Hunter falls back to 1.2 (J31 PASS). FRIDAY_CARD O2 = 1.6 with that fallback.
+- **Event 4 heat = 3:00.** game_go.py `--max-s 190` for the Trader (10 s margin; FRIDAY_CARD O7). trader2d / E4N pass marks use 4 trades by 180 s; R1 (heat time) is the bench that decides the Friday slow-move speeds.
+
