@@ -588,6 +588,26 @@ class CrabDodge:
         return dict(id=k.get('id'), x=x, y=y, yaw=float(k.get('yaw') or 0.), length=max(length, width, self.min_length_m),
                     width=max(min(length, width), self.min_width_m), vx=vx, vy=vy, wz=wz)
 
+    def static_boxes(self, t, pose):
+        """Still LiDAR tracks (blocks, parked robots, anything not moving) as obstacles for the start check and the
+        rollouts: the Friday Trader line runs without a block layout, so self.boxes may not hold the blocks (trader2d
+        gate seed 103 2026-12-10: the sidestep ran into a block, the reflex stopped us 5 cm short, the follower never
+        recovered)."""
+        if t - self.tracks_t > self.track_max_age_s:
+            return []
+        out = []
+        for k in self.tracks:
+            try:
+                x, y = float(k['x']), float(k['y'])
+                sp = math.hypot(float(k.get('vx') or 0.), float(k.get('vy') or 0.))
+            except (KeyError, TypeError, ValueError):
+                continue
+            if k.get('known_post') or sp >= self.min_speed_mps or math.hypot(x - pose[0], y - pose[1]) >= self.track_range_m:
+                continue
+            out.append((x, y, float(k.get('yaw') or 0.), max(float(k.get('length') or 0.), .2) + .1,
+                        max(float(k.get('width') or 0.), .2) + .1))   # LiDAR sees one side: +10 cm
+        return out
+
     def may_pass(self, pose):
         cfg = self.pp.cfg
         if any(math.hypot(p['staging'][0] - pose[0], p['staging'][1] - pose[1]) < cfg.no_go_staging_m for p in self.posts):
@@ -616,7 +636,7 @@ class CrabDodge:
         if not active:
             self.pass_rivals = {}
         rv = self.rivals(t, pose, active)
-        plan = pp.step(match_t, pose, goal, follower_v, rv, self.boxes, self.posts_xy)
+        plan = pp.step(match_t, pose, goal, follower_v, rv, self.boxes + self.static_boxes(t, pose), self.posts_xy)
         if not active and pp.state != 'IDLE':
             self.pass_rivals = {r['id']: r for r in rv}       # a pass started: remember who it is about
         if plan is None:

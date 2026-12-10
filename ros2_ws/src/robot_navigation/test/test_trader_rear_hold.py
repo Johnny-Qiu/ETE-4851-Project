@@ -37,9 +37,14 @@ class RearHold(unittest.TestCase):
 
     def test_holds_for_a_robot_close_behind_then_goes_when_it_leaves(self):
         c = self.core()
-        ds = self.run_ticks(c, [.3] * 25 + [math.inf] * 5)                    # 1 s seen, then clear
-        self.assertTrue(all(d.state == 'REAR_HOLD' and d.velocity == (0., 0.) for d in ds[:25]))
-        self.assertTrue(all(d.state == 'UNDOCK' and d.velocity == (-.08, 0.) for d in ds[25:]))
+        ds = self.run_ticks(c, [.3] * 25 + [math.inf] * 40)                   # 1 s seen, then clear
+        self.assertTrue(all(d.state == 'REAR_HOLD' and d.velocity == (0., 0.) for d in ds[:55]))   # clear for 1.2 s first
+        self.assertTrue(all(d.state == 'UNDOCK' and d.velocity == (-.08, 0.) for d in ds[56:]))
+
+    def test_one_missed_frame_is_not_gone(self):
+        c = self.core(hold=10.)
+        ds = self.run_ticks(c, ([.15] * 12 + [math.inf] * 12) * 10)         # 20 % misses at 2 Hz-ish: never released
+        self.assertTrue(all(d.velocity == (0., 0.) for d in ds))
         self.assertEqual((c.rear_holds, c.rear_hold_timeouts), (1, 0))
 
     def test_never_stuck_a_robot_that_never_leaves(self):
@@ -49,6 +54,22 @@ class RearHold(unittest.TestCase):
         self.assertAlmostEqual(len(held) * .04, 3., delta=.05)                 # at most 3 s per reverse
         self.assertTrue(all(d.velocity == (-REAR_CREEP_MPS, 0.) for d in ds[len(held):]))
         self.assertEqual(c.rear_hold_timeouts, 1)
+
+    def test_never_reverses_into_a_robot_at_or_below_the_min_gap(self):
+        """Planner 09:00 (06:10 fault rule): after the hold, creep only while the gap is above 0.15 m."""
+        c = self.core(hold=10.)
+        ds = self.run_ticks(c, [.10] * 500)                                    # 20 s right behind us
+        self.assertTrue(all(d.state == 'REAR_HOLD' and d.velocity == (0., 0.) for d in ds))
+        c = self.core(hold=10.)
+        ds = self.run_ticks(c, [.30] * 300 + [.14] * 50)                      # creeps back, stops when it closes in
+        self.assertTrue(all(d.velocity == (0., 0.) for d in ds[:250]))
+        self.assertTrue(all(d.velocity == (-REAR_CREEP_MPS, 0.) for d in ds[251:300]))
+        self.assertTrue(all(d.state == 'REAR_HOLD' for d in ds[300:]))
+
+    def test_min_gap_env(self):
+        with mock.patch.dict(os.environ, {'TRADER_REAR_MIN_GAP_M': '0.25', 'TRADER_REAR_HOLD_S': '10'}):
+            c = TradingPost((0, 0), POSTS[:1])
+        self.assertEqual((c.rear_hold_s, c.rear_min_gap_m), (10., .25))
 
     def test_no_or_stale_detector_output_is_todays_behaviour(self):
         c = self.core()

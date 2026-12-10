@@ -111,10 +111,19 @@ def straight_poses(pose,length,step=.05):
 # rear_hold_s (2026-12-10, Johnny 04:40; TRADER_REAR_HOLD_S, default 0 = off): reverse moves are blind (front-only LiDAR,
 # base_node caps reverse at 0.4 m/s; the undock yields only to robots the LiDAR tracks predict behind it). With the rear
 # camera detector, a robot closer than REAR_HOLD_M behind holds an open-loop reverse (UNDOCK and any other negative
-# velocity) - but never stuck: at most rear_hold_s per reverse, then it reverses anyway at REAR_CREEP_MPS. No fresh
-# detector output (Observation.rear_robot_m None) = today's behaviour.
+# velocity). Planner 2026-12-10 09:00 (06:10 fault rule: backing into a robot is always our fault): after rear_hold_s
+# (TRADER_REAR_HOLD_S, 10 s on the Friday line when on) it creeps back at REAR_CREEP_MPS only while the measured gap
+# behind is above rear_min_gap_m (TRADER_REAR_MIN_GAP_M, 0.15 m); at or below it, it stops and holds again - never a
+# forced reverse into the robot. No fresh detector output (Observation.rear_robot_m None) = today's behaviour.
 REAR_HOLD_M=.6
 REAR_CREEP_MPS=.08
+REAR_MIN_GAP_M=.15
+REAR_CLEAR_S=1.2   # once a hold started, the rear must read clear (or no detection) this long: one missed frame is not 'gone'
+
+
+def rear_min_gap_setting():
+    value=os.environ.get('TRADER_REAR_MIN_GAP_M','').strip()
+    return REAR_MIN_GAP_M if value=='' else float(value)
 
 
 def rear_hold_setting():
@@ -276,7 +285,8 @@ class TradingPost:
         self.prestage_heading_rad=prestage_heading_rad
         self.min_request_mps=min_request_setting() if min_request_mps=='default' else float(min_request_mps or 0.)
         self.rear_hold_s=rear_hold_setting() if rear_hold_s=='default' else float(rear_hold_s or 0.)
-        self.rear_hold_since=None;self.rear_timed_out=False;self.rear_holds=0;self.rear_hold_timeouts=0
+        self.rear_min_gap_m=rear_min_gap_setting()
+        self.rear_hold_since=None;self.rear_timed_out=False;self.rear_clear_since=None;self.rear_holds=0;self.rear_hold_timeouts=0
         # Known blocks (cx, cy, yaw, length, width); the footprint is checked as a disk (conservative at any heading).
         self.obstacles=[tuple(float(v) for v in b[:5]) for b in obstacles]
         self.body_radius=departure_policy['footprint_radius_m'] if departure_policy else BODY_RADIUS_M
@@ -643,21 +653,29 @@ class TradingPost:
         return Decision('CROSS_YIELD',velocity=(0.,0.),geofence=d.geofence,result='robot crossing, holding ('+d.state+')')
 
     def rear_guard(self,o,d):
-        """Hold a reverse for a robot the rear camera sees within REAR_HOLD_M, at most rear_hold_s per reverse."""
+        """Hold a reverse for a robot the rear camera sees within REAR_HOLD_M; after rear_hold_s creep back only while the
+        gap stays above rear_min_gap_m (never into it)."""
         if not self.rear_hold_s:return d
         if not d.velocity or d.velocity[0]>-1e-3:
-            self.rear_hold_since=None;self.rear_timed_out=False   # a forward move or a stop ends this reverse
+            self.rear_hold_since=None;self.rear_timed_out=False;self.rear_clear_since=None   # a forward move or a stop ends this reverse
             return d
         gap=getattr(o,'rear_robot_m',None)
-        if gap is None or not gap<REAR_HOLD_M:return d
+        if gap is None or not gap<REAR_HOLD_M:
+            if self.rear_hold_since is None:return d
+            if self.rear_clear_since is None:self.rear_clear_since=o.now
+            if o.now-self.rear_clear_since>=REAR_CLEAR_S:return d
+            return Decision('REAR_HOLD',velocity=(0.,0.),result=f'rear clear for {o.now-self.rear_clear_since:.1f} s ({d.state})')
+        self.rear_clear_since=None
         if self.rear_hold_since is None:self.rear_hold_since=o.now;self.rear_holds+=1
         held=o.now-self.rear_hold_since
         if held<self.rear_hold_s:
             return Decision('REAR_HOLD',velocity=(0.,0.),result=f'robot {gap:.2f} m behind ({d.state})')
         if not self.rear_timed_out:self.rear_timed_out=True;self.rear_hold_timeouts+=1
+        if gap<=self.rear_min_gap_m:
+            return Decision('REAR_HOLD',velocity=(0.,0.),result=f'robot {gap:.2f} m behind ({d.state}): no reverse into it')
         v,w=d.velocity
         if abs(v)>REAR_CREEP_MPS:d=replace(d,velocity=(v*REAR_CREEP_MPS/abs(v),w*REAR_CREEP_MPS/abs(v)))
-        return replace(d,result=(d.result or '')+f' (rear robot {gap:.2f} m: held {self.rear_hold_s:g} s, reversing anyway)')
+        return replace(d,result=(d.result or '')+f' (rear robot {gap:.2f} m: held {self.rear_hold_s:g} s, creeping back)')
 
     def _tick(self,o):
         if self.time_limit is not None and o.now>=self.time_limit:

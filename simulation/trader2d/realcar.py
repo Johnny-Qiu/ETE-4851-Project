@@ -172,6 +172,16 @@ class FollowerNav:
             m = self._moving_for.get(r['rid'], 0.) + dt if math.hypot(r['vx'], r['vy']) > .15 else 0.
             self._moving_for[r['rid']] = m
             out.append(dict(r, id=f"r{r['rid']}", seen=t, known_post=False, grey_block=False, moving_for=m))
+        # the blocks, as the car's LiDAR tracker reports them: still tracks (grey_block stays False on the car),
+        # inside the scan's ~250 deg and 6 m, with the tracker's position noise
+        pn = self.run.real.tracker_pos_noise_m
+        for i, b in enumerate(self.run.blocks):
+            dx, dy = b[0] - pose[0], b[1] - pose[1]
+            if math.hypot(dx, dy) >= 6. or math.cos(math.atan2(dy, dx) - pose[2]) < math.cos(math.radians(125)):
+                continue
+            ex, ey = (self.rng.gauss(0, pn), self.rng.gauss(0, pn)) if pn > 0 else (0., 0.)
+            out.append(dict(id=f'b{i}', x=b[0] + ex, y=b[1] + ey, yaw=b[2], length=b[3], width=b[4], vx=0., vy=0., seen=t,
+                            known_post=False, grey_block=False, moving_for=0.))
         return out
 
     def _may_pass(self, pose):
