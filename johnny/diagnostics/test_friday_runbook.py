@@ -163,7 +163,7 @@ def test_trader_block_layout_is_plumbed_and_the_card_line_is_in_the_runbook():
     layouts = json.loads((SRC / 'robot_navigation/config/event4_blocks.json').read_text())['layouts']
     assert event_runner.EVENTS['trader']['settings']['blocks']['choices'] == ['none'] + list(layouts)
     main, _ = event_runner.commands('trader', event_runner.check_settings('trader', {'blocks': 'proposal'}))
-    card = re.search(r'ros2 launch robot_navigation events_car.launch.py (\S+ \S+ \S+)', main).group(1).split()
+    card = re.search(r'ros2 launch robot_navigation events_car.launch.py ((?:\S+:=\S+ ?)+)', main).group(1).split()
     hand = [a for k, t, a in commands(lines) if k == 'launch' and ('trader_block_layout', 'proposal') in a]
     assert len(hand) == 1 and [f'{k}:={v}' for k, v in hand[0]] == card, 'card line != runbook line with blocks'
     for needle in ("organisers' announced layout", '38/40', '99/100', 'event4_blocks.json',
@@ -171,3 +171,15 @@ def test_trader_block_layout_is_plumbed_and_the_card_line_is_in_the_runbook():
         assert needle in text, needle
     t2d = (REPO / 'simulation/trader2d/trader2d.py').read_text(encoding='utf-8')
     assert 'tell_trader_blocks: bool = True' in t2d and "'--blocks', default='proposal'" in t2d
+
+
+def test_trader_crab_dodge_card_default_on_and_kill_switch():
+    """Johnny 2026-12-10: the Friday Trader line crab-dodges; the card's off = the kill switch (launch default off)."""
+    import event_runner
+    on, _ = event_runner.commands('trader', event_runner.check_settings('trader', {}))
+    off, _ = event_runner.commands('trader', event_runner.check_settings('trader', {'crab_dodge': 'off'}))
+    assert 'allow_crab:=true' in on and 'trader_crab_dodge:=true' in on
+    assert 'allow_crab' not in off and 'trader_crab_dodge' not in off
+    assert "'trader_crab_dodge':'false'" in (SRC / 'robot_navigation/launch/events_car.launch.py').read_text(encoding='utf-8')
+    text, _ = runbook_lines()
+    assert 'Kill switch: Crab dodge `off`' in text

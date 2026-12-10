@@ -374,3 +374,95 @@ class PassPlanner:
         c, s = math.cos(th), math.sin(th)
         ex, ey = x + (v * c - vy * s) * T, y + (v * s + vy * c) * T
         return any(_gap_circle_box(ex, ey, 0.0, b) < cfg.end_clear_m for b in boxes)
+
+
+# ------------------------------------------------------------------------------------------- car glue (Friday crab dodge)
+# Johnny 2026-12-10 04:00: the Friday Trader crab-dodges (1) a slower robot ahead going our way and (2) an oncoming one.
+# These are the v5 settings benched in trader2d (realcar MODES['fri_pass_v5'], 6a8d75e); keep the two in step
+# (simulation/trader2d/test_trader2d.py checks it). Kill switch: events_car.launch.py trader_crab_dodge:=false (default).
+FRIDAY_V5 = dict(modes=('crab',), strict_trigger=True, min_start_t=20., hold_in_base=True, no_go_post_m=3.5,
+                 open_ground_m=.35, end_clear_m=.25)
+
+
+def lane_gap(xy, post, lane_m=1.0):
+    """Distance from a point to a post's docking lane: the segment from the opening to lane_m past staging
+    (the same function as simulation/trader2d/trader2d.lane_gap)."""
+    ox, oy = post['opening']
+    nx, ny = post['outward']
+    sx, sy = post['staging'][:2]
+    s = max(0., min(math.hypot(sx - ox, sy - oy) + lane_m, (xy[0] - ox) * nx + (xy[1] - oy) * ny))
+    return math.hypot(xy[0] - (ox + nx * s), xy[1] - (oy + ny * s))
+
+
+class CrabDodge:
+    """goal_follower's crab dodge (what trader2d realcar's follower stand-in does with the pass planner, on the car's
+    inputs). Rivals = /perception/tracks within track_range_m (map frame), dropped when older than track_max_age_s.
+    A pass may start only on a DRIVING routed leg, away from every docking lane (>= 0.75 m) and from every staging
+    point (>= no_go_staging_m; trader2d checks only the next one, the car does not know it, so this is stricter).
+    It latches (latch_s) when the base_node reflex stops us or we make no progress for still_s while passing.
+    command() -> (v, curvature, vy) to send, or None (the follower's command stands)."""
+
+    def __init__(self, boxes, posts, overrides=None, track_range_m=6.0, track_max_age_s=0.5, still_s=1.5,
+                 min_length_m=0.45, min_width_m=0.30):
+        self.pp = PassPlanner(PassConfig(enabled=True, **dict(FRIDAY_V5 if overrides is None else overrides)))
+        self.boxes = list(boxes)
+        self.posts = [p for p in posts if 'opening' in p and 'outward' in p and 'staging' in p]
+        self.posts_xy = [tuple(p['opening'][:2]) for p in self.posts] + [tuple(p['staging'][:2]) for p in self.posts]
+        self.track_range_m, self.track_max_age_s, self.still_s = track_range_m, track_max_age_s, still_s
+        self.min_length_m, self.min_width_m = min_length_m, min_width_m
+        self.tracks, self.tracks_t = [], -math.inf
+        self.still = 0.0
+        self.last_t = None
+        self.steps = 0
+
+    def update_tracks(self, t, tracks):
+        self.tracks, self.tracks_t = list(tracks or []), t
+
+    def rivals(self, t, pose):
+        if t - self.tracks_t > self.track_max_age_s:
+            return []
+        out = []
+        for k in self.tracks:
+            try:
+                x, y = float(k['x']), float(k['y'])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if math.hypot(x - pose[0], y - pose[1]) >= self.track_range_m:
+                continue
+            length, width = float(k.get('length') or 0.), float(k.get('width') or 0.)   # LiDAR sees one side only
+            out.append(dict(x=x, y=y, yaw=float(k.get('yaw') or 0.), length=max(length, width, self.min_length_m),
+                            width=max(min(length, width), self.min_width_m), vx=float(k.get('vx') or 0.),
+                            vy=float(k.get('vy') or 0.)))
+        return out
+
+    def may_pass(self, pose):
+        cfg = self.pp.cfg
+        if any(math.hypot(p['staging'][0] - pose[0], p['staging'][1] - pose[1]) < cfg.no_go_staging_m for p in self.posts):
+            return False
+        return all(lane_gap(pose[:2], p, 1.5) >= .75 for p in self.posts)
+
+    def command(self, t, match_t, pose, v_meas, goal, follower_v, speed_limit, safety_stop):
+        """t = monotonic seconds, match_t = seconds since this heat's first goal (min_start_t gate)."""
+        pp = self.pp
+        dt = 0.0 if self.last_t is None else max(0.0, min(0.5, t - self.last_t))
+        self.last_t = t
+        active = pp.state != 'IDLE'
+        self.still = self.still + dt if (active and abs(v_meas) < .05) else 0.
+        if active and (safety_stop or self.still > self.still_s):
+            pp.latch(match_t)
+            self.still = 0.
+            return None
+        if not (active or self.may_pass(pose)):
+            return None
+        plan = pp.step(match_t, pose, goal, follower_v, self.rivals(t, pose), self.boxes, self.posts_xy)
+        if plan is None:
+            return None
+        pv, pk, pvy, _mode = plan
+        v = min(pv, speed_limit) if speed_limit and speed_limit > 0 else pv
+        self.steps += 1
+        return v, pk, (pvy * v / pv if pv else 0.)
+
+
+def crab_ok(allowed, vx, vy, lock_rad=PassConfig.lock_rad):
+    """event_node's gate for a nav command with linear.y: only with allow_crab_nav, and within the same-phase lock."""
+    return bool(allowed) and abs(vy) <= abs(vx) * math.tan(lock_rad) + 1e-6

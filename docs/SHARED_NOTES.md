@@ -3596,3 +3596,48 @@ No traffic: every (c) arm and (a) got 4/4 trades by 180 s in all 40 runs. Stop g
     faster non-dock slow moves).
 - The bench measures the beep gap from the true pose. The real tag noise is not modelled.
 - Car check: J45 (TASKS).
+
+## 2026-12-10 04:30 - Crab dodge v5 wired on the car (default off; Friday line ON), J42b written (desktop Claude)
+
+Johnny 04:00 / 04:15: the Friday Trader crab-dodges (1) a slower robot ahead going our way and (2) an oncoming robot; the
+car holds its heading in crab on grass. The launch-arg default stays false: it is the kill switch.
+
+**Path to the base:**
+- goal_follower (`crab_dodge` param) runs `pass_planner.CrabDodge`:
+  - settings `FRIDAY_V5`, the same dict as trader2d `fri_pass_v5` (a test keeps the two in step);
+  - inputs: `/perception/tracks` within 6 m, dropped when older than 0.5 s; size floor 0.45 x 0.30 m, because the LiDAR
+    sees one side only.
+- `cmd_vel` gains `linear.y`. event_runner's `allow_crab_nav` lets `linear.y` through, at most the 15.84 deg lock.
+  Before this change it dropped every nav command with `linear.y` != 0.
+- base_node `allow_crab:=true` with crab_hold (2.0 / 0.6) keeps the heading.
+
+**Gates:**
+- Same as trader2d: v5 strict trigger, crab only, never before 20 s, 3.5 m from post openings, open ground 0.35 m, end
+  clear 0.25 m, latch 5 s after a reflex stop or 1.5 s of no progress.
+- Stricter than trader2d: never within 3.5 m of ANY staging point (the car does not know the next one) or 0.75 m of any
+  docking lane.
+- The 20 s clock starts at the heat's first goal and resets after 10 s without goals.
+
+**Launch:**
+- `events_car.launch.py role:=trader trader_crab_dodge:=true`, threaded through events -> nav2_initial (goal_follower
+  `crab_dodge`) and event_runner (`allow_crab_nav`). Trader + `controller:=simple` only; with mppi it raises.
+- Dashboard Trader card: setting "Crab dodge", default `on` (adds `allow_crab:=true` + `trader_crab_dodge:=true`); `off` =
+  kill switch.
+- FRIDAY_RUNBOOK section 4: by-hand lines and a paragraph. test_friday_runbook checks card = runbook.
+
+**Checks:**
+- Tests: pytest test_pass_planner (+6 CrabDodge), test_events_launch (+2), test_goal_follower 32, test_friday_runbook
+  (+1), test_trader2d sync: all pass.
+- Headless launch (WSL, simq 1210-034917, no car):
+  - `:=true`: goal_follower crab_dodge True, event_runner allow_crab_nav True, tracks subscribed;
+  - default: all three off;
+  - no tracebacks.
+- Not yet: a native or trader2d run of the car glue itself. trader2d runs the planner through realcar's own glue,
+  which is the same logic.
+
+**Gate values:** a do-no-harm verdict on 1210-032213 (relaxed 0.35 / 0.25 m vs v4 gates) comes from
+functional-hollerith. If it says v4 gates, change `FRIDAY_V5` open_ground_m / end_clear_m (one line; the trader2d sync test
+will then flag realcar `_V5`).
+
+**Car check:** J42b in NEXT_TESTS (overtake a slow walker, an oncoming walker, and a standing walker that must not be
+dodged; ~15 min).

@@ -91,7 +91,11 @@ EVENTS = {
                              # none = the Trader is not told where blocks are (today's car behaviour). Set it to the
                              # organisers' announced layout only if it matches one of these.
                              'blocks': dict(label="Known blocks layout (none unless the organisers' layout matches)",
-                                            default='none', choices=['none', 'proposal'])},
+                                            default='none', choices=['none', 'proposal']),
+                             # Johnny 2026-12-10: Friday Trader crab-dodges a slower robot ahead going our way and an
+                             # oncoming one (pass_planner v5). off = kill switch (no allow_crab, no trader_crab_dodge).
+                             'crab_dodge': dict(label='Crab dodge (slower robot ahead / oncoming)', default='on',
+                                                choices=['on', 'off'])},
                    note='J38 NOT DONE YET: the dock with LiDAR safety on has not been run on grass. Car ON ITS START POSE '
                         '(the pose you enter; the EKF starts at zero there) before Start: Start brings the stack up DISARMED '
                         'and waits for READY. GO at the referee signal arms and starts the game. Stop disarms. Safety = creep '
@@ -149,13 +153,15 @@ def commands(event, settings):
                 ROS_SETUP + f'exec python3 -u "{REPO}/johnny/event3/game_go.py" --go')
     if event == 'trader':
         creep = ' safety_creep_mps:=0.10' if settings['safety'] == 'creep' else ' safety:=false'
+        crab = settings['crab_dodge'] == 'on'
         launches = [
-            'ros2 launch robot_bringup car.launch.py surface:=grass' + creep,
+            'ros2 launch robot_bringup car.launch.py surface:=grass' + creep + (' allow_crab:=true' if crab else ''),
             f'ros2 launch robot_bringup game_car.launch.py start_x:={settings["start_x"]:.1f} '
             f'start_y:={settings["start_y"]:.1f} start_yaw:={math.radians(settings["start_yaw_deg"]):.4f} '
             'post_localize:=true beeper_dry_run:=false',
             'ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple'
-            + (f' trader_block_layout:={settings["blocks"]}' if settings['blocks'] != 'none' else '')]
+            + (f' trader_block_layout:={settings["blocks"]}' if settings['blocks'] != 'none' else '')
+            + (' trader_crab_dodge:=true' if crab else '')]
         check = f'python3 -u "{REPO}/johnny/event3/game_go.py" --check --wait 150'
         return (ROS_SETUP + ' & '.join(launches) + f' & sleep 3; {check}; wait',
                 ROS_SETUP + f'exec python3 -u "{REPO}/johnny/event3/game_go.py" --go')

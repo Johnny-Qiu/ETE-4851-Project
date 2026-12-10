@@ -54,3 +54,11 @@ def test_block_layout_transforms_and_the_told_layout():
     run = TraderRun(TraderConfig(seed=0, blocks='proposal@in2', told_blocks='proposal'))
     assert run.blocks == inner and list(run.core.obstacles) == base      # physical != told
     assert TraderRun(TraderConfig(seed=0)).core.obstacles == base         # default: told what is there
+
+
+def test_car_crab_dodge_uses_the_benched_v5_settings():
+    """goal_follower's Friday crab dodge (pass_planner.FRIDAY_V5) = the trader2d arm fri_pass_v5 it was benched as."""
+    import realcar
+    from robot_navigation.pass_planner import FRIDAY_V5
+    assert realcar.MODES['fri_pass_v5'].pass_planner == FRIDAY_V5
+    assert realcar.MODES['fri_pass_v5'].crab_hold == (2., .6)        # = base_node crab_hold_kp / crab_hold_max defaults

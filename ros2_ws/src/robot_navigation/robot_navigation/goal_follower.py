@@ -488,7 +488,9 @@ def main():
             defaults = FollowerConfig()
             for k, v in vars(defaults).items():
                 self.declare_parameter(k, float(v) if isinstance(v, float) else v)
-            for k, v in (('posts_file', ''), ('blocks_file', ''), ('block_layout', ''), ('stall_boost', True),
+            # crab_dodge (2026-12-10, Johnny: Friday Trader): pass_planner.CrabDodge (FRIDAY_V5) on routed legs, cmd_vel
+            # linear.y; needs car.launch allow_crab:=true and event_runner allow_crab_nav. Launch: trader_crab_dodge.
+            for k, v in (('posts_file', ''), ('blocks_file', ''), ('block_layout', ''), ('stall_boost', True), ('crab_dodge', False),
                          ('max_boost_speed', 1.3), ('rate_hz', 20.0), ('global_frame', 'map'), ('log_dir', '~/test_logs')):
                 self.declare_parameter(k, v)
             g = lambda k: self.get_parameter(k).value
@@ -501,6 +503,12 @@ def main():
                 blocks = json.loads(Path(bf).read_text())
             obstacles = field_obstacles(posts, blocks, layout)
             self.follower = Follower(cfg, obstacles)
+            self.dodge = None
+            if g('crab_dodge'):
+                from robot_navigation.pass_planner import CrabDodge
+                self.dodge = CrabDodge(obstacles, posts)
+            self.heat_t0 = None         # crab dodge min_start_t: seconds since this heat's first goal
+            self.last_goal_wall = -math.inf
             # Live tuning on the car (J44, 2026-12-09): `ros2 param set /goal_follower max_lat_accel 1.2` changes the
             # running follower's config (FollowerConfig fields only; a same-type value, applied at the next tick).
             from rcl_interfaces.msg import SetParametersResult
@@ -534,6 +542,8 @@ def main():
             self.create_subscription(SpeedLimit, 'speed_limit', self.on_limit, 10)
             self.create_subscription(Odometry, 'odometry/filtered', self.on_odom, 10)
             self.create_subscription(String, 'drive/status', self.on_status, 10)
+            if self.dodge is not None:
+                self.create_subscription(String, 'perception/tracks', self.on_tracks, 10)
             self.server = ActionServer(self, NavigateToPose, 'navigate_to_pose', execute_callback=self.execute,
                                        goal_callback=lambda _: GoalResponse.ACCEPT,
                                        cancel_callback=lambda _: CancelResponse.ACCEPT,
@@ -557,6 +567,12 @@ def main():
         def on_odom(self, m):
             self.v_meas, self.odom_wall = m.twist.twist.linear.x, time.monotonic()
 
+        def on_tracks(self, m):
+            try:
+                self.dodge.update_tracks(time.monotonic(), json.loads(m.data).get('tracks', []))
+            except (ValueError, AttributeError):
+                pass
+
         def on_status(self, m):
             try:
                 self.status = json.loads(m.data)
@@ -569,6 +585,10 @@ def main():
                 if preempt:
                     self.outcome[id(self.active)] = 'PREEMPTED'
                 self.active = handle
+                now = time.monotonic()
+                if self.heat_t0 is None or now - self.last_goal_wall > 10.:   # a new heat after >10 s without goals
+                    self.heat_t0 = now
+                self.last_goal_wall = now
                 p = handle.request.pose.pose
                 yaw = math.atan2(2 * (p.orientation.w * p.orientation.z + p.orientation.x * p.orientation.y),
                                  1 - 2 * (p.orientation.y ** 2 + p.orientation.z ** 2))
@@ -609,11 +629,11 @@ def main():
         def stop(self):
             self.send(0., 0.)
 
-        def send(self, v, wz):
+        def send(self, v, wz, vy=0.):
             m = TwistStamped()
             m.header.stamp = self.get_clock().now().to_msg()
             m.header.frame_id = 'base_link'
-            m.twist.linear.x, m.twist.angular.z = float(v), float(wz)
+            m.twist.linear.x, m.twist.linear.y, m.twist.angular.z = float(v), float(vy), float(wz)
             self.cmd.publish(m)
 
         def tick(self):
@@ -635,7 +655,17 @@ def main():
                 safety = str(self.status.get('reason', '')).startswith('Safety')
                 v, k, state = self.follower.command((x, y, yaw), self.v_meas, self.speed_limit, now, blocked=safety)
                 v_out = v
-                if self.boost and state == 'DRIVING' and not safety:
+                vy = 0.
+                dodge = None
+                if self.dodge is not None and state == 'DRIVING' and self.follower.goal is not None:
+                    self.last_goal_wall = now
+                    dodge = self.dodge.command(now, now - (self.heat_t0 or now), (x, y, yaw), self.v_meas,
+                                               self.follower.goal, v, self.speed_limit, bool(st.get('safety_stop')))
+                if dodge is not None:
+                    v_out, k, vy = dodge
+                    if self.boost:
+                        self.boost.reset()
+                elif self.boost and state == 'DRIVING' and not safety:
                     v_out = self.boost.update(now, x, y, v)
                 elif self.boost:
                     self.boost.reset()
@@ -644,12 +674,13 @@ def main():
                     self.outcome[id(handle)] = state
                     self.active = None
                 else:
-                    self.send(v_out, v_out * k)
+                    self.send(v_out, v_out * k, vy)
                 g = self.follower.goal or (math.nan, math.nan, None)
                 d = math.hypot(g[0] - x, g[1] - y)
                 self.state_pub.publish(String(data=json.dumps(dict(
                     state=state, goal=[round(g[0], 2), round(g[1], 2)], d=round(d, 2), v=round(v_out, 2),
-                    curvature=round(k, 2), boost=round(self.boost.boost if self.boost else 0., 2)))))
+                    curvature=round(k, 2), boost=round(self.boost.boost if self.boost else 0., 2),
+                    **(dict(crab_vy=round(vy, 3), dodge=self.dodge.pp.state) if self.dodge is not None else {})))))
                 self.log.writerow([round(now - self.t0, 3), state, round(g[0], 3), round(g[1], 3),
                                    None if g[2] is None else round(g[2], 3), round(x, 3), round(y, 3), round(yaw, 3),
                                    round(d, 3), round(self.v_meas, 3), round(v, 3), round(v_out, 3), round(k, 3),
