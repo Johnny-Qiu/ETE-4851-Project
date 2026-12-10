@@ -1,0 +1,85 @@
+t,x,y,yaw,d,throttle,steering,v,clear_ahead,reason,follower,v_ekf
+0.05,0.0,0.0,-0.069,4.472,0.0,0,0.0,2.92,DISARMED — ready for an explicit arm command,DRIVING,0.0
+0.12,0.0,0.0,-0.069,4.472,0.0,0,0.0,2.92,DISARMED — ready for an explicit arm command,DRIVING,0.0
+0.17,0.0,-0.0,-0.069,4.472,0.0,0,0.0,2.92,DISARMED — ready for an explicit arm command,DRIVING,0.0
+0.23,0.003,-0.0,-0.069,4.469,0.0,0,0.0,2.92,DISARMED — ready for an explicit arm command,DRIVING,0.11417268181825754
+0.28,0.011,-0.001,-0.069,4.463,0.0,0,0.0,2.92,DISARMED — ready for an explicit arm command,DRIVING,0.24779223287141888
+0.34,0.031,-0.002,-0.069,4.444,0.0,0,0.0,2.92,DISARMED — ready for an explicit arm command,DRIVING,0.21350072140340864
+0.4,0.048,-0.003,-0.078,4.429,0.0,0,0.0,2.92,DISARMED — ready for an explicit arm command,DRIVING,0.5088789952119617
+0.45,0.098,-0.007,-0.074,4.384,0.718,-0.224,0.767,3.04,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,0.6235185614019954
+0.52,0.13,-0.01,-0.06,4.356,0.718,-0.224,0.767,3.04,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,0.8227667613563195
+0.58,0.199,-0.013,-0.016,4.295,0.718,-0.224,0.767,3.04,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,0.8446416858810987
+0.63,0.235,-0.014,0.006,4.261,0.718,-0.224,0.767,3.04,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,0.9539275904187298
+0.68,0.274,-0.013,0.036,4.226,0.718,-0.224,0.767,3.04,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,0.9949165902991338
+0.73,0.353,-0.009,0.094,4.152,0.718,-0.224,0.767,3.04,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,0.9681828774724667
+0.8,0.394,-0.006,0.13,4.113,0.718,-0.224,0.767,3.04,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.053163241701468
+0.86,0.481,0.007,0.202,4.03,0.718,-0.224,0.767,3.04,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.107035000027535
+0.92,0.523,0.016,0.229,3.988,0.718,-0.224,0.767,3.04,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.093269577261175
+0.98,0.611,0.037,0.301,3.899,0.769,-0.163,1.132,2.0,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.1305265732340901
+1.03,0.654,0.051,0.329,3.854,0.769,-0.163,1.132,2.0,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.1454679247733262
+1.08,0.699,0.066,0.367,3.808,0.769,-0.163,1.132,2.0,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.2009585843597412
+1.14,0.79,0.103,0.434,3.71,0.769,-0.163,1.132,2.0,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.25731783280028
+1.2,0.831,0.123,0.468,3.663,0.769,-0.163,1.132,2.0,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.1170870363586851
+1.25,0.912,0.165,0.538,3.572,0.769,-0.163,1.132,2.0,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.1499527194240804
+1.32,0.953,0.189,0.573,3.525,0.769,-0.163,1.132,2.0,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.2033051031929063
+1.38,1.035,0.244,0.634,3.428,0.769,-0.163,1.132,2.0,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.2507123793006334
+1.43,1.074,0.272,0.66,3.379,0.769,-0.163,1.132,2.0,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.2560505148970584
+1.48,1.113,0.304,0.681,3.331,0.794,0.061,1.158,3.08,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.1626693310788723
+1.54,1.187,0.365,0.71,3.238,0.794,0.061,1.158,3.08,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.2450632844135434
+1.6,1.224,0.396,0.729,3.192,0.794,0.061,1.158,3.08,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.2035702629961158
+1.65,1.296,0.462,0.776,3.099,0.794,0.061,1.158,3.08,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.230940458020444
+1.72,1.331,0.497,0.79,3.053,0.794,0.061,1.158,3.08,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.229824800290327
+1.78,1.401,0.567,0.794,2.961,0.794,0.061,1.158,3.08,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.2268114426412946
+1.83,1.435,0.603,0.795,2.915,0.794,0.061,1.158,3.08,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.2256944736625492
+1.9,1.503,0.673,0.807,2.826,0.794,0.061,1.158,3.08,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.226637961643619
+1.96,1.536,0.709,0.811,2.782,0.745,0.169,1.154,2.56,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.1565852422942546
+2.02,1.601,0.777,0.802,2.697,0.745,0.169,1.154,2.56,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.2108203381450011
+2.08,1.635,0.812,0.802,2.653,0.745,0.169,1.154,2.56,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.2046498687039968
+2.13,1.669,0.846,0.797,2.61,0.745,0.169,1.154,2.56,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.220934279221269
+2.18,1.734,0.914,0.788,2.526,0.745,0.169,1.154,2.56,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.174108813419855
+2.25,1.766,0.947,0.784,2.486,0.745,0.169,1.154,2.56,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.1296907677464263
+2.32,1.83,1.011,0.76,2.405,0.745,0.169,1.154,2.56,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.1291732625713997
+2.37,1.897,1.074,0.755,2.323,0.745,0.169,1.154,2.56,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.1520905491105042
+2.43,1.93,1.105,0.749,2.283,0.745,0.169,1.154,2.56,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.1337500574110675
+2.48,1.962,1.136,0.742,2.244,0.711,0.243,1.075,2.69,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.0775042960099928
+2.53,2.025,1.194,0.723,2.168,0.711,0.243,1.075,2.69,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.0737962080504246
+2.6,2.057,1.223,0.714,2.13,0.711,0.243,1.075,2.69,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.0180643880266986
+2.65,2.121,1.277,0.678,2.056,0.711,0.243,1.075,2.69,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.046189333122515
+2.72,2.154,1.303,0.663,2.018,0.711,0.243,1.075,2.69,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.110259896767747
+2.78,2.22,1.355,0.64,1.943,0.711,0.243,1.075,2.69,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.0118209799666513
+2.83,2.254,1.38,0.621,1.905,0.711,0.243,1.075,2.69,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.076026527810731
+2.89,2.323,1.429,0.591,1.828,0.711,0.243,1.075,2.69,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.052365976632535
+2.96,2.359,1.452,0.572,1.79,0.726,0.26,1.064,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.063780962191797
+3.02,2.431,1.499,0.547,1.712,0.726,0.26,1.064,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.0922991140577085
+3.08,2.467,1.52,0.526,1.674,0.726,0.26,1.064,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.053065788624611
+3.13,2.503,1.541,0.514,1.635,0.726,0.26,1.064,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.0653613784059235
+3.2,2.578,1.583,0.475,1.556,0.726,0.26,1.064,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.048149374381131
+3.25,2.655,1.621,0.451,1.477,0.726,0.26,1.064,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.0670596962574257
+3.32,2.693,1.64,0.435,1.438,0.726,0.26,1.064,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.0875446896175671
+3.38,2.77,1.675,0.412,1.359,0.726,0.26,1.064,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.0453847940776333
+3.43,2.809,1.692,0.398,1.32,0.726,0.26,1.064,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.0654575217700188
+3.5,2.889,1.725,0.363,1.24,0.747,0.253,1.089,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.0882552086866395
+3.56,2.929,1.741,0.345,1.2,0.747,0.253,1.089,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.0262545127479974
+3.62,3.011,1.769,0.311,1.119,0.747,0.253,1.089,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.1101493233191804
+3.68,3.052,1.782,0.297,1.079,0.747,0.253,1.089,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.0475733032327927
+3.73,3.092,1.795,0.286,1.039,0.747,0.253,1.089,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.0932810434628015
+3.78,3.176,1.819,0.258,0.958,0.747,0.253,1.089,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.1153939265991641
+3.83,3.219,1.83,0.235,0.916,0.747,0.253,1.089,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.0974822925653671
+3.88,3.261,1.84,0.22,0.876,0.747,0.253,1.089,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.0546033576028702
+3.93,3.344,1.858,0.198,0.797,0.747,0.253,1.089,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,1.0727293077112123
+4.0,3.382,1.866,0.185,0.761,0.645,0.248,1.012,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,0.9885211332987845
+4.05,3.46,1.88,0.149,0.688,0.645,0.248,1.012,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,0.9696477843645903
+4.12,3.496,1.885,0.135,0.655,0.645,0.248,1.012,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,0.9563228347113063
+4.18,3.568,1.895,0.097,0.588,0.645,0.248,1.012,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,0.9023180879563034
+4.23,3.602,1.898,0.088,0.556,0.645,0.248,1.012,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,0.857637004605465
+4.3,3.669,1.903,0.064,0.496,0.645,0.248,1.012,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,0.8406840480902537
+4.36,3.7,1.905,0.05,0.468,0.645,0.248,1.012,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,0.7464542062835051
+4.42,3.759,1.908,0.022,0.416,0.645,0.248,1.012,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,0.7453626697091165
+4.48,3.787,1.908,0.011,0.391,0.41,0.3,0.693,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,0.6937787595703191
+4.53,3.814,1.909,-0.001,0.368,0.41,0.3,0.693,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,0.6849018412138896
+4.58,3.865,1.908,-0.031,0.325,0.41,0.3,0.693,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,0.58957331403609
+4.65,3.888,1.907,-0.042,0.306,0.41,0.3,0.693,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,0.5404606008318059
+4.72,3.931,1.905,-0.07,0.272,0.41,0.3,0.693,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,0.5012505876343293
+4.78,3.969,1.902,-0.094,0.243,0.41,0.3,0.693,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),DRIVING,0.49461820799456324
+4.83,3.987,1.9,-0.103,0.23,0.41,0.3,0.693,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),SUCCEEDED,0.41535499493011896
+4.9,4.017,1.896,-0.124,0.21,0.41,0.3,0.693,,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),SUCCEEDED,0.3903391473024151

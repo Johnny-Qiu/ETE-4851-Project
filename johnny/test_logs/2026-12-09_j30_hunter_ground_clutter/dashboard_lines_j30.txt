@@ -1,0 +1,335 @@
+19:38:00 START -> Started 3. Evader / Hunter
+19:38:02 | [event3] [INFO] [launch]: All log files can be found below /home/swerve/.ros/log/2026-12-09-19-38-01-940185-swerve-10549
+19:38:02 | [event3] [INFO] [launch]: Default logging verbosity is set to INFO
+19:38:02 | [event3] [INFO] [launch]: All log files can be found below /home/swerve/.ros/log/2026-12-09-19-38-01-942630-swerve-10550
+19:38:02 | [event3] [INFO] [launch]: Default logging verbosity is set to INFO
+19:38:02 | [event3] [INFO] [launch]: All log files can be found below /home/swerve/.ros/log/2026-12-09-19-38-02-093131-swerve-10551
+19:38:02 | [event3] [INFO] [launch]: Default logging verbosity is set to INFO
+19:38:02 | [event3] [INFO] [base_node-1]: process started with pid [10563]
+19:38:02 | [event3] [INFO] [static_transform_publisher-2]: process started with pid [10564]
+19:38:02 | [event3] [INFO] [ekf_node-3]: process started with pid [10565]
+19:38:02 | [event3] [INFO] [static_transform_publisher-1]: process started with pid [10566]
+19:38:02 | [event3] [INFO] [tracker_node-2]: process started with pid [10567]
+19:38:02 | [event3] [INFO] [game_adapter-3]: process started with pid [10568]
+19:38:02 | [event3] [INFO] [beeper_node-4]: process started with pid [10569]
+19:38:02 | [event3] [static_transform_publisher-2] [INFO] [1796873882.388965718] [static_transform_publisher_Iw9YQc7VappAfz8Z]: Spinning until stopped - publishing transform
+19:38:02 | [event3] [static_transform_publisher-2] translation: ('0.000000', '0.000000', '0.000000')
+19:38:02 | [event3] [static_transform_publisher-2] rotation: ('0.000000', '0.000000', '0.000000', '1.000000')
+19:38:02 | [event3] [static_transform_publisher-2] from 'base_link' to 'imu_link'
+19:38:02 | [event3] [INFO] [goal_follower-1]: process started with pid [10625]
+19:38:02 | [event3] [INFO] [map_server-2]: process started with pid [10626]
+19:38:02 | [event3] [INFO] [planner_server-3]: process started with pid [10629]
+19:38:02 | [event3] [INFO] [lifecycle_manager-4]: process started with pid [10630]
+19:38:02 | [event3] [INFO] [event_runner-5]: process started with pid [10631]
+19:38:03 | [event3] [planner_server-3] [INFO] [1796873883.205361709] [planner_server]:
+19:38:03 | [event3] [planner_server-3] 	planner_server lifecycle node launched.
+19:38:03 | [event3] [planner_server-3] 	Waiting on external lifecycle transitions to activate
+19:38:03 | [event3] [planner_server-3] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+19:38:03 | [event3] [planner_server-3] [INFO] [1796873883.229446393] [planner_server]: Creating
+19:38:03 | [event3] [planner_server-3] [INFO] [1796873883.354355986] [global_costmap.global_costmap]:
+19:38:03 | [event3] [planner_server-3] 	global_costmap lifecycle node launched.
+19:38:03 | [event3] [planner_server-3] 	Waiting on external lifecycle transitions to activate
+19:38:03 | [event3] [planner_server-3] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+19:38:03 | [event3] [planner_server-3] [INFO] [1796873883.355054984] [global_costmap.global_costmap]: Creating Costmap
+19:38:03 | [event3] [static_transform_publisher-1] [INFO] [1796873883.607587312] [map_to_odom_start_pose]: Spinning until stopped - publishing transform
+19:38:03 | [event3] [static_transform_publisher-1] translation: ('0.000000', '0.000000', '0.000000')
+19:38:03 | [event3] [static_transform_publisher-1] rotation: ('0.000000', '0.000000', '0.000000', '1.000000')
+19:38:03 | [event3] [static_transform_publisher-1] from 'map' to 'odom'
+19:38:03 | [event3] [map_server-2] [INFO] [1796873883.755471443] [map_server]:
+19:38:03 | [event3] [map_server-2] 	map_server lifecycle node launched.
+19:38:03 | [event3] [map_server-2] 	Waiting on external lifecycle transitions to activate
+19:38:03 | [event3] [map_server-2] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+19:38:03 | [event3] [map_server-2] [INFO] [1796873883.765229420] [map_server]: Creating
+19:38:04 | [event3] [lifecycle_manager-4] [INFO] [1796873884.151608542] [navigation_lifecycle]: Creating
+19:38:04 | [event3] [lifecycle_manager-4] [INFO] [1796873884.158270637] [navigation_lifecycle]: [34m[1mCreating and initializing lifecycle publishers[0m[0m
+19:38:04 | [event3] [lifecycle_manager-4] [INFO] [1796873884.183138449] [navigation_lifecycle]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+19:38:04 | [event3] [lifecycle_manager-4] [INFO] [1796873884.339775300] [navigation_lifecycle]: [34m[1mCreating and initializing lifecycle service servers[0m[0m
+19:38:04 | [event3] [lifecycle_manager-4] [INFO] [1796873884.557838728] [navigation_lifecycle]: [34m[1mStarting managed nodes bringup...[0m[0m
+19:38:04 | [event3] [lifecycle_manager-4] [INFO] [1796873884.557959931] [navigation_lifecycle]: [34m[1mConfiguring map_server[0m[0m
+19:38:04 | [event3] [map_server-2] [INFO] [1796873884.573405469] [map_server]: Configuring
+19:38:04 | [event3] [map_server-2] [INFO] [1796873884.573573913] [map_io]: Loading yaml file: /home/swerve/ETE-4851-Project/simulation/coppeliasim/maps/events34_geofence.yaml
+19:38:04 | [event3] [map_server-2] [INFO] [1796873884.573939245] [map_io]: resolution: 0.05
+19:38:04 | [event3] [map_server-2] [INFO] [1796873884.574244226] [map_io]: origin[0]: -16
+19:38:04 | [event3] [map_server-2] [INFO] [1796873884.574255911] [map_io]: origin[1]: -16
+19:38:04 | [event3] [map_server-2] [INFO] [1796873884.574260374] [map_io]: origin[2]: 0
+19:38:04 | [event3] [map_server-2] [INFO] [1796873884.574266911] [map_io]: free_thresh: 0.196
+19:38:04 | [event3] [map_server-2] [INFO] [1796873884.574271633] [map_io]: occupied_thresh: 0.65
+19:38:04 | [event3] [map_server-2] [INFO] [1796873884.574279744] [map_io]: mode: trinary
+19:38:04 | [event3] [map_server-2] [INFO] [1796873884.574285726] [map_io]: negate: 0
+19:38:04 | [event3] [map_server-2] [INFO] [1796873884.574849428] [map_io]: Loading image_file: /home/swerve/ETE-4851-Project/simulation/coppeliasim/maps/events34_geofence.pgm
+19:38:04 | [event3] [map_server-2] [INFO] [1796873884.645063114] [map_io]: Read map /home/swerve/ETE-4851-Project/simulation/coppeliasim/maps/events34_geofence.pgm: 640 X 640 map @ 0.05 m/cell
+19:38:05 | [event3] [lifecycle_manager-4] [INFO] [1796873884.898092459] [navigation_lifecycle]: [34m[1mConfiguring planner_server[0m[0m
+19:38:05 | [event3] [planner_server-3] [INFO] [1796873884.904984702] [planner_server]: Configuring
+19:38:05 | [event3] [planner_server-3] [INFO] [1796873884.905097998] [global_costmap.global_costmap]: Configuring
+19:38:05 | [event3] [planner_server-3] [INFO] [1796873885.372395891] [global_costmap.global_costmap]: Using plugin "static_layer"
+19:38:05 | [event3] [planner_server-3] [INFO] [1796873885.440351508] [global_costmap.global_costmap]: Subscribing to the map topic (/map) with transient local durability
+19:38:05 | [event3] [planner_server-3] [INFO] [1796873885.469775253] [global_costmap.global_costmap]: Initialized plugin "static_layer"
+19:38:05 | [event3] [planner_server-3] [INFO] [1796873885.470007993] [global_costmap.global_costmap]: Using plugin "obstacle_layer"
+19:38:05 | [event3] [planner_server-3] [INFO] [1796873885.470319918] [global_costmap.global_costmap]: Subscribed to Topics: scan
+19:38:05 | [event3] [planner_server-3] [INFO] [1796873885.573971691] [global_costmap.global_costmap]: Initialized plugin "obstacle_layer"
+19:38:05 | [event3] [planner_server-3] [INFO] [1796873885.574051043] [global_costmap.global_costmap]: Using plugin "inflation_layer"
+19:38:05 | [event3] [planner_server-3] [INFO] [1796873885.574329357] [global_costmap.global_costmap]: Initialized plugin "inflation_layer"
+19:38:06 | [event3] [tracker_node-2] [INFO] [1796873886.168797171] [lidar_tracker]: tracking in map, 4 known posts, max_range 12.0 m, field gate +-15.24 m
+19:38:06 | [event3] [planner_server-3] [INFO] [1796873886.209763982] [planner_server]: Created global planner plugin GridBased of type nav2_navfn_planner::NavfnPlanner
+19:38:06 | [event3] [planner_server-3] [INFO] [1796873886.209861259] [planner_server]: Configuring plugin GridBased of type NavfnPlanner
+19:38:06 | [event3] [planner_server-3] [INFO] [1796873886.210094037] [planner_server]: Planner Server has GridBased  planners available.
+19:38:06 | [event3] [tracker_node-2] [WARN] [1796873886.227381847] [lidar_tracker]: no TF map <- base_link <- laser: "base_link" passed to lookupTransform argument target_frame does not exist.
+19:38:06 | [event3] [lifecycle_manager-4] [INFO] [1796873886.624408666] [navigation_lifecycle]: [34m[1mActivating map_server[0m[0m
+19:38:06 | [event3] [map_server-2] [INFO] [1796873886.629660561] [map_server]: Activating
+19:38:06 | [event3] [map_server-2] [INFO] [1796873886.633971496] [map_server]: Creating bond (map_server) to lifecycle manager.
+19:38:06 | [event3] [planner_server-3] [INFO] [1796873886.637640098] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 640 X 640 at 0.050000 m/pix
+19:38:06 | [event3] [planner_server-3] [WARN] [1796873886.637762116] [global_costmap.global_costmap]: StaticLayer: Costmap origin coordinates are not perfectly aligned with the resolution. This may cause misalignment aliasing between rolling and non-rolling costmaps.
+19:38:06 | [event3] [planner_server-3] Map origin: (-16, -16) | Resolution: 0
+19:38:07 | [event3] [lifecycle_manager-4] [INFO] [1796873886.946237590] [navigation_lifecycle]: Server map_server connected with bond.
+19:38:07 | [event3] [lifecycle_manager-4] [INFO] [1796873886.946391274] [navigation_lifecycle]: [34m[1mActivating planner_server[0m[0m
+19:38:07 | [event3] [planner_server-3] [INFO] [1796873886.953809498] [planner_server]: Activating
+19:38:07 | [event3] [planner_server-3] [INFO] [1796873886.954095701] [global_costmap.global_costmap]: Activating
+19:38:07 | [event3] [planner_server-3] [INFO] [1796873886.954120830] [global_costmap.global_costmap]: Checking transform
+19:38:07 | [event3] [planner_server-3] [INFO] [1796873886.954190886] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Could not find a connection between 'map' and 'base_link' because they are not part of the same tree.Tf has two or more unconnected trees.
+19:38:07 | [event3] [beeper_node-4] [INFO] [1796873887.388531820] [beeper]: beeper on gpiochip0 GPIO17 (active high)
+19:38:07 | [event3] [planner_server-3] [INFO] [1796873887.456862399] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Could not find a connection between 'map' and 'base_link' because they are not part of the same tree.Tf has two or more unconnected trees.
+19:38:08 | [event3] [planner_server-3] [INFO] [1796873887.954320814] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Could not find a connection between 'map' and 'base_link' because they are not part of the same tree.Tf has two or more unconnected trees.
+19:38:08 | [event3] [base_node-1] [WARN] [1796873888.045718264] [base_node]: odometry uses E1 (drive_setup odom_encoder), sign +1: no slip check
+19:38:08 | [event3] [goal_follower-1] [INFO] [1796873888.335276875] [goal_follower]: goal follower: 8 planning obstacles (block layout ccw), max 1.2 m/s, plan radius 0.7 m, log /home/swerve/test_logs/goal_follower_20261209_193808.csv
+19:38:08 | [event3] [base_node-1] [INFO] [1796873888.376145889] [base_node]: base_node: grass, top 1.51 m/s, min radius 0.397 m, safety True, hold False
+19:38:08 | [event3] [planner_server-3] [INFO] [1796873888.454269000] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Could not find a connection between 'map' and 'base_link' because they are not part of the same tree.Tf has two or more unconnected trees.
+19:38:08 | [event3] [game_adapter-3] [INFO] [1796873888.493001409] [game_adapter]: game adapter: 4 posts; waiting for /game/start
+19:38:08 | [event3] [game_adapter-3] [WARN] [1796873888.509165981] [game_adapter]: post fit: no TF: "odom" passed to lookupTransform argument target_frame does not exist.
+19:38:08 | [event3] [planner_server-3] [INFO] [1796873888.954269502] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Could not find a connection between 'map' and 'base_link' because they are not part of the same tree.Tf has two or more unconnected trees.
+19:38:09 | [event3] [planner_server-3] [INFO] [1796873889.454253800] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Could not find a connection between 'map' and 'base_link' because they are not part of the same tree.Tf has two or more unconnected trees.
+19:38:09 | [event3]   1 s: waiting for EKF /odometry/filtered, LiDAR /scan, game adapter, global costmap (LOS, geofence), event_runner node, beeper node
+19:38:09 | [event3] [planner_server-3] [INFO] [1796873889.954440504] [global_costmap.global_costmap]: start
+19:38:10 | [event3] [planner_server-3] [INFO] [1796873890.209215438] [planner_server]: Activating plugin GridBased of type NavfnPlanner
+19:38:10 | [event3] [planner_server-3] [INFO] [1796873890.216833402] [planner_server]: Creating bond (planner_server) to lifecycle manager.
+19:38:10 | [event3] [lifecycle_manager-4] [INFO] [1796873890.481509405] [navigation_lifecycle]: Server planner_server connected with bond.
+19:38:10 | [event3] [lifecycle_manager-4] [INFO] [1796873890.481583664] [navigation_lifecycle]: [34m[1mManaged nodes are active[0m[0m
+19:38:10 | [event3] [lifecycle_manager-4] [INFO] [1796873890.481657812] [navigation_lifecycle]: [34m[1mCreating bond timer...[0m[0m
+19:38:12 | [event3]   OK   base node (drive/status)         disarmed FW9 clear_ahead 2.98
+19:38:12 | [event3]   OK   EKF /odometry/filtered           24 Hz
+19:38:12 | [event3]   OK   TF map -> base_link              (+0.00, +0.00) m, +0 deg, age 0.02 s
+19:38:12 | [event3]   OK   LiDAR /scan                      11 Hz
+19:38:12 | [event3]   OK   tracker perception/tracks        18 tracks
+19:38:12 | [event3]   OK   game adapter                     25 Hz
+19:38:12 | [event3]   OK   navigate_to_pose server
+19:38:12 | [event3]   OK   global costmap (LOS, geofence)   received
+19:38:12 | [event3]   OK   event_runner node
+19:38:12 | [event3]   OK   beeper node
+19:38:12 | [event3]   OK   CPU load per core (1 min)        0.72
+19:38:12 | [event3] READY after 3 s of checking. Start the game (GO) at the referee signal.
+19:39:47 GO -> GO sent: game_go.py arms and starts the game
+19:39:53 | [game_go] arm: (True, 'Arming at zero throttle')
+19:39:53 | [event3] [game_adapter-3] [INFO] [1796873993.132802823] [game_adapter]: started at 1796873993.132
+19:39:53 | [game_go] referee start: (True, 'started at 1796873993.132')
+19:39:53 | [game_go] GO at 1796873993.134 (wall); run log /home/swerve/logs/game_go_20261209_193953.jsonl
+19:39:53 | [event3] [map_server-2] [INFO] [1796873993.171652084] [map_server]: Handling LoadMap request
+19:39:53 | [event3] [map_server-2] [INFO] [1796873993.171726825] [map_io]: Loading yaml file: /home/swerve/ETE-4851-Project/simulation/coppeliasim/maps/events34_geofence.yaml
+19:39:53 | [event3] [map_server-2] [INFO] [1796873993.171909176] [map_io]: resolution: 0.05
+19:39:53 | [event3] [map_server-2] [INFO] [1796873993.171943491] [map_io]: origin[0]: -16
+19:39:53 | [event3] [map_server-2] [INFO] [1796873993.171948010] [map_io]: origin[1]: -16
+19:39:53 | [event3] [map_server-2] [INFO] [1796873993.171951510] [map_io]: origin[2]: 0
+19:39:53 | [event3] [map_server-2] [INFO] [1796873993.171955621] [map_io]: free_thresh: 0.196
+19:39:53 | [event3] [map_server-2] [INFO] [1796873993.171959250] [map_io]: occupied_thresh: 0.65
+19:39:53 | [event3] [map_server-2] [INFO] [1796873993.171962676] [map_io]: mode: trinary
+19:39:53 | [event3] [map_server-2] [INFO] [1796873993.171965972] [map_io]: negate: 0
+19:39:53 | [event3] [map_server-2] [INFO] [1796873993.171981806] [map_io]: Loading image_file: /home/swerve/ETE-4851-Project/simulation/coppeliasim/maps/events34_geofence.pgm
+19:39:53 | [event3] [map_server-2] [INFO] [1796873993.182756966] [map_io]: Read map /home/swerve/ETE-4851-Project/simulation/coppeliasim/maps/events34_geofence.pgm: 640 X 640 map @ 0.05 m/cell
+19:39:53 | [game_go]    0.1s  START  goal None  shots 0  result -  | follower - d -  | base DISARMED — ready for an explicit arm command clear 2.96
+19:39:58 | [game_go]    5.2s  START  goal None  shots 0  result -  | follower - d -  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.91
+19:40:03 | [game_go]   10.3s  START  goal None  shots 0  result -  | follower - d -  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.91
+19:40:08 | [game_go]   15.3s  START  goal None  shots 0  result -  | follower - d -  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.91
+19:40:13 | [game_go]   20.4s  START  goal None  shots 0  result -  | follower - d -  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.9
+19:40:18 | [game_go]   25.4s  START  goal None  shots 0  result -  | follower - d -  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.91
+19:40:23 | [game_go]   30.5s  START  goal None  shots 0  result -  | follower - d -  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.91
+19:40:28 | [game_go]   35.5s  START  goal None  shots 0  result -  | follower - d -  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.91
+19:40:33 | [game_go]   40.6s  START  goal None  shots 0  result -  | follower - d -  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.9
+19:40:38 | [game_go]   45.6s  START  goal None  shots 0  result -  | follower - d -  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.9
+19:40:43 | [game_go]   50.7s  START  goal None  shots 0  result -  | follower - d -  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.9
+19:40:49 | [game_go]   55.8s  START  goal None  shots 0  result -  | follower - d -  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.9
+19:40:54 | [game_go]   60.8s  START  goal None  shots 0  result -  | follower - d -  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.9
+19:40:56 | [event3] [goal_follower-1] [INFO] [1796874056.175290330] [goal_follower]: goal (1.95, 2.37, 51 deg)
+19:40:56 | [game_go]   63.1s  INTERCEPT  goal [1.9495127669414765, 2.3670327031258624, 0.881823677625471]  shots 0  result -  | follower DRIVING d 3.07  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.9
+19:40:57 | [event3] [goal_follower-1] [INFO] [1796874057.173280170] [goal_follower]: goal (10.38, 0.59, 3 deg)
+19:40:57 | [event3] [goal_follower-1] [WARN] [1796874057.187143619] [goal_follower]: goal ended: PREEMPTED
+19:40:58 | [event3] [goal_follower-1] [INFO] [1796874058.213618929] [goal_follower]: goal (2.66, 0.48, 4 deg)
+19:40:58 | [event3] [goal_follower-1] [WARN] [1796874058.223321185] [goal_follower]: goal ended: PREEMPTED
+19:40:58 | [game_go]   65.7s  REACQUIRE  goal [0.528, -1.8621999999999996, -1.8514178151404153]  shots 0  result -  | follower DRIVING d 1.3  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 9.41
+19:40:59 | [game_go]   65.9s  INTERCEPT  goal [-0.5205113295544906, -7.366585380654678, -1.8300287522467826]  shots 0  result -  | follower DRIVING d 1.12  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear None
+19:40:59 | [event3] [goal_follower-1] [INFO] [1796874059.255611741] [goal_follower]: goal (3.55, 4.36, 63 deg)
+19:40:59 | [event3] [goal_follower-1] [WARN] [1796874059.266905252] [goal_follower]: goal ended: PREEMPTED
+19:41:00 | [event3] [goal_follower-1] [INFO] [1796874060.254664430] [goal_follower]: goal (2.02, 6.79, 93 deg)
+19:41:00 | [event3] [goal_follower-1] [WARN] [1796874060.255736224] [goal_follower]: goal ended: PREEMPTED
+19:41:01 | [event3] [goal_follower-1] [INFO] [1796874061.252997103] [goal_follower]: goal (4.45, 2.27, 24 deg)
+19:41:01 | [event3] [goal_follower-1] [WARN] [1796874061.259284218] [goal_follower]: goal ended: PREEMPTED
+19:41:02 | [event3] [goal_follower-1] [INFO] [1796874062.298580536] [goal_follower]: goal (2.24, 2.85, 73 deg)
+19:41:02 | [event3] [goal_follower-1] [WARN] [1796874062.300113885] [goal_follower]: goal ended: PREEMPTED
+19:41:03 | [event3] [goal_follower-1] [INFO] [1796874063.293264181] [goal_follower]: goal (2.23, 0.91, -91 deg)
+19:41:03 | [event3] [goal_follower-1] [WARN] [1796874063.297085691] [goal_follower]: goal ended: PREEMPTED
+19:41:03 | [game_go]   70.6s  REACQUIRE  goal [0.0, 0.0, -2.298036049982686]  shots 0  result -  | follower DRIVING d 1.73  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 7.69
+19:41:03 | [game_go]   70.7s  INTERCEPT  goal [3.4624894869859957, 4.700932957393221, 1.0592288870636064]  shots 0  result -  | follower DRIVING d 1.75  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 7.69
+19:41:04 | [event3] [goal_follower-1] [INFO] [1796874064.296060492] [goal_follower]: goal (-1.11, 5.17, 145 deg)
+19:41:04 | [event3] [goal_follower-1] [WARN] [1796874064.309565572] [goal_follower]: goal ended: PREEMPTED
+19:41:05 | [event3] [goal_follower-1] [INFO] [1796874065.338882395] [goal_follower]: goal (0.36, 7.50, 113 deg)
+19:41:05 | [event3] [goal_follower-1] [WARN] [1796874065.340083522] [goal_follower]: goal ended: PREEMPTED
+19:41:06 | [event3] [goal_follower-1] [INFO] [1796874066.373906094] [goal_follower]: goal (-0.81, 6.70, 130 deg)
+19:41:06 | [event3] [goal_follower-1] [WARN] [1796874066.381497095] [goal_follower]: goal ended: PREEMPTED
+19:41:07 | [event3] [goal_follower-1] [INFO] [1796874067.412534026] [goal_follower]: goal (3.89, 7.08, 39 deg)
+19:41:07 | [event3] [goal_follower-1] [WARN] [1796874067.420713692] [goal_follower]: goal ended: PREEMPTED
+19:41:08 | [event3] [goal_follower-1] [INFO] [1796874068.456798444] [goal_follower]: goal (0.00, 0.00, -99 deg)
+19:41:08 | [event3] [goal_follower-1] [WARN] [1796874068.471784002] [goal_follower]: goal ended: PREEMPTED
+19:41:08 | [game_go]   75.8s  INTERCEPT  goal [0.5907060988505538, 7.112558353138894, 1.9208316372784067]  shots 0  result -  | follower DRIVING d 5.58  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 6.54
+19:41:09 | [event3] [goal_follower-1] [INFO] [1796874069.496706077] [goal_follower]: goal (3.24, 9.67, 66 deg)
+19:41:09 | [event3] [goal_follower-1] [WARN] [1796874069.511684394] [goal_follower]: goal ended: PREEMPTED
+19:41:10 | [event3] [goal_follower-1] [INFO] [1796874070.496703562] [goal_follower]: goal (0.00, 0.00, -108 deg)
+19:41:10 | [event3] [goal_follower-1] [WARN] [1796874070.499914870] [goal_follower]: goal ended: PREEMPTED
+19:41:12 | [event3] [goal_follower-1] [INFO] [1796874071.536969620] [goal_follower]: goal (3.69, 3.21, -57 deg)
+19:41:12 | [event3] [goal_follower-1] [WARN] [1796874071.538658746] [goal_follower]: goal ended: PREEMPTED
+19:41:13 | [event3] [goal_follower-1] [INFO] [1796874072.533958779] [goal_follower]: goal (3.99, 3.34, -57 deg)
+19:41:13 | [event3] [goal_follower-1] [WARN] [1796874072.539117564] [goal_follower]: goal ended: PREEMPTED
+19:41:14 | [event3] [goal_follower-1] [INFO] [1796874073.535386539] [goal_follower]: goal (2.20, 4.64, -147 deg)
+19:41:14 | [event3] [goal_follower-1] [WARN] [1796874073.536667240] [goal_follower]: goal ended: PREEMPTED
+19:41:14 | [game_go]   80.8s  INTERCEPT  goal [1.947780464361029, 4.504089549318613, -2.8156477984608945]  shots 0  result -  | follower DRIVING d 1.23  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.35
+19:41:15 | [event3] [goal_follower-1] [INFO] [1796874074.572725383] [goal_follower]: goal (2.50, 4.95, 171 deg)
+19:41:15 | [event3] [goal_follower-1] [WARN] [1796874074.587277089] [goal_follower]: goal ended: PREEMPTED
+19:41:15 | [game_go]   81.8s  REACQUIRE  goal [2.8580831399523725, 4.7048700080304116, -3.086966483847541]  shots 0  result -  | follower DRIVING d 1.08  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear None
+19:41:15 | [game_go]   82.2s  INTERCEPT  goal [-0.827440400198032, 3.1732904075449397, -2.816617021034557]  shots 0  result -  | follower DRIVING d 1.18  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear None
+19:41:16 | [event3] [goal_follower-1] [INFO] [1796874075.574127847] [goal_follower]: goal (-0.83, 3.17, -161 deg)
+19:41:16 | [event3] [goal_follower-1] [WARN] [1796874075.583097603] [goal_follower]: goal ended: PREEMPTED
+19:41:16 | [game_go]   82.5s  REACQUIRE  goal [-0.827440400198032, 3.1732904075449397, -2.816617021034557]  shots 0  result -  | follower DRIVING d 1.23  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear None
+19:41:16 | [game_go]   82.6s  INTERCEPT  goal [8.60432401051007, 2.660995330629804, -0.38313833894373056]  shots 0  result -  | follower DRIVING d 4.77  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear None
+19:41:16 | [game_go]   82.7s  REACQUIRE  goal [8.60432401051007, 2.660995330629804, -0.38313833894373056]  shots 0  result -  | follower DRIVING d 4.8  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear None
+19:41:16 | [game_go]   82.8s  INTERCEPT  goal [0.0, 0.0, -2.2543723208496926]  shots 0  result -  | follower DRIVING d 4.81  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 5.89
+19:41:17 | [event3] [goal_follower-1] [INFO] [1796874076.575270200] [goal_follower]: goal (6.27, 3.67, -21 deg)
+19:41:17 | [event3] [goal_follower-1] [WARN] [1796874076.577515806] [goal_follower]: goal ended: PREEMPTED
+19:41:18 | [event3] [goal_follower-1] [INFO] [1796874077.577102793] [goal_follower]: goal (2.67, 4.04, -175 deg)
+19:41:18 | [event3] [goal_follower-1] [WARN] [1796874077.580166767] [goal_follower]: goal ended: PREEMPTED
+19:41:19 | [event3] [goal_follower-1] [INFO] [1796874078.613193529] [goal_follower]: goal (5.70, 7.93, 78 deg)
+19:41:19 | [event3] [goal_follower-1] [WARN] [1796874078.620602011] [goal_follower]: goal ended: PREEMPTED
+19:41:20 | [event3] [goal_follower-1] [INFO] [1796874079.614019883] [goal_follower]: goal (4.24, 3.38, -153 deg)
+19:41:20 | [event3] [goal_follower-1] [WARN] [1796874079.631183195] [goal_follower]: goal ended: PREEMPTED
+19:41:21 | [event3] [goal_follower-1] [INFO] [1796874080.659291302] [goal_follower]: goal (4.33, 2.95, -145 deg)
+19:41:21 | [event3] [goal_follower-1] [WARN] [1796874080.665578102] [goal_follower]: goal ended: PREEMPTED
+19:41:21 | [game_go]   87.8s  INTERCEPT  goal [4.854336010380051, 2.961201256770172, -2.3129971738101918]  shots 0  result -  | follower DRIVING d 1.39  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 3.82
+19:41:22 | [event3] [goal_follower-1] [INFO] [1796874081.697344218] [goal_follower]: goal (5.67, 3.62, -121 deg)
+19:41:22 | [event3] [goal_follower-1] [WARN] [1796874081.698387494] [goal_follower]: goal ended: PREEMPTED
+19:41:23 | [event3] [goal_follower-1] [INFO] [1796874082.697200835] [goal_follower]: goal (6.01, 3.30, -63 deg)
+19:41:23 | [event3] [goal_follower-1] [WARN] [1796874082.698236573] [goal_follower]: goal ended: PREEMPTED
+19:41:24 | [event3] [goal_follower-1] [INFO] [1796874083.736368916] [goal_follower]: goal (5.88, 2.89, -89 deg)
+19:41:24 | [event3] [goal_follower-1] [WARN] [1796874083.750898956] [goal_follower]: goal ended: PREEMPTED
+19:41:25 | [event3] [goal_follower-1] [INFO] [1796874084.775000683] [goal_follower]: goal (7.32, 8.86, 74 deg)
+19:41:25 | [event3] [goal_follower-1] [WARN] [1796874084.780523596] [goal_follower]: goal ended: PREEMPTED
+19:41:26 | [event3] [goal_follower-1] [INFO] [1796874085.815723354] [goal_follower]: goal (8.51, 6.95, 41 deg)
+19:41:26 | [event3] [goal_follower-1] [WARN] [1796874085.823208225] [goal_follower]: goal ended: PREEMPTED
+19:41:26 | [game_go]   92.9s  INTERCEPT  goal [5.460173210527095, 8.261446670806148, 1.7577905960624987]  shots 0  result -  | follower DRIVING d 3.05  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear None
+19:41:27 | [event3] [goal_follower-1] [INFO] [1796874086.837202958] [goal_follower]: goal (8.44, 8.37, 51 deg)
+19:41:27 | [event3] [goal_follower-1] [WARN] [1796874086.846704139] [goal_follower]: goal ended: PREEMPTED
+19:41:27 | [game_go]   94.3s  REACQUIRE  goal [10.448540001167808, -0.5736403296740987, -1.0179766630560594]  shots 0  result -  | follower DRIVING d 3.18  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear None
+19:41:27 | [game_go]   94.4s  INTERCEPT  goal [6.245519309673607, 3.904504351680489, -1.7719177468639717]  shots 0  result -  | follower DRIVING d 3.13  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear None
+19:41:28 | [event3] [goal_follower-1] [INFO] [1796874087.853630796] [goal_follower]: goal (7.33, 7.49, 72 deg)
+19:41:28 | [event3] [goal_follower-1] [WARN] [1796874087.859059339] [goal_follower]: goal ended: PREEMPTED
+19:41:29 | [event3] [goal_follower-1] [INFO] [1796874088.838873281] [goal_follower]: goal (9.39, 6.88, 20 deg)
+19:41:29 | [event3] [goal_follower-1] [WARN] [1796874088.841968477] [goal_follower]: goal ended: PREEMPTED
+19:41:29 | [game_go]   95.9s  REACQUIRE  goal [0.0, 0.0, -2.4334109933257446]  shots 0  result -  | follower DRIVING d 2.56  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear None
+19:41:29 | [game_go]   96.0s  INTERCEPT  goal [0.0, 0.0, -2.4334109933257446]  shots 0  result -  | follower DRIVING d 2.61  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear None
+19:41:29 | [game_go]   96.1s  REACQUIRE  goal [0.0, 0.0, -2.4334109933257446]  shots 0  result -  | follower DRIVING d 2.64  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear None
+19:41:29 | [game_go]   96.2s  INTERCEPT  goal [5.784389900027124, 6.157590521105195, 2.986346922819097]  shots 0  result -  | follower DRIVING d 2.67  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear None
+19:41:30 | [event3] [goal_follower-1] [INFO] [1796874089.863572063] [goal_follower]: goal (12.39, 8.18, 22 deg)
+19:41:30 | [event3] [goal_follower-1] [WARN] [1796874089.875801460] [goal_follower]: goal ended: PREEMPTED
+19:41:31 | [event3] [goal_follower-1] [INFO] [1796874090.873360380] [goal_follower]: goal (6.55, 2.92, -93 deg)
+19:41:31 | [event3] [goal_follower-1] [WARN] [1796874090.887330125] [goal_follower]: goal ended: PREEMPTED
+19:41:32 | [event3] [goal_follower-1] [INFO] [1796874091.899311956] [goal_follower]: goal (10.24, 5.24, -11 deg)
+19:41:32 | [event3] [goal_follower-1] [WARN] [1796874091.912411647] [goal_follower]: goal ended: PREEMPTED
+19:41:32 | [event3] [event_runner-5] [WARN] [1796874092.044790802] [event_runner]: Navigation ended with status 5
+19:41:33 | [event3] [goal_follower-1] [INFO] [1796874092.918214048] [goal_follower]: goal (6.52, 6.86, 121 deg)
+19:41:34 | [event3] [goal_follower-1] [INFO] [1796874093.905816621] [goal_follower]: goal (5.67, 3.01, -123 deg)
+19:41:34 | [event3] [goal_follower-1] [WARN] [1796874093.916264559] [goal_follower]: goal ended: PREEMPTED
+19:41:34 | [game_go]  101.3s  INTERCEPT  goal [7.024455557799644, -0.8308560308592408, -1.654028667594708]  shots 0  result -  | follower DRIVING d 2.96  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 10.63
+19:41:35 | [event3] [goal_follower-1] [INFO] [1796874094.945273221] [goal_follower]: goal (6.09, 5.44, 171 deg)
+19:41:35 | [event3] [goal_follower-1] [WARN] [1796874094.958612801] [goal_follower]: goal ended: PREEMPTED
+19:41:36 | [event3] [goal_follower-1] [INFO] [1796874095.976785636] [goal_follower]: goal (6.25, 5.38, 166 deg)
+19:41:36 | [event3] [goal_follower-1] [WARN] [1796874095.981736347] [goal_follower]: goal ended: PREEMPTED
+19:41:37 | [event3] [goal_follower-1] [INFO] [1796874096.991031684] [goal_follower]: goal (7.96, 4.04, -94 deg)
+19:41:37 | [event3] [goal_follower-1] [WARN] [1796874096.997605817] [goal_follower]: goal ended: PREEMPTED
+19:41:38 | [event3] [goal_follower-1] [INFO] [1796874098.019574533] [goal_follower]: goal (12.04, 4.81, -6 deg)
+19:41:38 | [event3] [goal_follower-1] [WARN] [1796874098.023908948] [goal_follower]: goal ended: PREEMPTED
+19:41:38 | [game_go]  105.4s  REACQUIRE  goal [10.579397787066577, 6.999150854268958, 0.5618577282051351]  shots 0  result -  | follower DRIVING d 3.82  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.6
+19:41:38 | [game_go]  105.5s  INTERCEPT  goal [3.0416754055382027, 3.742983407842334, -2.7904131645605625]  shots 0  result -  | follower DRIVING d 3.82  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.6
+19:41:39 | [game_go]  105.9s  REACQUIRE  goal [9.344800000000001, 8.610000000000001, 1.2481824317132002]  shots 0  result -  | follower DRIVING d 3.74  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear None
+19:41:39 | [event3] [goal_follower-1] [INFO] [1796874099.030448163] [goal_follower]: goal (9.34, 8.61, 72 deg)
+19:41:39 | [event3] [goal_follower-1] [WARN] [1796874099.055332809] [goal_follower]: goal ended: PREEMPTED
+19:41:39 | [game_go]  106.0s  INTERCEPT  goal [9.344800000000001, 8.610000000000001, 1.2481824317132002]  shots 0  result -  | follower DRIVING d 3.0  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear None
+19:41:40 | [event3] [goal_follower-1] [INFO] [1796874100.042308458] [goal_follower]: goal (12.54, 4.81, -16 deg)
+19:41:40 | [event3] [goal_follower-1] [WARN] [1796874100.050684531] [goal_follower]: goal ended: PREEMPTED
+19:41:41 | [event3] [goal_follower-1] [INFO] [1796874101.075828406] [goal_follower]: goal (8.33, 5.99, 169 deg)
+19:41:41 | [event3] [goal_follower-1] [WARN] [1796874101.087513805] [goal_follower]: goal ended: PREEMPTED
+19:41:42 | [event3] [goal_follower-1] [INFO] [1796874102.095350350] [goal_follower]: goal (8.84, 4.96, -123 deg)
+19:41:42 | [event3] [goal_follower-1] [WARN] [1796874102.104048904] [goal_follower]: goal ended: PREEMPTED
+19:41:43 | [event3] [goal_follower-1] [INFO] [1796874103.109732454] [goal_follower]: goal (9.60, 5.10, -96 deg)
+19:41:43 | [event3] [goal_follower-1] [WARN] [1796874103.130077148] [goal_follower]: goal ended: PREEMPTED
+19:41:44 | [event3] [goal_follower-1] [INFO] [1796874104.110522590] [goal_follower]: goal (12.13, 7.70, 32 deg)
+19:41:44 | [event3] [goal_follower-1] [WARN] [1796874104.128124642] [goal_follower]: goal ended: PREEMPTED
+19:41:44 | [game_go]  111.0s  INTERCEPT  goal [12.12640089886574, 7.697150549285905, 0.5578222512727319]  shots 0  result -  | follower DRIVING d 2.95  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 9.92
+19:41:45 | [event3] [goal_follower-1] [INFO] [1796874105.144232853] [goal_follower]: goal (9.83, 6.60, -24 deg)
+19:41:45 | [event3] [goal_follower-1] [WARN] [1796874105.151645299] [goal_follower]: goal ended: PREEMPTED
+19:41:46 | [event3] [goal_follower-1] [INFO] [1796874106.155496224] [goal_follower]: goal (9.95, 6.80, -36 deg)
+19:41:46 | [event3] [goal_follower-1] [WARN] [1796874106.178393764] [goal_follower]: goal ended: PREEMPTED
+19:41:47 | [event3] [goal_follower-1] [INFO] [1796874107.141959301] [goal_follower]: goal (13.30, 8.57, 23 deg)
+19:41:47 | [event3] [goal_follower-1] [WARN] [1796874107.150521374] [goal_follower]: goal ended: PREEMPTED
+19:41:48 | [event3] [goal_follower-1] [INFO] [1796874108.210620835] [goal_follower]: goal (10.27, 10.92, 84 deg)
+19:41:48 | [event3] [goal_follower-1] [WARN] [1796874108.224022638] [goal_follower]: goal ended: PREEMPTED
+19:41:49 | [game_go]  116.0s  INTERCEPT  goal [10.48246120982715, 8.3088566658802, 0.6213754470490468]  shots 0  result -  | follower DRIVING d 2.94  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 4.36
+19:41:49 | [event3] [goal_follower-1] [INFO] [1796874109.212859172] [goal_follower]: goal (10.48, 8.27, 16 deg)
+19:41:49 | [event3] [goal_follower-1] [WARN] [1796874109.217906864] [goal_follower]: goal ended: PREEMPTED
+19:41:50 | [event3] [goal_follower-1] [INFO] [1796874110.226033225] [goal_follower]: goal (10.20, 8.38, -43 deg)
+19:41:50 | [event3] [goal_follower-1] [WARN] [1796874110.228547997] [goal_follower]: goal ended: PREEMPTED
+19:41:51 | [event3] [goal_follower-1] [INFO] [1796874111.223371573] [goal_follower]: goal (10.58, 8.46, -47 deg)
+19:41:51 | [event3] [goal_follower-1] [WARN] [1796874111.224348904] [goal_follower]: goal ended: PREEMPTED
+19:41:52 | [event3] [goal_follower-1] [INFO] [1796874112.293435864] [goal_follower]: goal (10.48, 9.44, -12 deg)
+19:41:52 | [event3] [goal_follower-1] [WARN] [1796874112.319056360] [goal_follower]: goal ended: PREEMPTED
+19:41:53 | [event3] [event_runner-5] [WARN] [1796874113.179421934] [event_runner]: Navigation ended with status 5
+19:41:53 | [event3] [goal_follower-1] [INFO] [1796874113.289245475] [goal_follower]: goal (11.61, 12.62, 54 deg)
+19:41:54 | [game_go]  121.1s  REACQUIRE  goal [7.615462782750921, 11.425732097737606, 2.319725521978723]  shots 0  result -  | follower DRIVING d 3.81  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear None
+19:41:54 | [event3] [goal_follower-1] [INFO] [1796874114.305288336] [goal_follower]: goal (5.53, 11.58, 152 deg)
+19:41:54 | [event3] [goal_follower-1] [WARN] [1796874114.318215399] [goal_follower]: goal ended: PREEMPTED
+19:41:54 | [game_go]  121.2s  INTERCEPT  goal [4.1294594131878135, 9.593078999801456, 3.139681123185432]  shots 0  result -  | follower DRIVING d 4.25  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear None
+19:41:55 | [event3] [goal_follower-1] [INFO] [1796874115.342428056] [goal_follower]: goal (11.42, 10.49, 14 deg)
+19:41:55 | [event3] [goal_follower-1] [WARN] [1796874115.352163941] [goal_follower]: goal ended: PREEMPTED
+19:41:56 | [game_go]  123.2s  REACQUIRE  goal [12.613784256841782, 11.535715407813347, 0.3053977432259968]  shots 0  result -  | follower DRIVING d 2.85  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear None
+19:41:56 | [game_go]  123.3s  INTERCEPT  goal [6.256956273499684, 4.302229901308445, -1.9363428031460088]  shots 0  result -  | follower DRIVING d 2.82  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear None
+19:41:56 | [event3] [goal_follower-1] [INFO] [1796874116.392288301] [goal_follower]: goal (6.26, 4.30, -111 deg)
+19:41:56 | [event3] [goal_follower-1] [WARN] [1796874116.425411891] [goal_follower]: goal ended: PREEMPTED
+19:41:57 | [event3] [goal_follower-1] [INFO] [1796874117.389808224] [goal_follower]: goal (10.44, 11.07, 12 deg)
+19:41:57 | [event3] [goal_follower-1] [WARN] [1796874117.395326286] [goal_follower]: goal ended: PREEMPTED
+19:41:58 | [event3] [goal_follower-1] [INFO] [1796874118.403734739] [goal_follower]: goal (8.60, 10.28, -86 deg)
+19:41:58 | [event3] [goal_follower-1] [WARN] [1796874118.408709301] [goal_follower]: goal ended: PREEMPTED
+19:41:59 | [event3] [goal_follower-1] [INFO] [1796874119.473161143] [goal_follower]: goal (8.17, 10.49, -72 deg)
+19:41:59 | [event3] [goal_follower-1] [WARN] [1796874119.488339534] [goal_follower]: goal ended: PREEMPTED
+19:41:59 STOP -> GO sent: game_go.py arms and starts the game
+19:42:00 | [game_go] Interrupted.
+19:42:00 | [game_go] game reset: (True, 'reset')
+19:42:00 | [game_go] disarm: (True, 'Disarmed')
+19:42:00 | [event3] [event_runner-5] [WARN] [1796874119.773409223] [event_runner]: Navigation ended with status 5
+19:42:01 | [event3] [map_server-2] [INFO] [1796874120.798051139] [rclcpp]: signal_handler(signum=2)
+19:42:01 | [event3] [map_server-2] [INFO] [1796874120.799545580] [map_server]: Running Nav2 LifecycleNode rcl preshutdown (map_server)
+19:42:01 | [event3] [map_server-2] [INFO] [1796874120.799871987] [map_server]: Deactivating
+19:42:01 | [event3] [map_server-2] [INFO] [1796874120.799977338] [map_server]: Destroying bond (map_server) to lifecycle manager.
+19:42:01 | [event3] [static_transform_publisher-1] [INFO] [1796874120.800698040] [rclcpp]: signal_handler(signum=2)
+19:42:01 | [event3] [static_transform_publisher-2] [INFO] [1796874120.798107084] [rclcpp]: signal_handler(signum=2)
+19:42:01 | [event3] [ekf_node-3] [INFO] [1796874120.798197231] [rclcpp]: signal_handler(signum=2)
+19:42:01 | [event3] [lifecycle_manager-4] [INFO] [1796874120.801813186] [rclcpp]: signal_handler(signum=2)
+19:42:01 | [event3] [lifecycle_manager-4] [INFO] [1796874120.802740221] [navigation_lifecycle]: Running Nav2 LifecycleManager rcl preshutdown (navigation_lifecycle)
+19:42:01 | [event3] [lifecycle_manager-4] [INFO] [1796874120.802946369] [navigation_lifecycle]: [34m[1mTerminating bond timer...[0m[0m
+19:42:01 | [event3] [planner_server-3] [INFO] [1796874120.803693071] [rclcpp]: signal_handler(signum=2)
+19:42:01 | [event3] [planner_server-3] [INFO] [1796874120.804406810] [planner_server]: Running Nav2 LifecycleNode rcl preshutdown (planner_server)
+19:42:01 | [event3] [planner_server-3] [INFO] [1796874120.804508050] [planner_server]: Deactivating
+19:42:01 | [event3] [planner_server-3] [INFO] [1796874120.804555476] [global_costmap.global_costmap]: Deactivating
+19:42:01 | [dashboard] stopped: Stop (Claude)
+19:42:01 | [event3] [map_server-2] [INFO] [1796874120.901621306] [map_server]: Cleaning up
+19:42:01 | [event3] [map_server-2] [INFO] [1796874120.901715343] [map_server]: Destroying bond (map_server) to lifecycle manager.
+19:42:01 | [event3] [planner_server-3] [INFO] [1796874120.958386267] [planner_server]: Deactivating plugin GridBased of type NavfnPlanner
+19:42:01 | [event3] [planner_server-3] [INFO] [1796874120.958469433] [planner_server]: Destroying bond (planner_server) to lifecycle manager.
+19:42:01 | [event3] [planner_server-3] [INFO] [1796874120.971436996] [planner_server]: Cleaning up
+19:42:01 | [event3] [map_server-2] [INFO] [1796874120.995069867] [map_server]: Destroying
+19:42:01 | [event3] [map_server-2] [WARN] [1796874120.995139329] [rclcpp_lifecycle]: LifecycleNode is not shut down: Node still in state(1) in destructor
+19:42:01 | [event3] [lifecycle_manager-4] [INFO] [1796874121.015546264] [navigation_lifecycle]: Destroying navigation_lifecycle
+19:42:01 | [event3] [INFO] [static_transform_publisher-2]: process has finished cleanly [pid 10564]
+19:42:01 PHASE idle: 3. Evader / Hunter stopped (Stop (Claude)). Teleop back.

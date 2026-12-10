@@ -76,7 +76,10 @@ def main():
     from std_srvs.srv import SetBool
     from tf2_ros import Buffer, TransformListener
 
-    rclpy.init()
+    # Keep the ROS context alive on Ctrl+C (the dashboard's Stop): rclpy's own SIGINT handler shuts it down first,
+    # so the disarm in `finally` raised 'context is invalid' and never ran (game_go, car 2026-12-09).
+    from rclpy.signals import SignalHandlerOptions
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     n = Node('goal_test')
     tf = Buffer()
     TransformListener(tf, n)

@@ -174,6 +174,28 @@ class EventRunnerTests(unittest.TestCase):
         self.assertEqual(FakePopen.made[0].signals, [signal.SIGINT])
         self.assertEqual(self.calls, ['release', 'reopen'])
 
+    def test_event3_every_background_program_gets_the_workspace(self):
+        """Run the real Event 3 bash line with stub ros2 / python3: all 3 launches and the check must see the
+        sourced workspace (2026-12-09 car: only car.launch did, the rest said 'package not found')."""
+        import shutil, subprocess, tempfile
+        if not shutil.which('bash'):
+            self.skipTest('no bash')
+        self.r.start('event3', {'role': 'evader'})
+        cmd = FakePopen.made[0].argv[2]
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / 'ETE-4851-Project/ros2_ws/install').mkdir(parents=True)
+            (d / 'ETE-4851-Project/ros2_ws/install/setup.bash').write_text('export WS=sourced\n')
+            (d / 'ros.bash').write_text(':\n')
+            (d / 'bin').mkdir()
+            for name in ('ros2', 'python3'):
+                (d / 'bin' / name).write_text('#!/bin/sh\necho "' + name + ' WS=$WS"\n')
+                (d / 'bin' / name).chmod(0o755)
+            out = subprocess.run(['bash', '-c', cmd.replace('/opt/ros/lyrical/setup.bash', str(d / 'ros.bash'))],
+                                 env={'HOME': str(d), 'PATH': f'{d}/bin:/usr/bin:/bin'}, capture_output=True,
+                                 text=True, timeout=20).stdout.split('\n')
+        self.assertEqual(sorted(x for x in out if x), ['python3 WS=sourced'] + ['ros2 WS=sourced'] * 3)
+
     def test_event3_launches_stack_then_go_runs_game_go(self):
         for bad in ({'role': 'both'}, {'block_layout': 'x'}, {'controller': 'nav'}, {'max_speed': 3},
                     {'start_yaw_deg': 400}, {'role': 1}):

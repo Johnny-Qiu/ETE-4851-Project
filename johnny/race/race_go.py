@@ -151,7 +151,10 @@ def main():
     ap.add_argument('--check', action='store_true', help='live readout only, never arms')
     ap.add_argument('--timeout', type=float, default=90.0, help='disarm after this many seconds')
     a = ap.parse_args()
-    rclpy.init()
+    # Keep the ROS context alive on Ctrl+C (the dashboard's Stop): rclpy's own SIGINT handler shuts it down first,
+    # so the disarm in `finally` raised 'context is invalid' and never ran (game_go, car 2026-12-09).
+    from rclpy.signals import SignalHandlerOptions
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     n = Race()
     threading.Thread(target=rclpy.spin, args=(n,), daemon=True).start()
     logs = Path.home() / 'test_logs'

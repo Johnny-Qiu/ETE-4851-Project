@@ -1,0 +1,96 @@
+[INFO] [launch]: All log files can be found below /home/swerve/.ros/log/2026-12-09-19-15-46-392347-swerve-4113
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [static_transform_publisher-1]: process started with pid [4117]
+[INFO] [tracker_node-2]: process started with pid [4118]
+[INFO] [game_adapter-3]: process started with pid [4119]
+[INFO] [beeper_node-4]: process started with pid [4120]
+[static_transform_publisher-1] [INFO] [1796872547.012390480] [map_to_odom_start_pose]: Spinning until stopped - publishing transform
+[static_transform_publisher-1] translation: ('0.000000', '0.000000', '0.000000')
+[static_transform_publisher-1] rotation: ('0.000000', '0.000000', '0.000000', '1.000000')
+[static_transform_publisher-1] from 'map' to 'odom'
+[beeper_node-4] [INFO] [1796872547.617987599] [beeper]: would run: gpioset -c gpiochip0 GPIO17=0
+[beeper_node-4] [INFO] [1796872547.963044937] [beeper]: beeper on gpiochip0 GPIO17 (active high) DRY RUN
+[tracker_node-2] [INFO] [1796872548.426603198] [lidar_tracker]: tracking in map, 4 known posts, max_range 12.0 m, field gate +-15.24 m
+[tracker_node-2] [WARN] [1796872548.437249851] [lidar_tracker]: no TF map <- base_link <- laser: "laser" passed to lookupTransform argument source_frame does not exist. 
+[game_adapter-3] [INFO] [1796872548.462998169] [game_adapter]: game adapter: 4 posts; waiting for /game/start
+[game_adapter-3] [WARN] [1796872548.470571213] [game_adapter]: post fit: no TF: "laser" passed to lookupTransform argument source_frame does not exist. 
+[static_transform_publisher-1] [INFO] [1796872808.688696923] [rclcpp]: signal_handler(signum=2)
+[beeper_node-4] [INFO] [1796872808.694013244] [beeper]: would run: gpioset -c gpiochip0 GPIO17=0
+[beeper_node-4] Failed to publish log message to rosout: publisher's context is invalid, at ./src/rcl/publisher.c:427
+[INFO] [static_transform_publisher-1]: process has finished cleanly [pid 4117]
+[beeper_node-4] Traceback (most recent call last):
+[beeper_node-4]   File "/home/swerve/ETE-4851-Project/ros2_ws/install/robot_hardware/lib/robot_hardware/beeper_node", line 33, in <module>
+[beeper_node-4]     sys.exit(load_entry_point('robot-hardware==0.1.0', 'console_scripts', 'beeper_node')())
+[beeper_node-4]              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+[beeper_node-4]   File "/home/swerve/ETE-4851-Project/ros2_ws/install/robot_hardware/lib/python3.14/site-packages/robot_hardware/beeper_node.py", line 77, in main
+[beeper_node-4]     rclpy.spin(node)
+[beeper_node-4]     ~~~~~~~~~~^^^^^^
+[beeper_node-4]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/__init__.py", line 324, in spin
+[beeper_node-4]     executor.spin_once()
+[beeper_node-4]     ~~~~~~~~~~~~~~~~~~^^
+[beeper_node-4]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 1033, in spin_once
+[beeper_node-4]     self._spin_once_impl(timeout_sec)
+[beeper_node-4]     ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+[beeper_node-4]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 1013, in _spin_once_impl
+[beeper_node-4]     handler, entity, node = self.wait_for_ready_callbacks(
+[beeper_node-4]                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+[beeper_node-4]         timeout_sec, None, wait_condition)
+[beeper_node-4]         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[beeper_node-4]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 983, in wait_for_ready_callbacks
+[beeper_node-4]     return next(self._cb_iter)
+[beeper_node-4]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 889, in _wait_for_ready_callbacks
+[beeper_node-4]     raise ExternalShutdownException()
+[beeper_node-4] rclpy.executors.ExternalShutdownException
+[game_adapter-3] Traceback (most recent call last):
+[game_adapter-3]   File "/home/swerve/ETE-4851-Project/ros2_ws/install/robot_bringup/lib/robot_bringup/game_adapter", line 33, in <module>
+[game_adapter-3]     sys.exit(load_entry_point('robot-bringup==0.1.0', 'console_scripts', 'game_adapter')())
+[game_adapter-3]              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+[game_adapter-3]   File "/home/swerve/ETE-4851-Project/ros2_ws/install/robot_bringup/lib/python3.14/site-packages/robot_bringup/game_adapter.py", line 194, in main
+[game_adapter-3]     rclpy.spin(node)
+[game_adapter-3]     ~~~~~~~~~~^^^^^^
+[game_adapter-3]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/__init__.py", line 324, in spin
+[game_adapter-3]     executor.spin_once()
+[game_adapter-3]     ~~~~~~~~~~~~~~~~~~^^
+[game_adapter-3]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 1033, in spin_once
+[game_adapter-3]     self._spin_once_impl(timeout_sec)
+[game_adapter-3]     ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+[game_adapter-3]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 1013, in _spin_once_impl
+[game_adapter-3]     handler, entity, node = self.wait_for_ready_callbacks(
+[game_adapter-3]                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+[game_adapter-3]         timeout_sec, None, wait_condition)
+[game_adapter-3]         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[game_adapter-3]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 983, in wait_for_ready_callbacks
+[game_adapter-3]     return next(self._cb_iter)
+[game_adapter-3]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 889, in _wait_for_ready_callbacks
+[game_adapter-3]     raise ExternalShutdownException()
+[game_adapter-3] rclpy.executors.ExternalShutdownException
+[tracker_node-2] Traceback (most recent call last):
+[tracker_node-2]   File "/home/swerve/ETE-4851-Project/ros2_ws/install/robot_perception/lib/robot_perception/tracker_node", line 33, in <module>
+[tracker_node-2]     sys.exit(load_entry_point('robot-perception==0.1.0', 'console_scripts', 'tracker_node')())
+[tracker_node-2]              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+[tracker_node-2]   File "/home/swerve/ETE-4851-Project/ros2_ws/install/robot_perception/lib/python3.14/site-packages/robot_perception/tracker_node.py", line 121, in main
+[tracker_node-2]     rclpy.spin(node)
+[tracker_node-2]     ~~~~~~~~~~^^^^^^
+[tracker_node-2]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/__init__.py", line 324, in spin
+[tracker_node-2]     executor.spin_once()
+[tracker_node-2]     ~~~~~~~~~~~~~~~~~~^^
+[tracker_node-2]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 1033, in spin_once
+[tracker_node-2]     self._spin_once_impl(timeout_sec)
+[tracker_node-2]     ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+[tracker_node-2]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 1013, in _spin_once_impl
+[tracker_node-2]     handler, entity, node = self.wait_for_ready_callbacks(
+[tracker_node-2]                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+[tracker_node-2]         timeout_sec, None, wait_condition)
+[tracker_node-2]         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[tracker_node-2]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 983, in wait_for_ready_callbacks
+[tracker_node-2]     return next(self._cb_iter)
+[tracker_node-2]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/executors.py", line 861, in _wait_for_ready_callbacks
+[tracker_node-2]     wait_set = _rclpy.WaitSet(
+[tracker_node-2]         entity_count.num_subscriptions,
+[tracker_node-2]     ...<4 lines>...
+[tracker_node-2]         entity_count.num_events,
+[tracker_node-2]         self._context.handle)
+[tracker_node-2] rclpy._rclpy_pybind11.RCLError: failed to initialize wait set: the given context is not valid, either rcl_init() was not called or rcl_shutdown() was called., at ./src/rcl/wait.c:110
+[ERROR] [beeper_node-4]: process has died [pid 4120, exit code 1, cmd '/home/swerve/ETE-4851-Project/ros2_ws/install/robot_hardware/lib/robot_hardware/beeper_node --ros-args --params-file /tmp/launch_params_fbbl_p4h'].
+[ERROR] [game_adapter-3]: process has died [pid 4119, exit code 1, cmd '/home/swerve/ETE-4851-Project/ros2_ws/install/robot_bringup/lib/robot_bringup/game_adapter --ros-args --params-file /tmp/launch_params_y10pdjaj'].
+[ERROR] [tracker_node-2]: process has died [pid 4118, exit code 1, cmd '/home/swerve/ETE-4851-Project/ros2_ws/install/robot_perception/lib/robot_perception/tracker_node --ros-args --params-file /tmp/launch_params_qsd0_fx5'].

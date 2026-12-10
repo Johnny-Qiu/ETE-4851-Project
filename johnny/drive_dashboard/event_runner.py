@@ -31,8 +31,10 @@ import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+# Its own statement ('|| exit 1; '), never '&& cmd': in 'setup && a & b & c', && binds tighter than &, so only `a`
+# got the workspace and Event 3's game_car / events_car / --check said "package not found" (car, 2026-12-09).
 ROS_SETUP = ('source /opt/ros/lyrical/setup.bash && '
-             'source "$HOME/ETE-4851-Project/ros2_ws/install/setup.bash" && ')
+             'source "$HOME/ETE-4851-Project/ros2_ws/install/setup.bash" || exit 1; ')
 LEASE_S = 3.0
 STOP_WAIT_S = 6.0
 

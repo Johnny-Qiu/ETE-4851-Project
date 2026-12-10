@@ -82,7 +82,10 @@ def main():
     from std_srvs.srv import SetBool, Trigger
     from tf2_ros import Buffer, TransformListener
 
-    rclpy.init()
+    # Keep the ROS context alive on Ctrl+C (the dashboard's Stop): rclpy's own SIGINT handler shuts it down first,
+    # so the disarm in `finally` raised 'context is invalid' and never ran (game_go, car 2026-12-09).
+    from rclpy.signals import SignalHandlerOptions
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     n = Node('game_go')
     tf = Buffer()
     TransformListener(tf, n)
@@ -252,7 +255,10 @@ def main():
         if 'runlog' in locals():
             runlog.close()
         if started:
-            call(reset, Trigger.Request(), 'game reset')
+            try:
+                call(reset, Trigger.Request(), 'game reset')
+            except Exception as exc:   # noqa: BLE001 (never let a failed reset skip the disarm)
+                print(f'game reset failed: {exc}')
         if armed:
             call(enable, SetBool.Request(data=False), 'disarm')
         n.destroy_node()
