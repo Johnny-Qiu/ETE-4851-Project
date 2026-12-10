@@ -6,6 +6,10 @@ telemetry (25 Hz)        -> /wheel/odometry, /imu/data (FW9 NDOF heading, see IN
 /drive/enable (SetBool)  -> arm (true) / disarm (false). Never arms by itself.
 /drive/steer_mode (String) -> '4ws' (default) | 'front' | 'rear' (Event 2): steer one axle, other centred.
                             Back to '4ws' on disarm and restart. Publish it with every mode change (reliable).
+allow_crab (param, default false): /cmd_vel linear.y != 0 in '4ws' steers the axles separately (DriveModel.axle_angles):
+                            wz = 0 is crab (same phase, heading kept, travel up to the 15.8 deg lock off the heading).
+                            Off: linear.y is ignored as before. Odometry then publishes vy; the reflex checks along
+                            the travel direction.
 
 Safety: no fresh /cmd_vel for 0.5 s -> zero throttle (stays armed, MCU coast-down); MCU disarms on its own
 250 ms command timeout if this node stops sending; telemetry stale 0.5 s or board fault -> disarm.
@@ -28,7 +32,7 @@ from std_srvs.srv import SetBool
 
 from .drive_model import DriveModel
 from .heading_hold import HeadingHold
-from .odometry import HeadingJumpFilter, WheelOdometry, compass_to_yaw, steering_from_pulses
+from .odometry import HeadingJumpFilter, WheelOdometry, axle_values_from_pulses, compass_to_yaw, steering_from_pulses
 from .protocol import Control, servo_mode
 from .safety import SafetyReflex
 
@@ -66,6 +70,7 @@ class BaseNode(Node):
         p('imu_yaw_offset_rad', 0.0)
         p('imu_max_yaw_rate', 6.0)       # rad/s; faster IMU heading steps are NDOF compass snaps (J10 grass_4). 0 = off
         p('max_speed', 0.0)              # 0 = measured top speed for the surface
+        p('allow_crab', False)           # cmd_vel linear.y -> same-phase (crab) steering (Event 4 passing, 2026-12-09)
         cfg = Path(self.get_parameter('config_dir').value).expanduser()
         self.geometry = json.loads((cfg / 'robot_geometry.json').read_text())
         self.setup = json.loads((cfg / 'drive_setup.json').read_text())
@@ -73,6 +78,8 @@ class BaseNode(Node):
         self.model = DriveModel(self.geometry, self.setup, surface)
         self.max_speed = self.get_parameter('max_speed').value or self.model.top_speed
         self.mount = load_mount(cfg)
+        self.allow_crab = bool(self.get_parameter('allow_crab').value)
+        self.s1_axle = self.setup.get('s1_axle', 'front')
         self.safety = (SafetyReflex(self.mount, surface, creep_mps=float(self.get_parameter('safety_creep_mps').value))
                        if self.get_parameter('safety').value else None)
         self.hold = (HeadingHold(keep_target_on_stop=self.get_parameter('heading_hold_keep_target').value)
@@ -96,7 +103,8 @@ class BaseNode(Node):
                                      front_center=int(self.setup['front_center_us']),
                                      rear_center=int(self.setup['rear_center_us']))
         self.buffer = bytearray()
-        self.cmd = (0.0, 0.0)
+        self.cmd = (0.0, 0.0, 0.0)   # (v, vy, wz); vy only with allow_crab
+        self.beta = 0.0              # commanded direction of travel off the heading (crab), rad
         self.cmd_time = -math.inf
         self.throttle = 0.0
         self.delta = 0.0
@@ -121,16 +129,19 @@ class BaseNode(Node):
         self.get_logger().info(f'base_node: {surface}, top {self.max_speed:.2f} m/s, min radius '
                                f'{self.model.min_radius:.3f} m, safety {bool(self.safety)}'
                                + (f' (creep {self.safety.creep_mps:.2f} m/s)' if self.safety and self.safety.creep_mps else '')
-                               + f', hold {bool(self.hold)}')
+                               + f', hold {bool(self.hold)}' + (', CRAB allowed' if self.allow_crab else ''))
 
     # --- inputs ---------------------------------------------------------------------------------
     def cmd_cb(self, msg):
         stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
         age = self.get_clock().now().nanoseconds * 1e-9 - stamp
         v, wz = msg.twist.linear.x, msg.twist.angular.z
-        if not -0.1 <= age <= 0.3 or not (math.isfinite(v) and math.isfinite(wz)):
+        vy = msg.twist.linear.y if self.allow_crab else 0.0
+        if not -0.1 <= age <= 0.3 or not (math.isfinite(v) and math.isfinite(wz) and math.isfinite(vy)):
             return
-        self.cmd = (max(-self.max_speed, min(self.max_speed, v)), wz)
+        speed = math.hypot(v, vy)
+        scale = min(1.0, self.max_speed / speed) if speed > 0 else 1.0
+        self.cmd = (v * scale, vy * scale, wz)
         self.cmd_time = time.monotonic()
 
     def mode_cb(self, msg):
@@ -196,20 +207,41 @@ class BaseNode(Node):
             self.disarm(f'Serial write failed: {exc}')
 
     def drive(self, now, dt):
-        v, wz = self.cmd if now - self.cmd_time <= CMD_TIMEOUT else (0.0, 0.0)
+        v, vy, wz = self.cmd if now - self.cmd_time <= CMD_TIMEOUT else (0.0, 0.0, 0.0)
+        crab = bool(vy) and self.model.mode == '4ws'
+        angles = self.model.axle_angles(v, vy, wz) if crab else None
+        if angles:
+            front, rear = angles
+            self.beta = math.atan((math.tan(front) + math.tan(rear)) / 2)
+        elif not crab:
+            self.beta = 0.0
         self.safety_stop = False
         limited = False
         if self.safety and v != 0:
-            limit = self.safety.speed_limit(now, v)
-            if abs(v) > limit:
+            path = math.copysign(math.hypot(v, vy), v) if crab else v
+            limit = self.safety.speed_limit(now, path, self.beta if crab and v > 0 else 0.0)
+            if abs(path) > limit:
                 limited = True
                 self.safety_stop = v > 0 and limit < self.model.min_speed
-                v = math.copysign(limit, v)
+                scale = limit / abs(path)
+                v, vy = v * scale, vy * scale
                 self.reason = f'Safety limit {limit:.2f} m/s'
         if not limited and self.reason.startswith('Safety limit'):
             # 2026-12-09: the reason used to stick after the obstacle had gone, and goal_follower turns StallBoost
             # off while it reads 'Safety...': one clip disabled the grass stall boost for the rest of the run.
             self.reason = 'Armed'
+        if crab:
+            # Path speed = wheel speed (all wheels roll along the travel direction). Heading hold is off while
+            # crabbing. Below min_speed keep the last axle angles (no servo chatter), as delta_for does.
+            path = math.copysign(math.hypot(v, vy), v) if abs(v) >= self.model.min_speed else 0.0
+            if angles:
+                pf, pr = self.model.axle_values(*angles)
+                s1, s2 = (pr, pf) if self.s1_axle == 'rear' else (pf, pr)
+                self.control.steer_channels(s1, s2)
+                self.delta = self.model.delta_from_steering((pf + pr) / 2)
+            self.throttle = self.model.ramp(self.throttle, self.model.throttle_for(path), dt)
+            self.control.drive(round(self.throttle * 100, 1))
+            return
         delta = self.model.delta_for(v, wz, self.delta)
         if self.hold:
             # In the race, bounded camera steering is feed-forward over the
@@ -243,7 +275,13 @@ class BaseNode(Node):
         steering = steering_from_pulses(int(f['S1']), int(f['S2']), self.setup,
                                         servo_mode(self.model.mode, self.setup.get('s1_axle', 'front')))
         delta = self.model.delta_from_steering(steering) if steering is not None else 0.0
-        if self.odom.update(now, int(f['E1']), int(f['E2']), delta, self.model):
+        beta = 0.0
+        if self.allow_crab and self.model.mode == '4ws':
+            values = axle_values_from_pulses(int(f['S1']), int(f['S2']), self.setup)
+            if values:
+                beta = self.model.slip_angle(*values)
+                beta = beta if abs(beta) > 0.02 else 0.0   # servo rounding / play on an opposite-phase pair
+        if self.odom.update(now, int(f['E1']), int(f['E2']), delta, self.model, beta):
             self.publish_odom(stamp)
         if f.get('VALID') == '1' and f.get('ERR') == '000':
             raw = compass_to_yaw(float(f['H']), self.get_parameter('imu_yaw_offset_rad').value)
@@ -263,12 +301,13 @@ class BaseNode(Node):
         msg.header.stamp, msg.header.frame_id, msg.child_frame_id = stamp, 'odom', 'base_link'
         msg.pose.pose.position.x, msg.pose.pose.position.y = o.x, o.y
         msg.pose.pose.orientation.z, msg.pose.pose.orientation.w = math.sin(o.yaw / 2), math.cos(o.yaw / 2)
-        msg.twist.twist.linear.x, msg.twist.twist.angular.z = o.v, o.wz
+        msg.twist.twist.linear.x, msg.twist.twist.angular.z = o.v * math.cos(o.beta), o.wz
+        msg.twist.twist.linear.y = o.v * math.sin(o.beta)   # crab only (allow_crab); 0 otherwise
         var_v, var_w = o.covariances()
         big = 1e3
         msg.pose.covariance = [big if i % 7 == 0 else 0.0 for i in range(36)]  # pose: use twist, not pose
         tw = [0.0] * 36
-        tw[0], tw[7], tw[14], tw[21], tw[28], tw[35] = var_v, 1e-4, 1e-4, 1e-4, 1e-4, var_w  # vy ~0 (no crab)
+        tw[0], tw[7], tw[14], tw[21], tw[28], tw[35] = var_v, 1e-4, 1e-4, 1e-4, 1e-4, var_w  # vy known (0, or the crab readback)
         msg.twist.covariance = tw
         self.odom_pub.publish(msg)
 
@@ -288,6 +327,7 @@ class BaseNode(Node):
         status = dict(state=self.control.state, reason=self.reason, throttle=round(self.throttle, 3),
                       heading_hold=bool(self.hold), heading_hold_blend=bool(self.hold and self.hold_blend),
                       steering=round(self.control.steering, 3), steer_mode=self.model.mode,
+                      crab_deg=round(math.degrees(self.beta), 1) if self.allow_crab else None,
                       v=round(self.odom.v, 3),
                       slipping=self.odom.slipping, cmd_age=round(time.monotonic() - self.cmd_time, 2)
                       if math.isfinite(self.cmd_time) else None,

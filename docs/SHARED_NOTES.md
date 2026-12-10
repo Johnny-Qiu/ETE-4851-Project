@@ -3160,3 +3160,13 @@ Pure evidence, no code change. simq jobs `ev_fresh_s19` / `hu_fresh_s19` (owner 
 | total | 57/120 (48 %) | 56/120 (47 %) |
 
 The HIDE outcome counts are identical (discovered 42/46, minute over 18/14): the stereo robot finds our open hide either way, and seeing it earlier does not change the flee. The old "strong tall 10 -> 48 % with cameras" was the strong_tall profile against the older strong model, a cell the Friday setup does not use (typical beats strong_tall vs strong_hybrid, p <= 0.001). **Decision: camera detector/fusion stays off the car for Friday.** Files: simulation/match2d/results/2026-12-09_strong_hybrid/typical_tall_cameras_{on,off}.txt.
+
+## 2026-12-09 20:15 - Crab (same-phase) steering on the car, default off (laptop planner, Johnny's Event 4 passing ask)
+
+The Pi computes each servo pulse itself (protocol.Control.pulses), so crab needs no firmware change.
+- `base_node` param / `car.launch.py` arg **`allow_crab`** (default **false** = linear.y ignored, identical behaviour). With it on, `/cmd_vel` linear.y != 0 in steer mode 4ws steers the axles separately: `DriveModel.axle_angles(v, vy, wz)` (axles at +-L/2: tan front = (vy + wz L/2)/v, tan rear = (vy - wz L/2)/v, each clamped to the 15.84 deg lock). wz = 0 is pure crab: heading constant, travel at most 15.8 deg off it (0.28 m sideways per m forward; a 0.6 m sidestep costs about 2.1 m). Throttle is for the path speed hypot(v, vy); heading hold is skipped while crabbing.
+- `Control.steer_channels(s1, s2)` (per-channel values; steer() and stop() clear it). Physical -> channel mapping follows drive_setup `s1_axle` (S1 = physical rear today).
+- Odometry: slip angle from the S1/S2 readback (`axle_values_from_pulses`, `DriveModel.slip_angle`), x/y integrate along heading + beta, `/wheel/odometry` twist now carries vy (the EKF already fuses vy). Only with allow_crab.
+- Safety reflex: the corridor is checked along the travel direction (points turned by beta, box seen from that side); beta = 0 is the old rule exactly.
+- Tests: robot_hardware 43 (5 new: angles, pulse round trip incl. s1_axle, mode hold, crab odometry, reflex direction); drive_dashboard + runbook 39 pass. `johnny/diagnostics/crab_test.py` (--air direction check, drive test with odometry/EKF report). **J40** for Johnny tonight.
+- For the passing planner (fuzzy-dahl): command crab as cmd_vel (v, vy, 0) with base_node allow_crab:=true; mixed (v, vy, wz) also works. Not yet in the CoppeliaSim bridge or the Event 4 launch line.

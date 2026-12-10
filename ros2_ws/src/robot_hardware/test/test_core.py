@@ -12,7 +12,7 @@ sys.path.insert(0, str(PKG))
 from robot_hardware import protocol  # noqa: E402
 from robot_hardware.drive_model import DriveModel, interp  # noqa: E402
 from robot_hardware.heading_hold import HeadingHold, angle_diff  # noqa: E402
-from robot_hardware.odometry import (HeadingJumpFilter, WheelOdometry, compass_to_yaw,  # noqa: E402
+from robot_hardware.odometry import (HeadingJumpFilter, WheelOdometry, axle_values_from_pulses, compass_to_yaw,  # noqa: E402
                                      steering_from_pulses, wrap16)
 from robot_hardware.safety import SafetyReflex  # noqa: E402
 
@@ -389,3 +389,78 @@ class HeadingHoldTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Crab(unittest.TestCase):
+    """base_node allow_crab (2026-12-09, Event 4 passing): same-phase steering from cmd_vel linear.y."""
+    def setUp(self):
+        self.m = DriveModel(GEOMETRY, SETUP, 'grass')
+
+    def test_axle_angles_opposite_phase_and_crab(self):
+        f, r = self.m.axle_angles(1.0, 0.0, 0.8)
+        self.assertAlmostEqual(f, self.m.delta_for(1.0, 0.8))
+        self.assertAlmostEqual(r, -f)
+        f, r = self.m.axle_angles(1.0, 0.2, 0.0)
+        self.assertAlmostEqual(f, r)
+        self.assertAlmostEqual(f, math.atan(0.2))
+        f, r = self.m.axle_angles(1.0, 0.9, 0.0)                 # past the lock: clamped
+        self.assertAlmostEqual(f, self.m.lock)
+        self.assertIsNone(self.m.axle_angles(0.01, 0.2, 0.0))    # standing still
+        f, r = self.m.axle_angles(-1.0, 0.2, 0.0)                # reverse toward back-left: wheels point right
+        self.assertLess(f, 0)
+
+    def test_values_pulses_readback_round_trip(self):
+        for beta in (0.2, -0.2, 0.0):
+            pf, pr = self.m.axle_values(beta, beta)
+            if beta:
+                self.assertAlmostEqual(pf, -pr)                   # crab = opposite axle values
+            c = protocol.Control(session=1)
+            c.settings.update(motor1=SETUP['motor1'], motor2=SETUP['motor2'], front=SETUP['front'], rear=SETUP['rear'],
+                              travel=int(SETUP['travel_us']), front_center=int(SETUP['front_center_us']),
+                              rear_center=int(SETUP['rear_center_us']))
+            c.state = 'armed'
+            s1, s2 = (pr, pf) if SETUP.get('s1_axle', 'front') == 'rear' else (pf, pr)
+            c.steer_channels(s1, s2)
+            values = axle_values_from_pulses(*c.pulses(), SETUP)
+            self.assertAlmostEqual(self.m.slip_angle(*values), beta, delta=0.01)
+            self.assertAlmostEqual(steering_from_pulses(*c.pulses(), SETUP), 0.0, delta=0.01)  # no yaw readback
+            c.steer(0.3)                                           # back to the single value: opposite phase
+            self.assertAlmostEqual(self.m.slip_angle(*axle_values_from_pulses(*c.pulses(), SETUP)), 0.0, delta=0.01)
+        self.assertAlmostEqual(self.m.slip_angle(0.5, 0.5), 0.0)  # equal values = opposite phase
+
+    def test_steer_mode_hold_still_applies(self):
+        c = protocol.Control(session=1)
+        c.settings.update(travel=200, front=1, rear=-1)
+        c.state = 'armed'
+        c.steer_channels(0.5, -0.5)
+        self.assertEqual(c.pulses(), [1600, 1600])                 # both servos the same way = same phase
+        c.set_steer_mode('front')
+        self.assertEqual(c.pulses(), [1600, 1500])
+        c.stop()
+        self.assertIsNone(c.channel_steering)
+
+    def test_odometry_crab_moves_sideways_keeps_heading(self):
+        cpm = GEOMETRY['encoder_counts_per_meter']
+        o = WheelOdometry(cpm, 1)
+        beta = math.radians(15)
+        o.update(0.0, 0, 0, 0.0, self.m, beta)
+        e = 0.0
+        for k in range(1, 26):
+            e += cpm / 25
+            o.update(k / 25, round(e), round(e), 0.0, self.m, beta)
+        self.assertAlmostEqual(o.x, math.cos(beta), delta=0.03)
+        self.assertAlmostEqual(o.y, math.sin(beta), delta=0.03)
+        self.assertAlmostEqual(o.yaw, 0.0)
+
+    def test_reflex_checks_the_travel_direction(self):
+        s = SafetyReflex(MOUNT, 'grass')
+        # point 0.6 m ahead, 0.2 m left (base_link): outside the straight corridor, in the crab-left one
+        x, y = 0.6, 0.2
+        lx, ly = x - MOUNT['x'], -y                                 # upside-down mount: laser y = -base y
+        r, a = math.hypot(lx, ly), math.atan2(ly, lx)
+        s.update_scan(0.0, [r], a, 0.01)
+        self.assertEqual(s.clear_distance, math.inf)
+        self.assertGreater(s.speed_limit(0.05, 1.5), 1.4)
+        self.assertLess(s.speed_limit(0.05, 1.5, math.radians(15.8)), 1.4)
+        self.assertLess(s.clear_distance, 0.5)
+        self.assertGreater(s.speed_limit(0.05, 1.5, math.radians(-15.8)), 1.4)  # crab right: clear again

@@ -43,6 +43,8 @@ class SafetyReflex:
         self.latency, self.reverse_cap, self.stale_s, self.max_range = latency_s, reverse_cap, stale_s, max_range
         self.clear_distance = math.inf  # free distance ahead of the bumper in the corridor
         self.scan_time = None
+        self.points = []                # last scan in base_link (x, y)
+        self.beta = 0.0                 # direction of travel the corridor is checked along (crab)
 
     def required_distance(self, v):
         v = abs(v)
@@ -50,20 +52,41 @@ class SafetyReflex:
                                                                  (v / self.stop_table[-1][0]) ** 2) + self.margin
 
     def update_scan(self, t, ranges, angle_min, increment, range_min=0.05):
-        best = math.inf
+        pts = []
         for i, r in enumerate(ranges):
             if not math.isfinite(r) or r < range_min or r > self.max_range:
                 continue
-            x, y = to_base(self.mount, r, angle_min + i * increment)
-            if x > self.front_x and abs(y) <= self.half_width:
-                best = min(best, x - self.front_x)
-        self.clear_distance = best
+            pts.append(to_base(self.mount, r, angle_min + i * increment))
+        self.points = pts
+        self.clear_distance = self.clear_along(self.beta)
         self.scan_time = t
+        return self.clear_distance
+
+    def clear_along(self, beta):
+        """Free distance ahead of the bumper in the corridor along the direction of travel beta (rad off the
+        heading, + left; crab). beta = 0: the straight corridor. Else the obstacle points are turned into the travel
+        frame and the car's box seen from that direction: front = front_x cos + half_width sin, half width =
+        half_width cos + front_x sin (crab at the 15.8 deg lock: 0.21 m / 0.21 m)."""
+        if beta == 0:
+            front, half, c, s = self.front_x, self.half_width, 1.0, 0.0
+        else:
+            c, s = math.cos(beta), math.sin(beta)
+            front = self.front_x * c + self.half_width * abs(s)
+            half = self.half_width * c + self.front_x * abs(s)
+        best = math.inf
+        for x, y in self.points:
+            xr, yr = x * c + y * s, -x * s + y * c
+            if xr > front and abs(yr) <= half:
+                best = min(best, xr - front)
         return best
 
-    def speed_limit(self, t, v_cmd):
+    def speed_limit(self, t, v_cmd, beta=0.0):
         """Largest allowed |v| in the commanded direction (m/s). Forward: from the scan; a missing or
-        stale scan allows nothing. Reverse: fixed cap (no rear coverage)."""
+        stale scan allows nothing. Reverse: fixed cap (no rear coverage). beta: crab travel direction (rad); the
+        limit then applies to the path speed."""
+        if beta != self.beta:
+            self.beta = beta
+            self.clear_distance = self.clear_along(beta)
         if v_cmd < 0:
             return self.reverse_cap
         if self.scan_time is None or t - self.scan_time > self.stale_s:
