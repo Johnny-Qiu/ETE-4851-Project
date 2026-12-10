@@ -122,6 +122,43 @@ def rear_hold_setting():
     return 0. if value in ('','off','0','none','false') else float(value)
 
 
+# cross_yield (2026-12-10, Johnny; TRADER_CROSS_YIELD, default off): on routed legs nothing reacts to a robot crossing into
+# our side (the base reflex guards only the corridor ahead). With it on, predict both footprints over CROSS_HORIZON_S
+# (us: current speed and turn rate; held: straight on at the leg's speed; the robot: a unicycle, all rivals are differential
+# drive: it moves along its heading = its velocity direction, at constant speed and turn rate). A gap under CROSS_GAP_M that
+# is closing = brake and hold until the prediction has been clear for CROSS_CLEAR_S. Always brakes, also when we might
+# clear the point first (Johnny 06:10: we are not at fault when we visibly stopped). Never stuck: at most CROSS_HOLD_S per
+# hold, then carry on and ignore it until it has been clear for CROSS_CLEAR_S. Only robots crossing our heading at 30-150
+# deg count: braking for one behind us invites the hit, and braking for oncoming ones too got us hit more (smoke bench).
+# CROSS_MIN_MPS and CROSS_MOVING_S (tracker moving_for) keep out standing robots and fresh or jittering grass clutter.
+CROSS_HORIZON_S=2.5
+CROSS_GAP_M=.30
+CROSS_HOLD_S=4.
+CROSS_CLEAR_S=.4
+CROSS_MIN_MPS=.25
+CROSS_MOVING_S=.5
+CROSS_ANGLE_RAD=math.radians(30)
+
+
+# Turn rate: least-squares slope of the track's velocity direction over CROSS_TURN_FIT_S; below CROSS_TURN_MIN = straight.
+CROSS_TURN_FIT_S=1.
+CROSS_TURN_MIN=.3
+CROSS_TURN_MAX=1.
+
+
+def cross_yield_setting():
+    """TRADER_CROSS_YIELD=1 turns cross_yield on (default off)."""
+    return os.environ.get('TRADER_CROSS_YIELD','').strip().lower() in ('1','on','true','yes')
+
+
+def turn_rate(history):
+    """rad/s from [(t, heading)] with unwrapped headings; 0 for a short or nearly straight history."""
+    if len(history)<4 or history[-1][0]-history[0][0]<.6*CROSS_TURN_FIT_S:return 0.
+    n=len(history);mt=sum(t for t,_ in history)/n;mh=sum(h for _,h in history)/n
+    w=sum((t-mt)*(h-mh) for t,h in history)/sum((t-mt)**2 for t,_ in history)
+    return 0. if abs(w)<CROSS_TURN_MIN else max(-CROSS_TURN_MAX,min(CROSS_TURN_MAX,w))
+
+
 def min_request_setting():
     """TRADER_MIN_REQUEST (m/s): raise every nonzero open-loop speed request (curvature kept) and every Nav2 /
     follower speed limit below it to it. Off by
@@ -219,7 +256,7 @@ class TradingPost:
                  prestage_heading_rad=PRESTAGE_HEADING_RAD,min_request_mps='default',rear_hold_s='default',perception_wait_s=PERCEPTION_WAIT_S,
                  must_complete='default',must_complete_until_s=MUST_COMPLETE_UNTIL_S,wait_estimate='default',
                  other_trade_s=OTHER_TRADE_S,last_post_race='default',wait_clear_m='default',
-                 blocked_close='default'):
+                 blocked_close='default',cross_yield='default'):
         self.posts={p['id']:p for p in posts};self.estimate,self.order=plan_posts(base,posts,speed)
         self.wheelbase=wheelbase;self.track=track;self.speed=speed
         self.state='GO_TO_POST';self.visited=set();self.attempted=set();self.undock_start=None
@@ -250,6 +287,8 @@ class TradingPost:
         self.other_trade_s=other_trade_s;self.lane_robot_since=None;self.wait_gave_up=0
         self.last_post_race=last_post_race_setting() if last_post_race=='default' else bool(last_post_race);self.races=0
         self.wait_clear_m=wait_clear_setting() if wait_clear_m=='default' else wait_clear_m
+        self.cross_yield=cross_yield_setting() if cross_yield=='default' else bool(cross_yield);self.cross_heading={}
+        self.cross_since=None;self.cross_clear_since=None;self.cross_timed_out=False;self.cross_holds=0;self.cross_timeouts=0
         # Organizer values stay unset by default; never invent a missed-post penalty.
         while time_limit is not None and missed_penalty is not None and self.estimate>time_limit and len(self.order)>1:
             alternatives=[]
@@ -533,6 +572,7 @@ class TradingPost:
         if d.velocity and d.state in ('UNDOCK','DEPART_TURN','DEPART_PULL','DEPART_ALIGN','WAIT_POST') and self.yield_needed(o,d.velocity):
             return Decision('YIELD',velocity=(0.,0.),result='yield to robot ('+d.state+')')
         d=self.rear_guard(o,d)
+        d=self.cross_guard(o,d)
         floor=self.min_request_mps
         if floor>0 and d.velocity and 1e-3<abs(d.velocity[0])<floor:
             v,w=d.velocity;scale=floor/abs(v)
@@ -540,6 +580,62 @@ class TradingPost:
         if floor>0 and d.speed_limit and d.speed_limit<floor:   # routed legs too: the follower caps at the limit
             d=replace(d,speed_limit=floor)
         return d
+
+    def cross_conflict(self,o,speed):
+        """A moving robot whose predicted footprint closes to within CROSS_GAP_M of ours inside CROSS_HORIZON_S."""
+        x0,y0,yaw0=o.pose;held=self.cross_since is not None and not self.cross_timed_out
+        v=speed if held else max(o.linear_speed_mps,0.)
+        w=0. if held else o.angular_speed_rps
+        if v<.05:return None
+        dt=.1;mine=[(x0,y0,yaw0)]
+        for _ in range(int(round(CROSS_HORIZON_S/dt))):
+            x,y,yaw=mine[-1];mine.append((x+v*math.cos(yaw)*dt,y+v*math.sin(yaw)*dt,yaw+w*dt))
+        mine=[corners(p,.4,.3) for p in mine]
+        for t in o.tracks:
+            if t.known_post or t.grey_block or t.moving_for<CROSS_MOVING_S:continue
+            u=math.hypot(t.vx,t.vy);h=math.atan2(t.vy,t.vx)
+            if u<CROSS_MIN_MPS or distance(t.xy,(x0,y0))>CROSS_HORIZON_S*(v+u)+1.:continue
+            turn=turn_rate(self.cross_heading.get(t.id,()));tx,ty=t.xy;now=None
+            for k,m in enumerate(mine):
+                if k:tx+=u*math.cos(h)*dt;ty+=u*math.sin(h)*dt;h+=turn*dt
+                # crossing: judged at its heading now or on the way (a curving robot turns into our side)
+                g=exterior_gap(m,corners((tx,ty,h),t.length,t.width))
+                if now is None:now=g
+                elif g<CROSS_GAP_M and g<now-1e-3 and CROSS_ANGLE_RAD<=abs(wrap(h-yaw0))<=math.pi-CROSS_ANGLE_RAD:return t
+        return None
+
+    def note_headings(self,o):
+        """Velocity direction of each moving track over the last CROSS_TURN_FIT_S (for its turn rate)."""
+        new={}
+        for t in o.tracks:
+            if math.hypot(t.vx,t.vy)<CROSS_MIN_MPS:continue
+            old=[e for e in self.cross_heading.get(t.id,[]) if o.now-e[0]<=CROSS_TURN_FIT_S]
+            h=math.atan2(t.vy,t.vx)
+            new[t.id]=old+[(o.now,old[-1][1]+wrap(h-old[-1][1]) if old else h)]
+        self.cross_heading=new
+
+    def cross_guard(self,o,d):
+        """cross_yield: brake on a routed leg for a robot predicted to cross into us, at most CROSS_HOLD_S per hold."""
+        if not self.cross_yield:return d
+        self.note_headings(o)
+        if not d.goal:                         # open-loop moves have yield_needed; a stop needs no guard
+            self.cross_since=self.cross_clear_since=None;self.cross_timed_out=False
+            return d
+        robot=self.cross_conflict(o,min(d.speed_limit or self.speed,self.speed))
+        if robot is not None:
+            self.cross_clear_since=None
+            if self.cross_since is None:self.cross_since=o.now;self.cross_holds+=1
+        elif self.cross_since is None:return d
+        else:
+            if self.cross_clear_since is None:self.cross_clear_since=o.now
+            if o.now-self.cross_clear_since>=CROSS_CLEAR_S:
+                self.cross_since=self.cross_clear_since=None;self.cross_timed_out=False
+                return d
+        if self.cross_timed_out:return d
+        if o.now-self.cross_since>=CROSS_HOLD_S:
+            self.cross_timed_out=True;self.cross_timeouts+=1
+            return d
+        return Decision('CROSS_YIELD',velocity=(0.,0.),geofence=d.geofence,result='robot crossing, holding ('+d.state+')')
 
     def rear_guard(self,o,d):
         """Hold a reverse for a robot the rear camera sees within REAR_HOLD_M, at most rear_hold_s per reverse."""
