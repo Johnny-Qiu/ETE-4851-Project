@@ -3420,3 +3420,18 @@ After the laptop's fix (42390b3: a 1 Hz detector can never confirm inside 0.5 s)
 - This replaces 'pass planner stays OFF, J42 cancelled' (TASKS row updated).
 - Gates before the freeze (Fri 07:00): the v5 bench 1210-032213 must show no extra contacts or timeouts on the do-no-harm seeds; the car wiring sits behind a launch arg (kill switch); J40b heading hold < 8 deg on grass; J42b quick overtake/oncoming check. Owner: desktop Claude (reginald), TASKS Open row 'Crab dodge v5 for Friday'.
 
+
+## 2026-12-10 07:00 - R1 heat time on grass: NO arm passes, keep the Friday floor as is (Claude Code desktop)
+trader2d realcar `fri` + wait_clear 3.0, traffic s0-39 + s100-139 (80), no traffic s200-239 (40), simq 1210-032726.
+Data + scripts: `johnny/event4/test_logs/2026-12-10_heat_time_grass_r1/`.
+
+| Arm | Docks < 0.035 m | 4 trades by 180 s (traffic) | Struck runs (traffic) | Median time traffic / none |
+|---|---|---|---|---|
+| h1 floor 0.21 everywhere (~0.15 m/s) | 0 | 0 / 80 | 11 | 222 / 199 s |
+| h2 DOCK-only floor, other slow moves 0.216 | 0 | 0 / 80 | 29 (p 0.001 worse) | 209 / 185 s |
+| h3 DOCK-only floor, other slow moves 0.30 | 0 | 42 / 80 | 55 (p < 0.001 worse) | 197 / 171 s |
+| h4 min request 0.25 outside DOCK | 0 | 3 / 80 | 40 (p < 0.001 worse) | 203 / 177 s |
+
+- Pass bar (0 docks < 0.035 AND >= 70/80 by 180 s, no added struck runs): none. Every faster arm buys its time with struck runs.
+- With traffic no arm is near 180 s, h1 included. The heat-time problem is waiting on rivals, not the slow-move floor.
+- No code change. Beep gaps are the same in every arm (median 0.054, min 0.049 m).
