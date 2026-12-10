@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from robot_perception.tracking import Tracker, cluster  # noqa: E402
+from robot_perception.tracking import ClutterFilter, Tracker, cluster  # noqa: E402
 
 INC = math.radians(0.5)  # RPLIDAR C1 is ~0.72 deg at 10 Hz; finer here is the harder case for splitting
 
@@ -160,6 +160,40 @@ class Tracking(unittest.TestCase):
             for o in tr.update(t, cluster(pts, rs, INC)):
                 ids.add(o['id'])
         self.assertEqual(len(ids), 1, ids)
+
+
+class TestClutterFilter(unittest.TestCase):
+    BAND = [(4.0, -1.6), (4.1, -0.8), (4.0, 0.0), (4.1, 0.8)]   # ground returns side by side
+
+    @staticmethod
+    def track(tid, x, y, t, post=False):
+        return dict(id=tid, x=x, y=y, vx=0., vy=0., seen=t, known_post=post)
+
+    def run_filter(self, robot, seconds=6.0, band=BAND, post=False):
+        """robot(t) -> (x, y) or None. Returns [(t, visible ids)]."""
+        f, out = ClutterFilter(), []
+        for k in range(int(seconds * 10)):
+            t = k / 10
+            tr = [self.track(f'c{i}', x, y, t, post) for i, (x, y) in enumerate(band)]
+            p = robot(t)
+            if p:
+                tr.append(self.track('r', *p, t))
+            out.append((t, {q['id'] for q in f.filter(t, tr)}))
+        return out
+
+    def test_clutter_band_is_hidden(self):
+        self.assertFalse(any(ids for _, ids in self.run_filter(lambda t: None)))
+
+    def test_parked_robot_in_the_open_is_shown_at_once(self):
+        self.assertTrue(all(ids == {'r'} for _, ids in self.run_filter(lambda t: (9.0, 3.0))))
+
+    def test_robot_stays_visible_driving_through_clutter(self):
+        out = self.run_filter(lambda t: (9.0 - t, 0.4), seconds=7.0)
+        self.assertTrue(all('r' in ids for _, ids in out))
+
+    def test_posts_pass_and_do_not_count(self):
+        out = self.run_filter(lambda t: (4.5, 0.4), post=True)
+        self.assertTrue(all(len(ids) == 5 for _, ids in out))
 
 
 if __name__ == '__main__':

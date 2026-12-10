@@ -20,7 +20,7 @@ from sensor_msgs_py import point_cloud2
 from std_msgs.msg import String
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from .tracking import Tracker, cluster
+from .tracking import ClutterFilter, Tracker, cluster
 
 
 def rotate(q, v):
@@ -45,6 +45,8 @@ class TrackerNode(Node):
         # Ignore clusters outside the field (0: off). Event fields: 15.24 (event_common.BOUND) in the map frame.
         self.declare_parameter('field_half_m', 0.0)
         self.declare_parameter('field_margin_m', 0.3)
+        # Hide ground clutter from /perception/tracks (tracking.ClutterFilter; predicted_obstacles is not filtered).
+        self.declare_parameter('clutter_filter', False)
         # Points inside the car's own outline (base_link, m: x_min, x_max, y_min, y_max) are the robot itself:
         # the 2026-12-01 Pi run showed self-hits at (0.07, 0.0) and (-0.07, -0.27).
         self.declare_parameter('self_box', [-0.30, 0.22, -0.20, 0.20])
@@ -59,6 +61,7 @@ class TrackerNode(Node):
             field_half = 0.0
         self.tracker = Tracker(posts=posts, field_half_m=field_half,
                                field_margin_m=float(self.get_parameter('field_margin_m').value))
+        self.clutter = ClutterFilter() if self.get_parameter('clutter_filter').value else None
         self.tf = Buffer()
         self.listener = TransformListener(self.tf, self)
         self.pub = self.create_publisher(String, 'perception/tracks', 10)
@@ -66,7 +69,8 @@ class TrackerNode(Node):
         self.create_subscription(LaserScan, 'scan', self.scan_cb, qos_profile_sensor_data)
         self.get_logger().info(f'tracking in {self.frame}, {len(posts)} known posts, max_range '
                                f'{self.get_parameter("max_range").value} m, field gate '
-                               f'{f"+-{field_half:g} m" if field_half > 0 else "off"}')
+                               f'{f"+-{field_half:g} m" if field_half > 0 else "off"}, clutter filter '
+                               f'{"on" if self.clutter else "off"}')
 
     def scan_cb(self, msg):
         try:
@@ -107,6 +111,8 @@ class TrackerNode(Node):
         tracks = self.tracker.update(t, cluster(
             pts, rs, msg.angle_increment, min_points=self.get_parameter('min_points').value,
             far_min_points=self.get_parameter('far_min_points').value, far_range=self.get_parameter('far_range').value))
+        if self.clutter is not None:
+            tracks = self.clutter.filter(t, tracks)
         self.pub.publish(String(data=json.dumps(dict(stamp=t, frame=self.frame, tracks=tracks))))
         header = msg.header
         header.frame_id = self.frame
