@@ -3302,3 +3302,17 @@ trader2d realcar `fri`, seeds 0-39, traffic on+off, arms a (proposal told) / b (
 - Event 3: Evader profile `typical` vs every team (strong stereo included); Hunter simple + 12 m tracker; Evader max speed 1.5 (dashboard).
 
 **James quick start:** `git fetch && git merge origin/johnny/dev` (the plan, the crab code a7eeceb/e213684, the camera gate), read this section + the newest SHARED_NOTES, take the TASKS rows marked James FIRST..FOURTH in order, claim each (In progress) before starting, write results to SHARED_NOTES. Simulator rule on your desktop: one session owns CoppeliaSim, never two matches on one simulator.
+
+## 2026-12-09 evening — J31 done (Friday max speed 1.2), J29 Evader PASS, two car-only bugs fixed
+
+- J31: the 1.2 m/s turn passes (0.19 m, no overshoot); 1.5 failed the turn earlier. **Event 3 Max speed = 1.2.**
+- J29: dashboard Evader READY in 3 s, drove 13 m to its hide, parked 0.21 m from it. Details:
+  `johnny/test_logs/2026-12-09_j31turn_j29_evader/README.md`.
+- **Fixed `johnny/drive_dashboard/event_runner.py`:** the Event 3 card could never start on the car (only the first
+  background launch got the sourced workspace). Anyone who builds a bash line from ROS_SETUP: it now ends in `; `.
+- **Fixed `game_go.py`, `race_go.py`, `goal_test.py`:** Ctrl+C / dashboard Stop did not reach the disarm call
+  (rclpy's SIGINT handler kills the context first). New drive scripts: init with
+  `rclpy.init(signal_handler_options=SignalHandlerOptions.NO)` and disarm in `finally`.
+- **LiDAR sees the grass ~2.5-2.8 m ahead** wherever the car is (clear_ahead and a phantom Hunter for the Evader;
+  the J36 near clutter). Check the LiDAR mount is level (phone level on its top) before J30.
+

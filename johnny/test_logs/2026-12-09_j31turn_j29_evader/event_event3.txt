@@ -1,0 +1,220 @@
+
+==== 2026-12-09 19:26:42 start {"role": "evader", "block_layout": "ccw", "evader_profile": "typical", "start_yaw_deg": 0, "controller": "simple", "max_speed": 1.2, "hunter_tracker_m": 12}
+Package 'robot_navigation' not found: "package 'robot_navigation' not found, searching: ['/home/swerve/camera_ws/install/usb_cam', '/opt/ros/lyrical']"
+Package 'robot_bringup' not found: "package 'robot_bringup' not found, searching: ['/home/swerve/camera_ws/install/usb_cam', '/opt/ros/lyrical']"
+[INFO] [launch]: All log files can be found below /home/swerve/.ros/log/2026-12-09-19-26-44-295842-swerve-6075
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [base_node-1]: process started with pid [6082]
+[INFO] [static_transform_publisher-2]: process started with pid [6083]
+[INFO] [ekf_node-3]: process started with pid [6084]
+[static_transform_publisher-2] [INFO] [1796873204.575392745] [static_transform_publisher_8k6Exs5fkanTIQEG]: Spinning until stopped - publishing transform
+[static_transform_publisher-2] translation: ('0.000000', '0.000000', '0.000000')
+[static_transform_publisher-2] rotation: ('0.000000', '0.000000', '0.000000', '1.000000')
+[static_transform_publisher-2] from 'base_link' to 'imu_link'
+[base_node-1] [WARN] [1796873205.552751319] [base_node]: odometry uses E1 (drive_setup odom_encoder), sign +1: no slip check
+[base_node-1] [INFO] [1796873205.616206494] [base_node]: base_node: grass, top 1.51 m/s, min radius 0.397 m, safety True, hold False
+  1 s: waiting for EKF /odometry/filtered, TF map -> base_link, LiDAR /scan, tracker perception/tracks, game adapter, navigate_to_pose server, global costmap (LOS, geofence), event_runner node, beeper node
+ 11 s: waiting for TF map -> base_link, tracker perception/tracks, game adapter, navigate_to_pose server, global costmap (LOS, geofence), event_runner node, beeper node
+ 21 s: waiting for TF map -> base_link, tracker perception/tracks, game adapter, navigate_to_pose server, global costmap (LOS, geofence), event_runner node, beeper node
+ 31 s: waiting for TF map -> base_link, tracker perception/tracks, game adapter, navigate_to_pose server, global costmap (LOS, geofence), event_runner node, beeper node
+ 41 s: waiting for TF map -> base_link, tracker perception/tracks, game adapter, navigate_to_pose server, global costmap (LOS, geofence), event_runner node, beeper node
+Interrupted.
+[static_transform_publisher-2] [INFO] [1796873257.084951273] [rclcpp]: signal_handler(signum=2)
+[ekf_node-3] [INFO] [1796873257.085992751] [rclcpp]: signal_handler(signum=2)
+[INFO] [static_transform_publisher-2]: process has finished cleanly [pid 6083]
+[INFO] [ekf_node-3]: process has finished cleanly [pid 6084]
+[INFO] [base_node-1]: process has finished cleanly [pid 6082]
+==== stopped: Stop (Claude)
+
+==== 2026-12-09 19:29:32 start {"role": "evader", "block_layout": "ccw", "evader_profile": "typical", "start_yaw_deg": 0, "controller": "simple", "max_speed": 1.2, "hunter_tracker_m": 12}
+[INFO] [launch]: All log files can be found below /home/swerve/.ros/log/2026-12-09-19-29-34-453258-swerve-7270
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [launch]: All log files can be found below /home/swerve/.ros/log/2026-12-09-19-29-34-488712-swerve-7269
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [launch]: All log files can be found below /home/swerve/.ros/log/2026-12-09-19-29-34-594496-swerve-7268
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [static_transform_publisher-1]: process started with pid [7282]
+[INFO] [tracker_node-2]: process started with pid [7283]
+[INFO] [game_adapter-3]: process started with pid [7284]
+[INFO] [beeper_node-4]: process started with pid [7285]
+[INFO] [goal_follower-1]: process started with pid [7288]
+[INFO] [map_server-2]: process started with pid [7289]
+[INFO] [planner_server-3]: process started with pid [7290]
+[INFO] [lifecycle_manager-4]: process started with pid [7291]
+[INFO] [event_runner-5]: process started with pid [7292]
+[static_transform_publisher-1] [INFO] [1796873374.946282166] [map_to_odom_start_pose]: Spinning until stopped - publishing transform
+[static_transform_publisher-1] translation: ('0.000000', '0.000000', '0.000000')
+[static_transform_publisher-1] rotation: ('0.000000', '0.000000', '0.000000', '1.000000')
+[static_transform_publisher-1] from 'map' to 'odom'
+[INFO] [base_node-1]: process started with pid [7360]
+[INFO] [static_transform_publisher-2]: process started with pid [7361]
+[INFO] [ekf_node-3]: process started with pid [7362]
+[lifecycle_manager-4] [INFO] [1796873375.582540854] [navigation_lifecycle]: Creating
+[lifecycle_manager-4] [INFO] [1796873375.613868061] [navigation_lifecycle]: [34m[1mCreating and initializing lifecycle publishers[0m[0m
+[lifecycle_manager-4] [INFO] [1796873375.636666978] [navigation_lifecycle]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[lifecycle_manager-4] [INFO] [1796873376.004321690] [navigation_lifecycle]: [34m[1mCreating and initializing lifecycle service servers[0m[0m
+[planner_server-3] [INFO] [1796873376.030452634] [planner_server]:
+[planner_server-3] 	planner_server lifecycle node launched.
+[planner_server-3] 	Waiting on external lifecycle transitions to activate
+[planner_server-3] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[map_server-2] [INFO] [1796873376.043856948] [map_server]:
+[map_server-2] 	map_server lifecycle node launched.
+[map_server-2] 	Waiting on external lifecycle transitions to activate
+[map_server-2] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[map_server-2] [INFO] [1796873376.045037204] [map_server]: Creating
+[planner_server-3] [INFO] [1796873376.045269870] [planner_server]: Creating
+[lifecycle_manager-4] [INFO] [1796873376.123042223] [navigation_lifecycle]: [34m[1mStarting managed nodes bringup...[0m[0m
+[lifecycle_manager-4] [INFO] [1796873376.123377537] [navigation_lifecycle]: [34m[1mConfiguring map_server[0m[0m
+[map_server-2] [INFO] [1796873376.128471467] [map_server]: Configuring
+[map_server-2] [INFO] [1796873376.128640892] [map_io]: Loading yaml file: /home/swerve/ETE-4851-Project/simulation/coppeliasim/maps/events34_geofence.yaml
+[map_server-2] [INFO] [1796873376.128989724] [map_io]: resolution: 0.05
+[map_server-2] [INFO] [1796873376.129015354] [map_io]: origin[0]: -16
+[map_server-2] [INFO] [1796873376.129021984] [map_io]: origin[1]: -16
+[map_server-2] [INFO] [1796873376.129026873] [map_io]: origin[2]: 0
+[map_server-2] [INFO] [1796873376.129031947] [map_io]: free_thresh: 0.196
+[map_server-2] [INFO] [1796873376.129036724] [map_io]: occupied_thresh: 0.65
+[map_server-2] [INFO] [1796873376.129044465] [map_io]: mode: trinary
+[map_server-2] [INFO] [1796873376.129049928] [map_io]: negate: 0
+[map_server-2] [INFO] [1796873376.129356853] [map_io]: Loading image_file: /home/swerve/ETE-4851-Project/simulation/coppeliasim/maps/events34_geofence.pgm
+[map_server-2] [INFO] [1796873376.153022860] [map_io]: Read map /home/swerve/ETE-4851-Project/simulation/coppeliasim/maps/events34_geofence.pgm: 640 X 640 map @ 0.05 m/cell
+[planner_server-3] [INFO] [1796873376.272444520] [global_costmap.global_costmap]:
+[planner_server-3] 	global_costmap lifecycle node launched.
+[planner_server-3] 	Waiting on external lifecycle transitions to activate
+[planner_server-3] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-3] [INFO] [1796873376.273582609] [global_costmap.global_costmap]: Creating Costmap
+[lifecycle_manager-4] [INFO] [1796873376.396550500] [navigation_lifecycle]: [34m[1mConfiguring planner_server[0m[0m
+[planner_server-3] [INFO] [1796873376.426931062] [planner_server]: Configuring
+[planner_server-3] [INFO] [1796873376.427011636] [global_costmap.global_costmap]: Configuring
+[static_transform_publisher-2] [INFO] [1796873376.454256984] [static_transform_publisher_nA4xp5kAU0fMq0pC]: Spinning until stopped - publishing transform
+[static_transform_publisher-2] translation: ('0.000000', '0.000000', '0.000000')
+[static_transform_publisher-2] rotation: ('0.000000', '0.000000', '0.000000', '1.000000')
+[static_transform_publisher-2] from 'base_link' to 'imu_link'
+[planner_server-3] [INFO] [1796873376.500165428] [global_costmap.global_costmap]: Using plugin "static_layer"
+[planner_server-3] [INFO] [1796873376.519703983] [global_costmap.global_costmap]: Subscribing to the map topic (/map) with transient local durability
+[planner_server-3] [INFO] [1796873376.550531858] [global_costmap.global_costmap]: Initialized plugin "static_layer"
+[planner_server-3] [INFO] [1796873376.550613784] [global_costmap.global_costmap]: Using plugin "obstacle_layer"
+[planner_server-3] [INFO] [1796873376.550812450] [global_costmap.global_costmap]: Subscribed to Topics: scan
+[planner_server-3] [INFO] [1796873376.606494625] [global_costmap.global_costmap]: Initialized plugin "obstacle_layer"
+[planner_server-3] [INFO] [1796873376.606580884] [global_costmap.global_costmap]: Using plugin "inflation_layer"
+[planner_server-3] [INFO] [1796873376.607897547] [global_costmap.global_costmap]: Initialized plugin "inflation_layer"
+[beeper_node-4] [INFO] [1796873377.379742630] [beeper]: beeper on gpiochip0 GPIO17 (active high)
+[planner_server-3] [INFO] [1796873377.920190427] [planner_server]: Created global planner plugin GridBased of type nav2_navfn_planner::NavfnPlanner
+[planner_server-3] [INFO] [1796873377.920318260] [planner_server]: Configuring plugin GridBased of type NavfnPlanner
+[planner_server-3] [INFO] [1796873377.920490370] [planner_server]: Planner Server has GridBased  planners available.
+[lifecycle_manager-4] [INFO] [1796873378.105474178] [navigation_lifecycle]: [34m[1mActivating map_server[0m[0m
+[map_server-2] [INFO] [1796873378.105934658] [map_server]: Activating
+[map_server-2] [INFO] [1796873378.111543568] [map_server]: Creating bond (map_server) to lifecycle manager.
+[planner_server-3] [INFO] [1796873378.114733170] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 640 X 640 at 0.050000 m/pix
+[planner_server-3] [WARN] [1796873378.116155092] [global_costmap.global_costmap]: StaticLayer: Costmap origin coordinates are not perfectly aligned with the resolution. This may cause misalignment aliasing between rolling and non-rolling costmaps.
+[planner_server-3] Map origin: (-16, -16) | Resolution: 0
+[lifecycle_manager-4] [INFO] [1796873378.409975646] [navigation_lifecycle]: Server map_server connected with bond.
+[lifecycle_manager-4] [INFO] [1796873378.410104887] [navigation_lifecycle]: [34m[1mActivating planner_server[0m[0m
+[planner_server-3] [INFO] [1796873378.413894746] [planner_server]: Activating
+[planner_server-3] [INFO] [1796873378.414811096] [global_costmap.global_costmap]: Activating
+[planner_server-3] [INFO] [1796873378.414846595] [global_costmap.global_costmap]: Checking transform
+[planner_server-3] [INFO] [1796873378.414937799] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Could not find a connection between 'map' and 'base_link' because they are not part of the same tree.Tf has two or more unconnected trees.
+[planner_server-3] [INFO] [1796873378.915424173] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Could not find a connection between 'map' and 'base_link' because they are not part of the same tree.Tf has two or more unconnected trees.
+[planner_server-3] [INFO] [1796873379.417083953] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Could not find a connection between 'map' and 'base_link' because they are not part of the same tree.Tf has two or more unconnected trees.
+[planner_server-3] [INFO] [1796873379.914997132] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Could not find a connection between 'map' and 'base_link' because they are not part of the same tree.Tf has two or more unconnected trees.
+[tracker_node-2] [INFO] [1796873380.035855567] [lidar_tracker]: tracking in map, 4 known posts, max_range 8.0 m, field gate off
+[game_adapter-3] [INFO] [1796873380.317137565] [game_adapter]: game adapter: 4 posts; waiting for /game/start
+[planner_server-3] [INFO] [1796873380.415104917] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Could not find a connection between 'map' and 'base_link' because they are not part of the same tree.Tf has two or more unconnected trees.
+[base_node-1] [WARN] [1796873380.429879857] [base_node]: odometry uses E1 (drive_setup odom_encoder), sign +1: no slip check
+[base_node-1] [INFO] [1796873380.474770729] [base_node]: base_node: grass, top 1.51 m/s, min radius 0.397 m, safety True, hold False
+[planner_server-3] [INFO] [1796873380.914970999] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Could not find a connection between 'map' and 'base_link' because they are not part of the same tree.Tf has two or more unconnected trees.
+[game_adapter-3] [WARN] [1796873380.992835538] [game_adapter]: post fit: no TF: "base_link" passed to lookupTransform argument target_frame does not exist.
+[tracker_node-2] [WARN] [1796873380.997123303] [lidar_tracker]: no TF map <- base_link <- laser: "map" passed to lookupTransform argument target_frame does not exist.
+[planner_server-3] [INFO] [1796873381.414955656] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Could not find a connection between 'map' and 'base_link' because they are not part of the same tree.Tf has two or more unconnected trees.
+[planner_server-3] [INFO] [1796873381.915902496] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Could not find a connection between 'map' and 'base_link' because they are not part of the same tree.Tf has two or more unconnected trees.
+[goal_follower-1] [INFO] [1796873382.338083577] [goal_follower]: goal follower: 8 planning obstacles (block layout ccw), max 1.2 m/s, plan radius 0.7 m, log /home/swerve/test_logs/goal_follower_20261209_192942.csv
+[planner_server-3] [INFO] [1796873382.415966987] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Could not find a connection between 'map' and 'base_link' because they are not part of the same tree.Tf has two or more unconnected trees.
+[event_runner-5] [INFO] [1796873382.428769450] [event_runner]: Evader profile typical: {'leave_mode': 'early', 'hunter_range': 12.0, 'hunter_speed': 1.25, 'wide_routes': True, 'stealth': True, 'stall': True, 'stall_hold_undiscovered': True, 'stall_min_cover_m': 0.7, 'stall_retreat': False, 'cover_hides': False, 'open_hide_r': (12.5, 13.0), 'max_escape': 15.0, 'discover_cap_m': -0.5, 'discover_s': 0.6, 'hide_pick': 'random', 'hide_seed': 977486703}
+[event_runner-5] [INFO] [1796873382.433097771] [event_runner]: Evader hide (-12.97, 0.85) m [random, seed 977486703]; place the car at the origin facing -4 deg (0 = +x east, 90 = +y north)
+[planner_server-3] [INFO] [1796873382.915106943] [global_costmap.global_costmap]: start
+  1 s: waiting for base node (drive/status), EKF /odometry/filtered, TF map -> base_link, LiDAR /scan, tracker perception/tracks, game adapter, navigate_to_pose server, global costmap (LOS, geofence), event_runner node
+[planner_server-3] [INFO] [1796873383.170700960] [planner_server]: Activating plugin GridBased of type NavfnPlanner
+[planner_server-3] [INFO] [1796873383.183479517] [planner_server]: Creating bond (planner_server) to lifecycle manager.
+[lifecycle_manager-4] [INFO] [1796873383.450870982] [navigation_lifecycle]: Server planner_server connected with bond.
+[lifecycle_manager-4] [INFO] [1796873383.451056167] [navigation_lifecycle]: [34m[1mManaged nodes are active[0m[0m
+[lifecycle_manager-4] [INFO] [1796873383.451107000] [navigation_lifecycle]: [34m[1mCreating bond timer...[0m[0m
+  OK   base node (drive/status)         disarmed FW9 clear_ahead 3.83
+  OK   EKF /odometry/filtered           24 Hz
+  OK   TF map -> base_link              (+0.00, +0.00) m, +0 deg, age 0.03 s
+  OK   LiDAR /scan                      6 Hz
+  OK   tracker perception/tracks        19 tracks
+  OK   game adapter                     25 Hz
+  OK   navigate_to_pose server
+  OK   global costmap (LOS, geofence)   received
+  OK   event_runner node
+  OK   beeper node
+  OK   CPU load per core (1 min)        0.87
+READY after 3 s of checking. Start the game (GO) at the referee signal.
+arm: (True, 'Arming at zero throttle')
+[game_adapter-3] [INFO] [1796873467.833484886] [game_adapter]: started at 1796873467.833
+referee start: (True, 'started at 1796873467.833')
+GO at 1796873467.836 (wall); run log /home/swerve/logs/game_go_20261209_193107.jsonl
+[map_server-2] [INFO] [1796873467.877300546] [map_server]: Handling LoadMap request
+[map_server-2] [INFO] [1796873467.877387675] [map_io]: Loading yaml file: /home/swerve/ETE-4851-Project/simulation/coppeliasim/maps/events34_geofence.yaml
+[map_server-2] [INFO] [1796873467.877631489] [map_io]: resolution: 0.05
+[map_server-2] [INFO] [1796873467.877650434] [map_io]: origin[0]: -16
+[map_server-2] [INFO] [1796873467.877657138] [map_io]: origin[1]: -16
+[map_server-2] [INFO] [1796873467.877662878] [map_io]: origin[2]: 0
+[map_server-2] [INFO] [1796873467.877669286] [map_io]: free_thresh: 0.196
+[map_server-2] [INFO] [1796873467.877674841] [map_io]: occupied_thresh: 0.65
+[map_server-2] [INFO] [1796873467.877680563] [map_io]: mode: trinary
+[map_server-2] [INFO] [1796873467.877686008] [map_io]: negate: 0
+[map_server-2] [INFO] [1796873467.877708749] [map_io]: Loading image_file: /home/swerve/ETE-4851-Project/simulation/coppeliasim/maps/events34_geofence.pgm
+[map_server-2] [INFO] [1796873467.886452670] [map_io]: Read map /home/swerve/ETE-4851-Project/simulation/coppeliasim/maps/events34_geofence.pgm: 640 X 640 map @ 0.05 m/cell
+   0.1s  SCAN  goal None  shots 0  result -  | follower - d -  | base DISARMED — ready for an explicit arm command clear 3.85
+   5.2s  SCAN  goal None  shots 0  result -  | follower - d -  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.58
+[goal_follower-1] [INFO] [1796873476.924477665] [goal_follower]: goal (-12.97, 0.85, -4 deg)
+   9.1s  DEPLOY  goal [-12.972166002101845, 0.8502406799918663, -0.06544984694978785]  shots 0  result -  | follower DRIVING d 12.94  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.61
+  14.2s  DEPLOY  goal [-12.972166002101845, 0.8502406799918663, -0.06544984694978785]  shots 0  result -  | follower DRIVING d 12.3  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.36
+  19.2s  DEPLOY  goal [-12.972166002101845, 0.8502406799918663, -0.06544984694978785]  shots 0  result -  | follower DRIVING d 8.22  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear None
+  24.3s  DEPLOY  goal [-12.972166002101845, 0.8502406799918663, -0.06544984694978785]  shots 0  result -  | follower DRIVING d 3.96  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 1.53
+  29.3s  DEPLOY  goal [-12.972166002101845, 0.8502406799918663, -0.06544984694978785]  shots 0  result -  | follower DRIVING d 1.44  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear None
+[event_runner-5] [WARN] [1796873499.794777534] [event_runner]: Navigation ended with status 5
+  32.0s  DEPLOY_SETTLE  goal None  shots 0  result -  | follower DRIVING d 0.3  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 3.4
+  32.8s  HIDE  goal None  shots 0  result -  | follower DRIVING d 0.3  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.43
+  37.9s  HIDE  goal None  shots 0  result -  | follower DRIVING d 0.3  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.51
+  43.0s  HIDE  goal None  shots 0  result -  | follower DRIVING d 0.3  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.52
+  48.1s  HIDE  goal None  shots 0  result -  | follower DRIVING d 0.3  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.53
+  53.1s  HIDE  goal None  shots 0  result -  | follower DRIVING d 0.3  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.56
+  58.2s  HIDE  goal None  shots 0  result -  | follower DRIVING d 0.3  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.57
+  63.3s  HIDE  goal None  shots 0  result -  | follower DRIVING d 0.3  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.53
+  68.3s  HIDE  goal None  shots 0  result -  | follower DRIVING d 0.3  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.6
+  73.4s  HIDE  goal None  shots 0  result -  | follower DRIVING d 0.3  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.54
+  78.4s  HIDE  goal None  shots 0  result -  | follower DRIVING d 0.3  | base ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100) clear 2.5
+Interrupted.
+Traceback (most recent call last):
+  File "/home/swerve/ETE-4851-Project/johnny/event3/game_go.py", line 265, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/swerve/ETE-4851-Project/johnny/event3/game_go.py", line 255, in main
+    call(reset, Trigger.Request(), 'game reset')
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/swerve/ETE-4851-Project/johnny/event3/game_go.py", line 171, in call
+    if not client.wait_for_service(timeout_sec=3):
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/client.py", line 288, in wait_for_service
+    return self.service_is_ready()
+           ~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/client.py", line 74, in service_is_ready
+    return self.__client.service_server_is_available()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+rclpy._rclpy_pybind11.RCLError: failed to check service availability: rcl node's context is invalid, at ./src/rcl/node.c:409
+[static_transform_publisher-2] [INFO] [1796873547.050293012] [rclcpp]: signal_handler(signum=2)
+[ekf_node-3] [INFO] [1796873547.050350845] [rclcpp]: signal_handler(signum=2)
+[lifecycle_manager-4] [INFO] [1796873547.052471802] [rclcpp]: signal_handler(signum=2)
+[map_server-2] [INFO] [1796873547.056068386] [rclcpp]: signal_handler(signum=2)
+[map_server-2] [INFO] [1796873547.059015285] [map_server]: Running Nav2 LifecycleNode rcl preshutdown (map_server)
+[static_transform_publisher-1] [INFO] [1796873547.054865981] [rclcpp]: signal_handler(signum=2)
+[map_server-2] [INFO] [1796873547.059162433] [map_server]: Deactivating
+[map_server-2] [INFO] [1796873547.059190433] [map_server]: Destroying bond (map_server) to lifecycle manager.
+[planner_server-3] [INFO] [1796873547.057431493] [rclcpp]: signal_handler(signum=2)
+[lifecycle_manager-4] [INFO] [1796873547.062019074] [navigation_lifecycle]: Running Nav2 LifecycleManager rcl preshutdown (navigation_lifecycle)
+[lifecycle_manager-4] [INFO] [1796873547.062170499] [navigation_lifecycle]: [34m[1mTerminating bond timer...[0m[0m
+[planner_server-3] [INFO] [1796873547.062564332] [planner_server]: Running Nav2 LifecycleNode rcl preshutdown (planner_server)
+[planner_server-3] [INFO] [1796873547.062743572] [planner_server]: Deactivating
+[planner_server-3] [INFO] [1796873547.062813239] [global_costmap.global_costmap]: Deactivating
+==== stopped: Stop (Claude)
