@@ -4196,7 +4196,7 @@ crosses our path without reacting (half straight, a quarter curving, a quarter s
 - Crab dodge return to path (Johnny 10:45): today it uses LiDAR tracks only (~250 deg view keeps the rival beside/behind us), not the rear camera. The rear camera could confirm "clear to return" once J41 shows the rear detector works; not needed for the gate.
 
 
-## 2026-12-10 13:40 - James Thursday row (desktop Claude, sim owner): TRADER_ vars proven in E4N; harness fixes; FAILURE: exit_by EXIT stuck nose-in at a post
+## 2026-12-10 12:55 - James Thursday row (desktop Claude, sim owner): TRADER_ vars proven in E4N; harness fixes; FAILURE: exit_by EXIT stuck nose-in at a post
 
 The line under test is the Friday Trader line `TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1`, simple controller, crab off, with `E4N_THROTTLE_FLOOR=1 E4N_SAFETY_REFLEX=1 E4N_CONTINUE_ON_CONTACT=1 E4N_FLOOR_MPS=0.15`. E4N runs `events.launch.py`, not `events_car`, but it starts the same event_runner/Trader and goal_follower.
 
