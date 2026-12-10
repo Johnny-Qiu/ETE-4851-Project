@@ -3924,3 +3924,25 @@ Tests: crab review, pass planner, events launch and robot_hardware: 77 passed.
   so far, 4 seeds: crosser hits 3 -> 0 with the first version (straight prediction); braking for oncoming robots too got us hit more, so that mode was removed. Quick model, 200 cases each:
   straight crossers 200 -> 0 hits, curving crossers 200 -> 8 (19 without the turn-rate prediction), J36 empty field 0 false holds. It also holds in 98 of 200 cases
   where the robot would have passed clear. **Full paired bench not run. Next for the card row:** gate result, headless launch of the card lines. **Uncommitted:** none.
+
+## 2026-12-10 09:00 - Rear-camera reverse guard A/B (trader2d) + crab dodge re-review fixes (Claude Code desktop)
+**Rear guard** (johnny/dev bf06814, default off: TRADER_REAR_HOLD_S, game_car rear_guard:=true). simq 1210-041014, data `johnny/test_logs/2026-12-10_rear_guard/` (summary.txt).
+Rear camera model 72 deg / 4 m / 2 Hz / 20 % misses; tracks masked to the front 180 deg.
+
+| Scenario | Arm | Runs with contact | Contact steps (median / total) | 4 trades + exit | Median time | Holds / timeouts |
+|---|---|---|---|---|---|---|
+| cross: a robot 0.15 m behind at the first BEEP, leaves after 4 s (n 20) | off | 20 | 65 / 1313 | 20 | 177 s | - |
+| | on (3 s) | 15 | 3 / 306 | 20 | 178 s | 20 / 17 |
+| never: the robot never leaves (n 20) | off / on | 20 / 20 | ~10500 each | 0 / 0 | 450 s | on: 20 / 19 |
+| traffic s0-39 + s100-139 | off / on | 0 / 0 | - | 80 / 80 | 201 s | 0 / 0 |
+
+- It cuts contact steps by about 4x and costs no time or trades. Traffic: no effect.
+- The 3 s cap is shorter than the 4 s the robot stays, so 17 of 20 holds time out. The car then backs into the robot at 0.08 m/s; that is where the remaining contacts in 15 runs come from.
+  By the 06:10 fault rule (reversing into a robot = our fault), Johnny may want a longer cap or "no reverse while < 0.3 m". Not changed; the spec is 3 s.
+- The never-leaves case is blocked in both arms (the undock cannot finish), with or without the guard. It is a pre-existing no-timeout path, as the existing undock YIELD in trader2d also waits on a robot behind.
+- Rear guard: the camera pitch/height are parameters now (rear_camera_pitch_down_deg / rear_camera_height_m, -99 / 0 = calibration) and range comes from the box bottom. LiDAR rear sectors (06:10 b) are not used yet.
+
+**Crab dodge re-review** (T2 9646a60): fixed in a8773d4. A rival that stops or vanishes mid-pass stays a rival at its last position until the pass ends; the predictable gate only decides the START.
+- Fit: least-squares line over the whole window (quadratic only if clearly curved). rereview.py: stop cases closest gap 0.31 m (was 0.03); 2-3 cm noise accepted 100 % (was 1-21 %); J36 0 starts.
+- trader2d realism df6da15: tracker position noise 2.5 cm, 30 % of rival driving segments with a 2-5 s stop. Realistic O9 gate queued: simq 1210-085404 (fri_real vs fri_crab_real).
+- The non-realistic gate on 6aa701d PASSED (do-no-harm routed 5 vs 7 off, struck 10 vs 12, 320/320 trades, 0 timeouts, pairing exact). It is superseded by the realistic one.
