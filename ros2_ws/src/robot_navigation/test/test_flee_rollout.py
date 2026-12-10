@@ -12,11 +12,16 @@ HUNTER = (5., 0., 0., 1.3)          # 8 m away, coming straight at us
 
 
 class FleeRolloutTest(unittest.TestCase):
-    def test_driving_at_the_hunter_is_caught_and_a_way_round_is_not(self):
-        through = [(-.8, .8)]
-        score = simulate(POSE, 0., HUNTER, [through] + candidates(POSE, HOME), HOME, 1.5)
-        self.assertLess(score[0], -5.)
-        self.assertGreater(score.max(), 0.)
+    def test_head_on_the_long_way_round_lasts_longer_than_driving_at_the_hunter(self):
+        # Caught scores -10 + 0.1 * seconds: the worst-case pursuer gets us either way, but seconds later.
+        score = simulate(POSE, 0., HUNTER, [[(-.8, .8)]] + candidates(POSE, HOME), HOME, 1.5)
+        self.assertLess(score[0], -9.6)
+        self.assertGreater(score.max(), score[0] + .4)
+
+    def test_hunter_from_the_side_leaves_a_safe_route(self):
+        a = .8   # 46 deg off our nose, 8 m away
+        hunter = (POSE[0] - 8 * math.cos(a), POSE[1] - 8 * math.sin(a), a, 1.3)
+        self.assertGreater(simulate(POSE, 0., hunter, candidates(POSE, HOME), HOME, 1.5).max(), 0.)
 
     def test_every_candidate_stays_inside_the_field(self):
         for route in candidates((13., 13., 0.), (1, 1)):
