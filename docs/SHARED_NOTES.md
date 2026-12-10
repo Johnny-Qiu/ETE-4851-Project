@@ -3362,3 +3362,11 @@ Results: `johnny/test_logs/2026-12-09_e4n_traffic_clock_s2026120{1,2,3}_n4/` (RE
 - Every contact is a scripted (non-reacting) robot moving into us. **Waiting for functional-hollerith's trader2d lever
   results** to run THIRD (lever on, same seeds). Meanwhile the crab plant for FOURTH is on branch james/e4n-crab
   (not merged).
+
+## 2026-12-09 20:30 - E4N realistic clock holds on 3 seeds: 12/12, 179.1-182.3 s, no margin to 3:00 (James SECOND follow-up, Claude on James's desktop)
+
+No traffic, seeds 20261202 and 20261203 n=4 (folders `johnny/test_logs/2026-12-09_e4n_clock_s2026120{2,3}_n4/`), plus
+seed 20261201 from 19:25: **12/12 PASS**, 48/48 trades, 0 contacts. Referee time_used **179.1-182.3 s** (mean 180.8);
+**8 of 12 are over 180 s**. GO_TO_POST is 94-96 s in every run. Back-wall gaps are 0.035-0.060 m (all valid; one 0.035 m
+is near the 0.03 floor, since docking is now at 0.216 m/s). Without traffic the Friday Trader finishes at 3:00 +- 2 s,
+so any GO_TO_POST saving goes straight into the score.
