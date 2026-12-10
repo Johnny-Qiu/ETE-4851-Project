@@ -3308,3 +3308,26 @@ trader2d realcar `fri`, seeds 0-39, traffic on+off, arms a (proposal told) / b (
 - Event 3: Evader profile `typical` vs every team (strong stereo included); Hunter simple + 12 m tracker; Evader max speed 1.5 (dashboard).
 
 **James quick start:** `git fetch && git merge origin/johnny/dev` (the plan, the crab code a7eeceb/e213684, the camera gate), read this section + the newest SHARED_NOTES, take the TASKS rows marked James FIRST..FOURTH in order, claim each (In progress) before starting, write results to SHARED_NOTES. Simulator rule on your desktop: one session owns CoppeliaSim, never two matches on one simulator.
+
+## 2026-12-09 19:10 - E4N traffic re-run with the base_node reflex (claude/e4n-creep): 0/4 + 2/4, the same as before; the rear-ends are gone (James FIRST, Claude on James's desktop)
+
+Source james/trader-sim 3c9ccf2 (johnny/dev 3091241 + e4n-creep 62f8fd6, install rebuilt incl. robot_hardware;
+`base_safety = {reflex, creep 0.10, car_blocked_for}`). `trader_traffic.py --controller simple --n 4`, seeds 20261201
+and 20261202. Results: `johnny/test_logs/2026-12-09_e4n_traffic_creep_s2026120{1,2}_n4/` (README table + who_hit_final.txt).
+
+- **Seed 20261201 0/4 (was 0/4), seed 20261202 2/4 (was 2/4).** The route-reverse and timing gates pass in all 8 runs.
+- **As predicted: the first-leg rear-ends (s01 r1/r2) are gone.** The car now stops behind the rival, reaches the post at
+  ~26 s, finds it occupied and waits (`WAIT_POST`: "waiting here" / "stepping off the run-in"). The scripted rival then
+  drives out of the post head-on into the standing car (0.81 m/s, 145-178 deg): **our waiting spot is in the departing
+  rival's exit path**. This is the case for the yield-lane / `TRADER_WAIT_ESTIMATE` levers.
+- **Also as predicted: the counter-dock contacts from behind during UNDOCK/YIELD are unchanged** (s01 r3, s02 r2: counter
+  trader 0.34 m behind at 0.12 m/s).
+- Also: s01 r4 is a side crossing on the first leg (-72 deg, closing 0.74 m/s, which the front-corridor reflex does not
+  see), and s02 r3 is a contact in the first 2.5 s with a rival that drives away.
+- Every remaining contact is the scripted robot moving into us, and those robots never react. So native E4N traffic
+  pass counts mainly measure where we stand while the scripted traders move, not whether the car hits anyone. Use
+  contacts by state (above) rather than the pass counts to judge the THIRD levers.
+
+Next (James SECOND, running): realistic clock. The bridge now passes /cmd_vel through base_node's DriveModel
+(`drive_model_speed`, 15 % throttle floor = 0.22 m/s on grass); it is on by default for Trader, and `--no-drive-model`
+gives the old clock (commit 92272a8, unit test test_bridge_drive_model.py).
