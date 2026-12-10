@@ -109,14 +109,28 @@ def loop_blocks(seed, n=4, min_opening_m=1.2, lane_clear_m=.75):
 
 def event4_blocks(layout='proposal', seed=0):
     """Cinder blocks (cx, cy, yaw, length, width) from config/event4_blocks.json; 'none' = empty field;
-    'loop' = the random stress layout loop_blocks(seed)."""
+    'loop' = the random stress layout loop_blocks(seed). A named layout takes `@` transforms (2026-12-09 block-risk
+    sweep: what if the organisers' blocks are not the proposal): `proposal@in2` = every block 2 m nearer the centre,
+    `proposal@rot45` = every block rotated 45 deg about the centre (position and long side), chained left to right."""
     if layout in (None, 'none'):
         return []
     if layout == 'loop':
         return loop_blocks(seed)
+    name, *transforms = layout.split('@')
     cfg = json.loads((CONFIG / 'event4_blocks.json').read_text())
     size = cfg['block_size_m']
-    return [(b['x'], b['y'], b['yaw_rad'], size['length'], size['width']) for b in cfg['layouts'][layout]]
+    out = [(b['x'], b['y'], b['yaw_rad'], size['length'], size['width']) for b in cfg['layouts'][name]]
+    for t in transforms:
+        if t.startswith('in'):
+            d = float(t[2:])
+            out = [(x * (1 - d / math.hypot(x, y)), y * (1 - d / math.hypot(x, y)), yaw, l, w) for x, y, yaw, l, w in out]
+        elif t.startswith('rot'):
+            a = math.radians(float(t[3:]))
+            c, s = math.cos(a), math.sin(a)
+            out = [(c * x - s * y, s * x + c * y, yaw + a, l, w) for x, y, yaw, l, w in out]
+        else:
+            raise ValueError(f'unknown block transform {t!r}')
+    return out
 
 
 def box_corners(box):
@@ -158,6 +172,7 @@ class TraderConfig:
     goal_period_s: float = 1.             # event_node sends a changed Nav2 goal at most once a second
     trader_kwargs: dict = field(default_factory=dict)
     tell_trader_blocks: bool = True       # pass the announced blocks to the Trader if it takes `obstacles`
+    told_blocks: str | None = None        # layout the Trader is TOLD (None = the physical `blocks`): a wrong-layout run
     traffic: bool = False                 # two scripted dumb traders (simulation/coppeliasim/runtime/trader_traffic.py)
 
 
@@ -181,8 +196,9 @@ class TraderRun:
             self.core = core_factory(self)
         else:
             kw = dict(cfg.trader_kwargs)
-            if cfg.tell_trader_blocks and self.blocks and 'obstacles' in TradingPost.__init__.__code__.co_varnames:
-                kw.setdefault('obstacles', list(self.blocks))
+            told = self.blocks if cfg.told_blocks is None else event4_blocks(cfg.told_blocks, cfg.seed)
+            if cfg.tell_trader_blocks and told and 'obstacles' in TradingPost.__init__.__code__.co_varnames:
+                kw.setdefault('obstacles', list(told))
             self.core = TradingPost((0, 0), POSTS, GEOMETRY['wheelbase_m'], GEOMETRY['track_width_m'],
                                     departure_policy=POLICY, **kw)
             self.core.estimate, self.core.order = plan_posts(start, list(self.core.posts.values()), self.core.speed)

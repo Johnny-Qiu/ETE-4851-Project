@@ -3186,3 +3186,7 @@ Pure evidence, no code change. simq jobs `ev_fresh_s19` / `hu_fresh_s19` (owner 
 - Merge `origin/claude/e4n-creep` into james/trader-sim, rebuild with event4_trader_job.sh, then re-run traffic
   seeds 20261201 and 20261202 with n=4.
 - Expect the rear-end class to go and the counter-from-behind class to stay.
+
+## 2026-12-09 20:30 - Trader block risk sweep: blind / wrong layout lose nothing (desktop Claude)
+
+trader2d realcar `fri`, seeds 0-39, traffic on+off, arms a (proposal told) / b (blind) / c (proposal moved 2 m in, rotated 45 deg, Trader told proposal) / d (same, blind): **no difference in any arm** (4 trades + exit 40/40, 0 own contacts, 0 timeouts, p = 1.0); traffic-on `passed` 38/40 vs 37/40 for rot45 (routed contacts 7 vs 10, the dumb traders). Blocks 6-9 m out never touch the Trader's prestage/departure logic. Open: a block beside a post (only the stress `loop` seed 14 shows the blind hit). Runbook section 4: pick `none` when the layout is not proposal/unknown. New: trader2d `event4_blocks('proposal@in2'|'@rot45')` transforms and `TraderConfig.told_blocks`, realcar `--told/--blind` (defaults unchanged); data in johnny/test_logs/2026-12-09_trader2d_block_risk/. No TASKS row: no loss class. Codex C11 NOT launched by me (peer-relayed approval is not Johnny's; see my message).

@@ -1,0 +1,17 @@
+traffic on  (mode fri, seeds 0-39, n=40)
+arm        passed  4 trades+exit  timeouts  own contact  routed  stuck>15s  restarts  median s   p vs a (4+exit / passed)
+a           38/40       40/40           0            0       7          0         0       200   1.000 (a-only 0, arm-only 0) / 1.000   4+exit 95% [91, 100]
+b           38/40       40/40           0            0       7          0         0       200   1.000 (a-only 0, arm-only 0) / 1.000   4+exit 95% [91, 100]
+c_in2       38/40       40/40           0            0       7          0         0       201   1.000 (a-only 0, arm-only 0) / 1.000   4+exit 95% [91, 100]
+c_rot45     37/40       40/40           0            0      10          0         0       202   1.000 (a-only 0, arm-only 0) / 1.000   4+exit 95% [91, 100]
+d_in2       38/40       40/40           0            0       7          0         0       201   1.000 (a-only 0, arm-only 0) / 1.000   4+exit 95% [91, 100]
+d_rot45     37/40       40/40           0            0      10          0         0       202   1.000 (a-only 0, arm-only 0) / 1.000   4+exit 95% [91, 100]
+
+traffic off  (mode fri, seeds 0-39, n=40)
+arm        passed  4 trades+exit  timeouts  own contact  routed  stuck>15s  restarts  median s   p vs a (4+exit / passed)
+a           40/40       40/40           0            0       0          0         0       175   1.000 (a-only 0, arm-only 0) / 1.000   4+exit 95% [91, 100]
+b           40/40       40/40           0            0       0          0         0       175   1.000 (a-only 0, arm-only 0) / 1.000   4+exit 95% [91, 100]
+c_in2       40/40       40/40           0            0       0          0         0       175   1.000 (a-only 0, arm-only 0) / 1.000   4+exit 95% [91, 100]
+c_rot45     40/40       40/40           0            0       0          0         0       175   1.000 (a-only 0, arm-only 0) / 1.000   4+exit 95% [91, 100]
+d_in2       40/40       40/40           0            0       0          0         0       175   1.000 (a-only 0, arm-only 0) / 1.000   4+exit 95% [91, 100]
+d_rot45     40/40       40/40           0            0       0          0         0       175   1.000 (a-only 0, arm-only 0) / 1.000   4+exit 95% [91, 100]
