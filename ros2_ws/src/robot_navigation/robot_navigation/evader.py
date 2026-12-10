@@ -115,6 +115,7 @@ class Evader:
                  pocket_hide=False, pockets=(), pocket_gap=.03, pocket_stage_m=1.6, pocket_side_m=1.0, pocket_speed=.25,
                  pocket_k_lat=3., pocket_k_yaw=2., pocket_exit_m=.6, pocket_exit_speed=.8,
                  wide_routes=False, wide_wall_m=.8, stealth=False, hunter_range=None, stealth_weight=6.,
+                 hunter_cam_range_m=0., hunter_cam_fov_deg=90.,
                  chase_range=8., chase_memory_s=2., stall_min_cover_m=0., stall_cluster_m=.8, stall_retreat=True,
                  block_fit=True, block_size=(.4064, .2032), block_long_min=.28, block_short_max=.22,
                  scan_turn_rad=math.pi, scan_turn_speed=.4, scan_turn_max_s=8.,
@@ -203,6 +204,9 @@ class Evader:
         # not seen. Once it chases, the v4 race-margin cost is used again.
         self.stealth, self.stealth_weight = stealth, stealth_weight
         self.hunter_range = hunter_range or sensor_range
+        # strong stereo robot (2026-12-09): > 0 = a point inside this range and the camera cone counts as exposed even
+        # behind cover (its high camera sees over the 8 in blocks). 0 = off (today).
+        self.hunter_cam_range_m, self.hunter_cam_fov_deg = hunter_cam_range_m, hunter_cam_fov_deg
         # v8 juke + re-hide (Johnny: stopping to hide on the way to the safe zone is allowed): v5 stall restricted
         # to cover big enough to break line of sight around (longest side >= stall_min_cover_m: the U posts, or
         # blocks whose centres are within stall_cluster_m of each other, taken as one box), optionally without
@@ -643,6 +647,10 @@ class Evader:
 
     def _exposed(self, q, hunter_xy):
         """Hunter has a clear line of sight to q (no cover in between) within sensor range and view."""
+        if self.hunter_cam_range_m > 0 and distance(q, hunter_xy) <= self.hunter_cam_range_m and (
+                self.hunter_heading is None or abs(wrap(math.atan2(q[1] - hunter_xy[1], q[0] - hunter_xy[0]) -
+                                                        self.hunter_heading[1])) <= math.radians(self.hunter_cam_fov_deg / 2)):
+            return True      # a high forward camera sees over the 8 in cover (default off: hunter_cam_range_m = 0)
         return distance(q, hunter_xy) <= self.hunter_range and self.in_hunter_view(q, hunter_xy) and \
             not (self.cover_hides and any(_seg_hits_box(hunter_xy, q, b) for b in self.boxes))
 

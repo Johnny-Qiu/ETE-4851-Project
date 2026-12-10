@@ -1,0 +1,8 @@
+base crab True heading off goal line 0 deg: dodge ends at (t,x,y) (4.6, 4.6, -0.09) state IDLE aborts 0 max off line 0.3 closest centre gap 0.6
+base crab True heading off goal line 10 deg: dodge ends at (t,x,y) None state OUT aborts 0 max off line 0.22 closest centre gap 0.51
+base crab True heading off goal line 20 deg: dodge ends at (t,x,y) (1.2, 1.2, 0.1) state IDLE aborts 1 max off line 0.1 closest centre gap 3.94
+base crab True heading off goal line 30 deg: dodge ends at (t,x,y) (6.3, 6.3, 1.61) state IDLE aborts 1 max off line 1.61 closest centre gap 0.56
+base crab False heading off goal line 0 deg: dodge ends at (t,x,y) None state OUT aborts 0 max off line 0 closest centre gap 0.3
+base crab False heading off goal line 10 deg: dodge ends at (t,x,y) (1.5, 1.4, 0.25) state IDLE aborts 1 max off line 0.25 closest centre gap 3.45
+base crab False heading off goal line 20 deg: dodge ends at (t,x,y) (1.2, 1.1, 0.41) state IDLE aborts 1 max off line 0.41 closest centre gap 3.95
+base crab False heading off goal line 30 deg: dodge ends at (t,x,y) (3.2, 2.8, 1.62) state IDLE aborts 1 max off line 1.62 closest centre gap 1.47

@@ -30,7 +30,7 @@ from sensor_msgs.msg import Imu, LaserScan
 from std_msgs.msg import String
 from std_srvs.srv import SetBool
 
-from .drive_model import DriveModel
+from .drive_model import DriveModel, crab_locks_deg
 from .heading_hold import HeadingHold
 from .odometry import HeadingJumpFilter, WheelOdometry, axle_values_from_pulses, compass_to_yaw, steering_from_pulses
 from .protocol import Control, servo_mode
@@ -81,6 +81,7 @@ class BaseNode(Node):
         self.max_speed = self.get_parameter('max_speed').value or self.model.top_speed
         self.mount = load_mount(cfg)
         self.allow_crab = bool(self.get_parameter('allow_crab').value)
+        self.crab_lock_deg = crab_locks_deg(self.setup, self.model.lock)   # /drive/status: the dodge's lock (pass_planner)
         self.crab_hold_kp = float(self.get_parameter('crab_hold_kp').value)
         self.crab_hold_max = float(self.get_parameter('crab_hold_max').value)
         self.crab_yaw = None             # heading held during a crab (IMU yaw at its start)
@@ -350,6 +351,7 @@ class BaseNode(Node):
                       heading_hold=bool(self.hold), heading_hold_blend=bool(self.hold and self.hold_blend),
                       steering=round(self.control.steering, 3), steer_mode=self.model.mode,
                       crab_deg=round(math.degrees(self.beta), 1) if self.allow_crab else None,
+                      crab_lock_deg=self.crab_lock_deg if self.allow_crab else None,
                       v=round(self.odom.v, 3),
                       slipping=self.odom.slipping, cmd_age=round(time.monotonic() - self.cmd_time, 2)
                       if math.isfinite(self.cmd_time) else None,

@@ -3,6 +3,56 @@
 Order matters: each step makes the next one safe. Results go in `docs/SHARED_NOTES.md` (Claude can write them up
 if you paste the output). Pi address over Tailscale: see the start command in your notes.
 
+## 2026-12-10 Thursday: order of the day (Johnny on campus 10:00 - sundown ~16:45; laptop planner 05:10)
+
+Rules: nobody walks in the field during a run except to place a stand-in robot/box; every test as Friday (grass,
+Friday launch lines in docs/FRIDAY_RUNBOOK.md); push each test's logs to johnny/test_logs/2026-12-10_<test>/ right
+after it (no more logs stuck on the Pi). Wednesday's James runs may be weak, so the Event 4 tests below re-measure
+what they measured (floor speed, dock gaps, crab heading). Times are car time.
+
+| # | When | Test (TASKS row) | Why it matters Friday |
+|---|---|---|---|
+| 0 | 10:00, 15 min | Wheel nuts, `git pull` johnny/dev, colcon build (all Friday packages), start_all.sh | Everything below |
+| 1 | 10:15, 20 min | Rear camera: tilt it further down FIRST, then J33 refit of both lenses (measured lens heights) | Race lanes + rear robot distance |
+| 2 | 10:35, 20 min | J41 detector in daylight, front + REAR: a ~1 x 1 ft robot/box at 0.3, 0.6, 1, 2 m behind and in front; log fps on the Pi, box distance vs tape, false alarms with an empty field | Decides the rear-camera back-out guard and camera use at all |
+| 3 | 10:55, 25 min | J37 post fit (if not done), then J45/J38 Friday dock line with crab dodge ON, 3 docks | Dock beep gap 0.03-0.07 m at the 0.21 floor; re-measures J35 |
+| 4 | 11:20, 25 min | J43 wait_clear (box docked in the first post) + stuck-post rule (box left in a post all heat: we do the other posts, then drive within 0.35 m, beep, move on) | Event 4 traffic rules |
+| 5 | 11:45, 35 min | J40b crab heading hold (J40c only if a run is >= 8 deg), then J42b crab dodge with a pushed box / teammate's car as the rival (slow same-way + oncoming + a still one that must NOT be dodged) | Crab dodge is ON Friday |
+| - | 12:20 | Lunch / battery | |
+| 6 | 13:00, 45 min | Full Event 4 heats x3 exactly as Friday (4 posts, a teammate car or pushed box as traffic), time vs 3:00 | The real score |
+| 7 | 13:45, 25 min | Rear-camera back-out guard, only if it has landed (TASKS) and step 2 passed | Safe back-out instead of blind |
+| 8 | 14:10, 25 min | J44 1.5 m/s (nuts checked) | Friday max speed 1.2 -> 1.5? |
+| 9 | 14:35, 60 min | Event 2 race: J32 lane-filter daylight runs (4 runs) | Event 2 |
+| 10 | 15:35, 45 min | Event 3: J36 (c) clutter + J30 Hunter re-run, then 2 Evader matches (J29 line) | Event 3 |
+| 11 | 16:20 | Push every log; send the planner the SUMMARY lines | Friday decisions overnight |
+
+If short on time drop from the bottom of Event 3 first; never skip 3, 5, 6.
+
+## J42b: Trader crab dodge on grass (~15 min, Johnny + a walker; desktop Claude 2026-12-10)
+
+What: the Friday Trader line with the crab dodge ON. The car should sidestep in crab (heading kept) past (1) a person
+walking slowly ahead the same way and (2) a person walking toward it, then rebuild onto its path. Open grass, no posts
+nearer than 4 m to the test line, start well clear of the field corners. Kill switch: drop `allow_crab:=true` /
+`trader_crab_dodge:=true` (or dashboard card Crab dodge `off`).
+
+Set-up: a routed leg needs the Trader running, so use the dashboard card "4. Trader" (Crab dodge `on`, default) or the
+runbook section 4 hand lines. The first post must be at least 8 m away along open grass, and the walker starts **after
+20 s** (the dodge never starts earlier). The tracker must see the walker: game_car's 8 m tracker range is fine. Record:
+`ros2 topic echo /goal_follower/status > ~/logs/j42b_status.txt` and `ros2 bag record /cmd_vel /perception/tracks /odometry/filtered`.
+
+1. **Overtake (3 runs):** after GO, at about 20-25 s the walker walks at ~0.3-0.4 m/s along the car's line, 3-4 m in front of it.
+   Pass = the car crabs out (status `dodge` OUT -> ABREAST -> RETURN, `crab_vy` != 0), keeps >= 0.4 m from the walker, its heading
+   changes < 8 deg (J40b rule), it returns to its line and the Trader carries on. Fail = it stops behind the walker for more
+   than 3 s (dodge did not start: note the status line), turns instead of crabbing, or weaves.
+2. **Oncoming (3 runs):** the walker walks toward the car on its line at ~0.8 m/s from ~6 m. Pass = crab out early (time to
+   contact < 4 s), >= 0.4 m clearance, back on line after. Walker: step aside if the car keeps coming at < 1.5 m (the base
+   reflex should stop it; note it if it does).
+3. **Do-no-harm (1 run):** a walker standing still on the line: the car must NOT dodge (a stationary robot is neither
+   case). It stops on the reflex and the follower routes as today.
+
+Report to Claude: per run pass/fail, the closest distance, the heading change, and the j42b_status.txt + bag.
+If 1 or 2 fails in a way that is not the walker's, Friday runs Crab dodge `off`.
+
 ## 2026-12-09 Wednesday: order of the day (planner, written 2026-12-08 22:00; ~4 h of car time)
 
 Each step needs the one before it. Rows are in docs/TASKS.md "Waiting on Johnny"; paste the SUMMARY lines to Claude.

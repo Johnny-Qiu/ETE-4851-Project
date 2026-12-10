@@ -48,7 +48,7 @@ Car on the field origin facing the heading you enter (the EKF starts at zero the
 |---|---|---|---|
 | Role / Controller | evader / simple | hunter / simple | event_runner.py; simple 12/12 vs MPPI 5/12 (TASKS J30) |
 | Evader vs | typical (every team, also the strong stereo-camera robot) | n/a | evader.py EVADER_PROFILES, TASKS J29 |
-| Max speed (0 = role default) | **1.5** (FLEE 1.5, deploy 1.0; J31 confirms on grass) | 1.0 | event_runner.py, events.launch.py follower_max_speed |
+| Max speed (0 = role default) | **1.5** (FLEE 1.5, deploy 1.0; J31 confirms on grass) | **1.6** (Johnny 12-10; 1.2 if J44 fails at 1.6) | event_runner.py, events.launch.py follower_max_speed |
 | Hunter LiDAR tracker reach | n/a | 12 (needs J36) | event_runner.py hunter_tracker_m |
 | Blocks | coin flip, ccw or cw as announced | same | event_runner.py |
 
@@ -59,7 +59,7 @@ ros2 launch robot_bringup car.launch.py surface:=grass
 ros2 launch robot_bringup game_car.launch.py start_yaw:=0.0 beeper_dry_run:=false
 ros2 launch robot_navigation events_car.launch.py role:=evader block_layout:=ccw controller:=simple max_speed:=1.5 evader_profile:=typical
 ros2 launch robot_bringup game_car.launch.py start_yaw:=0.0 beeper_dry_run:=false tracker_max_range:=12.0 tracker_far_min_points:=2 tracker_field_half_m:=15.24
-ros2 launch robot_navigation events_car.launch.py role:=hunter block_layout:=ccw controller:=simple max_speed:=1.0
+ros2 launch robot_navigation events_car.launch.py role:=hunter block_layout:=ccw controller:=simple max_speed:=1.6
 python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go
 ```
 
@@ -75,6 +75,16 @@ EVENTS['trader']]. Card settings: start x / y / heading (default 0, 0, 0: **conf
 (`test_friday_runbook.py` compares them); its log is `~/logs/event_trader.log`. `post_localize:=true` is required for Event 4
 (odometry only = 0/40 in sim) [game_car.launch.py]; `safety_creep_mps:=0.10` lets the reflex pass dock speeds, log line
 `safety True (creep 0.10 m/s)` [car.launch.py].
+
+**Crab dodge: OFF until its gate passes** (T2 review faults + paired car-clock bench, docs/FRIDAY_CARD.md O9; Johnny wants it
+ON if it passes). Card setting Crab dodge `on` (default `off`) adds `allow_crab:=true` to car.launch
+and `trader_crab_dodge:=true` to the Trader line: on a routed leg the follower crab-sidesteps (same-phase steering, heading
+held by base_node's crab_hold, at most 15.8 deg off the heading) past (1) a slower robot ahead going our way or (2) an oncoming
+robot, never before 20 s, never within 3.5 m of a post or staging point, never in a docking lane, and hands back after a reflex
+stop [robot_navigation/pass_planner.py CrabDodge, FRIDAY_V5 = trader2d `fri_pass_v5`; goal_follower.py; event_node.py
+allow_crab_nav]. **Kill switch: Crab dodge `off`** (by hand: drop both args; the launch default is off). By hand with it on:
+add `allow_crab:=true` to the car.launch line and `trader_crab_dodge:=true` to the events_car line below. Log: the
+`/goal_follower/status` JSON gains `crab_vy` and `dodge` (IDLE / OUT / ABREAST / RETURN).
 
 **Blocks:** set Known blocks layout to the organisers' announced layout **if it matches one** (today only `proposal`, from
 `config/event4_blocks.json` = docs/RULES_CHANGES.md); otherwise leave `none` (= the Trader is not told, today's car behaviour). It
@@ -105,7 +115,7 @@ ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10 2>
 ros2 launch robot_bringup game_car.launch.py start_x:=0.0 start_y:=0.0 start_yaw:=0.0 post_localize:=true beeper_dry_run:=false 2>&1 | tee -a $L
 ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple 2>&1 | tee -a $L
 python3 ~/ETE-4851-Project/johnny/event3/game_go.py --check --wait 150 | tee -a $L
-python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go | tee -a $L
+python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go --max-s 190 | tee -a $L
 ```
 
 `--check` until READY, then `--go` at the start; Ctrl+C = stop.
@@ -114,7 +124,7 @@ python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go | tee -a $L
 
 | Value | Where | Notes |
 |---|---|---|
-| Evader profile typical (v10), FLEE 1.5 m/s | evader.py, events.launch.py, event_runner.py | dashboard Max speed 0 sends 1.5 for the Evader, 1.0 for the Hunter. By hand `events_car` defaults to 1.0: type `max_speed:=1.5` |
+| Evader profile typical (v10), FLEE 1.5 m/s | evader.py, events.launch.py, event_runner.py | dashboard Max speed 0 sends 1.5 for the Evader, 1.6 for the Hunter. By hand `events_car` defaults to 1.0: type `max_speed:=1.5` |
 | Hunter simple, tracker 12 m, 2 far points, field gate 15.24 | event_runner.py | code default of game_car is 8.0 / 3 / 0.0: the Hunter needs the three tracker args |
 | Turn guard `post_fix_max_turn_rad_s` 0.2 | game_car.launch.py | ignore post fits while turning faster than this |
 | PERCEPTION_WAIT_S 6 s, OCCUPIED_WAIT_S 25 s | trader.py | wait for a fresh tag / an occupied post before replanning |
