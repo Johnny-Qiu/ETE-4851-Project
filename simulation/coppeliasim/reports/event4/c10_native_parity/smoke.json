@@ -1,0 +1,812 @@
+{
+  "event4_c10_clear_off_v2": [
+    {
+      "run": "trader_01_seed20261201",
+      "directory": "/opt/agv-lyrical/runs/event4_c10_clear_off_v2/trader_01_seed20261201",
+      "revision": "6b10cd282c228f2b511f9f88e7201771542a00e4",
+      "base": {
+        "throttle_floor": false,
+        "safety_reflex": false
+      },
+      "heat_s": 274.46,
+      "trades": 4,
+      "exit": true,
+      "objective_complete": true,
+      "collision_steps": 0,
+      "first_contact_batch": null,
+      "out_of_bounds": false,
+      "acceptance": false,
+      "timing_passed": false,
+      "delivery_passed": true,
+      "real_time_factor": 0.84436261641118,
+      "maximum_departure_reverse_m": 0.8055097698296814,
+      "state_s": {
+        "GO_TO_POST": 97.86,
+        "STAGE_STOP": 0.58,
+        "DOCK": 51.14,
+        "BEEP": 2.0,
+        "UNDOCK": 41.6,
+        "UNDOCK_STOP": 1.98,
+        "DEPART_TURN": 34.46,
+        "DEPART_STOP": 2.22,
+        "DEPART_PULL": 15.92,
+        "DEPART_ALIGN": 17.72,
+        "DEPART_CLEAR_STOP": 2.12,
+        "DEPART_COMPLETE": 0.14,
+        "EXIT": 6.56
+      },
+      "stationary_s": {
+        "GO_TO_POST": 0.82,
+        "STAGE_STOP": 0.36,
+        "DOCK": 0.72,
+        "BEEP": 1.72,
+        "UNDOCK": 0.78,
+        "UNDOCK_STOP": 1.68,
+        "DEPART_TURN": 0.64,
+        "DEPART_STOP": 1.66,
+        "DEPART_PULL": 0.48,
+        "DEPART_CLEAR_STOP": 1.7,
+        "DEPART_COMPLETE": 0.14,
+        "EXIT": 0.16
+      },
+      "reflex_limited_s": {},
+      "reflex_stopped_s": {},
+      "creep": [
+        {
+          "state": "DOCK",
+          "seconds": 12.74,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0795
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 10.3,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.0789
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 8.6,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0816
+          }
+        },
+        {
+          "state": "DOCK",
+          "seconds": 13.1,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0789
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 10.46,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.0784
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 8.74,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.081
+          }
+        },
+        {
+          "state": "DOCK",
+          "seconds": 12.7,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0778
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 10.52,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.0772
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 8.86,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0791
+          }
+        },
+        {
+          "state": "DOCK",
+          "seconds": 12.6,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0794
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 10.32,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.0789
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 8.26,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0777
+          }
+        }
+      ],
+      "outcome": "exited; visited=4; score=pending_penalty",
+      "terminal_reached": true,
+      "error": null
+    },
+    {
+      "run": "trader_02_seed20261201",
+      "directory": "/opt/agv-lyrical/runs/event4_c10_clear_off_v2/trader_02_seed20261201",
+      "revision": "6b10cd282c228f2b511f9f88e7201771542a00e4",
+      "base": {
+        "throttle_floor": false,
+        "safety_reflex": false
+      },
+      "heat_s": 271.66,
+      "trades": 4,
+      "exit": true,
+      "objective_complete": true,
+      "collision_steps": 0,
+      "first_contact_batch": null,
+      "out_of_bounds": false,
+      "acceptance": true,
+      "timing_passed": true,
+      "delivery_passed": true,
+      "real_time_factor": 0.9813163537888925,
+      "maximum_departure_reverse_m": 0.7986819265250987,
+      "state_s": {
+        "GO_TO_POST": 95.66,
+        "STAGE_STOP": 0.68,
+        "DOCK": 50.58,
+        "BEEP": 2.0,
+        "UNDOCK": 41.54,
+        "UNDOCK_STOP": 1.96,
+        "DEPART_TURN": 34.22,
+        "DEPART_STOP": 2.26,
+        "DEPART_PULL": 15.86,
+        "DEPART_ALIGN": 17.68,
+        "DEPART_CLEAR_STOP": 2.0,
+        "DEPART_COMPLETE": 0.2,
+        "EXIT": 6.92
+      },
+      "stationary_s": {
+        "GO_TO_POST": 0.9,
+        "STAGE_STOP": 0.36,
+        "DOCK": 0.76,
+        "BEEP": 1.72,
+        "UNDOCK": 0.68,
+        "UNDOCK_STOP": 1.64,
+        "DEPART_TURN": 0.62,
+        "DEPART_STOP": 1.82,
+        "DEPART_PULL": 0.48,
+        "DEPART_CLEAR_STOP": 1.66,
+        "DEPART_COMPLETE": 0.2,
+        "EXIT": 0.26
+      },
+      "reflex_limited_s": {},
+      "reflex_stopped_s": {},
+      "creep": [
+        {
+          "state": "DOCK",
+          "seconds": 12.54,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0794
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 10.32,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.0789
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 8.66,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0816
+          }
+        },
+        {
+          "state": "DOCK",
+          "seconds": 12.54,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0785
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 10.42,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.0779
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 8.56,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0805
+          }
+        },
+        {
+          "state": "DOCK",
+          "seconds": 12.66,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0794
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 10.34,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.0789
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 8.64,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0816
+          }
+        },
+        {
+          "state": "DOCK",
+          "seconds": 12.84,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0784
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 10.46,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.0777
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 8.36,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.0774
+          }
+        }
+      ],
+      "outcome": "exited; visited=4; score=pending_penalty",
+      "terminal_reached": true,
+      "error": null
+    }
+  ],
+  "event4_c10_clear_on_v2": [
+    {
+      "run": "trader_01_seed20261201",
+      "directory": "/opt/agv-lyrical/runs/event4_c10_clear_on_v2/trader_01_seed20261201",
+      "revision": "6b10cd282c228f2b511f9f88e7201771542a00e4",
+      "base": {
+        "throttle_floor": true,
+        "safety_reflex": true
+      },
+      "heat_s": 184.0,
+      "trades": 4,
+      "exit": true,
+      "objective_complete": true,
+      "collision_steps": 0,
+      "first_contact_batch": null,
+      "out_of_bounds": false,
+      "acceptance": true,
+      "timing_passed": true,
+      "delivery_passed": true,
+      "real_time_factor": 0.9747812223217651,
+      "maximum_departure_reverse_m": 0.821062089534725,
+      "state_s": {
+        "GO_TO_POST": 96.96,
+        "STAGE_STOP": 0.16,
+        "DOCK": 19.76,
+        "BEEP": 2.06,
+        "UNDOCK": 16.16,
+        "UNDOCK_STOP": 2.06,
+        "DEPART_TURN": 13.32,
+        "DEPART_STOP": 2.72,
+        "DEPART_PULL": 14.6,
+        "DEPART_ALIGN": 7.26,
+        "DEPART_CLEAR_STOP": 2.02,
+        "DEPART_COMPLETE": 0.16,
+        "EXIT": 6.66
+      },
+      "stationary_s": {
+        "GO_TO_POST": 1.46,
+        "STAGE_STOP": 0.12,
+        "DOCK": 0.46,
+        "BEEP": 1.6,
+        "UNDOCK": 0.46,
+        "UNDOCK_STOP": 1.62,
+        "DEPART_TURN": 0.48,
+        "DEPART_STOP": 1.78,
+        "DEPART_PULL": 0.5,
+        "DEPART_CLEAR_STOP": 1.54,
+        "DEPART_COMPLETE": 0.16,
+        "EXIT": 0.16
+      },
+      "reflex_limited_s": {},
+      "reflex_stopped_s": {},
+      "creep": [
+        {
+          "state": "DOCK",
+          "seconds": 4.96,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.215,
+            "applied_commands": 0.216
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 4.04,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.2143,
+            "applied_commands": -0.216
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 3.4,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.2204,
+            "applied_commands": 0.216
+          }
+        },
+        {
+          "state": "DOCK",
+          "seconds": 4.9,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.2152,
+            "applied_commands": 0.216
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 4.02,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.2144,
+            "applied_commands": -0.216
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 3.36,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.2226,
+            "applied_commands": 0.216
+          }
+        },
+        {
+          "state": "DOCK",
+          "seconds": 5.0,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.2149,
+            "applied_commands": 0.216
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 4.04,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.2142,
+            "applied_commands": -0.216
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 3.3,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.2201,
+            "applied_commands": 0.216
+          }
+        },
+        {
+          "state": "DOCK",
+          "seconds": 4.9,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.2151,
+            "applied_commands": 0.216
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 4.06,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.2143,
+            "applied_commands": -0.216
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 3.26,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.2191,
+            "applied_commands": 0.216
+          }
+        }
+      ],
+      "outcome": "exited; visited=4; score=pending_penalty",
+      "terminal_reached": true,
+      "error": null
+    },
+    {
+      "run": "trader_02_seed20261201",
+      "directory": "/opt/agv-lyrical/runs/event4_c10_clear_on_v2/trader_02_seed20261201",
+      "revision": "6b10cd282c228f2b511f9f88e7201771542a00e4",
+      "base": {
+        "throttle_floor": true,
+        "safety_reflex": true
+      },
+      "heat_s": 181.22,
+      "trades": 4,
+      "exit": true,
+      "objective_complete": true,
+      "collision_steps": 0,
+      "first_contact_batch": null,
+      "out_of_bounds": false,
+      "acceptance": true,
+      "timing_passed": true,
+      "delivery_passed": true,
+      "real_time_factor": 1.0009750938884843,
+      "maximum_departure_reverse_m": 0.8301782722603783,
+      "state_s": {
+        "GO_TO_POST": 94.34,
+        "STAGE_STOP": 0.22,
+        "DOCK": 19.88,
+        "BEEP": 2.0,
+        "UNDOCK": 16.2,
+        "UNDOCK_STOP": 2.0,
+        "DEPART_TURN": 13.4,
+        "DEPART_STOP": 2.44,
+        "DEPART_PULL": 14.58,
+        "DEPART_ALIGN": 7.14,
+        "DEPART_CLEAR_STOP": 2.18,
+        "DEPART_COMPLETE": 0.1,
+        "EXIT": 6.62
+      },
+      "stationary_s": {
+        "GO_TO_POST": 1.24,
+        "STAGE_STOP": 0.22,
+        "DOCK": 0.62,
+        "BEEP": 1.54,
+        "UNDOCK": 0.4,
+        "UNDOCK_STOP": 1.56,
+        "DEPART_TURN": 0.56,
+        "DEPART_STOP": 1.78,
+        "DEPART_PULL": 0.5,
+        "DEPART_CLEAR_STOP": 1.62,
+        "DEPART_COMPLETE": 0.1,
+        "EXIT": 0.26
+      },
+      "reflex_limited_s": {},
+      "reflex_stopped_s": {},
+      "creep": [
+        {
+          "state": "DOCK",
+          "seconds": 4.98,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.2152,
+            "applied_commands": 0.216
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 4.02,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.2144,
+            "applied_commands": -0.216
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 3.4,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.2199,
+            "applied_commands": 0.216
+          }
+        },
+        {
+          "state": "DOCK",
+          "seconds": 4.9,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.2149,
+            "applied_commands": 0.216
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 4.06,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.2142,
+            "applied_commands": -0.216
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 3.4,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.2203,
+            "applied_commands": 0.216
+          }
+        },
+        {
+          "state": "DOCK",
+          "seconds": 5.0,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.2152,
+            "applied_commands": 0.216
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 4.06,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.2146,
+            "applied_commands": -0.216
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 3.34,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.2221,
+            "applied_commands": 0.216
+          }
+        },
+        {
+          "state": "DOCK",
+          "seconds": 5.0,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.2147,
+            "applied_commands": 0.216
+          }
+        },
+        {
+          "state": "UNDOCK",
+          "seconds": 4.06,
+          "median_mps": {
+            "commands": -0.08,
+            "samples": -0.214,
+            "applied_commands": -0.216
+          }
+        },
+        {
+          "state": "DEPART_TURN",
+          "seconds": 3.26,
+          "median_mps": {
+            "commands": 0.08,
+            "samples": 0.2198,
+            "applied_commands": 0.216
+          }
+        }
+      ],
+      "outcome": "exited; visited=4; score=pending_penalty",
+      "terminal_reached": true,
+      "error": null
+    }
+  ],
+  "event4_c10_traffic_off_v2": [
+    {
+      "run": "trader_01_seed20261201_traffic",
+      "directory": "/opt/agv-lyrical/runs/event4_c10_traffic_off_v2/trader_01_seed20261201_traffic",
+      "revision": "6b10cd282c228f2b511f9f88e7201771542a00e4",
+      "base": {
+        "throttle_floor": false,
+        "safety_reflex": false
+      },
+      "heat_s": 34.7,
+      "trades": 0,
+      "exit": false,
+      "objective_complete": false,
+      "collision_steps": 38,
+      "first_contact_batch": {
+        "time": 39.80000000000062,
+        "collision_steps": 5,
+        "last_collision_time": 39.78000000000062
+      },
+      "out_of_bounds": false,
+      "acceptance": false,
+      "timing_passed": true,
+      "delivery_passed": true,
+      "real_time_factor": 0.9522038811053182,
+      "maximum_departure_reverse_m": null,
+      "state_s": {
+        "GO_TO_POST": 14.78,
+        "WAIT_POST": 18.38,
+        "YIELD": 1.4
+      },
+      "stationary_s": {
+        "GO_TO_POST": 0.3,
+        "WAIT_POST": 17.78,
+        "YIELD": 1.24
+      },
+      "reflex_limited_s": {},
+      "reflex_stopped_s": {},
+      "creep": [],
+      "outcome": "prestage",
+      "terminal_reached": true,
+      "error": null
+    },
+    {
+      "run": "trader_02_seed20261201_traffic",
+      "directory": "/opt/agv-lyrical/runs/event4_c10_traffic_off_v2/trader_02_seed20261201_traffic",
+      "revision": "6b10cd282c228f2b511f9f88e7201771542a00e4",
+      "base": {
+        "throttle_floor": false,
+        "safety_reflex": false
+      },
+      "heat_s": 9.64,
+      "trades": 0,
+      "exit": false,
+      "objective_complete": false,
+      "collision_steps": 4,
+      "first_contact_batch": {
+        "time": 14.759999999999774,
+        "collision_steps": 4,
+        "last_collision_time": 14.699999999999775
+      },
+      "out_of_bounds": false,
+      "acceptance": false,
+      "timing_passed": true,
+      "delivery_passed": true,
+      "real_time_factor": 0.9553678679241989,
+      "maximum_departure_reverse_m": null,
+      "state_s": {
+        "GO_TO_POST": 9.5
+      },
+      "stationary_s": {
+        "GO_TO_POST": 0.2
+      },
+      "reflex_limited_s": {},
+      "reflex_stopped_s": {},
+      "creep": [],
+      "outcome": "prestage",
+      "terminal_reached": true,
+      "error": null
+    }
+  ],
+  "event4_c10_traffic_on_v2": [
+    {
+      "run": "trader_01_seed20261201_traffic",
+      "directory": "/opt/agv-lyrical/runs/event4_c10_traffic_on_v2/trader_01_seed20261201_traffic",
+      "revision": "6b10cd282c228f2b511f9f88e7201771542a00e4",
+      "base": {
+        "throttle_floor": true,
+        "safety_reflex": true
+      },
+      "heat_s": 34.7,
+      "trades": 0,
+      "exit": false,
+      "objective_complete": false,
+      "collision_steps": 31,
+      "first_contact_batch": {
+        "time": 39.92000000000064,
+        "collision_steps": 3,
+        "last_collision_time": 39.90000000000064
+      },
+      "out_of_bounds": false,
+      "acceptance": false,
+      "timing_passed": true,
+      "delivery_passed": true,
+      "real_time_factor": 0.9854297139032876,
+      "maximum_departure_reverse_m": null,
+      "state_s": {
+        "GO_TO_POST": 14.78,
+        "WAIT_POST": 18.44,
+        "YIELD": 1.38
+      },
+      "stationary_s": {
+        "GO_TO_POST": 0.3,
+        "WAIT_POST": 17.72,
+        "YIELD": 1.18
+      },
+      "reflex_limited_s": {
+        "GO_TO_POST": 0.04
+      },
+      "reflex_stopped_s": {},
+      "creep": [],
+      "outcome": "prestage",
+      "terminal_reached": true,
+      "error": null
+    },
+    {
+      "run": "trader_02_seed20261201_traffic",
+      "directory": "/opt/agv-lyrical/runs/event4_c10_traffic_on_v2/trader_02_seed20261201_traffic",
+      "revision": "6b10cd282c228f2b511f9f88e7201771542a00e4",
+      "base": {
+        "throttle_floor": true,
+        "safety_reflex": true
+      },
+      "heat_s": 33.64,
+      "trades": 0,
+      "exit": false,
+      "objective_complete": false,
+      "collision_steps": 37,
+      "first_contact_batch": {
+        "time": 38.720000000000454,
+        "collision_steps": 4,
+        "last_collision_time": 38.70000000000045
+      },
+      "out_of_bounds": false,
+      "acceptance": false,
+      "timing_passed": true,
+      "delivery_passed": true,
+      "real_time_factor": 0.9613719917146606,
+      "maximum_departure_reverse_m": null,
+      "state_s": {
+        "GO_TO_POST": 13.88,
+        "WAIT_POST": 18.26,
+        "YIELD": 1.36
+      },
+      "stationary_s": {
+        "GO_TO_POST": 0.68,
+        "WAIT_POST": 17.76,
+        "YIELD": 1.36
+      },
+      "reflex_limited_s": {
+        "GO_TO_POST": 3.9
+      },
+      "reflex_stopped_s": {
+        "GO_TO_POST": 0.54
+      },
+      "creep": [],
+      "outcome": "yield to robot (WAIT_POST)",
+      "terminal_reached": true,
+      "error": null
+    }
+  ]
+}

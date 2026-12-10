@@ -62,6 +62,12 @@ Rules
 | Claude | Event 3 (Evader + Hunter): pursuit (tag), hiding, scoring behaviours, moved from Codex by Johnny 2026-12-03. Split events.py (37f49ff): evader.py, hunter.py, event_common.py, trader.py; events.py only re-exports. 2026-12-04: Evader = Johnny's laptop session; Hunter = Claude (desktop). Codex is out of credits. Hunter fix a3750d6 (parked-target first shot, LOS outline margin).; tell Claude via an Open row if event_common.py must change | sim/event3 | robot_navigation (evader.py, hunter.py, Event 3 tests), simulation/coppeliasim (Event 3 runs). Baseline 128 tests pass; isolated AGV-Lyrical build at /opt/agv-lyrical/event3 so the shared install stays on sim/dev | 2026-12-03 |
 
 
+## Parked
+
+| Owner | Task | Branch | Files | Updated |
+|---|---|---|---|---|
+| Codex | **C4 camera detector (Parked).** Detector is opt-in and absent from launches. Capture and CPU scoring WIP preserved in 253d512. Near-target bbox check stopped capture before manifest and range scoring. See C4 handoff. | sim/dev | simulation/coppeliasim | 2026-12-09 |
+
 ## Waiting on Johnny (in-person / Pi)
 
 | # | Test | Unblocks |
@@ -99,6 +105,7 @@ Rules
 
 | Owner | Task | Commit |
 |---|---|---|
+| Codex | **C10 Event 4 native harness parity.** Opt-in grass throttle floor and hardware LiDAR reflex. Eight desktop smokes. Clear heats ~90 s faster, four trades and exit at 184.00/181.22 s. Both enabled traffic heats still ended on contact. See simulation/coppeliasim/reports/event4/c10_native_parity/. | 9dca257, 6b10cd2 |
 | James (SECOND) - Claude on James's desktop | E4N realistic clock: DriveModel speed path on the sim bridge (default on for Trader). Seed 20261201 n=4: 4/4, 179-181 s (was 272-275 s); GO_TO_POST now 52 % of the heat. SHARED_NOTES 19:25 | 92272a8 (james/trader-sim) |
 | James (FIRST) - Claude on James's desktop | E4N traffic re-run with e4n-creep (reflex + blocked_for), seeds 20261201/02 n=4: 0/4 + 2/4 (unchanged); rear-ends gone, the rest are scripted robots moving into us (WAIT_POST in the rival's exit path; counter-dock from behind). SHARED_NOTES 19:10 | see james/trader-sim johnny/test_logs/2026-12-09_e4n_traffic_creep_* |
 | Claude (laptop) | Evader typical vs the 12 m opponent: CLOSED, no change. (b) hide 12.5-13 m is in the profile (0282747); (c) plus discover_range 11.5 at the car's speeds: 91 vs 87 of 120 short (p 0.50), 89 vs 88 tall (p 1.0), and 1 stationary-minute rule loss at each height. discover_range stays 8 m. | SHARED_NOTES 2026-12-09 23:00 |
