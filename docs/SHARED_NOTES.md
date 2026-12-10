@@ -3861,3 +3861,29 @@ is better with it, and J46 passes. Raw output: johnny/test_logs/2026-12-10_evade
   Navigation suite on the merged code: 387 passed, 17 skipped (one borderline scene in test_flee_rollout.py rewritten).
   **Next:** read the SIM REQUEST pair. The crossing guard row stays with the interactive T2 terminal (its work is uncommitted in _scratch/wt_t2).
   **Uncommitted in the main folder, not from this run:** hardware/mechanical/lidar_spine/, johnny/test_logs/2026-12-06_v9_rear_camera/hunter_modes*.
+
+## 2026-12-10 08:50 - Stuck post: close-early landed + TRADER_BLOCKED_CLOSE=0.1 on the Friday Trader line (Claude Code desktop, functional-hollerith queue)
+
+The 07:35 fix only attempted a stuck post once it was the last one: beep median 233 s, after the 3:00 heat (planner 07:50).
+- **Close-early** (johnny/dev 1ef2f2f, part of blocked_close, so off in the code): when the 25 s busy-post wait ends and the robot in the opening has moved <= 0.1 m for 20 s, the Trader attempts that post right then and goes on to the next one.
+  - The attempt = staging, creep 0.1 m/s, beep at 0.35 m or the first reflex stop, trade departure.
+  - A robot that moves keeps the old reorder.
+- **Friday line:** the dashboard Trader card has a new setting, Stuck-post attempt, default `on`. It prefixes `TRADER_BLOCKED_CLOSE=0.1` to the events_car line; the card's `env | grep TRADER_` check still holds.
+  - docs/FRIDAY_RUNBOOK.md (section 4 paragraph, hand lines, defaults row) and docs/FRIDAY_CARD.md (T3, crab T3, kill-switch row, [30]) match the card.
+  - Kill switch: Stuck-post attempt `off`.
+  - Tests: test_trader_card_is_the_j38_stack and test_friday_runbook are green (82 pass incl. the new stuck-attempt test and 3 new trader tests).
+  - test_event3_every_background_program_gets_the_workspace fails on Windows before and after (bash); not this change.
+- Bench (simq 1210-072813; trader2d fri_pass_v5 + wait_clear 3.0; a robot parked in each post x seeds 0-9 + a moving rival; johnny/test_logs/2026-12-10_stuck_post/summary_early.txt, sim/event3 1843545):
+
+| Arm | Attempt + 3 trades + exit | Timeouts | Attempt median (range) | Attempt by 180 s | 4th beep median | Exit median (max) | Routed / struck runs |
+|---|---|---|---|---|---|---|---|
+| base (today without the flag) | 0/40 | 40 | - | 0 | - | - | 1 / 6 |
+| close, last post only (07:35) | 40/40 | 0 | 233 s (184-319) | 0 | 233 s | 254 s (340) | 1 / 6 |
+| **close-early (Friday line)** | **40/40** | 0 | **121 s (60-190)** | **30** | 189 s | **209 s (220)** | 1 / 6 |
+
+- Nothing reaches 4 beeps or the exit by 180 s. In this sim a heat with traffic and no stuck robot already takes ~201 s median, so that bar is the sim's pace, not the stuck post.
+- The 10 heats whose attempt came at 184-190 s had the stuck post already last in the plan: there was no reorder to skip, and the 25 s wait comes first.
+  - A possible next step, not done: end the wait at 20 s for a still robot, or keep its stillness clock from an earlier pass.
+- Contacts: none new on net. The counter head-on moved in time (post_3 s5 new, post_1 s6 gone); struck runs 6 / 6 / 6.
+- The 07:35 REORDER loop (post_2 s3) does not reproduce on johnny/dev ca85a17 (newer follower): base post_2 s3 reorders once and trades.
+- For Johnny's 11:20 test: the Trader card default now includes the stuck-post attempt.
