@@ -3096,3 +3096,40 @@ Pure evidence, no code change. simq jobs `ev_fresh_s19` / `hu_fresh_s19` (owner 
 ## 2026-12-09 16:25 - Trader card: known-blocks layout setting + events_car `trader_block_layout` (desktop Claude, asked by the laptop planner)
 
 `events_car.launch.py` now declares `trader_block_layout` (default '' = none known = today's car behaviour) and passes it on to events.launch.py, which already set the event_runner parameter. The Trader card has a setting "Known blocks layout" (`none` default, `proposal` = config/event4_blocks.json, the only layout); `proposal` adds `trader_block_layout:=proposal` to the Trader line. Runbook section 4: "set it to the organisers' announced layout if it matches one" + the by-hand line + the evidence: every trader2d run behind the Event 4 numbers knew the proposal blocks (trader2d.py defaults `blocks='proposal'`, `tell_trader_blocks=True`): traffic s0-39 38/40 (TRADER_ROADMAP car_creep) and held-out s100-199 99/100 (`fri`, 2026-12-09_event4_localization). **No run measured the blind (no blocks) case on this stack, and none a different layout** (only test_trader2d's own `loop` blind seed-14 check). Tests: test_event_runner (30), test_friday_runbook (9: arg declared + passed through, card choices = event4_blocks.json layouts, card line == runbook line, evidence cited and true in trader2d.py). **Uncommitted:** none.
+
+## 2026-12-09 17:40 — T5 Evader flee_away_deg: CLOSED, default stays off (Claude Code, desktop)
+
+- **What it does** (d776ec0, on sim/event3, default 0 = off):
+  - On the first flee route, if the first leg points within `flee_away_deg` of the Hunter's bearing, the Evader first
+    drives to a side waypoint 2.5 m out, at the Hunter bearing ±90° or ±135°.
+  - The waypoint must pass `inside(p, 0.6)` and be clear of covers; the side with the lower `plan_escape` cost wins.
+  - It is held until within 0.5 m or 3 s.
+  - Settings: event_node `evader_flee_away_deg`, the events / events_car launch arg, CoppeliaSim env
+    `EVENT3_EVADER_FLEE_AWAY_DEG`.
+  - Tests: test_evader `EvaderFleeAway` (5) and test_events_launch (1).
+- **match2d:**
+  - `friday_hunter_twin.py --forced-hide`, 17 and 30 cm: s4 and s13 go from 0/2 to 2/2 at 30, 45 and 60. s7 and s16
+    already win 2/2 in the twin and still do.
+  - hybrid_bench typical, s5000-5059: base 41/60, away30 45 (0 vs 4, p 0.125), away45 46 (1 vs 6, p 0.125),
+    away60 47 (1 vs 7, p 0.070).
+- **CoppeliaSim paired** (Evader simple typical, same code, arms differ only in the env; summary
+  `simulation/coppeliasim/reports/event3_friday/t5_cop_flee_away_paired.json`):
+
+  | Arm | 17 cm (s1 3 4 7 13 15 16 17) | 30 cm (s4 7 13 16) | Total |
+  |---|---|---|---|
+  | base | 4/8 (W W L L L W L W) | 0/4 | 4/12 |
+  | 60 | 3/8 (s17 lost) | 1/4 (s13 won) | 4/12 |
+  | 45 | 4/8 (same as base) | 2/4 (s7, s13 won) | 6/12 |
+
+  - Not significant: 45 against base = 2 better, 0 worse.
+  - Seed04 was tagged 3.3-4.7 s after FLEE in every arm.
+  - In CoppeliaSim the flee starts with the Hunter closer than in the twin (we leave on "heading at us" at about
+    4-6 m), so a 2.5 m side leg at 1.5 m/s has no time to work.
+  - Not verified: whether the side leg fired in each CoppeliaSim run (event_node logs the profile before it adds
+    flee_away_deg, and there is no FLEE_AWAY log line).
+- **Decision (planner 17:25): keep it off.** Not on Friday's path.
+- **Only in scratch, not committed:** `C:\Users\johnn\Projects\_scratch\t5_flee_away\` (the bench wrapper scripts
+  `cop_arm.sh`, `run_twins.sh` and `run_league.sh`, plus the bench logs).
+- **Levers still open for this loss class, not built:**
+  - leave on a steady close-in from 12 m;
+  - a hide yaw tangential to the boundary.
