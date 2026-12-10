@@ -716,3 +716,29 @@ Caveats / follow-ups:
   - Evader stationary minute: "Hunter heading at us" now also needs >= 0.25 m/s and >= 0.25 m of range closing (5cf026f); a still Hunter's track picked up our odometry creep as velocity. League neutral.
   - Every LiDAR assumed 12 m in match2d; Evader typical profile told hunter_range=12 (81/84 % vs 66/63 %), strong left as is (56f76ff). Open: typical open hide 11-13 m was chosen vs a 6 m sensor.
   - Event 4: LiDAR U-post fit gives the Trader its tags on the real car (bd95111); post_localize (fits move map->odom) default OFF until a grass test. Fit window grows with odometry travel (d5b41cc). New LiDAR Wednesday -> re-check the fit on a real scan.
+- 2026-12-09 sensor plate V3: Johnny edited holes in `Sensor Plate V3.stl` (OneDrive 3D Model folder); V3 mesh is now the master, the SolidCraft build is outdated.
+  - Only the lidar mount, front camera mount and gussets may move (Johnny). Set 25.4 mm forward: yL 145.4, cbo 7.5 (camera rides with the lidar), yP 120.4.
+  - lidar_spine/cad/v3_offsets.py edits the V3 mesh -> sensor_plate_v3_moved.stl / _print.stl (263 mm long, 74.0 cm3). The slider page now shows V3 with only these three sliders; saves go to db settings/v3.
+  - When the plate is fitted: re-measure lidar x (johnny/config/lidar_mount.json x_m, now 0.1397) and the front camera geometry.
+  - lidar_spine/ still not committed.
+
+## 2026-12-10 03:30 — laptop planner (Johnny home)
+- Today's grass logs (crab with James's Claude) NOT pushed yet; Pi offline. Asked James to push first (TASKS row 9e9e38e).
+- reginald (desktop "MPPI advantage") = R1 Event 4 heat time (DOCK-only 0.21 floor, faster other slow moves), R2 read pass planner v5 bench 1210-032213 + Evader s6000 comparison, R3 J40b/J40c crab logs when pushed.
+- Codex C10 done (sim/dev 4d8e5b6): floor+reflex E4N no traffic 274 -> ~183 s; traffic 4/4 heats contact, 0 trades -> James overnight.
+- Codex C11 ended out of credits, left unowned (not Friday).
+- Local johnny/dev has 2c5b7b2 (same TASKS row) + staged WIP from another session; pushed via a scratch worktree instead.
+- 03:40: Codex (~9 % credits) -> C12 (C10 native traffic contact cause, harness-only, sim/dev; TASKS 6b0868c), started by reginald; reginald takes C12 over when Codex runs out.
+- 03:50: resumer checkpoint 93298f0/3239899 on sim/event3: Evader typical stays best vs strong_hybrid (s6000 35/60, s5000 27/60); cam-cone lever no effect. v5 bench output -> johnny/test_logs/2026-12-09_pass_planner/summary_v5.txt (reginald reads). Resumer safe to /clear.
+- 04:00: Johnny: crab dodge v5 ON for the Friday Trader (sim/event3 3dbe418: SHARED_NOTES + TASKS row; old 'stays OFF / J42 cancelled' superseded). reginald: launch arg trader_crab_dodge (default false), bench do-no-harm gate, runbook line, J42b. The decision itself was not in the repo before 04:00 (only v5's scope).
+- 04:15: Johnny: crab safe to switch on (car holds heading on grass) -> Friday E4 line trader_crab_dodge:=true allow_crab:=true; arg default false = kill switch. Laptop T2 (new terminal, autonomous-ground-vehicle-18?) = docs/FRIDAY_CARD.md + review crab diff. Asked hollerith to checkpoint before /clear.
+- 04:45: merged sim/event3 -> johnny/dev bb6cd5e (crab dodge 8e55f46 reviewed at merge level, 20 tests). Johnny's 7 ground rules -> SHARED_NOTES 04:45 + TASKS (f9dd20b): rear-camera reverse guard (reginald, default off, 3 s max hold), stuck-post bench (hollerith). Laptop T2 session -18 not reachable (ended?).
+- 05:10: confirmed 25 s wait + wait_clear 3 m best (wait_estimate failed); rear guard = sim-trained detector on rear cam w/ ground-plane range; race already fuses rear cam (lane_filter); over-block camera bench re-run with raised cameras queued; Thursday test day plan NEXT_TESTS (961fa0b), Johnny on campus 10:00-sundown.
+- 05:30: Johnny asks 25 s vs 8 s at 1.5 m/s -> hollerith bench (65cc302); T-bone/crossing guard row for laptop T2 (default off). Reminder: 12-09 wait bench ran Trader at 1.0 m/s; J31 peak 1.65 was at max_speed 1.5 setting; 1.5 turn failed 0.37 m (nut?), J44 retests.
+- 05:45: T2 review of crab dodge 247aa6e: 5 faults (heat clock resets per leg, grass clutter triggers, can fail to end, no allow_crab check, card default ON breaks J38 test) -> reginald fixes first; crab OFF on car until fixed+benched; card default OFF meanwhile. Asked Johnny O2 Hunter max speed, O7 Trader --max-s.
+- 05:55: hollerith: v5 bench 1210-032213 unpaired (rng2 shared tracker/LiDAR noise) -> paired rerun 1210-041329; raw: contacts off 9/v5 16/v5d 18, v5dn 6 timeouts (never without hold). Stuck-post beep NEVER fires (parks 0.49 m > 0.35 gate) -> TRADER_BLOCKED_CLOSE fix (default off). rng fix lands via reginald with clock fix.
+- 06:00: crab dodge Friday gate set (planner): paired bench on reginald's fixed code, v5d routed contacts <= off (do-no-harm) AND struck runs <= off, no lost trades/timeouts; else OFF Friday. Told T2 (O9 = unpaired, rerun pending).
+- 06:10: hardware final; crab re-tuned on Pi (per-axle/per-direction locks + trims, NOT in git -> push first Thu); LiDAR 230-270 deg; collision rule: DQ only if at fault, braking/evading = not at fault -> crossing guard always brakes (bf16ee3). Sent to reginald + T2.
+- 06:20: Johnny: Hunter max 1.6 (J44 at 1.6, fallback 1.2), E4 heat 3:00 -> --max-s 190 (6f20b1b); T2 updates card/presets.
+- 06:30: Johnny: crab dodge only on predictable rivals (all differential drive; CTRV/unicycle prediction, confirmed moving track), else brake (e87c117). Johnny's intent crab ON; paired gate still decides. Sent to reginald.
+- 06:40: hollerith stuck-post fix TRADER_BLOCKED_CLOSE (scratch, default off): creep -> beep at 0.35 gate/first reflex stop -> normal undock+depart; old path also stalled in EXIT. Smoke: 3 trades + beep + exit 261 s vs baseline timeout. A/B 1210-043022 queued; paired v5 rerun 1210-041716. RNG patch -> reginald.

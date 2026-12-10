@@ -18,7 +18,7 @@
   Only private/machine-local things live outside it (this CLAUDE.md, NOTES.md, sync_notes.sh, and big raw data in `data/YYYY-MM-DD_<name>/`).
 - Inside the repo, Claude's real-car code goes in `johnny/<area>/` (cameras, config, diagnostics, drive_dashboard,
   race, tug_of_war, ...). Add a new subfolder there before adding a new top-level folder; ask before any new top-level folder.
-- Test data: `johnny/test_logs/YYYY-MM-DD_<short-name>/`. Sim code/results: `simulation/<sim>/`. Shared docs: `docs/`.
+- Test data: `johnny/test_logs/YYYY-MM-DD_<short-name>/`; Event 4 (Trader) test data in `johnny/event4/test_logs/` (index `johnny/event4/README.md`). Sim code/results: `simulation/<sim>/`. Shared docs: `docs/`.
   CAD/FEA: `hardware/mechanical/`.
 - `Updated Files/` and `autonomous_testing/` are frozen snapshots: don't add to them unless asked.
 - Throwaway experiments: `~\Projects\_scratch\` (never the Projects root, home folder or Desktop).
