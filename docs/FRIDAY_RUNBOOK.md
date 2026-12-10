@@ -48,7 +48,7 @@ Car on the field origin facing the heading you enter (the EKF starts at zero the
 |---|---|---|---|
 | Role / Controller | evader / simple | hunter / simple | event_runner.py; simple 12/12 vs MPPI 5/12 (TASKS J30) |
 | Evader vs | typical (every team, also the strong stereo-camera robot) | n/a | evader.py EVADER_PROFILES, TASKS J29 |
-| Max speed (0 = role default) | **1.5** (FLEE 1.5, deploy 1.0; J31 confirms on grass) | 1.0 | event_runner.py, events.launch.py follower_max_speed |
+| Max speed (0 = role default) | **1.5** (FLEE 1.5, deploy 1.0; J31 confirms on grass) | **1.6** (Johnny 12-10; 1.2 if J44 fails at 1.6) | event_runner.py, events.launch.py follower_max_speed |
 | Hunter LiDAR tracker reach | n/a | 12 (needs J36) | event_runner.py hunter_tracker_m |
 | Blocks | coin flip, ccw or cw as announced | same | event_runner.py |
 
@@ -59,7 +59,7 @@ ros2 launch robot_bringup car.launch.py surface:=grass
 ros2 launch robot_bringup game_car.launch.py start_yaw:=0.0 beeper_dry_run:=false
 ros2 launch robot_navigation events_car.launch.py role:=evader block_layout:=ccw controller:=simple max_speed:=1.5 evader_profile:=typical
 ros2 launch robot_bringup game_car.launch.py start_yaw:=0.0 beeper_dry_run:=false tracker_max_range:=12.0 tracker_far_min_points:=2 tracker_field_half_m:=15.24
-ros2 launch robot_navigation events_car.launch.py role:=hunter block_layout:=ccw controller:=simple max_speed:=1.0
+ros2 launch robot_navigation events_car.launch.py role:=hunter block_layout:=ccw controller:=simple max_speed:=1.6
 python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go
 ```
 
@@ -115,7 +115,7 @@ ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10 2>
 ros2 launch robot_bringup game_car.launch.py start_x:=0.0 start_y:=0.0 start_yaw:=0.0 post_localize:=true beeper_dry_run:=false 2>&1 | tee -a $L
 ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple 2>&1 | tee -a $L
 python3 ~/ETE-4851-Project/johnny/event3/game_go.py --check --wait 150 | tee -a $L
-python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go | tee -a $L
+python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go --max-s 190 | tee -a $L
 ```
 
 `--check` until READY, then `--go` at the start; Ctrl+C = stop.
@@ -124,7 +124,7 @@ python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go | tee -a $L
 
 | Value | Where | Notes |
 |---|---|---|
-| Evader profile typical (v10), FLEE 1.5 m/s | evader.py, events.launch.py, event_runner.py | dashboard Max speed 0 sends 1.5 for the Evader, 1.0 for the Hunter. By hand `events_car` defaults to 1.0: type `max_speed:=1.5` |
+| Evader profile typical (v10), FLEE 1.5 m/s | evader.py, events.launch.py, event_runner.py | dashboard Max speed 0 sends 1.5 for the Evader, 1.6 for the Hunter. By hand `events_car` defaults to 1.0: type `max_speed:=1.5` |
 | Hunter simple, tracker 12 m, 2 far points, field gate 15.24 | event_runner.py | code default of game_car is 8.0 / 3 / 0.0: the Hunter needs the three tracker args |
 | Turn guard `post_fix_max_turn_rad_s` 0.2 | game_car.launch.py | ignore post fits while turning faster than this |
 | PERCEPTION_WAIT_S 6 s, OCCUPIED_WAIT_S 25 s | trader.py | wait for a fresh tag / an occupied post before replanning |
