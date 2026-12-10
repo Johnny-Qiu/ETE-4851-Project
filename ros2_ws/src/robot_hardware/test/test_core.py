@@ -10,7 +10,7 @@ REPO = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(PKG))
 
 from robot_hardware import protocol  # noqa: E402
-from robot_hardware.drive_model import DriveModel, interp  # noqa: E402
+from robot_hardware.drive_model import DriveModel, interp, ramp_fraction, stage_axles  # noqa: E402
 from robot_hardware.heading_hold import HeadingHold, angle_diff  # noqa: E402
 from robot_hardware.odometry import (HeadingJumpFilter, WheelOdometry, axle_values_from_pulses, compass_to_yaw,  # noqa: E402
                                      steering_from_pulses, wrap16)
@@ -483,3 +483,35 @@ class Crab(unittest.TestCase):
         self.assertLess(s.speed_limit(0.05, 1.5, math.radians(15.8)), 1.4)
         self.assertLess(s.clear_distance, 0.5)
         self.assertGreater(s.speed_limit(0.05, 1.5, math.radians(-15.8)), 1.4)  # crab right: clear again
+
+
+class CrabStaging(unittest.TestCase):
+    """J40b 2026-12-10: crab entry staging (front leads, ramped) keeps the yaw correction whole."""
+
+    def test_ramp_fraction(self):
+        self.assertEqual(ramp_fraction(-0.1, 0.5), 0.0)
+        self.assertAlmostEqual(ramp_fraction(0.25, 0.5), 0.5)
+        self.assertEqual(ramp_fraction(2.0, 0.5), 1.0)
+        self.assertEqual(ramp_fraction(0.0, 0.0), 1.0)
+
+    def test_stage_axles(self):
+        c = math.radians(15)
+        f, r = stage_axles(c, c, 1.0, 0.0)                         # front leads, rear not started: rear straight
+        self.assertAlmostEqual(f, c)
+        self.assertAlmostEqual(r, 0.0)
+        f, r = stage_axles(c, c, 1.0, 1.0)
+        self.assertAlmostEqual(f, c)
+        self.assertAlmostEqual(r, c)
+        d = 0.05                                                   # a yaw correction (difference) survives staging
+        f, r = stage_axles(math.atan(math.tan(c) + d), math.atan(math.tan(c) - d), 0.0, 0.0)
+        self.assertAlmostEqual(math.tan(f), d)
+        self.assertAlmostEqual(math.tan(r), -d)
+
+    def test_per_channel_travel_limit(self):
+        c = protocol.Control()
+        c.settings.update(travel=440, front_center=1520, rear_center=1480, front_max=425)
+        c.steering = 1.0
+        self.assertEqual(c.pulses(), [1520 + 425, 1480 - 440])   # 'front' channel capped, 'rear' gets full travel
+        c.steering = -1.0
+        self.assertEqual(c.pulses(), [1520 - 425, 1480 + 440])
+

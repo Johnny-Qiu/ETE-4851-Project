@@ -1,0 +1,1 @@
+RESULT (forward m, left m, heading change deg) {"speed": 1.0, "angle_deg": 15.0, "side": "right", "crab_s": 2.0, "expected_sideways_m": -0.54, "crab_deg_reported": -13.5, "reason": "ARMED at zero duty \u2014 use speed 1 50 or speed 2 50 (maximum 100)", "wheel/odometry": {"total": [3.953, -1.502, -28.9], "crab_leg": [1.945, -0.88, -27.0]}}

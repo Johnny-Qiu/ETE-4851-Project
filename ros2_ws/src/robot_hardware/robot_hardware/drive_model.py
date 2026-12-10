@@ -138,3 +138,19 @@ class DriveModel:
     def radius(self):
         """Minimum turning radius (m) in the current mode."""
         return self.wheelbase / (self.axle_factor * math.tan(self.lock))
+
+
+def ramp_fraction(t, ramp_s):
+    """0..1 share of a crab axle's angle t s after that axle's start (t < 0 = not started). ramp_s <= 0 = a step."""
+    if t < 0:
+        return 0.0
+    return 1.0 if ramp_s <= 0 else min(1.0, t / ramp_s)
+
+
+def stage_axles(front, rear, f_front, f_rear):
+    """Crab entry staging (J40b 2026-12-10): scale only the CRAB (common) part of each axle by its fraction, keep the
+    yaw (difference) part whole so the heading correction acts from the first tick. Angles in rad, + = left."""
+    tf, tr = math.tan(front), math.tan(rear)
+    common, diff = (tf + tr) / 2, (tf - tr) / 2
+    return math.atan(common * f_front + diff), math.atan(common * f_rear - diff)
+
