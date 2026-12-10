@@ -25,7 +25,7 @@ from std_msgs.msg import String
 from rosgraph_msgs.msg import Clock
 from tf2_ros import TransformBroadcaster
 from coppeliasim_zmqremoteapi_client import RemoteAPIClient
-from .bridge_math import image_bgr,finite_command,ranges_front_only,command_is_fresh,relative_imu_quaternion,referee_state,world_to_body
+from .bridge_math import image_bgr,finite_command,ranges_front_only,command_is_fresh,relative_imu_quaternion,referee_state,world_to_body,reflex_mount,reflex_limit,reflex_status
 from robot_description.geometry import sha256,load_mount
 from robot_description.camera_geometry import calibrate_simulator_image
 from .calibration import steps_due,profile
@@ -35,7 +35,7 @@ from .race_geometry import lane_from_truth
 class Bridge(Node):
     def __init__(self):
         super().__init__('coppelia_bridge')
-        for name,value in [('sim_host','127.0.0.1'),('sim_port',23000),('native_pacer',False),('truth_localization',False),('race_lane_truth',False),('camera_hz',30.),('surface','grass'),('steering_center_to_lock_s',0.),('drift_deg_per_5m',19.),('imu_heading_mode','gyro_only'),('geometry_file',''),('lidar_mount_file',''),('calibration_file','')]:self.declare_parameter(name,value)
+        for name,value in [('sim_host','127.0.0.1'),('sim_port',23000),('native_pacer',False),('truth_localization',False),('race_lane_truth',False),('camera_hz',30.),('surface','grass'),('steering_center_to_lock_s',0.),('drift_deg_per_5m',19.),('imu_heading_mode','gyro_only'),('geometry_file',''),('lidar_mount_file',''),('calibration_file',''),('safety_reflex',False),('safety_creep_mps',0.)]:self.declare_parameter(name,value)
         host=self.get_parameter('sim_host').value;port=self.get_parameter('sim_port').value
         with socket.create_connection((host,port),timeout=5):pass
         self.client=RemoteAPIClient(host=host,port=port);self.client.timeout=10
@@ -52,6 +52,14 @@ class Bridge(Node):
                                   self.get_parameter('steering_center_to_lock_s').value,
                                   self.get_parameter('drift_deg_per_5m').value)
         self.write('LYRICAL_CONFIG',self.cfg)
+        # Optional base_node LiDAR safety reflex (2026-12-09, E4N traffic): the car's base_node clips /cmd_vel with
+        # robot_hardware.safety.SafetyReflex (front corridor stop + Event 4 creep); the sim has no base_node, so
+        # without this the native harness drives into robots the car would stop for. Same class, same thresholds.
+        self.reflex=None;self.safety_stop=False;self.safety_limited=None
+        if self.get_parameter('safety_reflex').value:
+            from robot_hardware.safety import SafetyReflex
+            self.reflex=SafetyReflex(reflex_mount(mount),self.get_parameter('surface').value,creep_mps=float(self.get_parameter('safety_creep_mps').value))
+            self.get_logger().info(f'base_node safety reflex ON (creep {self.reflex.creep_mps:.2f} m/s, surface {self.get_parameter("surface").value})')
         self.imu_mode=self.get_parameter('imu_heading_mode').value
         if self.imu_mode not in ('gyro_only','relative','disabled'):raise ValueError('imu_heading_mode must be gyro_only, relative or disabled')
         self.initial_imu_yaw=None;self.base=s.getObject('/AGV/base_link')
@@ -147,6 +155,7 @@ class Bridge(Node):
         cmd=self.last_command
         if cmd and command_is_fresh(cmd[0],cmd[1],self.t,time.monotonic()):_,_,vx,vy,wz=cmd
         else:vx,vy,wz=0.,0.,0.
+        asked=vx;vx,self.safety_stop=reflex_limit(self.reflex,self.t,vx);self.safety_limited=abs(vx) if vx!=asked else None
         command=None
         if self.t-self.last_write>=1/self.cfg['geometry']['command_rate_hz']-1e-6 or (vx==0 and self.sent_vx!=0):
             command=dict(time=self.t,vx=vx,vy=vy,wz=wz,steer_mode=self.steer_mode);self.last_write=self.t;self.sent_vx=vx
@@ -184,7 +193,10 @@ class Bridge(Node):
             msg.twist.twist.linear.x=float(state['wheelVx']);msg.twist.twist.linear.y=0.;msg.twist.twist.angular.z=float(state['wheelWz']);self.pubs['wheel'].publish(msg)
             self.pubs['encoders'].publish(String(data=json.dumps({key:state[key] for key in ('time','frontEncoderCounts','rearEncoderCounts','frontEncoderVx','rearEncoderVx','encoderCountsPerMeter')})))
             joints=JointState();self.stamp(joints,state['time'],'base_link');joints.name=state['jointNames'];joints.position=state['jointPositions'];joints.velocity=state['jointVelocities'];self.pubs['joints'].publish(joints)
-            status=String();status.data=state['status'];self.pubs['status'].publish(status);self.last_state=state['time']
+            data=state['status']
+            if self.reflex is not None:   # base_node's drive/status JSON (goal_follower and game_core read it)
+                data=reflex_status(data,state['wheelVx'],self.safety_limited,self.safety_stop,self.reflex.clear_distance)
+            status=String();status.data=data;self.pubs['status'].publish(status);self.last_state=state['time']
         truth=frame.get('truth')
         if self.truth and truth:
             pose=truth['pose'];v=truth['worldVelocity'];w=truth['worldAngularVelocity'];q=pose[3:];yaw=math.atan2(2*(q[3]*q[2]+q[0]*q[1]),1-2*(q[1]**2+q[2]**2))
@@ -199,6 +211,7 @@ class Bridge(Node):
         if scan and scan['time']!=self.last_scan:
             msg=LaserScan();self.stamp(msg,scan['time'],'laser');msg.angle_min=float(scan['angleMin']);msg.angle_increment=float(scan['angleIncrement']);msg.angle_max=msg.angle_min+359*msg.angle_increment;msg.range_min=.04;msg.range_max=12.;msg.scan_time=.1
             m=self.cfg['lidar'];msg.ranges=ranges_front_only(scan['ranges'],msg.angle_min,msg.angle_increment,m['resolved_yaw_rad'],m['upside_down']);self.pubs['scan'].publish(msg);self.last_scan=scan['time']
+            if self.reflex is not None:self.reflex.update_scan(float(scan['time']),msg.ranges,msg.angle_min,msg.angle_increment,msg.range_min)
         imu=frame.get('imu')
         if imu and imu['time']!=self.last_imu:
             msg=Imu();self.stamp(msg,imu['time'],'imu_link')

@@ -1,3 +1,4 @@
+import json
 import math
 
 
@@ -38,6 +39,32 @@ def ranges_front_only(values,angle_min,increment,yaw,upside_down):
         bearing=yaw+(-1 if upside_down else 1)*(angle_min+i*increment)
         out.append(float('nan') if math.cos(bearing)<-1e-8 else float('inf') if d>=12 else float(d))
     return out
+
+
+def reflex_mount(mount):
+    """robot_description load_mount() dict -> the mount robot_hardware.safety.SafetyReflex expects (base_node's
+    load_mount: laser frame, x/y in base_link, roll pi when upside down, resolved yaw)."""
+    return dict(frame=mount.get('frame','laser'),x=float(mount['x_m']),y=float(mount['y_m']),
+                roll=math.pi if mount.get('upside_down') else 0.,yaw=float(mount['resolved_yaw_rad']))
+
+
+def reflex_limit(reflex,t,vx):
+    """base_node.drive(): clip vx to the LiDAR reflex limit. Returns (vx, safety_stop): safety_stop = a forward
+    request cut below 0.02 m/s (base_node: below the drive model's min speed; the sim plant has none)."""
+    if reflex is None or vx==0:
+        return vx,False
+    limit=reflex.speed_limit(t,vx)
+    if abs(vx)<=limit:
+        return vx,False
+    return math.copysign(limit,vx),vx>0 and limit<.02
+
+
+def reflex_status(reason,wheel_vx,limited_to,safety_stop,clear_distance):
+    """The sim base's drive/status as base_node's JSON (the sim plant only gives a reason string): goal_follower reads
+    reason ('Safety...' = blocked), safety_stop and clear_ahead; game_core reads safety_stop."""
+    return json.dumps(dict(state='ARMED',reason=f'Safety limit {limited_to:.2f} m/s' if limited_to is not None else str(reason),
+                           v=round(float(wheel_vx),3),safety_stop=bool(safety_stop),
+                           clear_ahead=round(clear_distance,2) if math.isfinite(clear_distance) else None))
 
 
 def command_is_fresh(received_wall, stamp, sim_time, wall_time, timeout=.5):
