@@ -1,0 +1,4 @@
+Car on the tape line, 6 m clear ahead and to the right? [y/n] arm: True Arming at zero throttle
+RESULT (forward m, left m, heading change deg) {"speed": 1.0, "angle_deg": 15.0, "side": "right", "crab_s": 2.0, "expected_sideways_m": -0.54, "crab_deg_reported": -15.0, "reason": "ARMED at zero duty \u2014 use speed 1 50 or speed 2 50 (maximum 100)", "wheel/odometry": {"total": [4.366, -0.532, 0.0], "crab_leg": [1.993, -0.501, 0.0]}, "odometry/filtered": {"total": [4.127, 1.136, 44.4], "crab_leg": [2.051, -0.042, 23.3]}}
+Now measure by tape: forward distance, sideways offset, heading change; add them to the J row.
+disarm: True Disarmed

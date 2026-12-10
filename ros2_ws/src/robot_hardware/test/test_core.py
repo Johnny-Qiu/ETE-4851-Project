@@ -62,6 +62,14 @@ class Drive(unittest.TestCase):
         self.assertAlmostEqual(grass.throttle_for(1.51), 1.0, places=6)
         self.assertGreater(grass.throttle_for(1.0), self.m.throttle_for(1.0))
 
+    def test_surface_throttle_floor(self):
+        # min_moving_throttle_grass (optional): grass only; absent = min_moving_throttle on both surfaces
+        self.assertEqual(DriveModel(GEOMETRY, SETUP, 'grass').min_throttle, SETUP.get('min_moving_throttle_grass', SETUP['min_moving_throttle']))
+        setup = dict(SETUP, min_moving_throttle_grass=0.21)
+        self.assertEqual(DriveModel(GEOMETRY, setup, 'grass').throttle_for(0.08), 0.21)
+        self.assertEqual(DriveModel(GEOMETRY, setup, 'pavement').throttle_for(0.08), SETUP['min_moving_throttle'])
+        self.assertEqual(DriveModel(GEOMETRY, setup, 'grass').throttle_for(0.02), 0.0)
+
     def test_ramp(self):
         t, steps = 0.0, 0
         while t < 1.0:
@@ -408,6 +416,17 @@ class Crab(unittest.TestCase):
         self.assertIsNone(self.m.axle_angles(0.01, 0.2, 0.0))    # standing still
         f, r = self.m.axle_angles(-1.0, 0.2, 0.0)                # reverse toward back-left: wheels point right
         self.assertLess(f, 0)
+
+    def test_heading_correction_wins_at_full_lock_crab(self):
+        v = 1.0
+        f, r = self.m.axle_angles(v, 2.0, 0.0)                     # crab asked past the lock: both at the lock
+        self.assertAlmostEqual(f, self.m.lock)
+        self.assertAlmostEqual(r, self.m.lock)
+        f, r = self.m.axle_angles(v, 2.0, -0.3)                    # + a right-turn correction (J40 drift was left)
+        self.assertLessEqual(max(abs(f), abs(r)), self.m.lock + 1e-9)
+        yaw_rate = v * (math.tan(f) - math.tan(r)) / self.m.wheelbase
+        self.assertAlmostEqual(yaw_rate, -0.3, places=6)          # the correction is kept in full
+        self.assertGreater(min(f, r), 0.0)                         # still crabbing left
 
     def test_values_pulses_readback_round_trip(self):
         for beta in (0.2, -0.2, 0.0):

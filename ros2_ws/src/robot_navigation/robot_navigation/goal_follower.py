@@ -501,6 +501,22 @@ def main():
                 blocks = json.loads(Path(bf).read_text())
             obstacles = field_obstacles(posts, blocks, layout)
             self.follower = Follower(cfg, obstacles)
+            # Live tuning on the car (J44, 2026-12-09): `ros2 param set /goal_follower max_lat_accel 1.2` changes the
+            # running follower's config (FollowerConfig fields only; a same-type value, applied at the next tick).
+            from rcl_interfaces.msg import SetParametersResult
+
+            def on_set(params):
+                for prm in params:
+                    if prm.name in vars(defaults):
+                        old = getattr(self.follower.cfg, prm.name)
+                        if not isinstance(prm.value, type(old)):
+                            return SetParametersResult(successful=False, reason=f'{prm.name} must be {type(old).__name__}')
+                for prm in params:
+                    if prm.name in vars(defaults):
+                        setattr(self.follower.cfg, prm.name, prm.value)
+                        self.get_logger().info(f'follower {prm.name} = {prm.value}')
+                return SetParametersResult(successful=True)
+            self.add_on_set_parameters_callback(on_set)
             self.boost = StallBoost(max_speed=g('max_boost_speed')) if g('stall_boost') else None
             self.frame = g('global_frame')
             self.lock = threading.Lock()

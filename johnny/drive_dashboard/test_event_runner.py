@@ -229,6 +229,10 @@ class EventRunnerTests(unittest.TestCase):
         main, _ = event_runner.commands('event3', check_settings('event3', {'role': 'hunter',
                                                                             'hunter_tracker_m': 8}))
         self.assertNotIn('tracker_max_range', main)
+        self.assertNotIn('tracker_clutter_filter', main)   # off by default
+        main, _ = event_runner.commands('event3', check_settings('event3', {'role': 'hunter',
+                                                                            'hunter_clutter_filter': 'true'}))
+        self.assertIn('tracker_clutter_filter:=true', main)
         with self.assertRaises(ValueError):
             check_settings('event3', {'hunter_tracker_m': 10})
 

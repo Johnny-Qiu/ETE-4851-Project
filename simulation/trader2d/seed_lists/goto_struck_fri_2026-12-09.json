@@ -1,0 +1,474 @@
+{
+ "source": "trader2d realcar mode fri, TraderConfig(traffic=True), proposal blocks, seeds 0-39 + 100-139; first-contact geometry of every 'struck' contact in GO_TO_POST (incl. /prestage); 2026-12-09, SHARED_NOTES 20:40",
+ "run": "realcar.run_one((seed, 'fri', 'proposal', True))",
+ "classes": {
+  "1_we_drive_into_slower_or_stopped_rival_ahead": {
+   "seeds": [],
+   "contacts": 0
+  },
+  "2_rival_drives_into_us": {
+   "seeds": [
+    6,
+    27,
+    102,
+    118,
+    139
+   ],
+   "contacts": 5,
+   "note": "all in the first 4 s: start-area side-by-side (6, 27) or touching at the start with both still (102, 118, 139)"
+  },
+  "3_crossing_or_head_on": {
+   "seeds": [
+    1,
+    3,
+    8,
+    11,
+    14,
+    15,
+    24,
+    25,
+    33,
+    34,
+    102,
+    104,
+    107,
+    113,
+    115,
+    124,
+    127,
+    134,
+    135,
+    138
+   ],
+   "contacts": 20,
+   "note": "all the counter at 108-116 s, head-on (heading 177-180 deg apart), both ~0.55 m/s, 0.23-0.28 m lateral offset: a head-on pass that is not wide enough"
+  }
+ },
+ "contacts": [
+  {
+   "seed": 1,
+   "t": 111.24,
+   "who": "counter",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    2.81,
+    9.61,
+    175,
+    0.52
+   ],
+   "ahead": 0.26,
+   "side": -0.28,
+   "their_v": 0.55,
+   "their_heading_vs_ours": 179,
+   "cls": 3
+  },
+  {
+   "seed": 3,
+   "t": 110.64,
+   "who": "counter",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    -9.52,
+    3.85,
+    -96,
+    0.52
+   ],
+   "ahead": 0.3,
+   "side": -0.26,
+   "their_v": 0.57,
+   "their_heading_vs_ours": 179,
+   "cls": 3
+  },
+  {
+   "seed": 6,
+   "t": 3.92,
+   "who": "rival",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    1.19,
+    1.67,
+    43,
+    0.99
+   ],
+   "ahead": -0.12,
+   "side": -0.3,
+   "their_v": 0.93,
+   "their_heading_vs_ours": 8,
+   "cls": 2
+  },
+  {
+   "seed": 8,
+   "t": 113.84,
+   "who": "counter",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    2.63,
+    9.66,
+    174,
+    0.44
+   ],
+   "ahead": 0.28,
+   "side": -0.25,
+   "their_v": 0.51,
+   "their_heading_vs_ours": 179,
+   "cls": 3
+  },
+  {
+   "seed": 11,
+   "t": 111.4,
+   "who": "counter",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    4.24,
+    9.46,
+    174,
+    0.54
+   ],
+   "ahead": 0.28,
+   "side": -0.27,
+   "their_v": 0.57,
+   "their_heading_vs_ours": 180,
+   "cls": 3
+  },
+  {
+   "seed": 14,
+   "t": 111.52,
+   "who": "counter",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    3.22,
+    9.58,
+    175,
+    0.51
+   ],
+   "ahead": 0.3,
+   "side": -0.27,
+   "their_v": 0.56,
+   "their_heading_vs_ours": 179,
+   "cls": 3
+  },
+  {
+   "seed": 15,
+   "t": 116.04,
+   "who": "counter",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    3.34,
+    9.57,
+    175,
+    0.46
+   ],
+   "ahead": 0.23,
+   "side": -0.26,
+   "their_v": 0.51,
+   "their_heading_vs_ours": 179,
+   "cls": 3
+  },
+  {
+   "seed": 24,
+   "t": 113.76,
+   "who": "counter",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    -9.33,
+    5.22,
+    -98,
+    0.52
+   ],
+   "ahead": 0.25,
+   "side": -0.28,
+   "their_v": 0.56,
+   "their_heading_vs_ours": -178,
+   "cls": 3
+  },
+  {
+   "seed": 25,
+   "t": 108.0,
+   "who": "counter",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    -9.33,
+    5.38,
+    -99,
+    0.57
+   ],
+   "ahead": 0.3,
+   "side": -0.26,
+   "their_v": 0.62,
+   "their_heading_vs_ours": -177,
+   "cls": 3
+  },
+  {
+   "seed": 27,
+   "t": 3.72,
+   "who": "rival",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    -2.78,
+    -2.07,
+    -139,
+    1.0
+   ],
+   "ahead": -0.28,
+   "side": 0.29,
+   "their_v": 0.88,
+   "their_heading_vs_ours": -3,
+   "cls": 2
+  },
+  {
+   "seed": 33,
+   "t": 111.24,
+   "who": "counter",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    -9.5,
+    3.97,
+    -96,
+    0.52
+   ],
+   "ahead": 0.23,
+   "side": -0.26,
+   "their_v": 0.57,
+   "their_heading_vs_ours": 180,
+   "cls": 3
+  },
+  {
+   "seed": 34,
+   "t": 115.6,
+   "who": "counter",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    1.36,
+    9.78,
+    174,
+    0.44
+   ],
+   "ahead": 0.23,
+   "side": -0.27,
+   "their_v": 0.52,
+   "their_heading_vs_ours": 180,
+   "cls": 3
+  },
+  {
+   "seed": 102,
+   "t": 2.52,
+   "who": "rival",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    -1.02,
+    0.65,
+    140,
+    0.0
+   ],
+   "ahead": 0.3,
+   "side": -0.29,
+   "their_v": 0.0,
+   "their_heading_vs_ours": null,
+   "cls": 2
+  },
+  {
+   "seed": 102,
+   "t": 112.2,
+   "who": "counter",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    9.48,
+    3.99,
+    -85,
+    0.52
+   ],
+   "ahead": 0.28,
+   "side": 0.28,
+   "their_v": 0.56,
+   "their_heading_vs_ours": -179,
+   "cls": 3
+  },
+  {
+   "seed": 104,
+   "t": 111.0,
+   "who": "counter",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    9.44,
+    4.51,
+    -84,
+    0.52
+   ],
+   "ahead": 0.31,
+   "side": 0.26,
+   "their_v": 0.57,
+   "their_heading_vs_ours": -180,
+   "cls": 3
+  },
+  {
+   "seed": 107,
+   "t": 110.2,
+   "who": "counter",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    5.2,
+    9.36,
+    172,
+    0.52
+   ],
+   "ahead": 0.31,
+   "side": -0.25,
+   "their_v": 0.57,
+   "their_heading_vs_ours": -178,
+   "cls": 3
+  },
+  {
+   "seed": 113,
+   "t": 113.08,
+   "who": "counter",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    -9.43,
+    4.51,
+    -97,
+    0.55
+   ],
+   "ahead": 0.28,
+   "side": -0.27,
+   "their_v": 0.56,
+   "their_heading_vs_ours": -179,
+   "cls": 3
+  },
+  {
+   "seed": 115,
+   "t": 110.16,
+   "who": "counter",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    -5.43,
+    9.31,
+    8,
+    0.52
+   ],
+   "ahead": 0.2,
+   "side": 0.28,
+   "their_v": 0.59,
+   "their_heading_vs_ours": 178,
+   "cls": 3
+  },
+  {
+   "seed": 118,
+   "t": 2.76,
+   "who": "counter",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    -0.81,
+    -0.7,
+    -90,
+    0.0
+   ],
+   "ahead": 0.36,
+   "side": -0.25,
+   "their_v": 0.0,
+   "their_heading_vs_ours": null,
+   "cls": 2
+  },
+  {
+   "seed": 124,
+   "t": 112.44,
+   "who": "counter",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    4.32,
+    9.46,
+    174,
+    0.54
+   ],
+   "ahead": 0.33,
+   "side": -0.26,
+   "their_v": 0.56,
+   "their_heading_vs_ours": -180,
+   "cls": 3
+  },
+  {
+   "seed": 127,
+   "t": 111.72,
+   "who": "counter",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    4.93,
+    9.41,
+    172,
+    0.52
+   ],
+   "ahead": 0.24,
+   "side": -0.23,
+   "their_v": 0.59,
+   "their_heading_vs_ours": -178,
+   "cls": 3
+  },
+  {
+   "seed": 134,
+   "t": 114.72,
+   "who": "counter",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    -9.71,
+    2.13,
+    -96,
+    0.52
+   ],
+   "ahead": 0.29,
+   "side": -0.26,
+   "their_v": 0.52,
+   "their_heading_vs_ours": 180,
+   "cls": 3
+  },
+  {
+   "seed": 135,
+   "t": 110.04,
+   "who": "counter",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    -5.14,
+    9.36,
+    8,
+    0.58
+   ],
+   "ahead": 0.32,
+   "side": 0.25,
+   "their_v": 0.6,
+   "their_heading_vs_ours": 178,
+   "cls": 3
+  },
+  {
+   "seed": 138,
+   "t": 113.28,
+   "who": "counter",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    3.7,
+    9.51,
+    174,
+    0.48
+   ],
+   "ahead": 0.22,
+   "side": -0.28,
+   "their_v": 0.54,
+   "their_heading_vs_ours": 179,
+   "cls": 3
+  },
+  {
+   "seed": 139,
+   "t": 2.16,
+   "who": "rival",
+   "state": "GO_TO_POST/prestage",
+   "ours": [
+    -1.05,
+    -0.64,
+    -138,
+    0.0
+   ],
+   "ahead": 0.29,
+   "side": 0.3,
+   "their_v": 0.0,
+   "their_heading_vs_ours": null,
+   "cls": 2
+  }
+ ]
+}

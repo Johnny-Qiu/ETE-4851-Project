@@ -132,5 +132,18 @@ class Rules(unittest.TestCase):
         self.assertEqual([o['id'] for o in out], ['cam_occluded'])         # one robot again
 
 
+class PiRate(unittest.TestCase):
+    def test_one_hz_detector_still_confirms(self):
+        """The Pi detector runs at ~1 Hz: two frames 1 s apart must confirm (0.5 s never did, 1b6826e)."""
+        g = CameraGate([BLOCK])
+        g.update(0., (0., 0., 0.), [], [det((0., 0., 0.), (4.5, 0.05), 0.)])
+        out = g.update(1., (0., 0., 0.), [], [det((0., 0., 0.), (4.5, 0.05), 1.)])
+        self.assertEqual([o['id'] for o in out], ['cam_occluded'])
+        g = CameraGate([BLOCK])
+        for t in (0., 1.):
+            out = g.update(t, (0., 0., 0.), [], [det((0., 0., 0.), (11., 3.), t)])
+        self.assertEqual([o['id'] for o in out], ['cam_far'])
+
+
 if __name__ == '__main__':
     unittest.main()

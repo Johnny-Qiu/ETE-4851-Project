@@ -1,0 +1,168 @@
+t,phase,req,throttle,v_base,v_ekf,x,y,state,reason,safety_stop
+2.51,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,disarmed,DISARMED — ready for an explicit arm command,False
+2.51,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,disarmed,DISARMED — ready for an explicit arm command,False
+2.54,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,disarmed,DISARMED — ready for an explicit arm command,False
+2.58,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,disarmed,DISARMED — ready for an explicit arm command,False
+2.62,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,disarmed,DISARMED — ready for an explicit arm command,False
+2.66,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,disarmed,DISARMED — ready for an explicit arm command,False
+2.7,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,disarmed,DISARMED — ready for an explicit arm command,False
+2.74,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,disarmed,DISARMED — ready for an explicit arm command,False
+2.78,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,disarmed,DISARMED — ready for an explicit arm command,False
+2.82,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,disarmed,DISARMED — ready for an explicit arm command,False
+2.86,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,disarmed,DISARMED — ready for an explicit arm command,False
+2.9,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,disarmed,DISARMED — ready for an explicit arm command,False
+2.94,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,disarmed,DISARMED — ready for an explicit arm command,False
+2.98,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,disarmed,DISARMED — ready for an explicit arm command,False
+3.0,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.02,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.06,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.1,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.14,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.18,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.22,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.26,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.3,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.34,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.38,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.42,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.46,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.5,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.51,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.54,wait,0.0,0.0,0.0,-0.0,-0.025,3.753,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.58,straight 0.6,0.6,0.0,0.0,-0.0,-0.025,3.753,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.62,straight 0.6,0.6,0.0,0.0,-0.0,-0.025,3.753,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.66,straight 0.6,0.6,0.0,0.0,-0.0,-0.025,3.753,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.7,straight 0.6,0.6,0.0,0.0,0.081,-0.027,3.755,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.74,straight 0.6,0.6,0.0,0.0,0.263,-0.031,3.76,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.78,straight 0.6,0.6,0.0,0.0,0.213,-0.037,3.767,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.82,straight 0.6,0.6,0.0,0.0,0.208,-0.043,3.774,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.86,straight 0.6,0.6,0.0,0.0,0.271,-0.049,3.781,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.9,straight 0.6,0.6,0.0,0.0,0.34,-0.057,3.79,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.94,straight 0.6,0.6,0.0,0.0,0.379,-0.067,3.801,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+3.98,straight 0.6,0.6,0.0,0.0,0.396,-0.077,3.813,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.0,straight 0.6,0.6,0.417,0.415,0.396,-0.077,3.813,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.02,straight 0.6,0.6,0.417,0.415,0.415,-0.088,3.825,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.06,straight 0.6,0.6,0.417,0.415,0.466,-0.099,3.838,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.1,straight 0.6,0.6,0.417,0.415,0.488,-0.112,3.852,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.14,straight 0.6,0.6,0.417,0.415,0.481,-0.125,3.867,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.18,straight 0.6,0.6,0.417,0.415,0.486,-0.138,3.881,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.22,straight 0.6,0.6,0.417,0.415,0.49,-0.151,3.895,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.26,straight 0.6,0.6,0.417,0.415,0.518,-0.165,3.91,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.3,straight 0.6,0.6,0.417,0.415,0.544,-0.179,3.926,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.34,straight 0.6,0.6,0.417,0.415,0.506,-0.194,3.941,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.38,straight 0.6,0.6,0.417,0.415,0.489,-0.207,3.956,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.42,straight 0.6,0.6,0.417,0.415,0.493,-0.221,3.97,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.46,straight 0.6,0.6,0.417,0.415,0.5,-0.234,3.985,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.5,straight 0.6,0.6,0.417,0.415,0.524,-0.248,4.0,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.51,straight 0.6,0.6,0.417,0.501,0.524,-0.248,4.0,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.54,straight 0.6,0.6,0.417,0.501,0.502,-0.262,4.014,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.58,straight 0.6,0.6,0.417,0.501,0.519,-0.277,4.029,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.62,straight 0.6,0.6,0.417,0.501,0.51,-0.291,4.044,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.66,straight 0.6,0.6,0.417,0.501,0.493,-0.305,4.058,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.7,straight 0.6,0.6,0.417,0.501,0.527,-0.319,4.073,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.74,straight 0.6,0.6,0.417,0.501,0.51,-0.333,4.088,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.78,straight 0.6,0.6,0.417,0.501,0.515,-0.348,4.102,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.82,straight 0.6,0.6,0.417,0.501,0.531,-0.363,4.117,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.86,straight 0.6,0.6,0.417,0.501,0.519,-0.378,4.132,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.9,straight 0.6,0.6,0.417,0.501,0.532,-0.393,4.147,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.94,straight 0.6,0.6,0.417,0.501,0.527,-0.408,4.162,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+4.98,straight 0.6,0.6,0.417,0.501,0.524,-0.423,4.176,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.0,straight 0.6,0.6,0.417,0.553,0.524,-0.423,4.176,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.02,straight 0.6,0.6,0.417,0.553,0.552,-0.438,4.191,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.06,straight 0.6,0.6,0.417,0.553,0.557,-0.454,4.207,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.1,straight 0.6,0.6,0.417,0.553,0.521,-0.47,4.222,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.14,straight 0.6,0.6,0.417,0.553,0.585,-0.486,4.237,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.18,straight 0.6,0.6,0.417,0.553,0.588,-0.503,4.253,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.22,straight 0.6,0.6,0.417,0.553,0.546,-0.52,4.268,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.26,straight 0.6,0.6,0.417,0.553,0.515,-0.535,4.283,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.3,straight 0.6,0.6,0.417,0.553,0.516,-0.55,4.297,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.34,straight 0.6,0.6,0.417,0.553,0.556,-0.566,4.311,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.38,straight 0.6,0.6,0.417,0.553,0.545,-0.582,4.326,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.42,straight 0.6,0.6,0.417,0.553,0.57,-0.599,4.341,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.46,straight 0.6,0.6,0.417,0.553,0.562,-0.616,4.356,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.5,straight 0.6,0.6,0.417,0.553,0.535,-0.633,4.37,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.51,straight 0.6,0.6,0.417,0.509,0.535,-0.633,4.37,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.54,straight 0.6,0.6,0.417,0.509,0.51,-0.648,4.384,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.58,straight 0.6,0.6,0.417,0.509,0.517,-0.664,4.397,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.62,straight 0.6,0.6,0.417,0.509,0.561,-0.68,4.411,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.66,straight 0.6,0.6,0.417,0.509,0.563,-0.697,4.426,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.7,straight 0.6,0.6,0.417,0.509,0.538,-0.714,4.44,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.74,straight 0.6,0.6,0.417,0.509,0.573,-0.731,4.455,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.78,straight 0.6,0.6,0.417,0.509,0.511,-0.747,4.469,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.82,straight 0.6,0.6,0.417,0.509,0.51,-0.763,4.482,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.86,straight 0.6,0.6,0.417,0.509,0.54,-0.779,4.495,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.9,straight 0.6,0.6,0.417,0.509,0.548,-0.796,4.509,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.94,straight 0.6,0.6,0.417,0.509,0.554,-0.813,4.523,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+5.98,straight 0.6,0.6,0.417,0.509,0.482,-0.829,4.536,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.0,straight 0.6,0.6,0.417,0.505,0.482,-0.829,4.536,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.02,straight 0.6,0.6,0.417,0.505,0.504,-0.845,4.549,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.06,straight 0.6,0.6,0.417,0.505,0.561,-0.861,4.562,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.1,straight 0.6,0.6,0.417,0.505,0.581,-0.879,4.576,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.14,straight 0.6,0.6,0.417,0.505,0.598,-0.897,4.591,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.18,straight 0.6,0.6,0.417,0.505,0.574,-0.915,4.606,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.22,straight 0.6,0.6,0.417,0.505,0.585,-0.933,4.622,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.26,straight 0.6,0.6,0.417,0.505,0.613,-0.95,4.638,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.3,straight 0.6,0.6,0.417,0.505,0.572,-0.968,4.654,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.34,straight 0.6,0.6,0.417,0.505,0.525,-0.984,4.669,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.38,straight 0.6,0.6,0.417,0.505,0.53,-0.999,4.683,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.42,straight 0.6,0.6,0.417,0.505,0.528,-1.014,4.698,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.46,straight 0.6,0.6,0.417,0.505,0.525,-1.029,4.713,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.5,straight 0.6,0.6,0.417,0.505,0.549,-1.045,4.728,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.51,straight 0.6,0.6,0.417,0.576,0.549,-1.045,4.728,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.54,straight 0.6,0.6,0.417,0.576,0.576,-1.061,4.743,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.58,straight 0.6,0.6,0.417,0.576,0.578,-1.078,4.759,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.62,stop,0.0,0.417,0.576,0.553,-1.095,4.774,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.66,stop,0.0,0.417,0.576,0.546,-1.111,4.788,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.7,stop,0.0,0.417,0.576,0.553,-1.128,4.803,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.74,stop,0.0,0.417,0.576,0.393,-1.142,4.815,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.78,stop,0.0,0.417,0.576,0.089,-1.149,4.821,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.82,stop,0.0,0.417,0.576,0.23,-1.154,4.826,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.86,stop,0.0,0.417,0.576,0.199,-1.16,4.831,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.9,stop,0.0,0.417,0.576,0.076,-1.164,4.835,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.94,stop,0.0,0.417,0.576,0.023,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+6.98,stop,0.0,0.417,0.576,0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.0,stop,0.0,0.0,0.0,0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.02,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.06,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.1,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.14,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.18,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.22,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.26,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.3,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.34,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.38,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.42,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.46,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.5,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.51,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.54,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.58,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.62,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.66,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.7,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.74,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.78,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.82,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.86,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.9,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.94,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+7.98,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+8.0,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+8.02,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+8.06,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+8.1,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+8.14,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+8.18,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+8.22,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+8.26,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+8.3,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+8.34,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+8.38,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+8.42,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+8.46,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+8.5,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+8.51,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+8.54,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+8.58,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False
+8.62,stop,0.0,0.0,0.0,-0.0,-1.166,4.836,armed,ARMED at zero duty — use speed 1 50 or speed 2 50 (maximum 100),False

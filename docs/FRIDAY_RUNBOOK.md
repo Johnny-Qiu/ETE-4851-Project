@@ -118,6 +118,7 @@ python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go | tee -a $L
 | Hunter simple, tracker 12 m, 2 far points, field gate 15.24 | event_runner.py | code default of game_car is 8.0 / 3 / 0.0: the Hunter needs the three tracker args |
 | Turn guard `post_fix_max_turn_rad_s` 0.2 | game_car.launch.py | ignore post fits while turning faster than this |
 | PERCEPTION_WAIT_S 6 s, OCCUPIED_WAIT_S 25 s | trader.py | wait for a fresh tag / an occupied post before replanning |
+| WAIT_CLEAR_M 3.0 m (on by default; `TRADER_WAIT_CLEAR=off` turns it off) | trader.py | a robot in our post or its lane: wait at the hold point ~3.3 m out, off its exit path (Johnny 2026-12-10; trader2d fri traffic struck runs 35 -> 16, passed 78 -> 80; car check J43) |
 | Trader prestage heading 0.8 rad with controller simple | trader.py PRESTAGE_HEADING_SIMPLE_RAD | event_node.py picks it when controller is simple |
 | `safety_creep_mps` 0.0, `post_localize` false, `TRADER_MIN_REQUEST` off | car.launch.py, game_car.launch.py, trader.py | **Event 4 must override the first two** (section 4) |
 

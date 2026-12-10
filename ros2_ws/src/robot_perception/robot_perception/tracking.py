@@ -105,6 +105,88 @@ class Track:
         return math.hypot(self.s[2], self.s[3])
 
 
+class ClutterFilter:
+    """Hide tracks that are ground clutter (scan plane meeting uneven grass, J30 / J36 2026-12-09).
+
+    Clutter tracks live for many seconds and "move" at up to 1 m/s as blobs swap along the arc, so age and speed do
+    not separate them from a robot. Company does: ground returns come as chains of separate blobs side by side, a
+    robot (or a person's two legs) stands alone.
+    - chain: tracks linked by steps <= link_r; >= chain_n objects (blobs within merge_r count once) = clutter. The
+      place stays marked for mark_s. Neighbours count for fresh_s after their last return (clutter flickers).
+    - confirm: a track is shown after confirm_s clear of chains and marks; at once when no mark is within calm_r
+      (clean ground: no delay).
+    - keep: a confirmed track stays shown inside clutter, for keep_s after it was last clear (a chase must not lose its
+      target at the clutter band). When its id dies, a new track within rejoin_m of where it should be, within
+      rejoin_s, takes over.
+    There is no "was here from the start" rule on purpose: that would hide an Evader parked in the open.
+    Known posts neither count nor get hidden. Tuned on the J36 recording (car still) + match2d clutter_bench.
+    """
+
+    def __init__(self, chain_n=3, link_r=1.3, merge_r=0.4, mark_r=0.6, mark_s=3.0, fresh_s=0.3, confirm_s=1.0,
+                 keep_s=15.0, rejoin_m=0.8, rejoin_s=1.0, calm_r=3.0):
+        self.chain_n, self.link_r, self.merge_r = chain_n, link_r, merge_r
+        self.mark_r, self.mark_s, self.fresh_s = mark_r, mark_s, fresh_s
+        self.confirm_s, self.keep_s, self.rejoin_m, self.rejoin_s = confirm_s, keep_s, rejoin_m, rejoin_s
+        self.calm_r = calm_r
+        self.marks = []    # (x, y, t)
+        self.info = {}     # id -> dict(since = clear since, ok_until, last = newest track dict)
+
+    def _chained(self, fresh):
+        """Tracks in chains of >= chain_n objects."""
+        todo, out = list(fresh), []
+        while todo:
+            group = [todo.pop()]
+            for k in group:    # grows while we walk it
+                near = [q for q in todo if math.hypot(q['x'] - k['x'], q['y'] - k['y']) <= self.link_r]
+                todo = [q for q in todo if q not in near]
+                group.extend(near)
+            objects = []
+            for k in group:
+                if all(math.hypot(k['x'] - o['x'], k['y'] - o['y']) > self.merge_r for o in objects):
+                    objects.append(k)
+            if len(objects) >= self.chain_n:
+                out.extend(group)
+        return out
+
+    def filter(self, t, tracks):
+        """tracks: Tracker output dicts of the scan at t. Returns the visible ones, unchanged."""
+        live = {k['id'] for k in tracks}
+        fresh = [k for k in tracks if not k['known_post'] and t - k['seen'] <= self.fresh_s]
+        self.marks = [m for m in self.marks if t - m[2] <= self.mark_s]
+        # A confirmed robot driving through a chain must not mark its own path.
+        self.marks += [(k['x'], k['y'], t) for k in self._chained(fresh)
+                       if t > self.info.get(k['id'], {}).get('ok_until', -math.inf)]
+        out = []
+        for k in tracks:
+            if k['known_post']:
+                out.append(k)
+                continue
+            v = self.info.get(k['id'])
+            if v is None:
+                v = self.info[k['id']] = dict(since=None, ok_until=self._inherit(t, k, live), last=k)
+            v['last'] = k
+            near = min((math.hypot(m[0] - k['x'], m[1] - k['y']) for m in self.marks), default=math.inf)
+            if near <= self.mark_r:
+                v['since'] = None
+            else:
+                v['since'] = t if v['since'] is None else v['since']
+                if t - v['since'] >= self.confirm_s:
+                    v['ok_until'] = t + self.keep_s
+            if t <= v['ok_until'] or near > self.calm_r:
+                out.append(k)
+        self.info = {i: v for i, v in self.info.items() if i in live or t - v['last']['seen'] <= 1. + self.rejoin_s}
+        return out
+
+    def _inherit(self, t, k, live):
+        for i, v in self.info.items():
+            q = v['last']
+            dt = t - q['seen']
+            if t <= v['ok_until'] and (i not in live or dt > 0.1) and dt <= self.rejoin_s and math.hypot(
+                    q['x'] + q['vx'] * dt - k['x'], q['y'] + q['vy'] * dt - k['y']) <= self.rejoin_m:
+                return v['ok_until']
+        return -math.inf
+
+
 class Tracker:
     def __init__(self, posts=(), gate=0.6, meas_sigma=0.05, accel_sigma=2.0, max_unseen_s=1.0,
                  moving_speed=0.15, min_hits=3, post_margin=0.3, field_half_m=0.0, field_margin_m=0.3):

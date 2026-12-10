@@ -43,7 +43,10 @@ class DriveModel:
         self.lock = math.radians(float(lock))
         self.min_radius = self.wheelbase / (2 * math.tan(self.lock))
         self.steer_left_sign = int(setup['steer_left_sign'])
-        self.min_throttle = float(setup['min_moving_throttle'])
+        # min_moving_throttle_<surface> (2026-12-09, optional; absent = min_moving_throttle): J35 found the car breaks
+        # away on grass only at ~17-21 % duty, so a grass-only floor lets the Trader's 0.08 m/s dock request move the
+        # car while base_node's safety reflex still sees 0.08 (<= safety_creep_mps) and lets it reach the back wall.
+        self.min_throttle = float(setup.get(f'min_moving_throttle_{surface}', setup['min_moving_throttle']))
         self.ramp_s = float(setup['throttle_ramp_s'])
         self.min_speed = 0.05  # m/s; below this a command means stop
         self.mode = '4ws'
@@ -94,15 +97,19 @@ class DriveModel:
     # --- general 4WS: crab (same phase) and mixed, base_node allow_crab --------------------------
     def axle_angles(self, v, vy, wz):
         """Physical wheel angles (front, rear), rad, + = left, for body velocity v (forward), vy (left), wz with the
-        axles at +-wheelbase/2: tan(front) = (vy + wz L/2) / v, tan(rear) = (vy - wz L/2) / v, each clamped to the
-        lock. vy = 0 is the opposite-phase pair (delta_for, -delta_for); wz = 0 is crab (both equal, heading
-        constant, travel at atan(vy / v) off the heading, at most the lock: 15.8 deg = 0.28 m sideways per m).
+        axles at +-wheelbase/2: tan(front) = (vy + wz L/2) / v, tan(rear) = (vy - wz L/2) / v. vy = 0 is the
+        opposite-phase pair (delta_for, -delta_for); wz = 0 is crab (both equal, heading constant, travel at
+        atan(vy / v) off the heading, at most the lock: 15.8 deg = 0.28 m sideways per m).
+        Past the lock the yaw part (difference) wins and the crab part (common) gives way, so a heading correction
+        during a full-lock crab still acts (J40 2026-12-09: open-loop crab turned 3.5-44 deg).
         None below min_speed (the car cannot steer its path standing still)."""
         if not (math.isfinite(v) and math.isfinite(vy) and math.isfinite(wz)) or abs(v) < self.min_speed:
             return None
-        h = wz * self.wheelbase / 2
-        clamp = lambda a: max(-self.lock, min(self.lock, a))  # noqa: E731
-        return clamp(math.atan((vy + h) / v)), clamp(math.atan((vy - h) / v))
+        t = math.tan(self.lock)
+        diff = max(-t, min(t, wz * self.wheelbase / 2 / v))
+        room = t - abs(diff)
+        common = max(-room, min(room, vy / v))
+        return math.atan(common + diff), math.atan(common - diff)
 
     def axle_values(self, front, rear):
         """Physical wheel angles -> steering units of the physical front and rear axle. steer(s) points the front

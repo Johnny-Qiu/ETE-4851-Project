@@ -118,6 +118,53 @@ def min_request_setting():
     return float(value)
 
 
+# must_complete (2026-12-09, Johnny: all four trades before we exit; default OFF): at the last post an occupied post
+# never ends in ATTEMPTED + exit (keep waiting beside the lane), and a perception-skipped post is re-queued once, while
+# the clock leaves the exit time. Heat length is not known: without time_limit we keep trying until MUST_COMPLETE_UNTIL_S.
+MUST_COMPLETE_UNTIL_S=300.
+# wait_estimate (2026-12-09, Johnny: a fixed 25 s is too long; default OFF): wait for a busy post only while the
+# occupant's expected remaining time is below the extra cost of reordering (plan_posts' travel model: this post
+# moved to the end vs done now), never past occupied_wait_s. OTHER_TRADE_S = another robot's time from staging to
+# back at staging: the scripted trader2d / E4N rival (trader_traffic.dumb_trader) takes 0.81 m in at 0.12 m/s
+# 6.7 s + 1.5 s beep + 3.2 s out at 0.25 m/s + ~1 s pivot = ~12.5 s; a real team is likely slower.
+OTHER_TRADE_S=12.5
+# last_post_race (2026-12-09, Johnny: beat a slower robot to the last post, dock, exit first; default OFF): at the last
+# post, a robot only heading for the lane does not make us wait when we reach staging RACE_MARGIN_S before it
+# (straight line at our speed vs its track speed); an occupied last post never ends in ATTEMPTED + exit while the
+# clock leaves the exit time (as must_complete), we keep waiting beside the lane instead.
+RACE_MARGIN_S=3.
+# wait_clear_m (2026-12-09, yield-lane class; default ON 3.0 m since 2026-12-10, None = off): while another robot is in our post's pocket or lane
+# it will reverse out to staging and drive off to its next post. Waiting beside the lane within this of staging put
+# us on that path (trader2d fri traffic: 19 of 22 YIELD contacts, the rival leaving the shared first post at ~32 s;
+# E4N s20261201 r3 / s20261202 r2), so wait at the hold point (HOLD_OUT_M out, ~3.3 m) instead.
+
+
+WAIT_CLEAR_M=3.   # Friday default (Johnny 2026-12-10 00:30): trader2d fri traffic struck runs 35 -> 16, passed 78 -> 80
+
+
+def wait_clear_setting():
+    """TRADER_WAIT_CLEAR=<m> sets wait_clear_m; unset = WAIT_CLEAR_M (3.0, on); off/0 = the previous behaviour."""
+    value=os.environ.get('TRADER_WAIT_CLEAR','').strip().lower()
+    if value=='':return WAIT_CLEAR_M
+    return None if value in ('off','0','none','false') else float(value)
+
+
+def last_post_race_setting():
+    """TRADER_LAST_POST_RACE=1 turns last_post_race on (default off)."""
+    return os.environ.get('TRADER_LAST_POST_RACE','').strip().lower() in ('1','on','true','yes')
+
+
+def wait_estimate_setting():
+    """TRADER_WAIT_ESTIMATE=1 turns wait_estimate on (default off)."""
+    return os.environ.get('TRADER_WAIT_ESTIMATE','').strip().lower() in ('1','on','true','yes')
+MUST_COMPLETE_EXIT_MARGIN_S=10.
+
+
+def must_complete_setting():
+    """TRADER_MUST_COMPLETE=1 turns must_complete on (default off)."""
+    return os.environ.get('TRADER_MUST_COMPLETE','').strip().lower() in ('1','on','true','yes')
+
+
 def prestage_setting():
     """TRADER_PRESTAGE=off selects the previous direct-to-staging behaviour (kept until Johnny accepts the change);
     a number overrides the waypoint distance in metres."""
@@ -129,7 +176,9 @@ def prestage_setting():
 class TradingPost:
     def __init__(self,base,posts,wheelbase=.225,track=.195,speed=1.,time_limit=None,missed_penalty=None,departure_policy=None,
                  prestage_distance_m='default',obstacles=(),occupied_wait_s=OCCUPIED_WAIT_S,
-                 prestage_heading_rad=PRESTAGE_HEADING_RAD,min_request_mps='default',perception_wait_s=PERCEPTION_WAIT_S):
+                 prestage_heading_rad=PRESTAGE_HEADING_RAD,min_request_mps='default',perception_wait_s=PERCEPTION_WAIT_S,
+                 must_complete='default',must_complete_until_s=MUST_COMPLETE_UNTIL_S,wait_estimate='default',
+                 other_trade_s=OTHER_TRADE_S,last_post_race='default',wait_clear_m='default'):
         self.posts={p['id']:p for p in posts};self.estimate,self.order=plan_posts(base,posts,speed)
         self.wheelbase=wheelbase;self.track=track;self.speed=speed
         self.state='GO_TO_POST';self.visited=set();self.attempted=set();self.undock_start=None
@@ -150,6 +199,12 @@ class TradingPost:
         self.occupied_wait_s=occupied_wait_s;self.wait_post=None;self.wait_since=None;self.lane_free_since=None
         self.aside_target=None;self.aside_done=False
         self.perception_wait_s=perception_wait_s;self.perception_wait_since=None;self.perception_timeouts={};self.force_prestage=None;self.missed=set()
+        self.must_complete=must_complete_setting() if must_complete=='default' else bool(must_complete)
+        self.must_complete_until_s=must_complete_until_s;self.requeued=set();self.must_complete_waits=0
+        self.wait_estimate=wait_estimate_setting() if wait_estimate=='default' else bool(wait_estimate)
+        self.other_trade_s=other_trade_s;self.lane_robot_since=None;self.wait_gave_up=0
+        self.last_post_race=last_post_race_setting() if last_post_race=='default' else bool(last_post_race);self.races=0
+        self.wait_clear_m=wait_clear_setting() if wait_clear_m=='default' else wait_clear_m
         # Organizer values stay unset by default; never invent a missed-post penalty.
         while time_limit is not None and missed_penalty is not None and self.estimate>time_limit and len(self.order)>1:
             alternatives=[]
@@ -313,6 +368,75 @@ class TradingPost:
             if g<YIELD_GAP_M and g<=now+1e-3:return True     # closing, or not opening while already close
         return False
 
+    def order_cost(self,start,ids):
+        """plan_posts' travel model (s) for a fixed order from start, exit included."""
+        travel=0.;previous=start
+        for pid in ids:
+            travel+=distance(previous,self.posts[pid]['staging'])+.8+.25;previous=self.posts[pid]['staging']
+        return (travel+distance(previous,nearest_exit(previous)))/self.speed
+
+    def reorder_cost(self,o):
+        """Extra seconds of moving the next post to the end of the order (inf with one post left)."""
+        if len(self.order)<2:return math.inf
+        return self.order_cost(o.pose[:2],self.order[1:]+self.order[:1])-self.order_cost(o.pose[:2],self.order)
+
+    def expected_wait(self,o,post):
+        """Seconds until the busy post is free: a robot in the lane since lane_robot_since finishes its trade in
+        other_trade_s; one still approaching needs its distance to the opening / its speed first."""
+        ox,oy=post['opening'];best=0.
+        for t in o.tracks:
+            if t.known_post or t.grey_block:continue
+            d=distance(t.xy,(ox,oy));v=math.hypot(t.vx,t.vy)
+            if d<distance(post['opening'],post['staging'])+LANE_BUSY_M:   # in the pocket / docking lane
+                since=self.lane_robot_since if self.lane_robot_since is not None else o.now
+                best=max(best,self.other_trade_s-(o.now-since))
+            elif v>.1:
+                best=max(best,d/v+self.other_trade_s)
+        if best==0. and post['id'] in o.occupied_posts:    # occupied flag without a lane track: assume a docked robot
+            since=self.lane_robot_since if self.lane_robot_since is not None else o.now
+            best=self.other_trade_s-(o.now-since)
+        return max(0.,best)+RESUME_CLEAR_S
+
+    def still_waiting(self,o,post):
+        """Inside the occupied wait: the fixed occupied_wait_s, or with wait_estimate also only while the expected
+        wait is below the reorder cost."""
+        if o.now-self.wait_since>=self.occupied_wait_s:return False
+        if not self.wait_estimate:return True
+        if self.expected_wait(o,post)<self.reorder_cost(o):return True
+        self.wait_gave_up+=1;self.wait_since=o.now-self.occupied_wait_s   # given up: reorder now
+        return False
+
+    def lane_occupant(self,o,post):
+        """A robot in the post's pocket or docking lane (it will come out past staging), or the occupied flag."""
+        if post['id'] in o.occupied_posts:return True
+        ox,oy=post['opening'];reach=distance(post['opening'],post['staging'])+LANE_BUSY_M
+        return any(distance(t.xy,(ox,oy))<reach for t in o.tracks if not (t.known_post or t.grey_block))
+
+    def wait_off_departure(self,o,post):
+        """wait_clear_m: too close to staging while a robot is in the lane: wait at the hold point instead."""
+        return (self.wait_clear_m is not None and distance(o.pose,post['staging'])<self.wait_clear_m
+                and self.lane_occupant(o,post))
+
+    def we_win_the_race(self,o,post):
+        """last_post_race: no robot is in the lane, and we reach staging RACE_MARGIN_S before every robot heading
+        for it (each robot: distance to staging / its speed)."""
+        sx,sy,_=post['staging'];ox,oy=post['opening']
+        ours=distance(o.pose,(sx,sy))/max(self.speed,.1)
+        for t in o.tracks:
+            if t.known_post or t.grey_block:continue
+            if distance(t.xy,(ox,oy))<distance(post['opening'],post['staging'])+LANE_BUSY_M:return False
+            v=math.hypot(t.vx,t.vy)
+            if v>.1 and distance(t.xy,(sx,sy))/v<ours+RACE_MARGIN_S:return False
+        return True
+
+    def keep_trying(self,o):
+        """must_complete: True while the clock still leaves the drive to the exit (+ margin)."""
+        if not (self.must_complete or self.last_post_race):return False
+        until=self.time_limit if self.time_limit is not None else self.must_complete_until_s
+        if until is None:return True
+        exit_s=distance(o.pose,self.exit_goal(o.pose))/max(self.speed,.1)+MUST_COMPLETE_EXIT_MARGIN_S
+        return o.now<until-exit_s
+
     def perception_timeout(self,o,pid,tag_ready):
         """Decision once the wait for a fresh tag in DOCK / STAGE_STOP passes PERCEPTION_WAIT_S, else None."""
         if tag_ready or self.perception_wait_s is None:
@@ -330,6 +454,9 @@ class TradingPost:
         if n==2 and len(self.order)>1:
             self.order.append(self.order.pop(0))
             return Decision('REORDER',velocity=(0.,0.),result='no post fit at staging: post moved to the back')
+        if self.must_complete and pid not in self.requeued and self.keep_trying(o):
+            self.requeued.add(pid);self.perception_timeouts[pid]=0;self.order.append(self.order.pop(0))
+            return Decision('REORDER',velocity=(0.,0.),result='no post fit at staging: re-queued once (must_complete)')
         self.order.pop(0);self.missed.add(pid)
         return Decision('PERCEPTION_TIMEOUT',velocity=(0.,0.),result='no post fit at staging: post skipped')
 
@@ -381,15 +508,23 @@ class TradingPost:
         if self.state in ('GO_TO_POST','STAGE_STOP'):
             if self.wait_post!=pid:
                 self.wait_post,self.wait_since,self.lane_free_since=pid,None,None;self.aside_target=None;self.aside_done=False
+                self.lane_robot_since=None
             busy=self.occupied_wait_s and self.lane_busy(o,post,occupied,incoming_only=at_stage<.6)
+            if busy and self.last_post_race and len(self.order)==1 and not occupied and self.we_win_the_race(o,post):
+                busy=False;self.races+=1      # go now: we dock before the incoming robot gets there
             if busy:self.lane_free_since=None
             elif self.wait_since is not None and self.lane_free_since is None:self.lane_free_since=o.now
+            if busy and self.lane_robot_since is None:self.lane_robot_since=o.now
+            elif not busy and not occupied:self.lane_robot_since=None
             settling=(not busy and self.wait_since is not None and not occupied
                       and o.now-self.lane_free_since<RESUME_CLEAR_S)
             if busy or settling:
                 if self.wait_since is None:self.wait_since=o.now
-                if o.now-self.wait_since<self.occupied_wait_s:
+                if self.still_waiting(o,post):
                     self.state='GO_TO_POST';self.prestage_post=None
+                    if self.wait_off_departure(o,post):
+                        return Decision('WAIT_POST',goal=self.hold_pose(o,post),goal_checker='staging_goal_checker',speed_limit=min(self.speed,FINAL_APPROACH_SPEED_MPS),
+                                        result='post occupied, waiting off its departure path')
                     if at_stage<ASIDE_NEAR_M:
                         move=None if self.aside_done or self.wait_here(o,post) else self.step_aside(o,post)
                         if move:return Decision('WAIT_POST',velocity=move,result='post occupied, stepping off the run-in')
@@ -401,6 +536,10 @@ class TradingPost:
             elif not occupied:self.wait_since=None;self.lane_free_since=None;self.aside_target=None;self.aside_done=False
             if (occupied or o.blocked_for>5) and len(self.order)>1:
                 self.state='GO_TO_POST';self.order.append(self.order.pop(0));return Decision('REORDER',velocity=(0.,0.))
+            if occupied and self.keep_trying(o):
+                # must_complete, last post: never ATTEMPTED + exit; start another wait beside the lane.
+                self.wait_since=o.now;self.lane_free_since=None;self.aside_done=False;self.must_complete_waits+=1
+                return Decision('WAIT_POST',velocity=(0.,0.),result='post occupied, must complete: waiting again')
             if occupied:
                 # Keep a 0.3 m gap to the observed robot (adapter supplies tracks).
                 near=min((exterior_gap(corners(o.pose,.4,.3),corners((*t.xy,t.yaw),t.length,t.width)) for t in o.tracks),default=math.inf)

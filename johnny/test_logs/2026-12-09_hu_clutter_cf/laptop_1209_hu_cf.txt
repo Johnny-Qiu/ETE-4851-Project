@@ -1,0 +1,24 @@
+simple_hunter_default_seed01_opp17 hunter_wins_rule_evader_moved_in_stationary_minute True [] 
+simple_hunter_default_seed01_opp30 hunter_wins_hit True [] 
+simple_hunter_default_seed02_opp17 hunter_wins_hit True [] 
+simple_hunter_default_seed02_opp30 hunter_wins_hit False [] 
+simple_hunter_default_seed03_opp17 hunter_wins_rule_evader_moved_in_stationary_minute True [] 
+simple_hunter_default_seed03_opp30 hunter_wins_rule_evader_moved_in_stationary_minute True [] 
+simple_hunter_default_seed04_opp17 hunter_wins_hit True [] 
+simple_hunter_default_seed04_opp30 hunter_wins_hit False [] 
+simple_hunter_default_seed05_opp17 hunter_wins_hit False [] 
+simple_hunter_default_seed05_opp30 hunter_wins_hit True [] 
+simple_hunter_default_seed06_opp17 hunter_wins_hit False [] 
+simple_hunter_default_seed06_opp30 hunter_wins_hit True [] 
+{"run": "simple_hunter_default_seed01_opp17", "result": null, "first_track_s": 4.3, "tracked_frac": 0.47, "n_frames": 227, "longest_gaps": [[16.4, 9.4, 8.63], [12.0, 2.1, 5.7], [3.9, 0.4, 5.49]], "end_s": 25.6, "referee_first_discovery": null}
+{"run": "simple_hunter_default_seed01_opp30", "result": null, "first_track_s": 7.3, "tracked_frac": 0.23, "n_frames": 783, "longest_gaps": [[19.4, 56.3, 8.64], [15.0, 2.1, 5.72], [78.6, 1.0, 8.59]], "end_s": 84.3, "referee_first_discovery": 69.92000000100184}
+{"run": "simple_hunter_default_seed02_opp17", "result": null, "first_track_s": 5.8, "tracked_frac": 0.18, "n_frames": 862, "longest_gaps": [[18.0, 67.3, 8.64], [11.3, 2.3, 4.48], [5.3, 0.5, 5.49]], "end_s": 90.7, "referee_first_discovery": null}
+{"run": "simple_hunter_default_seed02_opp30", "result": null, "first_track_s": 6.2, "tracked_frac": 0.17, "n_frames": 848, "longest_gaps": [[18.4, 67.0, 8.64], [11.7, 2.3, 4.48], [5.7, 0.5, 5.49]], "end_s": 89.7, "referee_first_discovery": 70.38000000100196}
+{"run": "simple_hunter_default_seed03_opp17", "result": null, "first_track_s": 6.7, "tracked_frac": 0.56, "n_frames": 207, "longest_gaps": [[18.2, 7.9, 7.52], [6.2, 0.5, 5.49], [16.4, 0.5, 6.11]], "end_s": 26.0, "referee_first_discovery": null}
+{"run": "simple_hunter_default_seed03_opp30", "result": null, "first_track_s": 6.4, "tracked_frac": 0.55, "n_frames": 207, "longest_gaps": [[17.9, 8.0, 7.46], [5.9, 0.5, 5.49], [16.1, 0.5, 6.06]], "end_s": 25.8, "referee_first_discovery": null}
+{"run": "simple_hunter_default_seed04_opp17", "result": null, "first_track_s": 5.7, "tracked_frac": 0.21, "n_frames": 864, "longest_gaps": [[18.3, 65.7, 8.38], [12.5, 1.6, 4.1], [5.2, 0.5, 5.49]], "end_s": 90.8, "referee_first_discovery": null}
+{"run": "simple_hunter_default_seed04_opp30", "result": null, "first_track_s": 5.6, "tracked_frac": 0.24, "n_frames": 732, "longest_gaps": [[18.2, 53.3, 8.4], [12.4, 1.6, 4.11], [5.1, 0.5, 5.49]], "end_s": 77.5, "referee_first_discovery": 64.06000000100335}
+{"run": "simple_hunter_default_seed05_opp17", "result": null, "first_track_s": 81.1, "tracked_frac": 0.08, "n_frames": 861, "longest_gaps": [[4.9, 76.2, 5.49], [81.8, 3.1, 7.37]], "end_s": 90.2, "referee_first_discovery": null}
+{"run": "simple_hunter_default_seed05_opp30", "result": null, "first_track_s": 81.3, "tracked_frac": 0.08, "n_frames": 857, "longest_gaps": [[5.3, 76.0, 5.49], [82.6, 2.7, 7.06]], "end_s": 90.2, "referee_first_discovery": null}
+{"run": "simple_hunter_default_seed06_opp17", "result": null, "first_track_s": 5.8, "tracked_frac": 0.09, "n_frames": 877, "longest_gaps": [[16.9, 69.7, 7.02], [7.3, 9.2, 5.04], [5.3, 0.5, 5.49]], "end_s": 92.2, "referee_first_discovery": null}
+{"run": "simple_hunter_default_seed06_opp30", "result": null, "first_track_s": 5.7, "tracked_frac": 0.1, "n_frames": 827, "longest_gaps": [[16.8, 64.8, 7.0], [7.2, 9.3, 5.06], [5.2, 0.5, 5.49]], "end_s": 87.1, "referee_first_discovery": 70.84000000100197}

@@ -26,12 +26,20 @@ from acceptance import Monitor,ROOT,windows_path
 from robot_navigation.simulation_fixtures import docking_restarts,undock_travel
 
 
+DASHBOARD_TRACKER = {
+    'hunter': dict(max_range=12.0, far_min_points=2, far_range=8.0, field_half_m=15.24),
+    'evader': dict(max_range=8.0, far_min_points=3, far_range=8.0, field_half_m=0.0),
+}
+DASHBOARD_MAX_SPEED = {'hunter': 1.0, 'evader': 1.5}
+
+
 class MatchMonitor(Monitor):
-    def __init__(self, controller):
+    def __init__(self, controller, record_tracks=False):
         super().__init__()
         if controller=='simple':self.states={key:self.states[key] for key in ('map_server','planner_server')}
         self.referee=None;self.referee_wall=-math.inf;self.history=[];self.transitions=[]
         self.nav_commands=[];self.contact_rows=[];self.opponent_rows=[];self.track_messages=0;self.max_tracks=0
+        self.track_rows=[];self.record_tracks=record_tracks
         self.create_subscription(TwistStamped,'/nav2/cmd_vel',lambda msg:self.nav_commands.append(dict(t=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9,
             vx=msg.twist.linear.x,vy=msg.twist.linear.y,wz=msg.twist.angular.z)),10)
         self.create_subscription(String,'/simulation/referee_status',self.report,10)
@@ -51,8 +59,10 @@ class MatchMonitor(Monitor):
             self.opponent_rows.append(dict(value,t=value['time']))
 
     def tracks(self,msg):
+        row=json.loads(msg.data)
         self.track_messages+=1
-        self.max_tracks=max(self.max_tracks,len(json.loads(msg.data).get('tracks',[])))
+        self.max_tracks=max(self.max_tracks,len(row.get('tracks',[])))
+        if self.record_tracks:self.track_rows.append(row)
 
     def node_parameters(self, node, names):
         client=self.create_client(GetParameters,f'/{node}/get_parameters')
@@ -133,6 +143,7 @@ def main():
     p.add_argument('--inject-base-lua',action='store_true',help='run-only: load lua/base.lua from this checkout into the scene (implied by --allow-crab; use it on the crab-off arm of a paired test)')
     p.add_argument('--evader-profile',choices=['default','typical','strong_short','strong_tall'],default='default')
     p.add_argument('--friday',action='store_true',help='Use the Friday pinwheel field and independent Event 3 referee')
+    p.add_argument('--dashboard',action='store_true',help='Apply Friday dashboard speed and tracker settings')
     p.add_argument('--tracker-param',action='append',default=[],metavar='NAME:=VALUE',help='extra tracker_node ROS parameter, e.g. max_range:=12.0 (repeatable)')
     p.add_argument('--forward-only',action='store_true',help='Explicit QA candidate, not yet selected; forbidden for Trader')
     p.add_argument('--align-deployment',action=argparse.BooleanOptionalAction,default=None,help='Selected for Evader; --no-align-deployment replays old baseline')
@@ -143,6 +154,13 @@ def main():
     if a.friday and (a.perception_mode!='tracker' or scenario['role'] not in ('hunter','evader')):
         raise ValueError('Friday matches require Event 3 with the native LiDAR tracker')
     if a.evader_profile!='default' and scenario['role']!='evader':raise ValueError('Evader profile requires Evader')
+    if a.dashboard:
+        if (not a.friday or a.controller!='simple' or a.tracker_param or a.align_deployment is not None or
+                (scenario['role']=='evader' and a.evader_profile!='typical')):
+            raise ValueError('Dashboard settings require Friday, simple, typical for Evader, and no tracker/deployment overrides')
+        dashboard_tracker=DASHBOARD_TRACKER[scenario['role']]
+        dashboard_speed=DASHBOARD_MAX_SPEED[scenario['role']]
+        a.tracker_param=[f'{name}:={value}' for name,value in dashboard_tracker.items()]
     from event3_scenarios import check_controller_options
     check_controller_options(a.controller,a.forward_only)
     approach_post=scenario.get('approach_test_post')
@@ -165,10 +183,13 @@ def main():
             parameters.write_text(f'/**:\n  ros__parameters:\n    evader_hide_seed: {scenario["seed"]}\n')
             nav_options.append(f'event_params_file:={parameters}')
     if a.evader_profile!='default':nav_options.append(f'evader_profile:={a.evader_profile}')
-    if os.environ.get('EVENT3_MAX_SPEED'):nav_options.append(f'max_speed:={float(os.environ["EVENT3_MAX_SPEED"])}')  # car cap (events_car 1.0 until J31)
-    if os.environ.get('EVENT3_EVADER_DEPLOY_SPEED'):nav_options.append(f'evader_deploy_speed:={float(os.environ["EVENT3_EVADER_DEPLOY_SPEED"])}')  # Evader DEPLOY speed (0 = 1.0)
-    if os.environ.get('EVENT3_EVADER_FLEE_AWAY_DEG'):nav_options.append(f'evader_flee_away_deg:={float(os.environ["EVENT3_EVADER_FLEE_AWAY_DEG"])}')  # T5 side-first flee (0 = off)
-    if os.environ.get('EVENT3_BLOCKED_DETOUR'):nav_options.append(f'blocked_detour_s:={float(os.environ["EVENT3_BLOCKED_DETOUR"])}')  # follower detour (6b913c1)
+    if a.dashboard:
+        nav_options.append(f'max_speed:={dashboard_speed}')
+    else:
+        if os.environ.get('EVENT3_MAX_SPEED'):nav_options.append(f'max_speed:={float(os.environ["EVENT3_MAX_SPEED"])}')
+        if os.environ.get('EVENT3_EVADER_DEPLOY_SPEED'):nav_options.append(f'evader_deploy_speed:={float(os.environ["EVENT3_EVADER_DEPLOY_SPEED"])}')
+        if os.environ.get('EVENT3_EVADER_FLEE_AWAY_DEG'):nav_options.append(f'evader_flee_away_deg:={float(os.environ["EVENT3_EVADER_FLEE_AWAY_DEG"])}')
+        if os.environ.get('EVENT3_BLOCKED_DETOUR'):nav_options.append(f'blocked_detour_s:={float(os.environ["EVENT3_BLOCKED_DETOUR"])}')
     client=RemoteAPIClient(host=a.sim_host,port=a.port);client.timeout=10
     sim=client.require('sim')
     if sim.getSimulationState()!=sim.simulation_stopped:raise RuntimeError('Dedicated simulator must be stopped')
@@ -190,22 +211,25 @@ def main():
     def launch(command,name):
         log=(output/(name+'.log')).open('w');logs.append(log)
         child=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT,start_new_session=True);children.append(child);return child
-    rclpy.init();monitor=MatchMonitor(a.controller);match_end_t=None
+    rclpy.init();monitor=MatchMonitor(a.controller,record_tracks=a.friday);match_end_t=None
     result=dict(success=False,scenario=scenario,truth_localization=True,perception_mode=a.perception_mode,forward_only=a.forward_only,align_deployment=a.align_deployment,
                 tag_source='oracle geometry gated by real front scan; not image detection',surface=a.surface,controller=a.controller,
                 base_safety=None if a.base_safety_creep is None else dict(reflex=True,creep_mps=a.base_safety_creep,car_blocked_for=True),drive_model=a.drive_model,allow_crab=a.allow_crab,inject_base_lua=a.allow_crab or a.inject_base_lua,
                 evader_profile=a.evader_profile,friday=a.friday,camera_rendering=not a.friday,
                 tuning=json.loads(Path(a.tuning_file).read_text()) if a.controller=='mppi' else None,
                 scene_sha256=hashlib.sha256(scene.read_bytes()).hexdigest())
+    if a.friday:result['dashboard']=a.dashboard
     result['source_revision']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     sources=['simulation/coppeliasim/runtime/event_match.py','simulation/coppeliasim/lua/opponent.lua','simulation/coppeliasim/lua/trader_opponent.lua']
     sources+=['ros2_ws/src/robot_navigation/robot_navigation/'+name+'.py' for name in ('events','event_node','sim_game_inputs','parameters','simulation_fixtures','bridge','trader')]
     if a.friday:
         sources+=['simulation/coppeliasim/lua/sensors.lua','simulation/coppeliasim/runtime/event3_scenarios.py',
-                  'simulation/coppeliasim/runtime/event3_friday_evidence.py']
+                  'simulation/coppeliasim/runtime/event3_friday_batch.py','simulation/coppeliasim/runtime/event3_friday_evidence.py']
         sources+=['ros2_ws/src/robot_navigation/robot_navigation/'+name+'.py' for name in ('evader','hunter','goal_follower','friday_referee')]
         sources+=['ros2_ws/src/robot_perception/robot_perception/'+name+'.py' for name in ('tracking','tracker_node')]
         sources+=['ros2_ws/src/robot_navigation/launch/'+name+'.launch.py' for name in ('events','nav2_initial')]
+    if a.dashboard:
+        sources+=['johnny/drive_dashboard/event_runner.py','ros2_ws/src/robot_bringup/launch/game_car.launch.py']
     result['source_sha256']={name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in sources}
     try:
         launch(['ros2','launch','robot_navigation','sim.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json',f'sim_host:={a.sim_host}',f'sim_port:={a.port}','native_pacer:=true','truth_localization:=true',f'surface:={a.surface}',*([] if a.base_safety_creep is None else ['safety_reflex:=true',f'safety_creep_mps:={a.base_safety_creep}']),*(['drive_model_speed:=true',f'drive_setup_file:={ROOT}/johnny/config/drive_setup.json'] if a.drive_model else []),*(['allow_crab:=true'] if a.allow_crab else [])],'bridge')
@@ -233,6 +257,11 @@ def main():
             if scenario['role']=='evader' and (applied['evader_hide_seed']!=scenario['seed'] or
                                                applied['evader_profile']!=('' if a.evader_profile=='default' else a.evader_profile)):
                 raise RuntimeError('The event runner did not apply the requested Evader seed and profile')
+        if a.dashboard:
+            tracker=monitor.node_parameters('lidar_tracker',['frame',*dashboard_tracker])
+            result['tracker_parameters']=tracker
+            if tracker!=dict(frame='map',**dashboard_tracker):
+                raise RuntimeError('The LiDAR tracker did not apply the dashboard parameters')
         monitor.spin(1.)
         if any(abs(row['v'])>.01 or abs(row['w'])>.01 for row in monitor.commands):raise RuntimeError('Motion commanded before explicit start')
         if any(math.dist((row['x'],row['y']),scenario['start_pose'][:2])>.05 for row in monitor.samples):raise RuntimeError('Car moved before explicit start')
@@ -241,6 +270,8 @@ def main():
         if a.controller=='simple':
             result['controller_parameters']=monitor.node_parameters('goal_follower',['use_sim_time','plan_radius','max_speed','block_layout'])
             if not result['controller_parameters']['use_sim_time']:raise RuntimeError('Goal follower is not using simulation time')
+            if a.dashboard and result['controller_parameters']['max_speed']!=dashboard_speed:
+                raise RuntimeError('Goal follower did not apply the dashboard speed cap')
             result['planner_model']=monitor.node_parameters('planner_server',['GridBased.plugin'])['GridBased.plugin']
         else:
             result['controller_parameters']=monitor.parameter_readback(['goal_checker_plugins']+staged)
@@ -346,6 +377,7 @@ def main():
         trace=dict(samples=monitor.samples,commands=monitor.commands,nav_commands=monitor.nav_commands,
                    plans=monitor.plans,referee=monitor.history,contacts=monitor.contact_rows,
                    opponent=monitor.opponent_rows,match_end_t=match_end_t)
+        if a.friday:trace['tracker']=monitor.track_rows
         (output/'trace.json').write_text(json.dumps(trace))
         if a.friday:
             from event3_friday_evidence import attach_evidence

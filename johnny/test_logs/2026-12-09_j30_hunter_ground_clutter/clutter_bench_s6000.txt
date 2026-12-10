@@ -1,0 +1,20 @@
+clutter 12 car, 20 seeds from 6000, Hunter 1.2 m/s
+default                                                        8/60  +0 -0 p 1.000  goals/s 3.76  false/scan 16.44  car kept 3575/3575  | v10 0  ours 5  diff 3
+      evader_wins_extracted 51, hunter_wins_hit 8, hunter_out_of_bounds 1
+default+cf:keep_s=15                                          14/60  +12 -6 p 0.238  goals/s 1.84  false/scan 0.55  car kept 3132/4527  | v10 4  ours 5  diff 5
+      evader_wins_extracted 45, hunter_wins_hit 13, hunter_out_of_bounds 1, hunter_wins_rule_evader_moved_in_stationary_minute 1
+default+cf:keep_s=15:confirm_s=1.5                            12/60  +9 -5 p 0.424  goals/s 1.73  false/scan 0.38  car kept 4181/5747  | v10 2  ours 4  diff 6
+      evader_wins_extracted 48, hunter_wins_hit 10, hunter_wins_rule_evader_moved_in_stationary_minute 2
+default+cf:keep_s=15:confirm_s=2                              10/60  +7 -5 p 0.774  goals/s 1.65  false/scan 0.34  car kept 3961/5923  | v10 3  ours 3  diff 4
+      evader_wins_extracted 50, hunter_wins_hit 8, hunter_wins_rule_evader_moved_in_stationary_minute 2
+304 s
+clutter 12 map, 20 seeds from 6000, Hunter 1.2 m/s
+default                                                        4/60  +0 -0 p 1.000  goals/s 3.64  false/scan 11.80  car kept 2013/2013  | v10 2  ours 2  diff 0
+      evader_wins_extracted 42, hunter_out_of_bounds 14, hunter_wins_hit 4
+default+cf:keep_s=15                                          11/60  +10 -3 p 0.092  goals/s 2.86  false/scan 2.08  car kept 3709/4101  | v10 4  ours 5  diff 2
+      evader_wins_extracted 43, hunter_wins_hit 11, hunter_out_of_bounds 6
+default+cf:keep_s=15:confirm_s=2                              11/60  +9 -2 p 0.065  goals/s 2.66  false/scan 1.49  car kept 2822/3549  | v10 6  ours 3  diff 2
+      evader_wins_extracted 44, hunter_wins_hit 11, hunter_out_of_bounds 5
+default@target_hold_s=2,jump_hold_s=.5,cut_min_speed=.15+cf:keep_s=15   5/60  +5 -4 p 1.000  goals/s 2.42  false/scan 2.13  car kept 2337/2665  | v10 2  ours 2  diff 1
+      evader_wins_extracted 50, hunter_wins_hit 5, hunter_out_of_bounds 5
+243 s

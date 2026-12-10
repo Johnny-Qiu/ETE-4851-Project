@@ -3431,3 +3431,267 @@ No traffic, seeds 20261201-03 n=4 (folders `johnny/test_logs/2026-12-09_e4n_fri_
   dock runs faster than ~0.2 m/s (pavement, or a fresh battery), expect late beeps/contacts like this one.** A
   dock-only floor below 0.30, or aiming the beep at the 0.05 m centre (ahead of the stop), would remove the risk. That is
   for the planner / functional-hollerith to decide; I did not change trader.py.
+
+## 2026-12-09 20:15 — J40 crab on the car: wheels/displacement PASS, open-loop heading FAIL (car, Claude Code)
+
+- allow_crab works: all four wheels same way (air), sideways displacement matches (1.0 m/s: 19 in measured, 0.53 m
+  wheel odom, 0.54 m expected). Wheel odometry vy is good.
+- **Open-loop crab turns the car left 3.5-44 deg** over ~4 m (EKF, confirmed by Johnny on the 44 deg run).
+  **Passing planner (James / fuzzy-dahl): close the heading loop during crab** (wz from EKF yaw error); do not crab open-loop.
+- IMU/EKF heading verified on the car tonight (3 m goal re-run: -9 deg end heading matched by eye).
+- `crab_test.py`: same SIGINT/disarm fix as game_go (rclpy.init(signal_handler_options=SignalHandlerOptions.NO)).
+- `ros2 bag record` on the Pi ignores SIGINT from a non-tty setsid launch: stop it with SIGTERM (and never `pkill -f` a
+  pattern that is also in your own ssh command line).
+
+## 2026-12-09 19:45 — Trader must_complete + OCCUPIED_WAIT_S 0 / 8 / 25 (trader2d, Claude Code, desktop)
+
+**Setup:**
+- realcar mode `fri` = the Friday Event 4 stack: car_creep 0.10 + blocked_for + PostLocalizer turn guard 0.2.
+- `--traffic` (scripted rival + counter), proposal blocks, seeds 0-39 + 100-139 (80), paired.
+- simq 1209-174216.
+- Bench scripts and per-run JSON: `C:\Users\johnn\Projects\_scratch\t2d_yield\out\must_complete.json`.
+
+| OCCUPIED_WAIT_S | must_complete | 4 trades | passed | timeouts | other | runs with any contact | median time |
+|---|---|---|---|---|---|---|---|
+| 0 | off / on | 51/80 | 13 | 22 | 7 out of bounds | 73 | 276 s |
+| 8 | off / on | 75/80 | 71 | 5 | - | 35 | 264 s |
+| **25 (today)** | off / on | **80/80** | **78** | **0** | - | 35 | **201 s** |
+
+- **Keep 25 s.** Shorter fixed waits lose trades and time out. This is the line-68 effect: skipping ahead puts us at
+  the post the rival goes to next, and the two keep meeting.
+  - At 0 s the Trader reorders on every busy flag: 22 heats time out at 450 s and 7 leave the field.
+  - B (wait_estimate) is the smarter version: give up only when waiting costs more than reordering. Bench running.
+- **must_complete never fired**: identical rows on and off, because no heat ended in ATTEMPTED or a perception
+  skip.
+  - The mode is ready (TRADER_MUST_COMPLETE=1, default off; 4 tests).
+  - Johnny withdrew the rule (planner 19:25), so it stays off. Code lands with B/C/D, default off.
+- Trader time: the scripted rival / E4N counter needs ~12.5 s per trade (staging -> 0.81 m in at 0.12 m/s = 6.7 s,
+  beep 1.5 s, out at 0.25 m/s = 3.2 s, ~1 s pivot). B uses this as OTHER_TRADE_S.
+
+## 2026-12-09 20:15 — B wait_estimate FAILS: keep the fixed 25 s wait (trader2d, Claude Code, desktop)
+
+**What it does** (TRADER_WAIT_ESTIMATE=1 / kwarg wait_estimate, default off; 5 tests): wait for a busy post only
+while the expected wait is below the extra cost of reordering. Never past occupied_wait_s.
+- Expected wait:
+  - a robot in the lane: OTHER_TRADE_S 12.5 minus its time there;
+  - one approaching: its distance to the opening / its speed + 12.5;
+  - plus RESUME_CLEAR_S.
+- Reorder cost: plan_posts' travel model, this post moved to the end against done now.
+
+Same setup as 19:45 (fri, traffic, s0-39 + s100-139, paired); simq 1209-180520.
+
+| Arm | 4 trades | passed | timeouts | out of bounds | runs with contact | median time |
+|---|---|---|---|---|---|---|
+| fixed 25 s (today) | **80/80** | **78** | **0** | 0 | 35 | **201 s** |
+| fixed 8 s | 75 | 71 | 5 | 0 | 35 | 264 s |
+| fixed 0 s | 51 | 13 | 22 | 7 | 73 | 276 s |
+| estimate, cap 25 s | 62 | 43 | 13 | 5 | 77 | 278 s |
+| estimate, cap 8 s | 60 | 42 | 15 | 5 | 77 | 282 s |
+
+- **Why it fails:** the travel-only reorder cost is a few seconds, so the estimate gives up almost at once and the
+  Trader behaves like the 0 s wait. The model leaves out the real cost of reordering: the rival leaves our post for
+  the post we skip to (line-68 comment), and we meet it again.
+- **Johnny's "25 s is too long":** in this traffic the 25 s rarely runs out. The median heat is 201 s with 4/4
+  trades; shorter waits lose trades and time out.
+- If a shorter wait is still wanted, the only safe version adds a "meet it again" penalty of about one rival trade
+  to the reorder cost, which ends up close to the fixed wait. Not built, planner's call.
+- **Recommendation: keep OCCUPIED_WAIT_S 25 s; leave wait_estimate off.** The code lands default off with C/D.
+
+## 2026-12-09 20:40 — GO_TO_POST 'struck' contacts split by cause (Trader overtake baseline, Claude Code, desktop)
+
+Source: trader2d `fri` baseline (traffic, s0-39 + s100-139). The 25 GO_TO_POST/prestage 'struck' contacts (24 runs),
+each classified by its first-contact geometry. Seed lists and per-contact geometry:
+`simulation/trader2d/seed_lists/goto_struck_fri_2026-12-09.json`. Re-run one with
+`realcar.run_one((seed, 'fri', 'proposal', True))`.
+
+| Class | Contacts | Seeds |
+|---|---|---|
+| (1) we drive into a slower or stopped rival ahead | **0** | - |
+| (2) the rival drives into us | 5 | 6, 27 (side by side off the start, both ~1 m/s); 102, 118, 139 (touching at the start, both still) |
+| (3) crossing / head-on | **20** | 1, 3, 8, 11, 14, 15, 24, 25, 33, 34, 102, 104, 107, 113, 115, 124, 127, 134, 135, 138 |
+
+- **Class 3 is all one case:** the counter, at 108-116 s, coming the other way (headings 177-180 deg apart), both
+  ~0.55 m/s, passing 0.23-0.28 m off centre. A head-on pass that is not wide enough, on the run to the next
+  prestage.
+- **No contact in this baseline needs an overtake.** For Johnny's overtake planner (Q2) these seeds are the "do no
+  harm" check, not the gain. A planner that also widens head-on passes would remove 20 of the 25.
+  - Note: scripted rivals never react, so in a real match the other robot also steers away. These counts overstate
+    class 3.
+- Class 2 at the start (t < 4 s) is the start layout. Not a driving fix.
+
+## 2026-12-09 21:05 — C last_post_race: never fires; D wait_clear 3.0 m: PASSES (trader2d, Claude Code, desktop)
+
+All four Trader levers are now on sim/event3, **default OFF** (trader.py + 4 test files; 347 tests pass):
+`must_complete` (TRADER_MUST_COMPLETE), `wait_estimate` (TRADER_WAIT_ESTIMATE), `last_post_race`
+(TRADER_LAST_POST_RACE) and `wait_clear_m` (TRADER_WAIT_CLEAR=<m>). Same setup as 19:45 (fri, traffic,
+s0-39 + s100-139, paired).
+
+**C last_post_race** (race a slower robot for the last post when we reach staging ≥3 s ahead of it): identical to the
+baseline on every seed. In this traffic the last post is never contested when we arrive, so there are no extra
+contacts to split into "a reacting rival would avoid it" or not. Leave it off; a real test needs a scenario
+where the rival heads for our last post.
+
+**D wait_clear_m** (yield-lane class). While a robot is in our post's pocket or lane, do not wait within X m of
+staging (that is its way out); wait at hold_pose (HOLD_OUT_M) instead. simq 1209-200937.
+
+| Arm | 4 trades | passed | timeouts | runs struck | struck in YIELD | struck in GO_TO_POST | median time |
+|---|---|---|---|---|---|---|---|
+| fri (today) | 80/80 | 78 | 0 | 35 | 22 | 25 | 201.0 s |
+| **wait_clear 3.0 m** | **80/80** | **80** | **0** | **16** | **2** | 15 | **200.8 s** |
+| wait_clear 4.0 m | 80/80 | 78 | 0 | 28 | 4 | 25 | 201.2 s |
+
+- **3.0 m:** 24 runs lose all struck contacts and 5 gain one (19, 30, 31, 117, 125); paired sign test p = 0.0006.
+- No run loses a trade or a pass. Mean time +0.1 s.
+- 4.0 m is worse: the hold point is farther out, and 2 runs (29, 32) drop a pass.
+- **Proposal: TRADER_WAIT_CLEAR=3.0 for Friday.** Meets the bar (fewer contacts, no fewer trades, no timeouts,
+  p < 0.1). The planner and Johnny decide; default stays off.
+- Car check: J row (car test of wait_clear) in TASKS.
+- Caveat: the scripted rivals never react. On the car, the rival's reversing exit is what this lever protects
+  against (E4N s20261201 r3 / s20261202 r2 were this case).
+
+## 2026-12-09 - Codex handoff (C11 claim)
+
+In progress on sim/event3. Next implement the hybrid opponent and measure Friday settings in both roles. Uncommitted at claim: board and handoff, plus unrelated shared-folder work.
+
+## 2026-12-09 22:10 — Ground clutter: tracker filter built (default OFF); target stickiness does not help (Claude Code, laptop T2)
+
+**Code (9bfdd23, johnny/dev; desktop: cherry-pick to sim/event3, it touches hunter.py):**
+- `robot_perception/tracking.py` `ClutterFilter`. Ground returns come as chains of separate blobs; a robot stands
+  alone. Tracks in a chain of 3 or more objects (steps of at most 1.3 m) are hidden and their place is marked for 3 s.
+  Away from marks (3 m) a track shows at once; near them it shows after 1 s in the clear, then stays shown for 15 s
+  inside clutter, also under a new id. Track fields are unchanged; predicted_obstacles is not filtered.
+- Switches: tracker_node `clutter_filter`, game_car `tracker_clutter_filter`, dashboard "Hunter ground-clutter filter".
+- `hunter.py` `target_hold_s` / `jump_hold_s` / `cut_min_speed`: all default to today's behaviour.
+- The desktop WIP filter (6f3a208) was not used: its background rule hides an Evader that is parked in view while the
+  background is learned, until it moves 0.3 m.
+
+**J36 replay (real grass, car still; `replay_clutter.py`):** 5-90 s, nobody in the field: 11.8 -> 0 false tracks per
+scan. Person at 3.6-9.2 m: 324 of 366 scans with a track kept. The misses are the first second or so after they leave
+the 10 m clutter arc. The filter was tuned on this same recording.
+
+**match2d with simulated clutter** (`simulation/match2d/clutter_bench.py`, 12 blobs 3-7 m ahead, pinwheel field, 12 m
+LiDAR, opponents v10 + ours + diff, Hunter wins out of 60, paired):
+
+| Clutter | Seeds | today | filter (keep 15 s) | p |
+|---|---|---|---|---|
+| none | 5000-5019 | 43 | 43 (same result in every match) | - |
+| rides with the car | 5000-5019 (used for tuning) | 16 | 19 | 0.71 |
+| rides with the car | 6000-6019 | 8 | 14 | 0.24 |
+| fixed on the field | 6000-6019 | 4 | 11 | 0.09 |
+
+- The bench reproduces J30: 3.7 goal changes/s today. With the filter 1.7-2.9/s, false tracks 12-16 -> 0.6-2.1 per scan.
+- **The filter does not solve it.** 44 vs 28 of 180 is better but not proven, and far below clean ground (43 of 60).
+  Robots that first appear inside the clutter are still hidden at first.
+- The clutter shape is a guess from one J30 snapshot. Nobody has recorded a scan with the car driving on this grass.
+- Target holding without the filter: 12 vs 16 of 60; with the goal-jump and cut-off settings 2 vs 16 (p 0.001). Keep off.
+- The (0,0) goals in J30 are `cut_off`: noise gives a phantom a velocity, and the entry to its safe zone is the origin.
+
+**Recommendation:** J36 (c) with the filter on (disarmed), then J30 with it on and a /scan bag. Turn it on for Friday only
+if both pass. Raw numbers: `johnny/test_logs/2026-12-09_j30_hunter_ground_clutter/` (clutter_bench_s6000.txt,
+j36_filter_replay.txt). Tests: perception tracking + camera gate, robot_bringup, robot_navigation (352) and match2d (24)
+pass. `test_event3_every_background_program_gets_the_workspace` (dashboard) fails on the Windows laptop, before this
+change too.
+
+- Claude (laptop T2) checkpoint 2026-12-09 ~22:10. **Done:** the two J30 rows as above (9bfdd23), origin/sim/event3 merged (922459a). **Edited:** hunter.py (new settings, defaults = today). **Next:** SIM REQUEST hu_clutter_cf; J36 (c) + J30 re-run; with the driving /scan bag, re-tune ClutterFilter on real data. **Uncommitted:** none of mine (lidar_spine/ and hunter_modes* are not mine).
+
+## 2026-12-09 22:40 - hu_clutter_cf: Hunter with the clutter filter ON in CoppeliaSim (desktop Claude, laptop T2 request)
+
+`laptop_1209_hu_cf` (simq 1209-221217, Hunter simple, 17 and 30 cm, seeds 1-6, tracker max_range 12, far_min_points 2, field_half_m 15.24, clutter_filter:=true, code = sim/event3 with cherry-pick 9bfdd23): **12/12 Hunter wins, but only 9/12 by a hit** (3 by the stationary-minute rule: seed 1 opp17, seed 3 opp17 and opp30; the filter-off baseline planner_1209b_hu_trk12 was 12/12 `hunter_wins_hit`). So the stated bar "hits >= 11/12" is NOT met (9/12); wins are 12/12.
+No real robot was lost as a total (no `evader_wins_*`), 4 runs carry the other_contact flag after the hit (baseline 5/12). Seeds 1 and 3 are the ones to look at: the Hunter did not hit and the Evader eventually moved inside the stationary minute, i.e. the Hunter spent the minute without closing: possible track dropped as clutter near a block (CoppeliaSim's tracker does not know the blocks). Raw per-run lines: `simq.py log 1209-221217-claude-laptop-hu_clutter_cf`; no summary json was written to reports/. Not reproduced with the filter off on the same seeds (planner_1209b may differ in seeds); a clutter_filter:=false rerun of seeds 1 and 3 would settle it.
+
+## 2026-12-09 22:52 — hu_clutter_cf 9/12: the clutter filter is probably not the cause (Claude Code, laptop T2)
+
+Three of the 12 CoppeliaSim runs with the filter on ended by the stationary-minute rule instead of a hit.
+
+**match2d copy of that batch** (`simulation/match2d/clutter_twin.py`: same hides, start headings and tracker settings, no
+clutter), filter off and on:
+
+| Cases | Hits, off | Hits, on | Same result and end time | Scans where the filter hid the Evader |
+|---|---|---|---|---|
+| the 12 CoppeliaSim cases | 12 | 12 | 12/12 | 0 of 768 |
+| seeds 1-60, 17 and 30 cm | 120 | 120 | 120/120 | 0 of 7477 |
+
+**The verdict should not depend on our Hunter.** By the code, the scripted Evader leaves its hide early only when it also
+reports a discovery, and a reported discovery cancels the rule. No earlier Hunter batch in reports/event3_friday ended this way.
+
+**A harness fault that gives this verdict:** the bridge drops the referee authority after 0.3 s (wall time) without a
+referee message (`bridge_math.referee_state`). `opponent.lua` then restarts the scripted Evader at its start point, and
+FridayReferee calls that a move in the stationary minute. I fed such a jump to FridayReferee and got this verdict.
+Two light jobs and Codex were running next to the batch.
+
+**Not proven:** the traces are on the desktop. `check_hu_cf.py` (2026-12-09_j30_hunter_ground_clutter) reads them and
+prints RESET if the Evader was restarted; the TASKS row has the command and a re-run of seeds 1-3 with the filter on and off.
+Until then the formal result stays 9/12 hits, below the bar of 11.
+
+- If RESET shows: for whoever owns opponent.lua (Codex, C11 in progress), hold the Evader in place on an authority gap
+  instead of restarting it. C11 runs can be hit by the same fault. I did not edit the file.
+- The filter stays OFF by default. J36 (c), then J30 on grass still decide Friday.
+
+- Claude (laptop T2) checkpoint 2026-12-09 ~22:52. **Done:** merged origin/sim/event3 (e5b3943), clutter_twin.py, check_hu_cf.py, the analysis above. **Edited:** no car code (hunter.py / evader.py / event_node.py untouched). **Next:** desktop runs the TASKS row; J36 (c) + J30 on grass; re-tune ClutterFilter on the driving /scan bag. **Uncommitted:** none of mine (lidar_spine/ and hunter_modes* are not mine).
+
+## 2026-12-09 23:00 — Evader discover_range 11.5: no gain, stays 8 m (Claude Code, laptop T2)
+
+Last open part of the "Evader typical vs the 12 m opponent" row. The planner's 2026-12-08 bench ran at 1.0 m/s by mistake; this one
+uses the car's speeds (FLEE 1.5 m/s, the rest 1.0) and today's typical profile. match2d, seeds 5000-5119, paired:
+
+| Opponent | 8 m (today) | 11.5 m | only 8 m wins / only 11.5 m wins | p |
+|---|---|---|---|---|
+| typical, short | 87/120 | 91/120 | 8 / 12 | 0.50 |
+| typical, tall | 88/120 | 89/120 | 9 / 10 | 1.00 |
+
+With 11.5 m one match at each height is lost by moving in the stationary minute; with 8 m none. Row closed, no code change.
+`cd simulation/match2d; python hybrid_bench.py --seeds 120 --first-seed 5000 --processes 7 --cell typical --cell typical::tall --setting typical --setting "dr115=typical:discover_range=11.5" --deploy split`
+
+- Claude (laptop T2) checkpoint 2026-12-09 ~23:00 (supersedes 22:52). **Done:** hu_clutter_cf analysis (8d3aefe), discover_range row closed. **Edited:** no car code. **Next:** desktop runs check_hu_cf.py and the seeds 1-3 re-run (TASKS row); J36 (c) + J30 on grass. No other laptop T1/T2 row can move without those. **Uncommitted:** none of mine.
+
+## 2026-12-09 23:10 - hu_clutter_cf paired check: filter off on seeds 1 and 3 (desktop Claude)
+
+Same tracker params, `clutter_filter:=false`, seeds 1-3 x 17/30 cm (simq 1209-224621): **seed 1 opp17, seed 1 opp30, seed 3 opp17 = hunter_wins_hit at ~92 s; seed 3 opp30 = evader_wins_extracted**; with the filter ON the same seeds ended at 25-26 s as hunter_wins_rule_evader_moved_in_stationary_minute (seed 1 opp30 a hit). Tracker traces (johnny/test_logs/2026-12-09_hu_clutter_cf/): the first long gap in the track of the Evader begins at 16-18 s with the Evader **7.5-8.6 m from the nearest block**, and tracked fraction is similar in both arms (0.17-0.26 vs 0.08-0.56, the Evader hides): **no sign that the filter drops a robot beside a block**. The earlier finish with the filter on is the Hunter approaching differently so the scripted Evader moves inside its stationary minute (a rule win); with it off the same seeds took the full ~90 s and one lost. Caveat: n=4 paired runs, chaotic divergence, so this shows no harm, not a gain. Raw per-run lines are in the README folder.
+
+## 2026-12-09 23:35 - Is the camera worth it for our Hunter? (match2d, desktop Claude)
+
+200 paired seeds (9000-9199), LiDAR 12 m, pinwheel blocks, our Evader logic (typical profile), **tall** Evader (shows over the cover) arm added: cameras off 91/200 wins, cam12 91/200, cam8 91/200: 0 gained, 0 lost, p = 1.0 (typical Evader the same: 91 / 91 / 86 of 190). **No camera track is ever added in any of the 600 runs** (gate counts: lidar 1003, open_dropped 1113, occluded 46, hidden 0): at 1 Hz per camera, 12 m, 20 % misses, the Hunter rarely keeps an Evader hiding behind a block in view long enough for CameraGate's confirmation. So the pass bar (p < 0.05 better) is not met: **no camera_gate:=true for the Friday Hunter on this evidence** (it is also harmless in the sim). Not run: the scripted strong_hybrid Evader (match2d has strong_hybrid only as an opponent Hunter; the 'tall' arm is our Evader with evader_tall). Code: cherry-picked hollerith's 9c9575a (MatchConfig.hunter_cameras, default off); bench + results in johnny/test_logs/2026-12-09_hunter_cam/.
+
+## 2026-12-10 02:00 — Friday dock fix: (c) grass throttle floor 0.21 wins; (a) creep 0.30 is out; heat time is the cost (trader2d, desktop Claude)
+
+**Problem (found 00:10):** TRADER_MIN_REQUEST=0.30 with car.launch `safety_creep_mps:=0.10` stops every dock 0.13-0.16 m
+short of the 0.03-0.07 m beep window. base_node's reflex creeps only requests <= creep_mps (robot_hardware/safety.py:95);
+MIN_REQUEST lifts the 0.08 dock request to 0.30. trader2d `fri` + 0.30: stuck in DOCK until the timeout, 0 trades.
+
+**Options benched.** trader2d realcar `fri` + wait_clear 3.0 (the Friday default), fri traffic s0-39 + s100-139, plus no
+traffic on s200-239; simq 1209-224043.
+- **(a):** creep 0.30 + MIN_REQUEST 0.30.
+- **(c):** no MIN_REQUEST and a grass throttle floor. The dock asks 0.08, the reflex creeps it, and the car moves at the
+  floor speed. Floor speeds tested: J35 measured ~0.15 m/s at 20.8 %; 0.216 = the old sim model; 0.30 = a fast-surface
+  worst case.
+- `_pb1` = predictive beep (default off, not landed).
+- Stop gap = the closest back-wall gap during the beep.
+
+Traffic, 80 runs per arm:
+
+| Arm | Dock stop gap: median / min | Docks < 0.035 m (of ~320) | 4 trades (end) | 4 trades by 180 s | Struck runs | Median time |
+|---|---|---|---|---|---|---|
+| (a) creep 0.30 | 0.028 / 0.018 | 245 | 79 | 78 | 58 | 186 s |
+| **(c) floor 0.15 m/s (0.21 on grass, J35)** | **0.054 / 0.049** | **0** | **80** | **0** (3/run) | **11** | 222 s |
+| (c) floor 0.216 | 0.043 / 0.035 | 0 | 80 | 36 | 30 | 200 s |
+| (c) floor 0.30 | 0.028 / 0.018 | 236 | 78 | 77 | 60 | 187 s |
+| (c) floor 0.30 + predictive beep 0.01 s | 0.058 / 0.027 | 11 (39 > 0.07) | 78 | 78 | 65 | 186 s |
+
+No traffic: every (c) arm and (a) got 4/4 trades by 180 s in all 40 runs. Stop gaps were the same as with traffic:
+- (a) 0.028 / 0.019 (123 of 160 docks < 0.035 m);
+- floor 0.15: 0.053 / 0.049 (0);
+- floor 0.216: 0.042 / 0.035 (0).
+
+**Conclusions:**
+- **(a) is out.** Most docks end at ~2-3 cm, James's contact case. Its creep also lets 0.30 requests through to 0.00 m from
+  rivals.
+- **(c) with 0.21 on grass (87253bc, already live) is right for the dock:** every beep at 0.049-0.07 m, no contacts.
+- **The cost is time, and it is the car's, not (c)'s:**
+  - J35 shows the real car makes ~0.15 m/s at the 20.8 % floor whatever the request (0.30 under MIN_REQUEST too).
+  - With traffic waits, the 4th trade then lands after 180 s in this model (3 trades by 180 s in 80/80).
+  - Faster slow-moves (floor 0.216 or more) get the 4th trade sooner, but the beep gaps shrink: at 0.30 they need the
+    predictive beep, and that bench still leaves 4 docks < 0.03 m.
+  - Hold 0.21 for the dock; the heat time is a separate question for the planner (e.g. a DOCK-only floor of 0.21 with
+    faster non-dock slow moves).
+- The bench measures the beep gap from the true pose. The real tag noise is not modelled.
+- Car check: J45 (TASKS).

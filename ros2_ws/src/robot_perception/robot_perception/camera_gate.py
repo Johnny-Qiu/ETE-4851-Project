@@ -85,13 +85,16 @@ def crossing(rays):
 
 
 class CameraGate:
-    def __init__(self, boxes, confirm_deg=5., confirm_s=.5, bearing_deg=5., window_s=4., min_rays=4,
+    def __init__(self, boxes, confirm_deg=5., confirm_s=2.5, pair_s=.5, bearing_deg=5., window_s=4., min_rays=4,
                  min_baseline_m=.3, max_miss_m=.12, min_condition=2e-3, behind_m=1., face_gap_m=.25, hold_s=1.,
                  inflate_m=.03, front_margin_m=.15, lidar_range_m=8., field_half_m=15.24, field_margin_m=.3,
                  two_apart_m=1.5, ambiguous_s=1.):
         self.boxes = [tuple(float(v) for v in b[:5]) for b in boxes]
         self.confirm = math.radians(confirm_deg)
-        self.confirm_s, self.bearing = confirm_s, math.radians(bearing_deg)
+        # confirm_s: two consistent frames within it confirm a camera-only track. It must span at least two frames
+        # of the Pi detector (1-2 Hz): 0.5 s never confirmed anything in match2d (fuzzy-dahl 1b6826e). pair_s: the
+        # two-robot rule compares boxes this close in time (the same moment, not 2.5 s of one robot moving).
+        self.confirm_s, self.pair_s, self.bearing = confirm_s, pair_s, math.radians(bearing_deg)
         self.window_s, self.min_rays, self.min_baseline_m = window_s, min_rays, min_baseline_m
         self.max_miss_m, self.min_condition, self.behind_m = max_miss_m, min_condition, behind_m
         self.face_gap_m, self.hold_s, self.inflate_m, self.front_margin_m = face_gap_m, hold_s, inflate_m, front_margin_m
@@ -157,7 +160,7 @@ class CameraGate:
             self.occluded.append((t, lens, u, est, i))
         self.occluded = [r for r in self.occluded if now - r[0] <= self.window_s]
         self.far = [r for r in self.far if now - r[0] <= self.confirm_s]
-        self.in_field = [r for r in self.in_field if now - r[0] <= self.confirm_s]
+        self.in_field = [r for r in self.in_field if now - r[0] <= self.pair_s]
         pts = [p for _, p in self.in_field]
         if any(math.hypot(a[0] - b[0], a[1] - b[1]) > self.two_apart_m for a in pts for b in pts):
             if now >= self.ambiguous_until:

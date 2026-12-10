@@ -78,6 +78,7 @@ class OccupiedPost(unittest.TestCase):
         x, y, _ = post['staging']
         pose = [x + nx * 1.5, y + ny * 1.5, post['yaw']]                     # on the lane axis, 1.5 m out, facing in
         core = two_posts()
+        core.wait_clear_m = None    # the step-aside path; wait_clear (Friday default) goes to the hold point instead
         # a second robot coming down the axis from far out, plus the docked one
         side = Track('incoming', x + nx * 6. - ny * 2., y + ny * 6. + nx * 2., vx=-(nx * .4 - ny * .1), vy=-(ny * .4 + nx * .1),
                      length=.341, width=.28)
