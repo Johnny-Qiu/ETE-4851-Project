@@ -61,7 +61,25 @@ class EventsLaunchTest(unittest.TestCase):
         opts = lambda **kw: self.launch.evader_options({**base, **kw}.get)  # noqa: E731
         self.assertEqual(opts(), {})
         self.assertEqual(opts(evader_flee_away_deg='45'), {'evader_flee_away_deg': 45.})
+        self.assertEqual(opts(evader_flee_rollout='1.2'), {'evader_flee_rollout': 1.2})
 
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class CrabDodgeLaunchTest(unittest.TestCase):
+    def setUp(self):
+        self.launch = load_launch()
+
+    def on(self, **kw):
+        return self.launch.crab_dodge({'trader_crab_dodge': 'false', 'controller': 'simple', 'role': 'trader', **kw}.get)
+
+    def test_default_off_and_trader_only(self):
+        self.assertFalse(self.on())
+        self.assertTrue(self.on(trader_crab_dodge='true'))
+        self.assertFalse(self.on(trader_crab_dodge='true', role='evader'))
+
+    def test_needs_the_simple_follower(self):
+        with self.assertRaises(RuntimeError):
+            self.on(trader_crab_dodge='true', controller='mppi')

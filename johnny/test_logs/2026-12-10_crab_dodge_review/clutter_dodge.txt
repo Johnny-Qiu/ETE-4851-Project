@@ -1,0 +1,15 @@
+scans 925 keys ['grey_block', 'id', 'known_post', 'length', 'moving_for', 'seen', 'vx', 'vy', 'width', 'x', 'y', 'yaw']
+filter False goal bearing -30: trigger true   5.6 %  dodge would start   4.0 % of scans
+filter False goal bearing -20: trigger true  27.2 %  dodge would start  27.2 % of scans
+filter False goal bearing -10: trigger true  35.1 %  dodge would start  32.2 % of scans
+filter False goal bearing  +0: trigger true  25.2 %  dodge would start  16.8 % of scans
+filter False goal bearing +10: trigger true   0.0 %  dodge would start   0.0 % of scans
+filter False goal bearing +20: trigger true   0.0 %  dodge would start   0.0 % of scans
+filter False goal bearing +30: trigger true   0.0 %  dodge would start   0.0 % of scans
+filter True  goal bearing -30: trigger true   0.0 %  dodge would start   0.0 % of scans
+filter True  goal bearing -20: trigger true   0.0 %  dodge would start   0.0 % of scans
+filter True  goal bearing -10: trigger true   0.0 %  dodge would start   0.0 % of scans
+filter True  goal bearing  +0: trigger true   0.0 %  dodge would start   0.0 % of scans
+filter True  goal bearing +10: trigger true   0.0 %  dodge would start   0.0 % of scans
+filter True  goal bearing +20: trigger true   0.0 %  dodge would start   0.0 % of scans
+filter True  goal bearing +30: trigger true   0.0 %  dodge would start   0.0 % of scans

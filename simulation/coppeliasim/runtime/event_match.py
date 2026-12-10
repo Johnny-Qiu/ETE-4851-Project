@@ -184,6 +184,7 @@ def main():
         if os.environ.get('EVENT3_MAX_SPEED'):nav_options.append(f'max_speed:={float(os.environ["EVENT3_MAX_SPEED"])}')
         if os.environ.get('EVENT3_EVADER_DEPLOY_SPEED'):nav_options.append(f'evader_deploy_speed:={float(os.environ["EVENT3_EVADER_DEPLOY_SPEED"])}')
         if os.environ.get('EVENT3_EVADER_FLEE_AWAY_DEG'):nav_options.append(f'evader_flee_away_deg:={float(os.environ["EVENT3_EVADER_FLEE_AWAY_DEG"])}')
+        if os.environ.get('EVENT3_EVADER_FLEE_ROLLOUT'):nav_options.append(f'evader_flee_rollout:={float(os.environ["EVENT3_EVADER_FLEE_ROLLOUT"])}')
         if os.environ.get('EVENT3_BLOCKED_DETOUR'):nav_options.append(f'blocked_detour_s:={float(os.environ["EVENT3_BLOCKED_DETOUR"])}')
     client=RemoteAPIClient(host=a.sim_host,port=a.port);client.timeout=10
     sim=client.require('sim')

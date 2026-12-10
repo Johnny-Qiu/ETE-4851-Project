@@ -2,7 +2,7 @@
 
 import json
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 
@@ -58,6 +58,21 @@ class CameraProjection:
         if (any(value is None or not math.isfinite(value) for value in values)
                 or min(self.width, self.height, self.fx, self.fy, self.height_m) <= 0):
             raise ValueError('Camera projection needs finite calibration and positive image dimensions, focal lengths and height')
+
+    @property
+    def pitch_down_deg(self):
+        """Downward tilt of the optical axis (deg), as _polar derives it from the horizon row."""
+        return math.degrees(math.atan2(self.height / 2 - self.horizon_row, self.fy))
+
+    def with_mount(self, pitch_down_deg=None, height_m=None):
+        """The same camera re-tilted / re-mounted (2026-12-10: Johnny re-tilts the rear camera before J33 refits it).
+        Keeps the calibrated value for None, a non-finite value, a pitch outside (-60, 89) deg or a height <= 0."""
+        changes = {}
+        if pitch_down_deg is not None and math.isfinite(pitch_down_deg) and -60 < pitch_down_deg < 89:
+            changes['horizon_row'] = self.height / 2 - self.fy * math.tan(math.radians(pitch_down_deg))
+        if height_m is not None and math.isfinite(height_m) and height_m > 0:
+            changes['height_m'] = height_m
+        return replace(self, **changes) if changes else self
 
     @classmethod
     def from_config(cls, config_dir, camera):

@@ -12,6 +12,11 @@ Then: ros2 service call /game/start std_srvs/srv/Trigger    (referee start)
 Event 3 camera gate (2026-12-09, default off): camera_gate:=true camera_weights:=<NCNN export or .pt> starts the YOLO
 opponent detector (front + rear) and lets the adapter add camera tracks only behind known blocks/posts
 (robot_perception/camera_gate.py). camera_block_layout:=ccw|cw (the coin flip), '' = both layouts.
+Event 4 rear guard (2026-12-10, default off): rear_guard:=true camera_weights:=<weights> runs the detector on the rear
+camera (only the rear one unless camera_gate is on) and sends the nearest rear robot range to the Trader as
+rear_robot_m; the Trader holds a reverse for it only with TRADER_REAR_HOLD_S set (trader.py; at most that many seconds).
+Range = the box bottom edge on the ground plane (camera_geometry.json; opponents are at most ~1 x 1 ft).
+rear_camera_pitch_down_deg / rear_camera_height_m override the calibrated rear mount (J33 re-tilt; -99 / 0 = the file).
 Codex's Nav2 + event_runner for the real car still need a wall-clock mode (TASKS.md request).
 """
 import os
@@ -20,7 +25,7 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.conditions import IfCondition, UnlessCondition
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
@@ -43,7 +48,8 @@ def generate_launch_description():
              # Event 3 camera gate (default off): detector weights on the Pi, coin-flip layout, assumed robot height
              # (range from the box top when its base is hidden behind a block)
              ('camera_gate', 'false'), ('camera_weights', ''), ('camera_block_layout', ''),
-             ('camera_target_height_m', '0.30'), ('camera_confidence', '0.25'), ('camera_imgsz', '640'))]
+             ('camera_target_height_m', '0.30'), ('camera_confidence', '0.25'), ('camera_imgsz', '640'),
+             ('rear_guard', 'false'), ('rear_camera_pitch_down_deg', '-99.0'), ('rear_camera_height_m', '0.0'))]
     L = LaunchConfiguration
     return LaunchDescription(args + [
         Node(package='tf2_ros', executable='static_transform_publisher', name='map_to_odom_start_pose',
@@ -67,11 +73,22 @@ def generate_launch_description():
                           'post_fix_gate_deg': ParameterValue(L('post_fix_gate_deg'), value_type=float),
                           'camera_gate': ParameterValue(L('camera_gate'), value_type=bool),
                           'camera_block_layout': L('camera_block_layout'),
-                          'camera_lidar_range_m': ParameterValue(L('tracker_max_range'), value_type=float)}]),
+                          'camera_lidar_range_m': ParameterValue(L('tracker_max_range'), value_type=float),
+                          'rear_guard': ParameterValue(L('rear_guard'), value_type=bool)}]),
         Node(package='robot_perception', executable='opponent_detector_node', output='screen',
              condition=IfCondition(L('camera_gate')),
              parameters=[{'weights': L('camera_weights'),
                           'target_height_m': ParameterValue(L('camera_target_height_m'), value_type=float),
+                          'confidence': ParameterValue(L('camera_confidence'), value_type=float),
+                          'imgsz': ParameterValue(L('camera_imgsz'), value_type=int)}]),
+        # rear guard without the camera gate: the rear camera only (half the Pi load of front + rear)
+        Node(package='robot_perception', executable='opponent_detector_node', name='rear_detector', output='screen',
+             condition=IfCondition(PythonExpression(["'", L('rear_guard'), "'.lower() == 'true' and '",
+                                                     L('camera_gate'), "'.lower() != 'true'"])),
+             parameters=[{'weights': L('camera_weights'), 'cameras': ['rear'],
+                          'target_height_m': 0.0,   # range from the box bottom on the ground (the robot is behind us, not behind cover)
+                          'rear_pitch_down_deg': ParameterValue(L('rear_camera_pitch_down_deg'), value_type=float),
+                          'rear_height_m': ParameterValue(L('rear_camera_height_m'), value_type=float),
                           'confidence': ParameterValue(L('camera_confidence'), value_type=float),
                           'imgsz': ParameterValue(L('camera_imgsz'), value_type=int)}]),
         Node(package='robot_hardware', executable='beeper_node', output='screen',

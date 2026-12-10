@@ -34,6 +34,15 @@ class Track:
     def xy(self):return self.x,self.y
 
 
+def rear_input(value):
+    """Observation.rear_robot_m from the game inputs: a finite non-negative range, else None (no rear guard data)."""
+    try:
+        value=float(value)
+    except (TypeError,ValueError):
+        return None
+    return value if math.isfinite(value) and value>=0 else None
+
+
 @dataclass
 class Observation:
     now: float
@@ -46,6 +55,7 @@ class Observation:
     line_of_sight: object=lambda a,b:False
     linear_speed_mps: float=0.
     angular_speed_rps: float=0.
+    rear_robot_m: float|None=None   # rear camera: gap to the nearest robot behind; None = no fresh frame, inf = clear
 
 
 @dataclass

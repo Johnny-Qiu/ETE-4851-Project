@@ -59,7 +59,8 @@ def parse_cell(text):
 
 
 def one(args):
-    seed, cell, setting, deploy, cameras = args
+    seed, cell, setting, deploy, cameras = args[:5]
+    car = dict(args[5]) if len(args) > 5 else {}
     opp, h_speed, tall = parse_cell(cell)
     label, prof, over = parse_setting(setting)
     style = SWEEP_STYLES[seed % len(SWEEP_STYLES)]
@@ -75,7 +76,10 @@ def one(args):
     kw['hide_seed'] = seed * 7919
     evader_mod.Evader._pose_ok = _pose_ok_min_r
     evader_mod.Evader.bench_min_hide_r = float(min_r)
-    mkw = dict(evader=match2d.CarConfig(max_speed=1.5))
+    car.setdefault('max_speed', 1.5)
+    if car['max_speed'] != 1.5:
+        kw.setdefault('speed', car['max_speed'])
+    mkw = dict(evader=match2d.CarConfig(**car))
     if deploy == 'split':
         mkw['evader_default_speed_limit'] = 1.0
     cfg = opponent_config(opp, seed=seed, hunter_style=style, n_blocks=n_blocks, block_layout='pinwheel',
@@ -100,11 +104,15 @@ def main():
     ap.add_argument('--setting', action='append', required=True)
     ap.add_argument('--deploy', default='split', help='split, all15 or split,all15 (paired)')
     ap.add_argument('--no-cameras', action='store_true')
+    ap.add_argument('--evader-speed', type=float, default=1.5, help='our top speed, m/s (the Evader is told it)')
+    ap.add_argument('--turn-radius', type=float, default=match2d.CarConfig.min_turn_radius, help='our car, m')
+    ap.add_argument('--grip', type=float, default=None, help='our car: CarConfig.grip_accel, m/s^2')
     ap.add_argument('--processes', type=int, default=4)
     a = ap.parse_args()
     deploys = a.deploy.split(',')
     seeds = range(a.first_seed, a.first_seed + a.seeds)
-    jobs = [(s, c, st, d, not a.no_cameras) for c in a.cell for st in a.setting for d in deploys for s in seeds]
+    car = tuple(dict(max_speed=a.evader_speed, min_turn_radius=a.turn_radius, grip_accel=a.grip).items())
+    jobs = [(s, c, st, d, not a.no_cameras, car) for c in a.cell for st in a.setting for d in deploys for s in seeds]
     t0 = time.time()
     with mp.Pool(a.processes) as pool:
         rows = pool.map(one, jobs, chunksize=2)
@@ -112,7 +120,8 @@ def main():
     groups = collections.defaultdict(dict)
     for r in rows:
         groups[key(r)][r['seed']] = r
-    print(f'Evader wins vs {a.cell}, seeds {a.first_seed}..{a.first_seed + a.seeds - 1}, cameras {not a.no_cameras}')
+    print(f'Evader wins vs {a.cell}, seeds {a.first_seed}..{a.first_seed + a.seeds - 1}, cameras {not a.no_cameras}, '
+          f'our car {dict(car)}')
     for k, g in groups.items():
         w = sum(r['win'] for r in g.values())
         losses = collections.Counter(r['result'] for r in g.values() if not r['win'])

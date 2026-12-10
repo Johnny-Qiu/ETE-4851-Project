@@ -1,0 +1,36 @@
+shipped (clutter filter + CTRV gate)   goal -30 deg: dodge would start in   0.0 % of 925 scans
+shipped (clutter filter + CTRV gate)   goal -20 deg: dodge would start in   0.0 % of 925 scans
+shipped (clutter filter + CTRV gate)   goal -10 deg: dodge would start in   0.0 % of 925 scans
+shipped (clutter filter + CTRV gate)   goal  +0 deg: dodge would start in   0.0 % of 925 scans
+shipped (clutter filter + CTRV gate)   goal +10 deg: dodge would start in   0.0 % of 925 scans
+shipped (clutter filter + CTRV gate)   goal +20 deg: dodge would start in   0.0 % of 925 scans
+shipped (clutter filter + CTRV gate)   goal +30 deg: dodge would start in   0.0 % of 925 scans
+shipped (clutter filter + CTRV gate)   TOTAL 0
+
+CTRV gate only                         goal -30 deg: dodge would start in   0.0 % of 925 scans
+CTRV gate only                         goal -20 deg: dodge would start in   0.0 % of 925 scans
+CTRV gate only                         goal -10 deg: dodge would start in   0.0 % of 925 scans
+CTRV gate only                         goal  +0 deg: dodge would start in   0.0 % of 925 scans
+CTRV gate only                         goal +10 deg: dodge would start in   0.0 % of 925 scans
+CTRV gate only                         goal +20 deg: dodge would start in   0.0 % of 925 scans
+CTRV gate only                         goal +30 deg: dodge would start in   0.0 % of 925 scans
+CTRV gate only                         TOTAL 0
+
+moving_for/speed only                  goal -30 deg: dodge would start in   0.0 % of 925 scans
+moving_for/speed only                  goal -20 deg: dodge would start in   0.0 % of 925 scans
+moving_for/speed only                  goal -10 deg: dodge would start in   0.0 % of 925 scans
+moving_for/speed only                  goal  +0 deg: dodge would start in   0.0 % of 925 scans
+moving_for/speed only                  goal +10 deg: dodge would start in   0.0 % of 925 scans
+moving_for/speed only                  goal +20 deg: dodge would start in   0.0 % of 925 scans
+moving_for/speed only                  goal +30 deg: dodge would start in   0.0 % of 925 scans
+moving_for/speed only                  TOTAL 0
+
+no filter (as 247aa6e)                 goal -30 deg: dodge would start in   4.0 % of 925 scans
+no filter (as 247aa6e)                 goal -20 deg: dodge would start in  27.2 % of 925 scans
+no filter (as 247aa6e)                 goal -10 deg: dodge would start in  32.2 % of 925 scans
+no filter (as 247aa6e)                 goal  +0 deg: dodge would start in  17.2 % of 925 scans
+no filter (as 247aa6e)                 goal +10 deg: dodge would start in   0.0 % of 925 scans
+no filter (as 247aa6e)                 goal +20 deg: dodge would start in   0.0 % of 925 scans
+no filter (as 247aa6e)                 goal +30 deg: dodge would start in   0.0 % of 925 scans
+no filter (as 247aa6e)                 TOTAL 746
+

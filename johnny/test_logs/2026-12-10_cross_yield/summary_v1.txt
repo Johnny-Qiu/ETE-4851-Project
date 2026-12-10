@@ -1,0 +1,97 @@
+1/80 seed 0
+2/80 seed 5
+3/80 seed 1
+4/80 seed 3
+5/80 seed 2
+6/80 seed 4
+7/80 seed 6
+8/80 seed 8
+9/80 seed 7
+10/80 seed 10
+11/80 seed 11
+12/80 seed 9
+13/80 seed 13
+14/80 seed 14
+15/80 seed 12
+16/80 seed 15
+17/80 seed 17
+18/80 seed 16
+19/80 seed 18
+20/80 seed 19
+21/80 seed 21
+22/80 seed 20
+23/80 seed 22
+24/80 seed 23
+25/80 seed 24
+26/80 seed 25
+27/80 seed 27
+28/80 seed 29
+29/80 seed 28
+30/80 seed 26
+31/80 seed 30
+32/80 seed 31
+33/80 seed 34
+34/80 seed 32
+35/80 seed 35
+36/80 seed 33
+37/80 seed 36
+38/80 seed 37
+39/80 seed 38
+40/80 seed 39
+41/80 seed 100
+42/80 seed 101
+43/80 seed 103
+44/80 seed 102
+45/80 seed 105
+46/80 seed 104
+47/80 seed 106
+48/80 seed 107
+49/80 seed 109
+50/80 seed 110
+51/80 seed 108
+52/80 seed 111
+53/80 seed 113
+54/80 seed 112
+55/80 seed 114
+56/80 seed 116
+57/80 seed 117
+58/80 seed 115
+59/80 seed 118
+60/80 seed 119
+61/80 seed 120
+62/80 seed 121
+63/80 seed 122
+64/80 seed 123
+65/80 seed 124
+66/80 seed 125
+67/80 seed 126
+68/80 seed 127
+69/80 seed 128
+70/80 seed 130
+71/80 seed 129
+72/80 seed 131
+73/80 seed 132
+74/80 seed 134
+75/80 seed 133
+76/80 seed 136
+77/80 seed 135
+78/80 seed 137
+79/80 seed 138
+80/80 seed 139
+p = two-sided sign test on the seeds that differ from off (fixed / new)
+
+=== traffic: 80 seeds
+arm    4tr+exit 4 by 180 tr<=180 timeout  hit  side  fault crosser median s  holds  held s gave up
+off          80       30     270       0   17     0     13       0    200.8      0     0.0       0
+cross        80       11     251       0   17     0     10       0    202.7    238   211.1       0
+       hit p 1.000 (8/8)  side p 1.000 (0/0)  fault p 0.607 (9/6)  crosser p 1.000 (0/0)
+       pairing check: 6 seeds without a hold, 0 of them differ from off []
+
+=== crosser: 80 seeds
+arm    4tr+exit 4 by 180 tr<=180 timeout  hit  side  fault crosser median s  holds  held s gave up
+off          80       21     261       0   53    42     50      41    202.3      0     0.0       0
+       crosser hit (while we moved) by kind: straight 26 (26) of 40, curve 8 (8) of 20, stop 7 (7) of 20
+cross        80        2     242       0   17     5      5       3    204.5    305   286.9       0
+       crosser hit (while we moved) by kind: straight 2 (0) of 40, curve 0 (0) of 20, stop 1 (0) of 20
+       hit p 0.000 (39/3)  side p 0.000 (39/2)  fault p 0.000 (45/0)  crosser p 0.000 (39/1)
+       pairing check: 1 seeds without a hold, 0 of them differ from off []

@@ -54,3 +54,26 @@ def test_block_layout_transforms_and_the_told_layout():
     run = TraderRun(TraderConfig(seed=0, blocks='proposal@in2', told_blocks='proposal'))
     assert run.blocks == inner and list(run.core.obstacles) == base      # physical != told
     assert TraderRun(TraderConfig(seed=0)).core.obstacles == base         # default: told what is there
+
+
+def test_car_crab_dodge_uses_the_benched_v5_settings():
+    """goal_follower's Friday crab dodge (pass_planner.FRIDAY_V5 through CrabDodge) = the gate arm fri_crab (O9)."""
+    import realcar
+    from robot_navigation.pass_planner import FRIDAY_V5
+    m = realcar.MODES['fri_crab']
+    assert m.pass_planner == FRIDAY_V5 and m.car_dodge
+    assert m.crab_hold == (2., .6)        # = base_node crab_hold_kp / crab_hold_max defaults
+
+
+def test_crab_gate_bench_is_paired():
+    """O9 pairing: a heat where the dodge never ran is identical to off (tracker noise + crab drift on their own RNG
+    streams, 2026-12-10; before that every pass arm shifted the LiDAR noise)."""
+    import realcar
+    from trader2d import TraderConfig
+    out = {}
+    for mode in ('fri', 'fri_crab'):
+        r = realcar.RealCarRun(TraderConfig(seed=0, blocks='proposal', traffic=True), realcar.MODES[mode])
+        out[mode] = (r.run(), r.nav.passing_steps)
+    assert out['fri_crab'][1] == 0
+    strip = lambda s: {k: v for k, v in s.items() if not k.startswith('pass_')}
+    assert strip(out['fri'][0]) == strip(out['fri_crab'][0])

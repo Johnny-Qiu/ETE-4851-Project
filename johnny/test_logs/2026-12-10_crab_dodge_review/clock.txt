@@ -1,0 +1,10 @@
+{'seed': 1, 'clock': 'bench', 'resets': [0.0, 33.0, 60.6, 106.4, 149.2, 191.7], 'starts': [108.9], 'open_pct': 13, 'latch_blocked': 146, 'trades': 4, 'time': 197.64, 'passed': True}
+{'seed': 1, 'clock': 'car', 'resets': [0.0, 33.0, 60.6, 106.4, 149.2, 191.7], 'starts': [], 'open_pct': 13, 'latch_blocked': 0, 'trades': 4, 'time': 197.64, 'passed': True}
+{'seed': 9, 'clock': 'bench', 'resets': [0.0, 34.5, 62.1, 111.7, 154.2, 196.8], 'starts': [], 'open_pct': 15, 'latch_blocked': 0, 'trades': 4, 'time': 202.8, 'passed': True}
+{'seed': 9, 'clock': 'car', 'resets': [0.0, 34.5, 62.1, 111.7, 154.2, 196.8], 'starts': [], 'open_pct': 15, 'latch_blocked': 0, 'trades': 4, 'time': 202.8, 'passed': True}
+{'seed': 11, 'clock': 'bench', 'resets': [0.0, 33.4, 61.0, 107.8, 150.4, 193.2], 'starts': [110.4], 'open_pct': 13, 'latch_blocked': 144, 'trades': 4, 'time': 199.08, 'passed': True}
+{'seed': 11, 'clock': 'car', 'resets': [0.0, 33.4, 61.0, 107.8, 151.4, 194.3], 'starts': [], 'open_pct': 13, 'latch_blocked': 0, 'trades': 4, 'time': 200.2, 'passed': True}
+{'seed': 14, 'clock': 'bench', 'resets': [0.0, 60.1, 106.7, 153.1, 195.7], 'starts': [109.2], 'open_pct': 31, 'latch_blocked': 212, 'trades': 4, 'time': 201.64, 'passed': True}
+{'seed': 14, 'clock': 'car', 'resets': [0.0, 60.1, 106.7, 150.2, 192.8], 'starts': [], 'open_pct': 29, 'latch_blocked': 0, 'trades': 4, 'time': 198.76, 'passed': True}
+{'seed': 24, 'clock': 'bench', 'resets': [0.0, 59.8, 105.7, 149.0, 191.6], 'starts': [108.2], 'open_pct': 28, 'latch_blocked': 160, 'trades': 4, 'time': 197.48, 'passed': True}
+{'seed': 24, 'clock': 'car', 'resets': [0.0, 59.8, 105.7, 149.0, 191.6], 'starts': [], 'open_pct': 28, 'latch_blocked': 0, 'trades': 4, 'time': 197.48, 'passed': True}

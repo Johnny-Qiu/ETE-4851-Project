@@ -107,7 +107,8 @@ class EventRunnerTests(unittest.TestCase):
         self.assertTrue(event_runner.EVENTS['trader']['ready'])
         self.assertIn('J38 pending', event_runner.EVENTS['trader']['label'])
         d = check_settings('trader', {})
-        self.assertEqual(d, {'start_x': 0.0, 'start_y': 0.0, 'start_yaw_deg': 0, 'safety': 'creep', 'blocks': 'none'})
+        self.assertEqual(d, {'start_x': 0.0, 'start_y': 0.0, 'start_yaw_deg': 0, 'safety': 'creep', 'blocks': 'none',
+                             'crab_dodge': 'off', 'stuck_attempt': 'on', 'exit_by': 'on'})   # crab dodge OFF until its gate passes (O9)
         main, go = event_runner.commands('trader', d)
         for part in ('ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10 &',
                      'ros2 launch robot_bringup game_car.launch.py start_x:=0.0 start_y:=0.0 start_yaw:=0.0000 '
@@ -115,7 +116,13 @@ class EventRunnerTests(unittest.TestCase):
                      'ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple &',
                      'game_go.py" --check --wait 150'):
             self.assertIn(part, main)
-        self.assertIn('game_go.py" --go', go)
+        self.assertTrue(go.endswith('game_go.py" --go --max-s 190'))
+        self.assertIn('& TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_car.launch.py role:=trader', main)
+        no_exit, _ = event_runner.commands('trader', check_settings('trader', {'exit_by': 'off'}))
+        self.assertNotIn('TRADER_EXIT_BY', no_exit)
+        self.assertIn('& TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_car.launch.py role:=trader', no_exit)
+        no_stuck, _ = event_runner.commands('trader', check_settings('trader', {'stuck_attempt': 'off'}))
+        self.assertNotIn('TRADER_BLOCKED_CLOSE', no_stuck)
         off, _ = event_runner.commands('trader', check_settings('trader', {'safety': 'off', 'start_yaw_deg': 90, 'start_x': -1.5}))
         self.assertIn('car.launch.py surface:=grass safety:=false &', off)
         self.assertNotIn('safety_creep_mps', off)
@@ -152,7 +159,7 @@ class EventRunnerTests(unittest.TestCase):
         ev = lambda **k: event_runner.commands('event3', check_settings('event3', k))[0]   # noqa: E731
         self.assertEqual(check_settings('event3', {})['max_speed'], 0)
         self.assertIn('role:=evader block_layout:=ccw controller:=simple max_speed:=1.5 evader_profile:=typical', ev(role='evader'))
-        self.assertRegex(ev(role='hunter'), r'role:=hunter block_layout:=ccw controller:=simple max_speed:=1 ')
+        self.assertRegex(ev(role='hunter'), r'role:=hunter block_layout:=ccw controller:=simple max_speed:=1\.6 ')
         self.assertIn('max_speed:=1.2 evader_profile', ev(role='evader', max_speed=1.2))
         self.assertIn('max_speed:=1.5 ', ev(role='hunter', max_speed=1.5))
 

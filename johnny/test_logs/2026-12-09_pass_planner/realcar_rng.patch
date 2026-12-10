@@ -1,0 +1,47 @@
+diff --git a/simulation/trader2d/realcar.py b/simulation/trader2d/realcar.py
+index b1830ee..4fc9f40 100644
+--- a/simulation/trader2d/realcar.py
++++ b/simulation/trader2d/realcar.py
+@@ -106,6 +106,7 @@ class FollowerNav:
+         self._hist = []
+         self._noise = {}
+         self._still = 0.
++        self.rng = random.Random(f'tracker/{run.cfg.seed}')   # own stream: off and pass arms keep the same LiDAR noise
+ 
+     def _rivals(self, pose, others):
+         """Tracker-like rival estimates, not the truth (the car's tracker is a ~10 Hz LiDAR track): 0.2 s old, velocity
+@@ -118,14 +119,14 @@ class FollowerNav:
+         self._hist.append((t, cur))
+         while len(self._hist) > 2 and self._hist[1][0] <= t - .2:
+             self._hist.pop(0)
+-        if self.run.rng2.random() >= .10 or not hasattr(self, '_held'):
++        if self.rng.random() >= .10 or not hasattr(self, '_held'):
+             self._held = {}
+             old = self._hist[0][1]
+             for k, (x, y, yaw, l, w, vx, vy) in old.items():
+                 nx, ny = self._noise.get(k, (0., 0.))      # AR(1), tau 0.5 s: a tracker's velocity error is not white
+                 f = math.exp(-.04 / .5)
+-                nx = nx * f + self.run.rng2.gauss(0, .15) * math.sqrt(1 - f * f)
+-                ny = ny * f + self.run.rng2.gauss(0, .15) * math.sqrt(1 - f * f)
++                nx = nx * f + self.rng.gauss(0, .15) * math.sqrt(1 - f * f)
++                ny = ny * f + self.rng.gauss(0, .15) * math.sqrt(1 - f * f)
+                 self._noise[k] = (nx, ny)
+                 self._held[k] = dict(x=x + vx * .2, y=y + vy * .2, yaw=yaw, length=l, width=w,   # re-extrapolated to now
+                                      vx=vx + nx, vy=vy + ny)
+@@ -191,6 +192,7 @@ class RealCarRun(TraderRun):
+         super().__init__(cfg)
+         r = self.real
+         self.rng2 = random.Random(f'realcar/{self.cfg.seed}')
++        self.rng_drift = random.Random(f'drift/{self.cfg.seed}')   # own stream: crab drift draws do not shift the LiDAR noise
+         # odometry starts at 0 where the car is; map <- odom = the start pose (game_car.launch.py's static TF)
+         self.odom = (0., 0., 0.)
+         self.loc = PostLocalizer(POSTS, start_correction=self.start, nose_offset=SIZE[0] / 2, gain=r.gain, **r.loc)
+@@ -322,7 +324,7 @@ class RealCarRun(TraderRun):
+             if on and r.crab_drift_deg_per_4m:
+                 if not self._crabbing:
+                     lo, hi = r.crab_drift_deg_per_4m
+-                    self._drift_rate = math.radians(self.rng2.uniform(lo, hi) * self.rng2.choice((-1, 1)) / 4.)
++                    self._drift_rate = math.radians(self.rng_drift.uniform(lo, hi) * self.rng_drift.choice((-1, 1)) / 4.)
+                 th += self._drift_rate * abs(self.car.v) * self.cfg.dt
+             self.car.pose = (x - self.lat_step * math.sin(th), y + self.lat_step * math.cos(th), th)
+         if on:
