@@ -69,3 +69,21 @@ Not done:
 - oracle tracks mirrored from the delayed lua timeline.
 
 That change touches `trader_opponent.lua`, `sensors.lua`, `bridge.py` and `sim_game_inputs`, plus a rebuild. I left it for the planner rather than land it 1.5 h before the 07:00 freeze.
+
+## Step 4: no traffic, `E4N_THROTTLE_FLOOR=1 E4N_SAFETY_REFLEX=1 E4N_FLOOR_MPS=0.15` (J35 real grass speed at throttle 0.21), n=10
+
+Folder: `step4_clear_f150_s20261201_n10`. Source adc2662. Run 05:11-05:47. `result.e4n_base.floor_mps` = 0.15 in every heat.
+
+| Metric | 0.15 m/s (Step 4, n=10) | 0.216 m/s (Step 2, n=20) |
+|---|---|---|
+| Trades (whole heat) | 40/40 | 80/80 |
+| Trades by 180 s | **4 in 7/10, 3 in 3/10** (heats 01, 06, 09) | 4 in 20/20 |
+| 4th beep | 177.6-181.3 s | 158.0-160.6 s |
+| EXIT / DONE | 196.5-200.2 s / 203.4-206.6 s | about 173-175 s / 179.5-182.2 s |
+| Contacts | 0 | 0 |
+| Beep gaps | min 0.047, median 0.056 m | min 0.028, median 0.051 m |
+| DOCK speed | 0.148-0.149 m/s | 0.214-0.215 m/s |
+
+At the real-car grass floor, every heat runs about 20 s slower. The 4th trade lands right at the 180 s line, and the Trader exits about 17-20 s after the clock. The Trader's clock policy does not compensate, because it plans with the faster speeds. The dock margin gets better (min gap 0.047 m).
+
+If the real car moves at about 0.15 m/s at throttle 0.21, then even with **no traffic** expect 3-4 trades by 180 s and a late exit. With traffic like Step 3 (+25 s), expect about 3 trades.

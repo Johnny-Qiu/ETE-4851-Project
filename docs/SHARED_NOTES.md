@@ -3764,3 +3764,18 @@ python3 simulation/coppeliasim/runtime/trader_traffic.py --sim-host "$SIM_HOST" 
 - **Open:** a LiDAR-style hold for the scripted traders, mirrored into the oracle tracks. It needs lua, sensors.lua, the bridge and sim_game_inputs, so I left it for the planner.
 - **Details:** `johnny/test_logs/2026-12-10_e4n_overnight/` README.md, step3_*/episodes.txt.
 - **Step 4** (floor 0.15, n=10) is running now; ETA about 05:55.
+
+## 2026-12-10 05:55 - James overnight E4N Step 4 result (no traffic, floor 0.15 m/s = J35 real grass speed)
+
+Run with `E4N_FLOOR_MPS=0.15` and both C10 opt-ins, seed 20261201, n=10. Folder: `johnny/test_logs/2026-12-10_e4n_overnight/step4_*`.
+
+- **Whole heat:** 40/40 trades, 10/10 exited, 0 contacts.
+- **By the 180 s clock:** 4 trades in 7 heats and 3 in the other 3. The 4th beep comes at 177.6-181.3 s, EXIT at 196-200 s and DONE at 203-207 s.
+- **Speed cost:** about 20 s slower than at the 0.216 floor (Step 2: 4th beep about 159 s, DONE about 181 s).
+- **Dock:** beep gaps min 0.047, median 0.056 m; DOCK speed 0.149 m/s.
+
+**Overnight bottom line for Friday, sim only:**
+- The C10 opt-ins give clean no-traffic heats at both floors.
+- At the real car's 0.15 m/s the 4th trade is marginal against 180 s, and with traffic it is likely lost.
+- The Trader's clock planning assumes faster speeds than the car's floor.
+- To keep 4 trades, the car needs real grass speed above 0.15 m/s at the floor throttle, or the plan should accept 3.
