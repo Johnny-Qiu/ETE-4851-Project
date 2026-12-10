@@ -1,0 +1,8 @@
+trader_01_seed20261201_traffic outcome 'exited; visited=4; score=pending_penalty' visited ['post_1', 'post_2', 'post_3', 'post_4'] core DONE rtf 0.64
+  steps {'struck': 95, 'own_traffic': 0, 'static': 0, 'unknown': 0}
+   struck        34.6-  36.6 s (referee) steps  95 ['ScriptedTrader0']
+trader_02_seed20261201_traffic outcome '' visited ['post_1', 'post_2', 'post_3', 'post_4'] core DEPART_PULL rtf 0.59
+  steps {'struck': 80, 'own_traffic': 32, 'static': 0, 'unknown': 0}
+   struck        33.6-  35.3 s (referee) steps  80 ['ScriptedTrader0']
+   own_traffic  113.2- 113.2 s (referee) steps   1 ['ScriptedTrader1']
+   own_traffic  114.0- 114.6 s (referee) steps  31 ['ScriptedTrader1']

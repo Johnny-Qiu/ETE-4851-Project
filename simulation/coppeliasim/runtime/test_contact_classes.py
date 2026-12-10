@@ -19,6 +19,13 @@ class ContactClassesTest(unittest.TestCase):
         self.assertEqual([e['kind'] for e in r['episodes']], ['struck', 'own_traffic', 'static'])
         self.assertEqual(r['first']['aliases'], ['ScriptedTrader0'])
 
+    def test_a_shove_stays_struck_although_we_move_during_it(self):
+        samples = [dict(t=k * .1, v=0. if k < 30 else .5) for k in range(60)]      # still until 3.0 s, then pushed
+        batches = [batch(4., 6, [dict(t=3.0 + .1 * i, collision_steps=i + 1, aliases=['ScriptedTrader0']) for i in range(6)])]
+        r = classify_contacts(batches, samples)
+        self.assertEqual(r['steps']['struck'], 6)
+        self.assertEqual(len(r['episodes']), 1)
+
     def test_no_telemetry_is_unknown(self):
         r = classify_contacts([batch(1., 4)], [dict(t=1., v=0.)])
         self.assertEqual(r['steps']['unknown'], 4)
