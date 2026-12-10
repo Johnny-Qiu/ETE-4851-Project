@@ -1,0 +1,221 @@
+{
+ "note": "T5 flee_away_deg CoppeliaSim paired (laptop claude-t5 jobs t5_cop_*), simple typical Evader, rebuilt from simq logs; arms base=0, a60, a45; first/last log line per run (retries counted by last line)",
+ "arms": {
+  "base_17": {
+   "wins": 4,
+   "n": 8,
+   "runs": {
+    "simple_evader_typical_seed01_opp17": {
+     "result": "evader_wins_extracted",
+     "elapsed_s": null,
+     "kind": null
+    },
+    "simple_evader_typical_seed03_opp17": {
+     "result": "evader_wins_extracted",
+     "elapsed_s": null,
+     "kind": null
+    },
+    "simple_evader_typical_seed04_opp17": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 74.86,
+     "kind": "match_loss"
+    },
+    "simple_evader_typical_seed07_opp17": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 82.68,
+     "kind": "match_loss"
+    },
+    "simple_evader_typical_seed13_opp17": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 81.89999999999999,
+     "kind": "match_loss"
+    },
+    "simple_evader_typical_seed15_opp17": {
+     "result": "evader_wins_extracted",
+     "elapsed_s": null,
+     "kind": null
+    },
+    "simple_evader_typical_seed16_opp17": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 74.12,
+     "kind": "match_loss"
+    },
+    "simple_evader_typical_seed17_opp17": {
+     "result": "evader_wins_extracted",
+     "elapsed_s": null,
+     "kind": null
+    }
+   }
+  },
+  "a60_17": {
+   "wins": 3,
+   "n": 8,
+   "runs": {
+    "simple_evader_typical_seed01_opp17": {
+     "result": "evader_wins_extracted",
+     "elapsed_s": null,
+     "kind": null
+    },
+    "simple_evader_typical_seed03_opp17": {
+     "result": "evader_wins_extracted",
+     "elapsed_s": null,
+     "kind": null
+    },
+    "simple_evader_typical_seed04_opp17": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 75.92,
+     "kind": "match_loss"
+    },
+    "simple_evader_typical_seed07_opp17": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 84.29999999900001,
+     "kind": "match_loss"
+    },
+    "simple_evader_typical_seed13_opp17": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 82.5,
+     "kind": "match_loss"
+    },
+    "simple_evader_typical_seed15_opp17": {
+     "result": "evader_wins_extracted",
+     "elapsed_s": null,
+     "kind": null
+    },
+    "simple_evader_typical_seed16_opp17": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 75.30000000000001,
+     "kind": "match_loss"
+    },
+    "simple_evader_typical_seed17_opp17": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 81.24000000000034,
+     "kind": "post_contact"
+    }
+   }
+  },
+  "a45_17": {
+   "wins": 4,
+   "n": 8,
+   "runs": {
+    "simple_evader_typical_seed01_opp17": {
+     "result": "evader_wins_extracted",
+     "elapsed_s": null,
+     "kind": null
+    },
+    "simple_evader_typical_seed03_opp17": {
+     "result": "evader_wins_extracted",
+     "elapsed_s": null,
+     "kind": null
+    },
+    "simple_evader_typical_seed04_opp17": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 75.42,
+     "kind": "match_loss"
+    },
+    "simple_evader_typical_seed07_opp17": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 92.61999999899999,
+     "kind": "match_loss"
+    },
+    "simple_evader_typical_seed13_opp17": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 82.5,
+     "kind": "match_loss"
+    },
+    "simple_evader_typical_seed15_opp17": {
+     "result": "evader_wins_extracted",
+     "elapsed_s": null,
+     "kind": null
+    },
+    "simple_evader_typical_seed16_opp17": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 75.14,
+     "kind": "match_loss"
+    },
+    "simple_evader_typical_seed17_opp17": {
+     "result": "evader_wins_extracted",
+     "elapsed_s": null,
+     "kind": null
+    }
+   }
+  },
+  "base_30": {
+   "wins": 0,
+   "n": 4,
+   "runs": {
+    "simple_evader_typical_seed04_opp30": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 75.1,
+     "kind": "match_loss"
+    },
+    "simple_evader_typical_seed07_opp30": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 82.979999999,
+     "kind": "match_loss"
+    },
+    "simple_evader_typical_seed13_opp30": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 81.5,
+     "kind": "match_loss"
+    },
+    "simple_evader_typical_seed16_opp30": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 74.53999999999999,
+     "kind": "match_loss"
+    }
+   }
+  },
+  "a60_30": {
+   "wins": 1,
+   "n": 4,
+   "runs": {
+    "simple_evader_typical_seed04_opp30": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 75.7,
+     "kind": "match_loss"
+    },
+    "simple_evader_typical_seed07_opp30": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 84.419999999,
+     "kind": "match_loss"
+    },
+    "simple_evader_typical_seed13_opp30": {
+     "result": "evader_wins_extracted",
+     "elapsed_s": null,
+     "kind": null
+    },
+    "simple_evader_typical_seed16_opp30": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 75.0,
+     "kind": "match_loss"
+    }
+   }
+  },
+  "a45_30": {
+   "wins": 2,
+   "n": 4,
+   "runs": {
+    "simple_evader_typical_seed04_opp30": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 75.24000000000001,
+     "kind": "match_loss"
+    },
+    "simple_evader_typical_seed07_opp30": {
+     "result": "evader_wins_extracted",
+     "elapsed_s": null,
+     "kind": null
+    },
+    "simple_evader_typical_seed13_opp30": {
+     "result": "evader_wins_extracted",
+     "elapsed_s": null,
+     "kind": null
+    },
+    "simple_evader_typical_seed16_opp30": {
+     "result": "hunter_wins_hit",
+     "elapsed_s": 75.32000000000001,
+     "kind": "match_loss"
+    }
+   }
+  }
+ }
+}
