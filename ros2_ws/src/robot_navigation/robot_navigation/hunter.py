@@ -121,6 +121,39 @@ class Hunter:
         # CoppeliaSim 12 m escapes (planner_1208g s02/17: first sight 7 m out, 6 s before extraction).
         self.guard_outward=False;self.guard_out_r=2.;self.guard_dwell_s=4.;self.guard_at=None
 
+        # Target stickiness (J30 on grass: ~15 ground-clutter tracks, 336 goal changes in 63 s). 0: off. A chosen
+        # target is kept target_hold_s unless another is clearly better (confirmed moving while ours is not, or
+        # target_closer_m nearer); unseen for up to target_lost_s it is still chased where it should be, and a track
+        # within target_rejoin_m of that place is the same target under a new id.
+        self.target_hold_s=0.;self.target_lost_s=.5;self.target_closer_m=2.;self.target_rejoin_m=1.
+        self.target_id=None;self.target_time=-math.inf
+        # cut_off guards the safe-zone entry ((0,0) for a target deep in its home zone) only for a target at least
+        # this fast; track noise of a still object alone reads > 0.05 m/s.
+        self.cut_min_speed=.05
+        # A goal jump (> goal_jump_m) replaces the active goal at most this often (0: at once).
+        self.jump_hold_s=0.
+
+    def choose(self,o,candidates,rank):
+        """The track to chase now, or None: the held target is briefly unseen, keep going where it should be."""
+        best=max(candidates,key=rank)
+        if self.target_hold_s<=0:return best
+        held=next((t for t in candidates if t.id==self.target_id),None)
+        if held is None and self.lost is not None and self.lost.id==self.target_id and o.now-self.lost.seen<self.memory_s:
+            ghost=self.predicted(self.lost,o.now)
+            same=min(candidates,key=lambda t:distance(t.xy,ghost.xy))
+            if distance(same.xy,ghost.xy)<self.target_rejoin_m:
+                held=same;self.target_id=same.id
+            elif o.now-self.lost.seen<self.target_lost_s and not self.clearly_better(o,best,ghost):return None
+        if held is not None and held is not best and o.now-self.target_time<self.target_hold_s and not self.clearly_better(o,best,held):
+            return held
+        if best.id!=self.target_id:self.target_id=best.id;self.target_time=o.now
+        return best
+
+    def clearly_better(self,o,new,old):
+        moving=lambda t:math.hypot(t.vx,t.vy)>.05 and t.moving_for>=1
+        if moving(new)!=moving(old):return moving(new)
+        return distance(new.xy,o.pose)<distance(old.xy,o.pose)-self.target_closer_m
+
     def tick(self,o):
         if not inside(o.pose,0):return Decision('DONE',velocity=(0.,0.),result='out_of_bounds')
         if o.hit_confirmed:return Decision('DONE',velocity=(0.,0.),result='valid_hit')
@@ -170,7 +203,10 @@ class Hunter:
         def rank(t):
             moving=math.hypot(t.vx,t.vy)>.05 and t.moving_for>=1
             return (10 if moving else 1 if t.grey_block else 4)/max(.5,distance(t.xy,o.pose)/self.speed)
-        target=max(candidates,key=rank)
+        target=self.choose(o,candidates,rank)
+        if target is None:
+            if holding:return Decision('SHOT_WAIT',velocity=(0.,0.))
+            self.state='REACQUIRE';return self.pursue(o,self.predicted(self.lost,o.now),'REACQUIRE')
         if target.id not in self.hidden_zone and self.lost is not None and self.lost.id!=target.id:
             # A re-acquired Evader often gets a new track id, possibly already
             # in a side zone: keep the home zone it hid in, not where it is now.
@@ -393,7 +429,7 @@ class Hunter:
         speed=math.hypot(target.vx,target.vy)
         entry=(target.x if target.x*sx<0 else 0.,target.y if target.y*sy<0 else 0.)
         to_entry=distance(target.xy,entry)
-        if speed<=.05 or to_entry<.3:return None
+        if speed<=self.cut_min_speed or to_entry<.3:return None
         # Sideways motion (e.g. along y=4 through a side zone) still ends at
         # an axis crossing: only a target clearly moving away is led instead.
         # No extrapolation of a sideways runner's crossing: it turns when it
@@ -451,5 +487,5 @@ class Hunter:
         if last is not None:
             moved=distance(goal,last)
             if moved<self.goal_hysteresis_m and (not heading or abs(wrap(goal[2]-last[2]))<.5):return last
-            if moved<self.goal_jump_m and now-self.goal_time<self.goal_hold_s:return last
+            if now-self.goal_time<(self.goal_hold_s if moved<self.goal_jump_m else self.jump_hold_s):return last
         self.goal=goal;self.goal_time=now;return goal

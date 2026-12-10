@@ -72,6 +72,8 @@ EVENTS = {
                              # (2 points past 8 m) vs 10/12 at 8 m (planner_1209b_hu_trk12 / 1209a_hu). Evader keeps
                              # 8 m (its stationary-minute flee waits for 8 m anyway). Field gate on (no tracks past the 30.48 m field edge;
                              # needs the car at the field centre = map origin). J36 checks it on grass.
+                             'hunter_clutter_filter': dict(label='Hunter ground-clutter filter (J30 re-run)', default='false',
+                                                           choices=['false', 'true']),
                              'hunter_tracker_m': dict(label='Hunter LiDAR tracker reach (m)', default=12,
                                                       choices=[8, 12])},
                    note='Car ON ITS START POSE (origin, facing the heading you enter) before Start: Start brings the '
@@ -135,7 +137,9 @@ def commands(event, settings):
             f'ros2 launch robot_bringup game_car.launch.py start_yaw:={math.radians(settings["start_yaw_deg"]):.4f} '
             'beeper_dry_run:=false'
             + (' tracker_max_range:=12.0 tracker_far_min_points:=2 tracker_field_half_m:=15.24'
-               if settings['role'] == 'hunter' and settings.get('hunter_tracker_m', 8) == 12 else ''),
+               if settings['role'] == 'hunter' and settings.get('hunter_tracker_m', 8) == 12 else '')
+            + (' tracker_clutter_filter:=true'
+               if settings['role'] == 'hunter' and settings.get('hunter_clutter_filter') == 'true' else ''),
             f'ros2 launch robot_navigation events_car.launch.py role:={settings["role"]} '
             f'block_layout:={settings["block_layout"]} controller:={settings["controller"]} '
             f'max_speed:={max_speed:g}'
