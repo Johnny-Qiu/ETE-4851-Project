@@ -1,0 +1,12 @@
+first 5 s     before  12.1 tracks/scan, after  0.16 (max 3), scans with any   5.5 %, ids 3
+empty 5-90 s  before  11.8 tracks/scan, after  0.00 (max 0), scans with any   0.0 %, ids 0
+person        before  11.6 tracks/scan, after  0.54 (max 3), scans with any  31.7 %, ids 17
+  105-110 s  scans with a track at 3.6-9.2 m: raw 51, kept 30   range 5.1-9.1 m
+  110-115 s  scans with a track at 3.6-9.2 m: raw 55, kept 55   range 3.7-9.1 m
+  115-120 s  scans with a track at 3.6-9.2 m: raw  4, kept  4   range 8.8-8.8 m
+  125-130 s  scans with a track at 3.6-9.2 m: raw 18, kept  8   range 7.7-9.1 m
+  130-135 s  scans with a track at 3.6-9.2 m: raw 54, kept 54   range 4.7-8.0 m
+  135-140 s  scans with a track at 3.6-9.2 m: raw 44, kept 44   range 4.8-9.2 m
+  145-150 s  scans with a track at 3.6-9.2 m: raw 35, kept 24   range 4.8-8.1 m
+  150-155 s  scans with a track at 3.6-9.2 m: raw 55, kept 55   range 4.4-5.4 m
+  155-160 s  scans with a track at 3.6-9.2 m: raw 50, kept 50   range 4.7-9.2 m

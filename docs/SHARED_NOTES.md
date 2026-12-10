@@ -3453,3 +3453,44 @@ staging (that is its way out); wait at hold_pose (HOLD_OUT_M) instead. simq 1209
 ## 2026-12-09 - Codex handoff (C11 claim)
 
 In progress on sim/event3. Next implement the hybrid opponent and measure Friday settings in both roles. Uncommitted at claim: board and handoff, plus unrelated shared-folder work.
+
+## 2026-12-09 22:10 — Ground clutter: tracker filter built (default OFF); target stickiness does not help (Claude Code, laptop T2)
+
+**Code (9bfdd23, johnny/dev; desktop: cherry-pick to sim/event3, it touches hunter.py):**
+- `robot_perception/tracking.py` `ClutterFilter`. Ground returns come as chains of separate blobs; a robot stands
+  alone. Tracks in a chain of 3 or more objects (steps of at most 1.3 m) are hidden and their place is marked for 3 s.
+  Away from marks (3 m) a track shows at once; near them it shows after 1 s in the clear, then stays shown for 15 s
+  inside clutter, also under a new id. Track fields are unchanged; predicted_obstacles is not filtered.
+- Switches: tracker_node `clutter_filter`, game_car `tracker_clutter_filter`, dashboard "Hunter ground-clutter filter".
+- `hunter.py` `target_hold_s` / `jump_hold_s` / `cut_min_speed`: all default to today's behaviour.
+- The desktop WIP filter (6f3a208) was not used: its background rule hides an Evader that is parked in view while the
+  background is learned, until it moves 0.3 m.
+
+**J36 replay (real grass, car still; `replay_clutter.py`):** 5-90 s, nobody in the field: 11.8 -> 0 false tracks per
+scan. Person at 3.6-9.2 m: 324 of 366 scans with a track kept. The misses are the first second or so after they leave
+the 10 m clutter arc. The filter was tuned on this same recording.
+
+**match2d with simulated clutter** (`simulation/match2d/clutter_bench.py`, 12 blobs 3-7 m ahead, pinwheel field, 12 m
+LiDAR, opponents v10 + ours + diff, Hunter wins out of 60, paired):
+
+| Clutter | Seeds | today | filter (keep 15 s) | p |
+|---|---|---|---|---|
+| none | 5000-5019 | 43 | 43 (same result in every match) | - |
+| rides with the car | 5000-5019 (used for tuning) | 16 | 19 | 0.71 |
+| rides with the car | 6000-6019 | 8 | 14 | 0.24 |
+| fixed on the field | 6000-6019 | 4 | 11 | 0.09 |
+
+- The bench reproduces J30: 3.7 goal changes/s today. With the filter 1.7-2.9/s, false tracks 12-16 -> 0.6-2.1 per scan.
+- **The filter does not solve it.** 44 vs 28 of 180 is better but not proven, and far below clean ground (43 of 60).
+  Robots that first appear inside the clutter are still hidden at first.
+- The clutter shape is a guess from one J30 snapshot. Nobody has recorded a scan with the car driving on this grass.
+- Target holding without the filter: 12 vs 16 of 60; with the goal-jump and cut-off settings 2 vs 16 (p 0.001). Keep off.
+- The (0,0) goals in J30 are `cut_off`: noise gives a phantom a velocity, and the entry to its safe zone is the origin.
+
+**Recommendation:** J36 (c) with the filter on (disarmed), then J30 with it on and a /scan bag. Turn it on for Friday only
+if both pass. Raw numbers: `johnny/test_logs/2026-12-09_j30_hunter_ground_clutter/` (clutter_bench_s6000.txt,
+j36_filter_replay.txt). Tests: perception tracking + camera gate, robot_bringup, robot_navigation (352) and match2d (24)
+pass. `test_event3_every_background_program_gets_the_workspace` (dashboard) fails on the Windows laptop, before this
+change too.
+
+- Claude (laptop T2) checkpoint 2026-12-09 ~22:10. **Done:** the two J30 rows as above (9bfdd23), origin/sim/event3 merged (922459a). **Edited:** hunter.py (new settings, defaults = today). **Next:** SIM REQUEST hu_clutter_cf; J36 (c) + J30 re-run; with the driving /scan bag, re-tune ClutterFilter on real data. **Uncommitted:** none of mine (lidar_spine/ and hunter_modes* are not mine).
