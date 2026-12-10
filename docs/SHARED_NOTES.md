@@ -3417,3 +3417,17 @@ Folders: `johnny/test_logs/2026-12-09_e4n_fri_s20261201_n4/`, `.../2026-12-09_e4
   counter trader docks there), WAIT_POST in the rival's exit path 4, first-leg side crossing 2, start 1. All are
   scripted, non-reacting robots. This is the lever-off baseline THIRD will compare against (same seeds, Friday line).
 - THIRD levers: still nothing posted by functional-hollerith. FOURTH: crab plant ready (a2f0411), no pass_planner.py yet.
+
+## 2026-12-09 22:20 - Friday line (TRADER_MIN_REQUEST=0.30) alone, 3 seeds: 11/12; one dock overshoot to 0.023 m + contact. The beep window is marginal at a 0.30 m/s dock (Claude on James's desktop)
+
+No traffic, seeds 20261201-03 n=4 (folders `johnny/test_logs/2026-12-09_e4n_fri_s2026120{1,2,3}_n4/`).
+
+- **11/12 PASS**, times 160.5-164.0 s. **s02 r1 FAILED: 26 contact steps at its 3rd post, beep at 0.023 m** (< 0.03).
+- Beep back-wall gaps over 46 docks: median 0.046 m; **7 below 0.035 m, 1 below 0.03**. With 0.08 requests on the
+  same realistic clock (0.216 m/s docks), 48 docks: median 0.054 m, none below 0.035 m.
+- Every DOCK is a flat 0.30 m/s for ~3.6 s, then the stop on the beep (`dock_speed.py`). At 0.30 m/s the 0.03-0.07 m beep
+  window is 0.13 s wide in time, so beep-check timing decides the stop point. The sim docks at 0.30 m/s because the drive
+  table has no stall; J35 says the real car moves at ~0.15 m/s on 20.8 %, which doubles that time margin. **If the real
+  dock runs faster than ~0.2 m/s (pavement, or a fresh battery), expect late beeps/contacts like this one.** A
+  dock-only floor below 0.30, or aiming the beep at the 0.05 m centre (ahead of the stop), would remove the risk. That is
+  for the planner / functional-hollerith to decide; I did not change trader.py.
