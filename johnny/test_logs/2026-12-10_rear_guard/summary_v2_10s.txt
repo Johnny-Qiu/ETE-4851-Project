@@ -1,0 +1,12 @@
+Rear guard v2 (cf39999: hold <= 10 s, then creep only while gap > 0.15 m, 1.2 s clear to release), simq 1210-090127.
+contact_steps = real touches (the parked_contact flag was a bench bug: the key is 'parked (own)'; fixed in bench.py).
+| Scenario | Arm | n | Runs with contact | Contact steps median/total | 4 trades + exit | Median time | Holds / timeouts |
+| cross | off | 20 | 20 | 65 / 1313 | 20 | 177 s | 0 / 0 |
+| cross | on | 20 | 0 | 0 / 0 | 20 | 180 s | 20 / 0 |
+| never | off | 20 | 20 | 10534 / 210626 | 0 | 450 s | 0 / 0 |
+| never | on | 20 | 19 | 7205 / 133420 | 0 | 450 s | 20 / 20 |
+| traffic | off | 80 | 0 | 0 / 0 | 80 | 201 s | 0 / 0 |
+| traffic | on | 80 | 0 | 0 / 0 | 80 | 201 s | 0 / 0 |
+never/on: first touch while creeping after the 10 s hold (seed 0: 51.5 s, state REAR_HOLD). Likely cause: the 0.08 m/s
+creep is floored to 0.216 m/s on grass and the camera gap is up to 0.5 s old, so the car closes ~11 cm past a 0.15 m
+reading. Check with TRADER_REAR_MIN_GAP_M=0.30: simq 1210-094302 (results_gap30.jsonl).
