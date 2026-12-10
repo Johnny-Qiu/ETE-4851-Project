@@ -96,5 +96,54 @@ class Gate(unittest.TestCase):
         self.assertFalse([o for o in out if o['id'].startswith('cam_hidden')])
 
 
+class Rules(unittest.TestCase):
+    """Johnny 2026-12-09 22:00: far = medium, outside the play area ignored, two robots = LiDAR only."""
+    def test_beyond_lidar_range_is_medium_track(self):
+        g = CameraGate([BLOCK], lidar_range_m=8.)
+        out = []
+        for k in range(2):
+            out = g.update(k * .2, (0., 0., 0.), [], [det((0., 0., 0.), (11., 3.), k * .2)])
+        self.assertEqual([o['id'] for o in out], ['cam_far'])
+        g = CameraGate([BLOCK], lidar_range_m=12.)                        # same box inside a 12 m LiDAR: dropped
+        for k in range(2):
+            out = g.update(k * .2, (0., 0., 0.), [], [det((0., 0., 0.), (11., 3.), k * .2)])
+        self.assertEqual(out, [])
+
+    def test_outside_play_area_ignored(self):
+        g = CameraGate([BLOCK])
+        for k in range(3):
+            out = g.update(k * .2, (10., 0., 0.), [], [det((10., 0., 0.), (17., 0.), k * .2)])   # 1.8 m past the edge
+        self.assertEqual(out, [])
+        self.assertEqual(g.counts['outside'], 3)
+
+    def test_two_robots_drop_camera_tracks(self):
+        g = CameraGate([BLOCK])
+        target = (4.5, 0.05)
+        g.update(0., (0., 0., 0.), [], [det((0., 0., 0.), target, 0.)])
+        out = g.update(.2, (0., 0., 0.), [], [det((0., 0., 0.), target, .2)])
+        self.assertEqual([o['id'] for o in out], ['cam_occluded'])
+        out = g.update(.4, (0., 0., 0.), [], [det((0., 0., 0.), target, .4), det((0., 0., 0.), (11., -4.), .4)])
+        self.assertEqual(out, [])                                         # a second robot in the field: low
+        self.assertEqual(g.counts['two_robots'], 1)
+        out = g.update(1.0, (0., 0., 0.), [], [det((0., 0., 0.), target, 1.0)])
+        self.assertEqual(out, [])                                         # still inside ambiguous_s
+        for t in (1.6, 1.8):
+            out = g.update(t, (0., 0., 0.), [], [det((0., 0., 0.), target, t)])
+        self.assertEqual([o['id'] for o in out], ['cam_occluded'])         # one robot again
+
+
+class PiRate(unittest.TestCase):
+    def test_one_hz_detector_still_confirms(self):
+        """The Pi detector runs at ~1 Hz: two frames 1 s apart must confirm (0.5 s never did, 1b6826e)."""
+        g = CameraGate([BLOCK])
+        g.update(0., (0., 0., 0.), [], [det((0., 0., 0.), (4.5, 0.05), 0.)])
+        out = g.update(1., (0., 0., 0.), [], [det((0., 0., 0.), (4.5, 0.05), 1.)])
+        self.assertEqual([o['id'] for o in out], ['cam_occluded'])
+        g = CameraGate([BLOCK])
+        for t in (0., 1.):
+            out = g.update(t, (0., 0., 0.), [], [det((0., 0., 0.), (11., 3.), t)])
+        self.assertEqual([o['id'] for o in out], ['cam_far'])
+
+
 if __name__ == '__main__':
     unittest.main()

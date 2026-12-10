@@ -1,12 +1,21 @@
 """Camera gate: which camera robot detections the event code may believe (Johnny 2026-12-09). Pure Python.
 
+Rates: the Pi CPU detector may give only ~1-2 frames/s per camera, so the triangulation window is 4 s (4 rays).
+
 Our LiDAR scans at 0.163 m, below the 8 in (0.203 m) cinder blocks and U posts; the cameras (lens 0.205 m) see a tall
 robot's top over them. The field is open grass with people standing around, so the rules are:
 
 - **LiDAR confirms (high):** a detection whose bearing/range matches a LiDAR candidate track. The LiDAR track already
   reaches the event code; nothing is added.
-- **Open line of sight, no LiDAR (medium -> dropped):** nothing known stands between the lens and the detection, so
-  the LiDAR should see it too. A camera-only box there is treated as a false positive (a person, a far object).
+- **Open line of sight inside LiDAR range, no LiDAR (dropped):** nothing known stands between the lens and the
+  detection and it is within `lidar_range_m`, so the LiDAR should see it too: a false positive (a person).
+- **Beyond LiDAR range (medium):** an open-line box further than `lidar_range_m`: two consistent frames -> track
+  `cam_far` (Johnny 2026-12-09: the camera's value is seeing past the LiDAR; the Hunter drives toward it and the
+  LiDAR confirms it on the way in, or the box falls inside LiDAR range unseen and is dropped).
+- **Outside the field:** a box whose estimate lies outside the 100 x 100 ft play area (`field_half_m` + margin) is
+  ignored: every other robot stands outside it during Event 3.
+- **Two robots (low):** Event 3 has exactly ONE other robot in the play area. When the camera sees two in-field robots
+  more than `two_apart_m` apart within `confirm_s`, every camera-only track is dropped for `ambiguous_s` (LiDAR only).
 - **Behind a known block or post (high):** the ray from the lens to the detection crosses a known block/post before
   the detection, so the LiDAR cannot see it. Two detections within `confirm_s` with bearings within `bearing_deg`
   -> track `cam_occluded` at the camera estimate.
@@ -76,18 +85,27 @@ def crossing(rays):
 
 
 class CameraGate:
-    def __init__(self, boxes, confirm_deg=5., confirm_s=.5, bearing_deg=5., window_s=3., min_rays=4,
+    def __init__(self, boxes, confirm_deg=5., confirm_s=2.5, pair_s=.5, bearing_deg=5., window_s=4., min_rays=4,
                  min_baseline_m=.3, max_miss_m=.12, min_condition=2e-3, behind_m=1., face_gap_m=.25, hold_s=1.,
-                 inflate_m=.03, front_margin_m=.15):
+                 inflate_m=.03, front_margin_m=.15, lidar_range_m=8., field_half_m=15.24, field_margin_m=.3,
+                 two_apart_m=1.5, ambiguous_s=1.):
         self.boxes = [tuple(float(v) for v in b[:5]) for b in boxes]
         self.confirm = math.radians(confirm_deg)
-        self.confirm_s, self.bearing = confirm_s, math.radians(bearing_deg)
+        # confirm_s: two consistent frames within it confirm a camera-only track. It must span at least two frames
+        # of the Pi detector (1-2 Hz): 0.5 s never confirmed anything in match2d (fuzzy-dahl 1b6826e). pair_s: the
+        # two-robot rule compares boxes this close in time (the same moment, not 2.5 s of one robot moving).
+        self.confirm_s, self.pair_s, self.bearing = confirm_s, pair_s, math.radians(bearing_deg)
         self.window_s, self.min_rays, self.min_baseline_m = window_s, min_rays, min_baseline_m
         self.max_miss_m, self.min_condition, self.behind_m = max_miss_m, min_condition, behind_m
         self.face_gap_m, self.hold_s, self.inflate_m, self.front_margin_m = face_gap_m, hold_s, inflate_m, front_margin_m
+        self.lidar_range_m, self.field_limit = lidar_range_m, field_half_m + field_margin_m
+        self.two_apart_m, self.ambiguous_s = two_apart_m, ambiguous_s
         self.occluded = []            # (t, lens xy, unit ray, estimate xy, box index)
+        self.far = []                 # (t, lens xy, unit ray, estimate xy)
+        self.in_field = []            # (t, estimate xy) of every in-field box, for the two-robot rule
+        self.ambiguous_until = -math.inf
         self.out = {}                 # track id -> dict
-        self.counts = dict(lidar=0, open_dropped=0, occluded=0, hidden=0)
+        self.counts = dict(lidar=0, open_dropped=0, occluded=0, hidden=0, far=0, outside=0, two_robots=0)
 
     def occluder(self, lens, u, rng):
         """Index of the first known box the ray enters before the detection (range - front_margin), or None."""
@@ -114,6 +132,11 @@ class CameraGate:
             u = (math.cos(b), math.sin(b))
             rng = det['range_m']
             est = (lens[0] + rng * u[0], lens[1] + rng * u[1])
+            t = det.get('t', now)
+            if max(abs(est[0]), abs(est[1])) > self.field_limit:
+                self.counts['outside'] += 1
+                continue
+            self.in_field.append((t, est))
             matched = False
             for tr in cands:
                 tx, ty = get(tr, 'x'), get(tr, 'y')
@@ -127,15 +150,40 @@ class CameraGate:
                 continue
             i = self.occluder(lens, u, rng)
             if i is None:
-                self.counts['open_dropped'] += 1
+                if rng > self.lidar_range_m:
+                    self.counts['far'] += 1
+                    self.far.append((t, lens, u, est))
+                else:
+                    self.counts['open_dropped'] += 1
                 continue
             self.counts['occluded'] += 1
-            self.occluded.append((det.get('t', now), lens, u, est, i))
+            self.occluded.append((t, lens, u, est, i))
         self.occluded = [r for r in self.occluded if now - r[0] <= self.window_s]
+        self.far = [r for r in self.far if now - r[0] <= self.confirm_s]
+        self.in_field = [r for r in self.in_field if now - r[0] <= self.pair_s]
+        pts = [p for _, p in self.in_field]
+        if any(math.hypot(a[0] - b[0], a[1] - b[1]) > self.two_apart_m for a in pts for b in pts):
+            if now >= self.ambiguous_until:
+                self.counts['two_robots'] += 1
+            self.ambiguous_until = now + self.ambiguous_s
+        if now < self.ambiguous_until:
+            self.out = {}
+            return []
         self._occluded_track(now)
         self._hidden_track(now)
+        self._far_track(now)
         self.out = {k: v for k, v in self.out.items() if now - v['seen'] <= self.hold_s}
-        return list(self.out.values())
+        # Reported as fresh while held: the Pi detector runs at ~1-2 Hz and the Hunter/Evader only take tracks seen
+        # in the last 0.3 s. The position is the last detection's (v = 0); the hold (1 s) bounds how stale it gets.
+        return [dict(v, seen=round(now, 3)) for v in self.out.values()]
+
+    def _far_track(self, now):
+        if len(self.far) < 2:
+            return
+        last = self.far[-1]
+        lb = math.atan2(last[2][1], last[2][0])
+        if any(abs(math.remainder(math.atan2(r[2][1], r[2][0]) - lb, 2 * math.pi)) < self.bearing for r in self.far[:-1]):
+            self._track('cam_far', last[3], last[0])
 
     def _track(self, tid, p, t, vx=0., vy=0.):
         self.out[tid] = dict(id=tid, x=round(p[0], 3), y=round(p[1], 3), vx=vx, vy=vy, seen=round(t, 3),
