@@ -173,6 +173,14 @@ def wait_clear_setting():
 ATTEMPT_GAP_M=.35
 BLOCKED_CLOSE_S=4.
 BLOCKED_CLOSE_STAGE_M=.3     # start the creep only this close to staging (else Nav2 takes us to staging first)
+# close-early (2026-12-10, Johnny: "a robot stuck in a post and not moving after a certain time: go close, beep, move
+# on"; part of blocked_close): at ANY post, when the occupied wait ends and the robot in the opening has not moved more
+# than STUCK_MOVE_M for STUCK_S, make the attempt right then instead of REORDER, and go on to the next post. Before, the
+# attempt only came once that post was the last one (beep ~234 s median in the stuck-post bench: after the 3:00 heat).
+# A robot that moves keeps today's reorder.
+STUCK_S=20.
+STUCK_MOVE_M=.1
+STUCK_LOST_S=2.              # the blocker may drop out of the tracks this long before its stillness clock restarts
 
 
 def blocked_close_setting():
@@ -216,6 +224,7 @@ class TradingPost:
         self.wheelbase=wheelbase;self.track=track;self.speed=speed
         self.state='GO_TO_POST';self.visited=set();self.attempted=set();self.undock_start=None
         self.blocked_close=blocked_close_setting() if blocked_close=='default' else blocked_close;self.close_since=None
+        self.blocker=None;self.early_attempts=0;self.early_post=None   # [post, ref xy, since, last seen] of the robot in our next post's opening
         self.time_limit=time_limit;self.missed_penalty=missed_penalty;self.trade_until=None
         self.skipped=set()
         self.departure_policy=departure_policy;self.stop_since=None;self.departure_turn_start=None;self.departure_direction=1
@@ -433,6 +442,21 @@ class TradingPost:
             best=self.other_trade_s-(o.now-since)
         return max(0.,best)+RESUME_CLEAR_S
 
+    def note_blocker(self,o,pid,post,occupied):
+        """Stillness clock of the robot in this post's opening (restarted when it moves > STUCK_MOVE_M)."""
+        t=min(o.tracks,key=lambda t:distance((t.x,t.y),post['opening']),default=None) if occupied else None
+        if t is not None and distance((t.x,t.y),post['opening'])<.6:
+            b=self.blocker
+            if b is None or b[0]!=pid or distance((t.x,t.y),b[1])>STUCK_MOVE_M:
+                self.blocker=[pid,(t.x,t.y),o.now,o.now]
+            else:b[3]=o.now
+        elif self.blocker is not None and (self.blocker[0]!=pid or o.now-self.blocker[3]>STUCK_LOST_S):
+            self.blocker=None
+
+    def robot_stuck(self,o,pid):
+        b=self.blocker
+        return b is not None and b[0]==pid and o.now-b[2]>=STUCK_S
+
     def still_waiting(self,o,post):
         """Inside the occupied wait: the fixed occupied_wait_s, or with wait_estimate also only while the expected
         wait is below the reorder cost."""
@@ -563,6 +587,7 @@ class TradingPost:
             if self.wait_post!=pid:
                 self.wait_post,self.wait_since,self.lane_free_since=pid,None,None;self.aside_target=None;self.aside_done=False
                 self.lane_robot_since=None
+            if self.blocked_close:self.note_blocker(o,pid,post,occupied)
             busy=self.occupied_wait_s and self.lane_busy(o,post,occupied,incoming_only=at_stage<.6)
             if busy and self.last_post_race and len(self.order)==1 and not occupied and self.we_win_the_race(o,post):
                 busy=False;self.races+=1      # go now: we dock before the incoming robot gets there
@@ -588,7 +613,10 @@ class TradingPost:
                     return Decision('WAIT_POST',goal=self.hold_pose(o,post),goal_checker='staging_goal_checker',speed_limit=min(self.speed,FINAL_APPROACH_SPEED_MPS),
                                     result='post occupied, waiting beside the lane')
             elif not occupied:self.wait_since=None;self.lane_free_since=None;self.aside_target=None;self.aside_done=False;self.close_since=None
-            if (occupied or o.blocked_for>5) and len(self.order)>1:
+            early=bool(self.blocked_close and self.departure_policy and occupied and len(self.order)>1
+                       and (self.close_since is not None or self.robot_stuck(o,pid)))
+            if early and self.wait_post==pid and self.early_post!=pid:self.early_post=pid;self.early_attempts+=1
+            if (occupied or o.blocked_for>5) and len(self.order)>1 and not early:
                 self.state='GO_TO_POST';self.order.append(self.order.pop(0));return Decision('REORDER',velocity=(0.,0.))
             if occupied and self.keep_trying(o):
                 # must_complete, last post: never ATTEMPTED + exit; start another wait beside the lane.

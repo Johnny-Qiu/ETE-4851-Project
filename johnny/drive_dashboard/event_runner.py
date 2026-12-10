@@ -95,7 +95,12 @@ EVENTS = {
                              # Crab dodge (pass_planner v5): OFF until the T2 review faults are fixed and the paired
                              # car-clock bench passes (docs/FRIDAY_CARD.md O9); on adds allow_crab + trader_crab_dodge.
                              'crab_dodge': dict(label='Crab dodge (OFF until its bench gate passes)', default='off',
-                                                choices=['on', 'off'])},
+                                                choices=['on', 'off']),
+                             # Robot stuck in a post (Johnny: go close, beep, move on): TRADER_BLOCKED_CLOSE=0.1 in front
+                             # of the Trader line (trader.py blocked_close + close-early; code default off). off = the
+                             # Trader as before (a stuck post is attempted only last, ~234 s: after the 3:00 heat).
+                             'stuck_attempt': dict(label='Stuck-post attempt (go close, beep, move on)', default='on',
+                                                   choices=['on', 'off'])},
                    note='J38 NOT DONE YET: the dock with LiDAR safety on has not been run on grass. Car ON ITS START POSE '
                         '(the pose you enter; the EKF starts at zero there) before Start: Start brings the stack up DISARMED '
                         'and waits for READY. GO at the referee signal arms and starts the game. Stop disarms. Safety = creep '
@@ -159,7 +164,8 @@ def commands(event, settings):
             f'ros2 launch robot_bringup game_car.launch.py start_x:={settings["start_x"]:.1f} '
             f'start_y:={settings["start_y"]:.1f} start_yaw:={math.radians(settings["start_yaw_deg"]):.4f} '
             'post_localize:=true beeper_dry_run:=false',
-            'ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple'
+            ('TRADER_BLOCKED_CLOSE=0.1 ' if settings['stuck_attempt'] == 'on' else '')
+            + 'ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple'
             + (f' trader_block_layout:={settings["blocks"]}' if settings['blocks'] != 'none' else '')
             + (' trader_crab_dodge:=true' if crab else '')]
         check = f'python3 -u "{REPO}/johnny/event3/game_go.py" --check --wait 150'

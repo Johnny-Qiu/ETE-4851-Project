@@ -81,6 +81,43 @@ class BlockedClose(unittest.TestCase):
         self.assertEqual(t.tick(self.obs(now + 1, d_out=.02)).result, 'blocked post: closing to the robot')
         self.assertEqual(t.tick(self.obs(now + trader.BLOCKED_CLOSE_S + .1, d_out=.02)).result, 'blocked_attempt_not_trade')
 
+    def two_posts(self):
+        t = TradingPost((0, 0), [self.p, POSTS[1]], blocked_close=.1, departure_policy=POLICY)
+        t.order = [self.p['id'], POSTS[1]['id']]
+        return t
+
+    def test_close_early_stuck_robot_at_a_middle_post_attempt_then_next_post(self):
+        t = self.two_posts()
+        self.assertEqual(t.tick(self.obs(10)).state, 'WAIT_POST')
+        for k in range(1, 25):                           # robot still for the whole 25 s wait
+            t.tick(self.obs(10 + k))
+        out = t.tick(self.obs(10 + t.occupied_wait_s + .1))
+        self.assertNotEqual(out.state, 'REORDER')
+        self.assertEqual(out.result, 'blocked post: closing to the robot')
+        out = t.tick(self.obs(37, d_out=.2))
+        self.assertEqual(out.result, 'blocked_attempt_not_trade')
+        self.assertEqual(t.early_attempts, 1)
+        self.assertEqual(t.order, [self.p['id'], POSTS[1]['id']])   # the departure pops it, then the next post
+        self.assertEqual(t.state, 'UNDOCK')
+
+    def test_close_early_robot_that_moved_keeps_the_reorder(self):
+        t = self.two_posts()
+        t.tick(self.obs(10))
+        for k in range(1, 25):
+            if k == 15:                                  # it shuffled 0.15 m: stillness clock restarts (10 s < 20 s)
+                self.robot.x += .15 * self.p['outward'][0]
+                self.robot.y += .15 * self.p['outward'][1]
+            t.tick(self.obs(10 + k))
+        self.assertEqual(t.tick(self.obs(10 + t.occupied_wait_s + .1)).state, 'REORDER')
+
+    def test_close_off_keeps_the_reorder(self):
+        t = TradingPost((0, 0), [self.p, POSTS[1]], blocked_close=None, departure_policy=POLICY)
+        t.order = [self.p['id'], POSTS[1]['id']]
+        t.tick(self.obs(10))
+        for k in range(1, 25):
+            t.tick(self.obs(10 + k))
+        self.assertEqual(t.tick(self.obs(10 + t.occupied_wait_s + .1)).state, 'REORDER')
+
     def test_env_default_off(self):
         self.assertIsNone(trader.blocked_close_setting())
 
