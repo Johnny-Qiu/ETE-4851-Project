@@ -89,6 +89,13 @@ layout the by-hand Trader line is:
 ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple trader_block_layout:=proposal
 ```
 
+**If the announced layout is not `proposal`, or unknown: pick `none`.** The 12-09 sweep (johnny/test_logs/2026-12-09_trader2d_block_risk/,
+`fri`, seeds 0-39, traffic on and off, paired vs proposal-told) lost nothing in any arm: Trader blind or told the wrong layout, with the
+blocks physically at proposal, 2 m nearer the centre, or on the diagonals: 4 trades + exit 40/40 every time, 0 own contacts, 0 timeouts,
+p = 1.0. So the setting is low stakes while the blocks sit well away from the posts; `none` never invents a block that is not there.
+Only choose `proposal` when the organisers' layout is the proposal. Untested: blocks right beside a post (a blind Trader hit one in the
+stress seed 14 of test_trader2d, DEPART_PULL): if the announced layout puts a block near a post, tell Johnny before the heat.
+
 **Backup if the dashboard misbehaves: the same stack by hand, four terminals** (start pose = where the car stands when `game_car`
 starts), everything also into one log file:
 

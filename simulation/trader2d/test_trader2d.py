@@ -33,3 +33,24 @@ def test_stress_layout_keeps_docking_lanes_clear():
     for seed in range(50):
         for b in loop_blocks(seed):
             assert all(lane_gap(b[:2], p) >= .75 for p in POSTS)
+
+
+def test_block_layout_transforms_and_the_told_layout():
+    import math
+    from trader2d import event4_blocks
+    base = event4_blocks('proposal')
+    assert len(base) == 4 and event4_blocks('proposal@in0') == base   # default layouts unchanged
+    inner = event4_blocks('proposal@in2')
+    assert all(abs(math.hypot(b[0], b[1]) - (math.hypot(a[0], a[1]) - 2)) < 1e-9 for a, b in zip(base, inner))
+    rot = event4_blocks('proposal@rot45')
+    assert all(abs(math.hypot(b[0], b[1]) - math.hypot(a[0], a[1])) < 1e-9 for a, b in zip(base, rot))
+    assert abs(rot[0][0] - rot[0][1]) < 1e-9 and abs(rot[0][2] - (base[0][2] + math.pi / 4)) < 1e-9
+    try:
+        event4_blocks('proposal@sideways')
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('unknown transform accepted')
+    run = TraderRun(TraderConfig(seed=0, blocks='proposal@in2', told_blocks='proposal'))
+    assert run.blocks == inner and list(run.core.obstacles) == base      # physical != told
+    assert TraderRun(TraderConfig(seed=0)).core.obstacles == base         # default: told what is there
