@@ -139,9 +139,11 @@ class BaseNode(Node):
         vy = msg.twist.linear.y if self.allow_crab else 0.0
         if not -0.1 <= age <= 0.3 or not (math.isfinite(v) and math.isfinite(wz) and math.isfinite(vy)):
             return
-        speed = math.hypot(v, vy)
-        scale = min(1.0, self.max_speed / speed) if speed > 0 else 1.0
-        self.cmd = (v * scale, vy * scale, wz)
+        if vy == 0:   # no crab: the old clamp exactly (v * max/|v| can be 1 ulp off max_speed)
+            self.cmd = (max(-self.max_speed, min(self.max_speed, v)), 0.0, wz)
+        else:
+            scale = min(1.0, self.max_speed / math.hypot(v, vy))
+            self.cmd = (v * scale, vy * scale, wz)
         self.cmd_time = time.monotonic()
 
     def mode_cb(self, msg):
