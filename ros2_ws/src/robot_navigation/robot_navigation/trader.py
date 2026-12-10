@@ -248,6 +248,11 @@ def blocked_close_setting():
 TRADE_CYCLE_S=18.
 EXIT_SPEED_FRACTION=.7
 EXIT_BY_MARGIN_S=5.
+# ...decided only while farther than this from the next post's opening: near it the car faces into the post, and an
+# EXIT goal behind it drove the forward-only follower into the post walls and the reflex stop for good (trader2d
+# fri_real TRADER_PRESTAGE=1.5 seed 12, 2026-12-10: exit decided at staging of post_1, parked 300 s). Inside it the
+# trade is finished (the estimate is conservative) and the exit follows from the departure, which turns away.
+EXIT_BY_COMMIT_M=2.5
 
 
 def exit_by_setting():
@@ -708,7 +713,8 @@ class TradingPost:
             return Decision('DONE',velocity=(0.,0.),result='heat_timeout')
         if self.state!='EXIT' and not inside(o.pose,0):
             return Decision('DONE',velocity=(0.,0.),result='premature_exit')
-        if self.exit_by_s is not None and self.order and self.state in ('GO_TO_POST','STAGE_STOP') and self.too_late(o):
+        if (self.exit_by_s is not None and self.order and self.state in ('GO_TO_POST','STAGE_STOP')
+                and distance(o.pose,self.posts[self.order[0]]['opening'])>EXIT_BY_COMMIT_M and self.too_late(o)):
             self.late_skips=len(self.order);self.skipped|=set(self.order);self.order=[]
         if not self.order:self.state='EXIT'
         if self.state=='EXIT':
