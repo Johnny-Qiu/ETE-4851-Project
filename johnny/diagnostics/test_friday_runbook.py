@@ -124,14 +124,14 @@ def test_race_card_runs_the_runbook_lane_filter_line():
 def test_event3_max_speed_defaults_match_the_runbook():
     import event_runner
     text, lines = runbook_lines()
-    for role, speed in (('evader', '1.5'), ('hunter', '1.0')):
+    for role, speed in (('evader', '1.5'), ('hunter', '1.6')):
         main, _ = event_runner.commands('event3', event_runner.check_settings('event3', dict(role=role)))
         sent = re.search(r'role:=%s .*?max_speed:=(\S+)' % role, main)
         assert sent and float(sent.group(1)) == float(speed), role
     # the by-hand Evader line in the runbook carries the same value the dashboard sends
     hand = [a for k, t, a in commands(lines) if k == 'launch' and t[1] == 'events_car.launch.py']
     by_role = {dict(h)['role']: float(dict(h)['max_speed']) for h in hand if dict(h)['role'] in ('evader', 'hunter')}
-    assert by_role == {'evader': 1.5, 'hunter': 1.0}
+    assert by_role == {'evader': 1.5, 'hunter': 1.6}
     assert 'dashboard Max speed 0 sends 1.5 for the Evader' in text
 
 

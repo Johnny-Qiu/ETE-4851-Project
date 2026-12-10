@@ -116,7 +116,7 @@ class EventRunnerTests(unittest.TestCase):
                      'ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple &',
                      'game_go.py" --check --wait 150'):
             self.assertIn(part, main)
-        self.assertIn('game_go.py" --go', go)
+        self.assertTrue(go.endswith('game_go.py" --go --max-s 190'))
         off, _ = event_runner.commands('trader', check_settings('trader', {'safety': 'off', 'start_yaw_deg': 90, 'start_x': -1.5}))
         self.assertIn('car.launch.py surface:=grass safety:=false &', off)
         self.assertNotIn('safety_creep_mps', off)
@@ -153,7 +153,7 @@ class EventRunnerTests(unittest.TestCase):
         ev = lambda **k: event_runner.commands('event3', check_settings('event3', k))[0]   # noqa: E731
         self.assertEqual(check_settings('event3', {})['max_speed'], 0)
         self.assertIn('role:=evader block_layout:=ccw controller:=simple max_speed:=1.5 evader_profile:=typical', ev(role='evader'))
-        self.assertRegex(ev(role='hunter'), r'role:=hunter block_layout:=ccw controller:=simple max_speed:=1 ')
+        self.assertRegex(ev(role='hunter'), r'role:=hunter block_layout:=ccw controller:=simple max_speed:=1\.6 ')
         self.assertIn('max_speed:=1.2 evader_profile', ev(role='evader', max_speed=1.2))
         self.assertIn('max_speed:=1.5 ', ev(role='hunter', max_speed=1.5))
 

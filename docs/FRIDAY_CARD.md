@@ -50,14 +50,14 @@ python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go
 
 `typical` against every team, the strong stereo robot included [8] [9]. Max speed 1.2 [10] (O1). On the dashboard, type 1.2: its default 0 sends 1.5.
 
-## Event 3: Hunter (O2, O5)
+## Event 3: Hunter (O5)
 
-Set the speed first: `export HUNTER_MAX=<value from O2>` in T3. Without it, the T3 line stops with an error.
+Max speed 1.6 [29]. **If J44 fails at 1.6 (turn misses by more than 0.3 m, or it weaves): type 1.2**, also on the dashboard.
 
 ```
 ros2 launch robot_bringup car.launch.py surface:=grass
 ros2 launch robot_bringup game_car.launch.py start_yaw:=0.0 beeper_dry_run:=false tracker_max_range:=12.0 tracker_far_min_points:=2 tracker_field_half_m:=15.24
-ros2 launch robot_navigation events_car.launch.py role:=hunter block_layout:=ccw controller:=simple max_speed:=${HUNTER_MAX:?see O2}
+ros2 launch robot_navigation events_car.launch.py role:=hunter block_layout:=ccw controller:=simple max_speed:=1.6
 python3 ~/ETE-4851-Project/johnny/event3/game_go.py --check --wait 150
 python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go
 ```
@@ -65,21 +65,22 @@ python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go
 Simple controller + 12 m tracker [8] [11]. The car must be exactly on the field centre (the 15.24 m gate uses it). It stands still for the first 60 s: correct.
 Camera gate stays off [12].
 
-## Event 4: Trader (O6, O7, O8, O9)
+## Event 4: Trader (O6, O8, O9)
 
 ```
 ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10
 ros2 launch robot_bringup game_car.launch.py start_x:=0.0 start_y:=0.0 start_yaw:=0.0 post_localize:=true beeper_dry_run:=false
 ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple
 python3 ~/ETE-4851-Project/johnny/event3/game_go.py --check --wait 150
-python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go
+python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go --max-s 190
 ```
 
+- The heat is 3:00; GO stops the car after 190 s [29].
 - T1 must log `min throttle 0.21, safety True (creep 0.10 m/s)` [3]. `post_localize:=true` is required [13].
 - Waiting 3.0 m off a busy post is already the code default, no argument [14]. Busy-post wait stays 25 s [15].
 - Add `trader_block_layout:=proposal` to T3 only if the organisers' blocks are exactly the proposal [8] [16].
 - **Crab dodge (Johnny: ON for Friday [17]): in the code since 247aa6e, but the review found faults, see O9.** The lines above are the
-  Trader without it. With it, T1 and T3 become the two lines below. **Always both or neither.** The dashboard card has it `on` by default.
+  Trader without it. With it, T1 and T3 become the two lines below. **Always both or neither.** The dashboard card has it `off` by default (621de3e).
 
 ```
 ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10 allow_crab:=true
@@ -102,19 +103,17 @@ ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simpl
 | # | Question | What the notes say | Closes it |
 |---|---|---|---|
 | O1 | Evader max speed, 1.2 or 1.5 | Plan of record 1.5 [8], also the dashboard default. Car test: 1.5 failed the turn, "Friday = 1.2" [10] [21]. The card uses 1.2, the only speed that passed | J44 |
-| O2 | Hunter max speed, 1.0 or 1.2 | Runbook, dashboard and every simulator win rate: 1.0 [11]. J31: "Event 3 Max speed = 1.2" [10], and J30 ran at 1.2 [21] | Planner |
 | O3 | Race speed, 0.5 or 1.0 | Dashboard default 0.5 [5]. J32 plans 50 % twice, then 100 % twice [7]. No lane-filter run in daylight is logged | J32 |
 | O4 | Camera calibration for the lane filter | Both cameras are refit and clear again [28], but mounted higher, so the old calibration no longer fits [22]; `camera_geometry.json` is unchanged since 12-02 | J33, then J32 |
 | O5 | Hunter `tracker_clutter_filter:=true`? | "Safe to enable" [9]. "Only if J36 (c) and J30 both pass" [23]; neither is logged. Without it the Hunter failed on grass [21]. To enable: add it to T2 | J36 (c), J30 |
 | O6 | Event 4 start pose | 0, 0, 0 is only a placeholder: "confirm the field start with Johnny" [20] | Johnny |
-| O7 | `--go` stops the Trader after 200 s | `game_go.py` default `--max-s 200`. With traffic the simulated heat takes 222 s [3]. Heat limit pending, originally 3 min [24]. If the limit is longer, GO needs e.g. `--max-s 300` | Organisers, planner |
 | O8 | Dock and crab on grass | The dock line has no logged car pass (J38, J45). Crab still needs heading change under 8 deg (J40b) and the dodge check (J42b) [17] | J45, J40b, J42b |
 | O9 | Crab dodge on or off | Johnny: on [17]. Review [25]: it almost never starts after the first post, grass clutter can set it off, and it can fail to end. Bench 1210-032213 is unpaired and settles nothing [26]; rerun 1210-041329 pending. **OFF unless it passes the gate below** | Gate, J42b, Johnny |
 
 **Crab dodge gate (planner, 12-10 [27]):** a paired bench on the fixed code with the car's clock, seeds 0-39 + 100-139. With the dodge and grass drift (v5d) against
 off: no more routed contacts on the do-no-harm seeds, no more struck runs, no lost trades, no timeouts.
 
-Settled, in case you find the old text: `TRADER_MIN_REQUEST=0.25` (runbook) and `0.30` (notes 12-09 19:50) are both replaced by the 0.21 grass throttle floor [3].
+Settled (O2 and O7 closed by Johnny [29]), in case you find the old text: Hunter 1.0 or 1.2 is now 1.6. `TRADER_MIN_REQUEST=0.25` (runbook) and `0.30` (notes 12-09 19:50) are both replaced by the 0.21 grass throttle floor [3].
 "Pass planner OFF" (12-10 03:45) is replaced by 04:00 [17]. "wait_clear default off" (12-09 21:05) is replaced by [14].
 
 ## Sources
@@ -125,4 +124,4 @@ N = `docs/SHARED_NOTES.md` section, T = `docs/TASKS.md` row.
 [9] N 12-10 03:45 (on sim/event3). [10] N 12-09 evening J31/J29, a236ed4. [11] N 12-09 14:15 and 15:35. [12] N 12-09 23:55 (on sim/event3).
 [13] `game_car.launch.py` header, T J38. [14] d570d9b. [15] N 12-09 20:15. [16] N 12-09 20:30 block sweep. [17] N 12-10 04:00 (on sim/event3), 3dbe418.
 [18] N 12-09 20:15 crab, e213684. [19] T J38. [20] `docs/FRIDAY_RUNBOOK.md`. [21] N 12-09 19:45 J30. [22] T J33.
-[23] N 12-09 22:10, 9bfdd23. [24] `docs/STRATEGY.md` section 2. [25] N 12-10 crab dodge review (laptop T2). [26] 6f64e6d (on sim/event3), N 12-10 04:20 with its correction. [27] same N section. [28] N 12-10 06:10.
+[23] N 12-09 22:10, 9bfdd23. [25] N 12-10 crab dodge review (laptop T2). [26] 6f64e6d (on sim/event3), N 12-10 04:20 with its correction. [27] same N section. [28] N 12-10 06:10. [29] N 12-10 06:20.

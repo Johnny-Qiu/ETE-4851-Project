@@ -3732,3 +3732,23 @@ The gate (04:00 section) was no extra contacts or timeouts on the do-no-harm see
 3. **LiDAR field of view is ~230-270 deg, not 180:** it sees part of the sides and rear. base_node's reflex already uses every scan point; match2d/trader2d model 180 deg (pessimistic). The rear-camera guard and the crossing guard should use the real scan sectors.
 4. **Collision rule (Johnny, competition):** a collision is a DQ if WE are at fault. We are NOT at fault if the referee sees that we evaded, stopped or tried to prevent it. => On any predicted collision: brake and stop (visible, unambiguous) is always acceptable; never keep driving into a predicted conflict. The crossing guard now always brakes (TASKS row updated). Reversing into a robot is our fault -> the rear guard matters.
 
+## 2026-12-10 06:20 - Johnny: Hunter max speed 1.6 m/s; Event 4 heat = 3:00 (laptop planner)
+- **Hunter max speed = 1.6 m/s** (the most the car can drive). Car evidence so far: J31 max_speed 1.5 gave peaks 1.63-1.65 m/s on straights; the 1.5 turn missed by 0.37 m just before a wheel nut came off. **J44 (Thursday) now runs at 1.6** (straights + the turn); if the turn misses by > 0.3 m or weaves, the Hunter falls back to 1.2 (J31 PASS). FRIDAY_CARD O2 = 1.6 with that fallback.
+- **Event 4 heat = 3:00.** game_go.py `--max-s 190` for the Trader (10 s margin; FRIDAY_CARD O7). trader2d / E4N pass marks use 4 trades by 180 s; R1 (heat time) is the bench that decides the Friday slow-move speeds.
+
+## 2026-12-10 06:30 - Johnny: crab dodge only on PREDICTABLE rivals; every other robot is differential drive (laptop planner)
+- **Fact (Johnny):** every other robot is a differential-drive robot with simple programming. They cannot move sideways; their only sudden change is a stop (or a turn in place, which changes heading but barely moves them); otherwise they drive straight or in long sweeping curves.
+- **Design consequence:** predict each rival with a unicycle / constant-turn-rate-and-velocity model (no sideways velocity; heading = velocity direction), not a free 2D constant-velocity model. Over our 2-4 s dodge horizon such a robot's position is well bounded.
+- **Trigger rule (Johnny):** crab dodge (keep driving forward, slide sideways, no stop) ONLY when the rival is predictable: a confirmed moving track (age >= ~1 s, several hits, speed > ~0.1 m/s), steady heading rate (CTRV fit residual small), and its predicted path crosses our corridor (slower same-way or oncoming, v5 cases). This also answers review fault 2 (grass clutter is never a confirmed, steadily moving track).
+- **Not predictable** (new track, erratic, stopped, turning in place) -> no dodge: brake and hold (collision rule: stopping = not at fault). A rival that STOPS during our dodge is fine: we are already sliding away from its last path.
+- Johnny's intent is crab ON Friday. The gate stays as the safety check: the fixed code must pass the paired bench (routed contacts and struck runs <= off on do-no-harm, no lost trades, no timeouts). trader2d's scripted traders must move like differential robots (straight / sweeping curves / stops) for the bench to count.
+
+## 2026-12-10 06:45 - Planner checkpoint: overnight queue while Johnny sleeps (laptop planner, autonomous-ground-vehicle-47)
+| Session | Queue (in order) | Reports to |
+|---|---|---|
+| reginald ("MPPI advantage", desktop) | crab dodge faults 1-5 + predictable-rival trigger (06:30) + per-axle locks from config + realcar RNG patch (_scratch/v5_rng) + car-clock bench -> paired GATE bench (off vs v5d) -> headless launch of every FRIDAY_CARD line -> R1 heat-time readout (simq 1210-032726) -> rear-camera reverse guard -> over-block camera bench (raised cameras) | planner + SHARED_NOTES |
+| functional-hollerith (desktop) | stuck-post A/B 1210-043022 (TRADER_BLOCKED_CLOSE) + nav suite -> land it default off -> paired v5 diagnostic 1210-041716 -> occupied wait vs speed (1.0/1.5 x 8/15/25 s) | planner |
+| laptop T2 ("FRIDAY_CARD") | card O2/O7/step 0 -> re-review reginald's crab fix -> crossing / T-bone guard (always brake) | planner |
+| James's desktop | overnight E4N Steps 2-4 + FOURTH (crab natively once landed) -> Thursday native check of the final Friday line | SHARED_NOTES on james/trader-sim |
+Decisions tonight: crab ON for Friday only if the paired gate passes; Hunter max 1.6 (J44 at 1.6, fallback 1.2); Event 4 heat 3:00 (--max-s 190); collision = DQ only if at fault (brake = not at fault); Thursday car plan = NEXT_TESTS "2026-12-10 Thursday".
+

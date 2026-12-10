@@ -63,10 +63,10 @@ EVENTS = {
                              'start_yaw_deg': dict(label='Car faces (deg, 0 = +x east, 90 = north)', default=0,
                                                    min=-180, max=180),
                              'controller': dict(label='Controller', default='simple', choices=['simple', 'mppi']),
-                             # 0 = the role's sim default (events.launch.py follower_max_speed): Evader 1.5 (its FLEE
+                             # 0 = the role's Friday default: Evader 1.5 (its FLEE
                              # speed; CoppeliaSim 10/12 at 1.5 vs 7/12 at 1.2 and 0/12 at 1.0, deploy stays 1.0), Hunter
-                             # 1.0. J31 confirms the Evader's 1.5 on grass; type 1.2 here if J31 only passes 1.2.
-                             'max_speed': dict(label='Max speed (m/s, 0 = role default: Evader 1.5, Hunter 1.0)',
+                             # 1.6 (Johnny 2026-12-10; type 1.2 if J44 fails at 1.6). J31 confirms the Evader's 1.5 on grass; type 1.2 here if J31 only passes 1.2.
+                             'max_speed': dict(label='Max speed (m/s, 0 = role default: Evader 1.5, Hunter 1.6)',
                                                default=0, min=0, max=1.6),
                              # 2026-12-09 CoppeliaSim vs the 12 m scripted Evader: Hunter 12/12 with a 12 m tracker
                              # (2 points past 8 m) vs 10/12 at 8 m (planner_1209b_hu_trk12 / 1209a_hu). Evader keeps
@@ -135,7 +135,7 @@ def commands(event, settings):
                 f'course_length_m:={settings["course_length_m"]:g} speed_fraction:={settings["speed_fraction"]:g}' + lane,
                 ROS_SETUP + f'exec python3 -u "{REPO}/johnny/race/race_go.py" --timeout 90')
     if event == 'event3':
-        max_speed = settings['max_speed'] or (1.5 if settings['role'] == 'evader' else 1.0)
+        max_speed = settings['max_speed'] or (1.5 if settings['role'] == 'evader' else 1.6)
         launches = [
             'ros2 launch robot_bringup car.launch.py surface:=grass',
             f'ros2 launch robot_bringup game_car.launch.py start_yaw:={math.radians(settings["start_yaw_deg"]):.4f} '
@@ -164,7 +164,7 @@ def commands(event, settings):
             + (' trader_crab_dodge:=true' if crab else '')]
         check = f'python3 -u "{REPO}/johnny/event3/game_go.py" --check --wait 150'
         return (ROS_SETUP + ' & '.join(launches) + f' & sleep 3; {check}; wait',
-                ROS_SETUP + f'exec python3 -u "{REPO}/johnny/event3/game_go.py" --go')
+                ROS_SETUP + f'exec python3 -u "{REPO}/johnny/event3/game_go.py" --go --max-s 190')   # 3:00 heat + 10 s (Johnny 2026-12-10)
     raise ValueError('No program for ' + event)
 
 
