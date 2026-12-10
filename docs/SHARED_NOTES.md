@@ -3326,3 +3326,10 @@ trader2d realcar `fri`, seeds 0-39, traffic on+off, arms a (proposal told) / b (
 - The Stop fix (SIGINT, a236ed4) worked on the car: game reset + `disarm: (True, 'Disarmed')`.
 - Note for the plan of record: it says Evader max speed 1.5, but J31 shows 1.5 fails the turn; Friday = **1.2**.
 
+## 2026-12-09 19:50 — J35 dock speed on grass: breakaway ~21 % throttle; Friday TRADER_MIN_REQUEST=0.30 (car, Claude Code)
+
+- 15 % (0.08 m/s request) and 17.4 % (0.25) stall on grass; 20.8 % (0.30) moves by itself at ~0.15 m/s.
+- **The planned fallback `TRADER_MIN_REQUEST=0.25` would stall the Trader while docking: use 0.30** in the Friday
+  Event 4 launch. Or raise drive_setup `min_moving_throttle` to ~0.21 (all slow moves, Event 2 tiles too: decide).
+- Logs: `johnny/test_logs/2026-12-09_j35_dock_speed/`.
+
