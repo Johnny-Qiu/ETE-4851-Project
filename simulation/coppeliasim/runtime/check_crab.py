@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[3]
 for package in ('robot_navigation', 'robot_description'):
     sys.path.insert(0, str(ROOT / 'ros2_ws/src' / package))
 from robot_navigation.calibration import profile
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from acceptance import windows_path
 
 
 def yaw_of(q):
@@ -36,7 +38,7 @@ def main():
             time.sleep(.01)
     try:
         for crab, vy_cmd in ((True, .15), (True, -.15), (False, .15)):
-            s.loadScene(str(scene)); body = s.getObject('/AGV'); base = s.getObject('/AGV/base_link')
+            s.loadScene(windows_path(scene)); body = s.getObject('/AGV'); base = s.getObject('/AGV/base_link')
             cfg = s.unpackTable(s.readCustomDataBlock(body, 'LYRICAL_CONFIG')); cfg['plant'] = profile(g, 'grass', drift_deg_per_5m=0.)
             s.writeCustomDataBlock(body, 'LYRICAL_CONFIG', s.packTable(cfg)); s.writeCustomDataBlock(body, 'SENSOR_OPTIONS', s.packTable(dict(images=False, visualize=False)))
             for name, file in (('LyricalBase', 'base.lua'), ('LyricalSensors', 'sensors.lua')):
@@ -61,7 +63,7 @@ def main():
                        heading_change_deg=round(dyaw, 2), status=st['status'], steer_deg=angles, checks=checks, passed=all(checks.values()))
             rows.append(row); print(json.dumps(row), flush=True); stop()
     finally:
-        stop(); s.loadScene(str(scene))
+        stop(); s.loadScene(windows_path(scene))
     result = dict(passed=all(r['passed'] for r in rows), runs=rows)
     Path(a.output).write_text(json.dumps(result, indent=2) + '\n')
     if not result['passed']:
