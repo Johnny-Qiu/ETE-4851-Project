@@ -3386,3 +3386,7 @@ staging (that is its way out); wait at hold_pose (HOLD_OUT_M) instead. simq 1209
 - Car check: J row (car test of wait_clear) in TASKS.
 - Caveat: the scripted rivals never react. On the car, the rival's reversing exit is what this lever protects
   against (E4N s20261201 r3 / s20261202 r2 were this case).
+
+## 2026-12-09 - Codex handoff (C11 claim)
+
+In progress on sim/event3. Next implement the hybrid opponent and measure Friday settings in both roles. Uncommitted at claim: board and handoff, plus unrelated shared-folder work.
