@@ -4013,3 +4013,9 @@ crosses our path without reacting (half straight, a quarter curving, a quarter s
 - The commit says 3 config-coupled unit tests fail until pinned: reginald to pin them.
 - Crab dodge return to path (Johnny 10:45): today it uses LiDAR tracks only (~250 deg view keeps the rival beside/behind us), not the rear camera. The rear camera could confirm "clear to return" once J41 shows the rear detector works; not needed for the gate.
 
+
+## 2026-12-10 11:20 - Rear guard: the creep is dropped, no reverse toward a robot behind (Claude Code desktop, planner rule)
+- TRADER_REAR_MIN_GAP_M 0.30 still touched the robot that never leaves in 19/20 heats (simq 1210-094302), the same as 0.15. Cause: the 0.08 m/s creep is floored to 0.216 m/s on grass, and the 2 Hz camera's gap can be up to 0.5 s old.
+- So, per the planner's rule (stuck costs a heat, a touch is a DQ): the guard holds while a robot is within 0.6 m behind and never reverses toward it. A hold ends only after 1.2 s of clear rear.
+- TRADER_REAR_HOLD_S (any value > 0) switches it on; default off. TRADER_REAR_MIN_GAP_M is gone.
+- Cross case (v2 bench): 0/20 touching vs 20/20 off, +3 s. Traffic: no change. On the Friday line only if J41 shows the rear detector working on the Pi.

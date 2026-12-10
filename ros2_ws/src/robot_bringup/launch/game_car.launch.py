@@ -14,7 +14,7 @@ opponent detector (front + rear) and lets the adapter add camera tracks only beh
 (robot_perception/camera_gate.py). camera_block_layout:=ccw|cw (the coin flip), '' = both layouts.
 Event 4 rear guard (2026-12-10, default off): rear_guard:=true camera_weights:=<weights> runs the detector on the rear
 camera (only the rear one unless camera_gate is on) and sends the nearest rear robot range to the Trader as
-rear_robot_m; the Trader holds a reverse for it only with TRADER_REAR_HOLD_S set (trader.py; at most that many seconds).
+rear_robot_m; the Trader holds a reverse for it only with TRADER_REAR_HOLD_S set (trader.py; holds while a robot is behind, never reverses toward it).
 Range = the box bottom edge on the ground plane (camera_geometry.json; opponents are at most ~1 x 1 ft).
 rear_camera_pitch_down_deg / rear_camera_height_m override the calibrated rear mount (J33 re-tilt; -99 / 0 = the file).
 Codex's Nav2 + event_runner for the real car still need a wall-clock mode (TASKS.md request).
