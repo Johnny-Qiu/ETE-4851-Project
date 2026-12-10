@@ -36,7 +36,7 @@ from .race_geometry import lane_from_truth
 class Bridge(Node):
     def __init__(self):
         super().__init__('coppelia_bridge')
-        for name,value in [('sim_host','127.0.0.1'),('sim_port',23000),('native_pacer',False),('truth_localization',False),('race_lane_truth',False),('camera_hz',30.),('surface','grass'),('steering_center_to_lock_s',0.),('drift_deg_per_5m',19.),('imu_heading_mode','gyro_only'),('geometry_file',''),('lidar_mount_file',''),('calibration_file',''),('safety_reflex',False),('safety_creep_mps',0.),('drive_model_speed',False),('drive_setup_file','')]:self.declare_parameter(name,value)
+        for name,value in [('sim_host','127.0.0.1'),('sim_port',23000),('native_pacer',False),('truth_localization',False),('race_lane_truth',False),('camera_hz',30.),('surface','grass'),('steering_center_to_lock_s',0.),('drift_deg_per_5m',19.),('imu_heading_mode','gyro_only'),('geometry_file',''),('lidar_mount_file',''),('calibration_file',''),('safety_reflex',False),('safety_creep_mps',0.),('drive_model_speed',False),('drive_setup_file',''),('allow_crab',False)]:self.declare_parameter(name,value)
         host=self.get_parameter('sim_host').value;port=self.get_parameter('sim_port').value
         with socket.create_connection((host,port),timeout=5):pass
         self.client=RemoteAPIClient(host=host,port=port);self.client.timeout=10
@@ -62,6 +62,7 @@ class Bridge(Node):
             self.reflex=SafetyReflex(reflex_mount(mount),self.get_parameter('surface').value,creep_mps=float(self.get_parameter('safety_creep_mps').value))
             self.get_logger().info(f'base_node safety reflex ON (creep {self.reflex.creep_mps:.2f} m/s, surface {self.get_parameter("surface").value})')
         # Optional base_node speed path (E4N realistic clock): /cmd_vel speed -> DriveModel throttle (15 % floor) -> speed.
+        self.allow_crab=bool(self.get_parameter('allow_crab').value)   # base_node allow_crab: /cmd_vel linear.y -> same-phase axles
         self.drive_model=None
         if self.get_parameter('drive_model_speed').value:
             from robot_hardware.drive_model import DriveModel
@@ -168,7 +169,7 @@ class Bridge(Node):
         vx,vy,wz=drive_model_command(self.drive_model,vx,vy,wz)
         command=None
         if self.t-self.last_write>=1/self.cfg['geometry']['command_rate_hz']-1e-6 or (vx==0 and self.sent_vx!=0):
-            command=dict(time=self.t,vx=vx,vy=vy,wz=wz,steer_mode=self.steer_mode);self.last_write=self.t;self.sent_vx=vx
+            command=dict(time=self.t,vx=vx,vy=vy if self.allow_crab else 0.,wz=wz,steer_mode=self.steer_mode,crab=self.allow_crab);self.last_write=self.t;self.sent_vx=vx
         due=1 if self.native_pacer else steps_due(time.monotonic()-self.wall_start,self.t,self.physics_dt,max_steps=1)
         if not due:return
         if command is not None and not self.native_pacer:self.write('TWIST_COMMAND',command)
