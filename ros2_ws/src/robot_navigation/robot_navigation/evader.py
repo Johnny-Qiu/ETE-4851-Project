@@ -120,7 +120,8 @@ class Evader:
                  scan_turn_rad=math.pi, scan_turn_speed=.4, scan_turn_max_s=8.,
                  hide_pick='best', hide_pick_margin=.15, hide_seed=None,
                  cover_hides=True, discover_cap_m=None, open_hide_r=(), open_hide_step_deg=7.5, open_hide_clear_m=1.,
-                 blocks=(), block_margin_m=.1, discover_min_speed=.25, discover_close_m=.25, deploy_speed=None):
+                 blocks=(), block_margin_m=.1, discover_min_speed=.25, discover_close_m=.25, deploy_speed=None,
+                 flee_away_deg=0., flee_away_m=2.5, flee_away_hold_s=3., flee_away_angles_deg=(90., 135.)):
         # hide_mode 'shadow' (scored poses behind covers, see module doc) or 'radial' (original: hide_offset m
         # beyond the cover centre, facing the origin). hide_gap: min footprint-to-cover clearance (Nav2 inflation
         # 0.45 m makes the cost high this close, not lethal). unknown_cover_size: square assumed for bare (x, y).
@@ -264,6 +265,15 @@ class Evader:
         # DEPLOY_ALIGN 0.4 / DEPLOY_APPROACH 0.6 and forward-only QA (straight_approach, 0.4) keep their own limits.
         self.straight_approach = straight_approach
         self.deploy_speed_limit = .4 if straight_approach else deploy_speed
+        # T5 flee_away_deg (deg, 0 = off): on the FIRST flee route, if its first leg points within this angle of the
+        # Hunter's bearing (the forward-only car would drive into a Hunter coming straight down our centreline:
+        # CoppeliaSim s4/s7/s13/s16 lost at 6-11 deg, wins at 32-47 deg), first drive to a side waypoint flee_away_m
+        # out at the Hunter bearing +-flee_away_angles_deg (inside the field, clear of covers, the side with the lower
+        # plan_escape cost) and hold it (no replan) until within 0.5 m or flee_away_hold_s.
+        self.flee_away_deg, self.flee_away_m, self.flee_away_hold_s = flee_away_deg, flee_away_m, flee_away_hold_s
+        self.flee_away_angles = tuple(flee_away_angles_deg)
+        self.flee_away_tried = False
+        self.flee_away = None        # (waypoint, hold until) while the side leg is held
 
     # ------------------------------------------------------------------ hide spot
     def _pose_ok(self, x, y, yaw):
@@ -706,6 +716,36 @@ class Evader:
             anchor, k = pts[far], far + 1
         return best[goal], out
 
+    def flee_away_leg(self, pose, route, hunter_xy):
+        """T5: [side waypoint] + escape route from it when the first leg of route heads within flee_away_deg of the
+        Hunter's bearing, else None. Candidates at the Hunter bearing +-flee_away_angles, flee_away_m out, inside(p, 0.6)
+        and clear of covers; the cheapest (leg cost + plan_escape from the waypoint) wins."""
+        if self.flee_away_deg <= 0 or hunter_xy is None or not route:
+            return None
+        to_hunter = math.atan2(hunter_xy[1] - pose[1], hunter_xy[0] - pose[0])
+        leg = math.atan2(route[0][1] - pose[1], route[0][0] - pose[0])
+        if abs(wrap(leg - to_hunter)) >= math.radians(self.flee_away_deg):
+            return None
+        best = None
+        for a in self.flee_away_angles:
+            for sgn in (1, -1):
+                h = to_hunter + sgn * math.radians(a)
+                p = (pose[0] + self.flee_away_m * math.cos(h), pose[1] + self.flee_away_m * math.sin(h))
+                if not inside(p, .6) or any(_seg_hits_box(p, p, b, self.cover_inflate) or
+                                            _seg_hits_box(pose[:2], p, b, .2) for b in self.boxes):
+                    continue
+                if self.route_mode == 'grid':
+                    cost, rest = self.plan_escape((*p, h), hunter_xy)
+                else:
+                    score, rest = self.best_route((*p, h), hunter_xy)
+                    cost = -score[0]
+                if not rest:
+                    continue
+                total = self.path_cost(pose, [p], hunter_xy) + cost
+                if best is None or total < best[0]:
+                    best = (total, [p] + list(rest))
+        return best[1] if best else None
+
     def _edge_blocked(self, q, r, inflate):
         """Grid edge q-r crosses a cover (cached: covers only change at the scan, which clears the cache)."""
         key = (round(q[0], 3), round(q[1], 3), round(r[0], 3), round(r[1], 3), inflate, len(self.boxes))
@@ -965,7 +1005,10 @@ class Evader:
                     along, lat, h = self.pocket_frame(o.pose)
                     return Decision('FLEE_POCKET_EXIT', velocity=(self.pocket_exit_speed, -self.pocket_k_yaw * h))
                 self.pocket_exit_from = None
-            if not self.route or o.now - self.last_route >= self.replan_s:
+            if self.flee_away is not None and (distance(o.pose, self.flee_away[0]) < .5 or o.now >= self.flee_away[1]):
+                self.flee_away = None
+                self.last_route = -math.inf   # plan normally from here
+            if self.flee_away is None and (not self.route or o.now - self.last_route >= self.replan_s):
                 if self.route_mode == 'grid':
                     cost, route = self.plan_escape(o.pose, hunter_xy)
                     if route and (not self.route or cost < self.path_cost(o.pose, self.route, hunter_xy) - self.hysteresis_s):
@@ -979,6 +1022,12 @@ class Evader:
                         self.route, self.route_score = list(route), score[0]
                     else:
                         self.route_score = current[0]
+                if not self.flee_away_tried:
+                    self.flee_away_tried = True
+                    side = self.flee_away_leg(o.pose, self.route, hunter_xy)
+                    if side is not None:
+                        self.route = side
+                        self.flee_away = (side[0], o.now + self.flee_away_hold_s)
                 self.last_route = o.now
                 self.route_margin_s = self.route_margin(o.pose, self.route, hunter_xy)
                 self.route_lead_m = self.route_lead(o.pose, self.route, hunter_xy)

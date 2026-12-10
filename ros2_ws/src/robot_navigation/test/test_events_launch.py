@@ -56,6 +56,12 @@ class EventsLaunchTest(unittest.TestCase):
         self.assertEqual(opts(evader_deploy_speed='1.5', evader_profile='typical'),
                          {'evader_profile': 'typical', 'evader_deploy_speed': 1.5})
 
+    def test_evader_flee_away_deg_reaches_the_node_only_when_set(self):
+        base = {'evader_profile': '', 'evader_deploy_speed': '0.0', 'evader_flee_away_deg': '0.0'}
+        opts = lambda **kw: self.launch.evader_options({**base, **kw}.get)  # noqa: E731
+        self.assertEqual(opts(), {})
+        self.assertEqual(opts(evader_flee_away_deg='45'), {'evader_flee_away_deg': 45.})
+
 
 if __name__ == '__main__':
     unittest.main()

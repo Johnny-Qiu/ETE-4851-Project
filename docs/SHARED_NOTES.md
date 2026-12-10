@@ -3142,6 +3142,96 @@ Pure evidence, no code change. simq jobs `ev_fresh_s19` / `hu_fresh_s19` (owner 
 
 `events_car.launch.py` now declares `trader_block_layout` (default '' = none known = today's car behaviour) and passes it on to events.launch.py, which already set the event_runner parameter. The Trader card has a setting "Known blocks layout" (`none` default, `proposal` = config/event4_blocks.json, the only layout); `proposal` adds `trader_block_layout:=proposal` to the Trader line. Runbook section 4: "set it to the organisers' announced layout if it matches one" + the by-hand line + the evidence: every trader2d run behind the Event 4 numbers knew the proposal blocks (trader2d.py defaults `blocks='proposal'`, `tell_trader_blocks=True`): traffic s0-39 38/40 (TRADER_ROADMAP car_creep) and held-out s100-199 99/100 (`fri`, 2026-12-09_event4_localization). **No run measured the blind (no blocks) case on this stack, and none a different layout** (only test_trader2d's own `loop` blind seed-14 check). Tests: test_event_runner (30), test_friday_runbook (9: arg declared + passed through, card choices = event4_blocks.json layouts, card line == runbook line, evidence cited and true in trader2d.py). **Uncommitted:** none.
 
+## 2026-12-09 17:40 — T5 Evader flee_away_deg: CLOSED, default stays off (Claude Code, desktop)
+
+- **What it does** (d776ec0, on sim/event3, default 0 = off):
+  - On the first flee route, if the first leg points within `flee_away_deg` of the Hunter's bearing, the Evader first
+    drives to a side waypoint 2.5 m out, at the Hunter bearing ±90° or ±135°.
+  - The waypoint must pass `inside(p, 0.6)` and be clear of covers; the side with the lower `plan_escape` cost wins.
+  - It is held until within 0.5 m or 3 s.
+  - Settings: event_node `evader_flee_away_deg`, the events / events_car launch arg, CoppeliaSim env
+    `EVENT3_EVADER_FLEE_AWAY_DEG`.
+  - Tests: test_evader `EvaderFleeAway` (5) and test_events_launch (1).
+- **match2d:**
+  - `friday_hunter_twin.py --forced-hide`, 17 and 30 cm: s4 and s13 go from 0/2 to 2/2 at 30, 45 and 60. s7 and s16
+    already win 2/2 in the twin and still do.
+  - hybrid_bench typical, s5000-5059: base 41/60, away30 45 (0 vs 4, p 0.125), away45 46 (1 vs 6, p 0.125),
+    away60 47 (1 vs 7, p 0.070).
+- **CoppeliaSim paired** (Evader simple typical, same code, arms differ only in the env; summary
+  `simulation/coppeliasim/reports/event3_friday/t5_cop_flee_away_paired.json`):
+
+  | Arm | 17 cm (s1 3 4 7 13 15 16 17) | 30 cm (s4 7 13 16) | Total |
+  |---|---|---|---|
+  | base | 4/8 (W W L L L W L W) | 0/4 | 4/12 |
+  | 60 | 3/8 (s17 lost) | 1/4 (s13 won) | 4/12 |
+  | 45 | 4/8 (same as base) | 2/4 (s7, s13 won) | 6/12 |
+
+  - Not significant: 45 against base = 2 better, 0 worse.
+  - Seed04 was tagged 3.3-4.7 s after FLEE in every arm.
+  - In CoppeliaSim the flee starts with the Hunter closer than in the twin (we leave on "heading at us" at about
+    4-6 m), so a 2.5 m side leg at 1.5 m/s has no time to work.
+  - Not verified: whether the side leg fired in each CoppeliaSim run (event_node logs the profile before it adds
+    flee_away_deg, and there is no FLEE_AWAY log line).
+- **Decision (planner 17:25): keep it off.** Not on Friday's path.
+- **Only in scratch, not committed:** `C:\Users\johnn\Projects\_scratch\t5_flee_away\` (the bench wrapper scripts
+  `cop_arm.sh`, `run_twins.sh` and `run_league.sh`, plus the bench logs).
+- **Levers still open for this loss class, not built:**
+  - leave on a steady close-in from 12 m;
+  - a hide yaw tangential to the boundary.
+
+## 2026-12-09 18:10 — E4N native traffic failures classified; base_node reflex added to the sim harness (Claude Code, desktop)
+
+**Data:**
+- origin/james/trader-sim 27fc311:
+  - `johnny/test_logs/2026-12-09_e4n_traffic_s20261201_n4` (0/4);
+  - `johnny/test_logs/2026-12-09_e4n_traffic_s20261202_n4` (2/4).
+- The traces (trace.json) are only on James's desktop, so I worked from result.json: our final_pose at the referee's
+  end time against each scripted trader's keyframes. A contact ends the match, so final_pose is ~0.7 s after the
+  first contact.
+- Tool: `who_hit_final.py` on claude/e4n-creep, in the s20261202 folder. For s20261201, James's who_hit.py (with
+  trace) says the same.
+
+| Run | Outcome | Partner at the end (ahead / side, m; its speed) | Class |
+|---|---|---|---|
+| s01 r1 | prestage, 2 steps, 12.9 s | rival, rear-ended on the shared first leg (James: 0.2-0.6 m ahead, same heading, 0.81 vs our ~1.0 m/s) | **(a)** |
+| s01 r2 | prestage, 41 steps, 5.8 s | rival +0.24 ahead / -0.19 side, same heading, 0.81 m/s | **(a)** |
+| s01 r4 | prestage, 33 steps, 11.3 s | rival alongside (+0.01 / +0.27), converging at 0.70 m/s, heading -62° vs ours | (a)/(c): side-by-side; the front corridor (±0.17 m) sees it late or not at all |
+| s01 r3 | YIELD (UNDOCK), 41 steps, 128.6 s | counter 0.33 m BEHIND us, docking at 0.12 m/s; we are stopped, yielding | **(c)**: the scripted counter never reacts |
+| s02 r2 | YIELD (UNDOCK), 7 steps, 131.2 s | counter 0.33 m BEHIND us at 0.12 m/s; same as s01 r3 | **(c)** |
+| s02 r3 | prestage, 1 step, 2.4 s | rival started 1.5 m away ON our first leg (-1.06, 1.06); we overtake it at 1.0 vs 0.59 m/s and clip it (-0.22 / -0.38 at the end) | **(a)**, borderline: a 0.38 m centre offset is at the corridor edge |
+
+- **Main cause: (a)**, the sim has no base_node reflex. 3 clear + 1 partial of 6.
+  - The car's `robot_hardware.safety.SafetyReflex` stops forward motion for anything in a ±0.17 m corridor ahead of
+    the bumper (J7 stopping table + 0.25 s latency + 0.10 m margin; creep 0.10 m/s down to 0.02 m).
+  - It would have braked for a slower robot ahead on the first leg.
+- **(c) twice:** the scripted counter drives into us from behind while we yield beside the post. The reflex is
+  front-only and cannot help.
+  - A real counter robot would have its own sensors.
+  - Possible (b) follow-up, not a fix now: we yield in the post's approach lane, where an incoming docker must pass.
+- **No trader.py change** (b is not the main cause; logic freeze Thu 20:00).
+
+**Done (branch `claude/e4n-creep` off james/trader-sim, c46a971 + 6346644, pushed; NOT run in CoppeliaSim here):**
+- `bridge.py`:
+  - params `safety_reflex` (default false) and `safety_creep_mps`.
+  - Uses the same SafetyReflex class and laser-frame mount as base_node.
+  - Clips vx each tick from the published /scan (reverse cap 0.4, stale scan = no forward motion).
+  - /drive/status gets `safety_stop` / `clear_ahead`, as on the car.
+- Launch and harness options:
+  - `sim.launch.py` launch args;
+  - `event_match.py --base-safety-creep MPS` (omitted = off, unchanged; result.json `base_safety`);
+  - `trader_traffic.py` **on by default at 0.10** (`--no-base-safety` = the old runs);
+  - `event4_trader_job.sh` also builds robot_hardware.
+- Tests: `test_bridge_reflex.py` (4) checks the mount against base_node's rule, creep passes at dock speed, fast
+  requests stop, the reverse cap and stale scans. The build-only dry run of trader_traffic matches.
+- **Gap left:** `sim_game_inputs` still sends `blocked_for = 0`. On the car, game_core turns reflex stops into
+  blocked_for, and the Trader skips a post after 5 s. So sim deadlocks behind a stopped robot can run longer than on
+  the car.
+
+**Next (James, TASKS Open row):**
+- Merge `origin/claude/e4n-creep` into james/trader-sim, rebuild with event4_trader_job.sh, then re-run traffic
+  seeds 20261201 and 20261202 with n=4.
+- Expect the rear-end class to go and the counter-from-behind class to stay.
+
 ## 2026-12-09 18:40 - Plan change (Johnny, via the laptop planner): freeze moved to Fri 07:00; Friday-only; strong stereo robot first
 
 - **Code/logic freeze: Fri 2026-12-11 07:00** (was Thu 20:00). Competition Fri 10:00. Johnny may test through the night. Anything not on Friday's launch lines is out (C4 as a stretch task cancelled, 588c2b2).
