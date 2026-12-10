@@ -1,0 +1,7 @@
+=== thu2_line_one_s20261204
+trader_04
+   own_traffic t_ref= 102.4- 102.4 steps=  1 us=(3.16,9.67,yaw 172) v=+0.50 state~GO_TO_POST/GO_TO_POST we-toward-it +0.45 | T0 toward-us +0.56 dist 0.38
+   own_traffic t_ref= 103.6- 104.1 steps= 24 us=(3.65,9.51,yaw 103) v=+0.39 state~GO_TO_POST/GO_TO_POST we-toward-it +0.39 | T0 toward-us +0.22 dist 0.30
+trader_06
+   own_traffic t_ref= 106.7- 108.6 steps= 72 us=(0.35,10.01,yaw 6) v=+0.67 state~GO_TO_POST/GO_TO_POST we-toward-it +0.66 | T0 toward-us +0.50 dist 0.34
+

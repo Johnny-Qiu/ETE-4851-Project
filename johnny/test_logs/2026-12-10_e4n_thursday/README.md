@@ -23,3 +23,25 @@ Friday line: `TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1`, controller simple, c
   - Result: 2 trades and no exit.
 - **A, heats 06 and 07: early exit.** exit_by sent the car to EXIT at 125.8 and 123.2 s after 2 trades and finished at 134-137 s, leaving about 45 s unused. Its estimate (`too_late`: drive at 0.7 x speed + 18 s trade + exit) judged the next post too far.
 - **Reading.** Without the vars the car always finishes 44-52 s late (about 226 s) with 3 trades on the 180 s clock. With them it exits on time in 8/10 heats with 2-3 trades. Remaining risks are the EXIT dead-end (1/10) and an early exit (2/10).
+
+## Step 2: 1 robot per heat (rival on even, counter on odd), Friday line, seed 20261204, n=6, source 4828779 (johnny/dev 10a377e + 5261dd2 merged)
+
+| Heat | Robot | Trades | EXIT / DONE (s) | Contacts |
+|---|---|---|---|---|
+| 01 | rival | 2 | 118.6 / 127.0 | 0 |
+| 02 | counter | 3 | 148.8 / 157.1 | 0 |
+| 03 | rival | 2 | 119.3 / 127.7 | 0 |
+| 04 | counter | 3 | 150.9 / 158.8 | 25 own_traffic |
+| 05 | rival | 2 | 118.2 / 126.1 | 0 |
+| 06 | counter | 3 | 152.6 / 160.9 | 72 own_traffic |
+
+- **Totals:** 15/24 trades, 6/6 exited, **6/6 DONE by 180 s** (126-161 s). Beep gaps min 0.045 m.
+- **Rival heats (2 trades, exit at about 118 s).** The first post is shared, so the Trader waits at WAIT_POST from 13 to 34 s. After the 2nd departure (118.5 s), exit_by with the measured cycle (about 25.6 s, 10a377e) estimates that a 3rd trade plus the exit would end after 175 s.
+  - The real numbers here: leg about 24 s + cycle 25.6 s + EXIT to DONE about 8.4 s comes to about 176-177 s. That is under 180 s, but inside the 5 s margin.
+  - So the call is roughly right at the 0.15 floor, and the cost is the 3rd trade.
+- **Counter heats:** 3 trades, done at 157-161 s.
+- **New contact class: head-on on the outer lane (heats 04 and 06, about 102-108 s, GO_TO_POST).**
+  - On the wall lane (y about 9.5-10) we drive toward the oncoming counter-trader at +0.39 to +0.66 m/s while it comes at +0.22 to +0.56 m/s.
+  - C12's `own_traffic` label is fair here: unlike step 1, we were moving into it.
+  - Neither the Trader's yield nor the front-corridor reflex stopped us before contact.
+  - Trace: `fail_headon_thu2_h06/` and `step2_episodes.txt`.

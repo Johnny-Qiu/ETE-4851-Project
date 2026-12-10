@@ -1,0 +1,29 @@
+APP 143.0 {"v": 0.15, "w": 0.378, "safety_limited": false, "safety_stop": false}
+APP 145.0 {"v": 0.15, "w": 0.378, "safety_limited": false, "safety_stop": false}
+APP 147.0 {"v": 0.2, "w": 0.0, "safety_limited": false, "safety_stop": false}
+APP 149.0 {"v": 0.2, "w": 0.0, "safety_limited": false, "safety_stop": false}
+APP 151.0 {"v": 0.15, "w": -0.378, "safety_limited": false, "safety_stop": false}
+APP 153.0 {"v": 0.865, "w": 1.157, "safety_limited": false, "safety_stop": false}
+APP 155.0 {"v": 0.98, "w": 0.479, "safety_limited": false, "safety_stop": false}
+APP 157.0 {"v": 1.0, "w": -0.069, "safety_limited": false, "safety_stop": false}
+APP 159.0 {"v": 1.0, "w": -0.068, "safety_limited": false, "safety_stop": false}
+APP 161.0 {"v": 0.0, "w": 0.0, "safety_limited": false, "safety_stop": false}
+NAV 152.6 {"vx": 0.922, "vy": 0.0, "wz": 0.946}
+NAV 154.6 {"vx": 0.926, "vy": 0.0, "wz": 0.515}
+NAV 156.6 {"vx": 1.0, "vy": 0.0, "wz": -0.075}
+NAV 158.6 {"vx": 1.0, "vy": 0.0, "wz": -0.063}
+NAV 160.6 {"vx": 0.9, "vy": 0.0, "wz": -0.059}
+CMD 143.0 {"wall": 5756.837, "v": 0.08, "w": 0.202}
+CMD 145.0 {"wall": 5758.837, "v": 0.08, "w": 0.202}
+CMD 147.1 {"wall": 5760.877, "v": 0.2, "w": 0.0}
+CMD 149.1 {"wall": 5762.877, "v": 0.2, "w": 0.0}
+CMD 151.1 {"wall": 5764.877, "v": 0.08, "w": -0.202}
+CMD 153.1 {"wall": 5766.917, "v": 0.772, "w": 0.926}
+CMD 155.1 {"wall": 5768.917, "v": 0.982, "w": 0.395}
+CMD 157.1 {"wall": 5770.916, "v": 1.0, "w": -0.068}
+CMD 159.1 {"wall": 5772.917, "v": 1.0, "w": -0.076}
+CMD 161.1 {"wall": 5774.916, "v": 0.0, "w": 0.0}
+REF {"referee_start_s": 3.8000000000000003, "elapsed_s": 144.0, "perception_mode": "oracle", "tag_source": "geometry fixture gated by front LiDAR, not image detection", "valid_hit": false, "referee_visited": ["post_1", "post_2", "post_4"], "beeps": [{"elapsed_s": 30.659999999000004, "duration_s": 0.5, "role": "trader", "valid": true, "post": "post_4", "completed": true}, {"elapsed_s": 80.08000000000001, "duration_s": 0.5, "role": "trader", "valid": true, "post": "post_2", "completed": true}, {"elapsed_s": 134.099999999, "duration_s": 0.5, "role": "trader", "valid": true, "post": "post_1", "complet
+REF {"referee_start_s": 3.8000000000000003, "elapsed_s": 144.06, "perception_mode": "oracle", "tag_source": "geometry fixture gated by front LiDAR, not image detection", "valid_hit": false, "referee_visited": ["post_1", "post_2", "post_4"], "beeps": [{"elapsed_s": 30.659999999000004, "duration_s": 0.5, "role": "trader", "valid": true, "post": "post_4", "completed": true}, {"elapsed_s": 80.08000000000001, "duration_s": 0.5, "role": "trader", "valid": true, "post": "post_2", "completed": true}, {"elapsed_s": 134.099999999, "duration_s": 0.5, "role": "trader", "valid": true, "post": "post_1", "comple
+REF {"referee_start_s": 3.8000000000000003, "elapsed_s": 144.07999999999998, "perception_mode": "oracle", "tag_source": "geometry fixture gated by front LiDAR, not image detection", "valid_hit": false, "referee_visited": ["post_1", "post_2", "post_4"], "beeps": [{"elapsed_s": 30.659999999000004, "duration_s": 0.5, "role": "trader", "valid": true, "post": "post_4", "completed": true}, {"elapsed_s": 80.08000000000001, "duration_s": 0.5, "role": "trader", "valid": true, "post": "post_2", "completed": true}, {"elapsed_s": 134.099999999, "duration_s": 0.5, "role": "trader", "valid": true, "post": "post
+final pose [15.335715598992056, 6.102167985481469, 0.0003028692535291694]

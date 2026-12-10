@@ -4308,3 +4308,15 @@ simq 1210-124532; johnny/dev 5261dd2; fri_real + wait_clear 3.0 + close-early + 
   - Routed / struck runs: 18 / 41 in both arms; 0 timeouts in both.
   - Cost: 11 seeds do one trade fewer (trades 218 -> 207).
   - Worst case, s7: after a 75 s wait it exits at 142.8 s with 0 trades; without the fix, 1 trade and exit at 166 s. That is the 26 s prior against trader2d's ~19.5 s cycle.
+
+## 2026-12-10 14:25 - James Thursday row step (2): 1 robot per heat, Friday line, s20261204 n=6 (source 4828779 = 10a377e + 5261dd2)
+
+- **Totals:** 15/24 trades, 6/6 exited, **6/6 DONE by 180 s** (126-161 s), beep gap min 0.045 m. No EXIT stalls with 5261dd2.
+- **Rival heats:** 2 trades, exit at about 118 s. The 21 s wait at the shared first post plus the measured 25.6 s cycle make exit_by skip the 3rd trade. A 3rd would have ended at about 176-177 s, inside the 5 s margin.
+- **Counter heats:** 3 trades, done by 161 s.
+- **FINDING (not harness): head-on on the outer wall lane in 2 of the 3 counter heats.**
+  - We are in GO_TO_POST at +0.39-0.66 m/s toward the counter-trader, which closes at +0.22-0.56.
+  - The yield logic and the reflex do not stop us first (25 and 72 contact steps).
+  - The scripted robot does not react either, so real-world severity depends on the rival.
+  - Trace: `johnny/test_logs/2026-12-10_e4n_thursday/fail_headon_thu2_h06/`. The planner decides; no Trader change.
+- **Next:** step (3), a robot parked in post_1..4 (n=4).
