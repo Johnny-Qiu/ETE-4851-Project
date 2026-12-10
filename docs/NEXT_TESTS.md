@@ -3,6 +3,31 @@
 Order matters: each step makes the next one safe. Results go in `docs/SHARED_NOTES.md` (Claude can write them up
 if you paste the output). Pi address over Tailscale: see the start command in your notes.
 
+## 2026-12-10 Thursday: order of the day (Johnny on campus 10:00 - sundown ~16:45; laptop planner 05:10)
+
+Rules: nobody walks in the field during a run except to place a stand-in robot/box; every test as Friday (grass,
+Friday launch lines in docs/FRIDAY_RUNBOOK.md); push each test's logs to johnny/test_logs/2026-12-10_<test>/ right
+after it (no more logs stuck on the Pi). Wednesday's James runs may be weak, so the Event 4 tests below re-measure
+what they measured (floor speed, dock gaps, crab heading). Times are car time.
+
+| # | When | Test (TASKS row) | Why it matters Friday |
+|---|---|---|---|
+| 0 | 10:00, 15 min | Wheel nuts, `git pull` johnny/dev, colcon build (all Friday packages), start_all.sh | Everything below |
+| 1 | 10:15, 20 min | Rear camera: tilt it further down FIRST, then J33 refit of both lenses (measured lens heights) | Race lanes + rear robot distance |
+| 2 | 10:35, 20 min | J41 detector in daylight, front + REAR: a ~1 x 1 ft robot/box at 0.3, 0.6, 1, 2 m behind and in front; log fps on the Pi, box distance vs tape, false alarms with an empty field | Decides the rear-camera back-out guard and camera use at all |
+| 3 | 10:55, 25 min | J37 post fit (if not done), then J45/J38 Friday dock line with crab dodge ON, 3 docks | Dock beep gap 0.03-0.07 m at the 0.21 floor; re-measures J35 |
+| 4 | 11:20, 25 min | J43 wait_clear (box docked in the first post) + stuck-post rule (box left in a post all heat: we do the other posts, then drive within 0.35 m, beep, move on) | Event 4 traffic rules |
+| 5 | 11:45, 35 min | J40b crab heading hold (J40c only if a run is >= 8 deg), then J42b crab dodge with a pushed box / teammate's car as the rival (slow same-way + oncoming + a still one that must NOT be dodged) | Crab dodge is ON Friday |
+| - | 12:20 | Lunch / battery | |
+| 6 | 13:00, 45 min | Full Event 4 heats x3 exactly as Friday (4 posts, a teammate car or pushed box as traffic), time vs 3:00 | The real score |
+| 7 | 13:45, 25 min | Rear-camera back-out guard, only if it has landed (TASKS) and step 2 passed | Safe back-out instead of blind |
+| 8 | 14:10, 25 min | J44 1.5 m/s (nuts checked) | Friday max speed 1.2 -> 1.5? |
+| 9 | 14:35, 60 min | Event 2 race: J32 lane-filter daylight runs (4 runs) | Event 2 |
+| 10 | 15:35, 45 min | Event 3: J36 (c) clutter + J30 Hunter re-run, then 2 Evader matches (J29 line) | Event 3 |
+| 11 | 16:20 | Push every log; send the planner the SUMMARY lines | Friday decisions overnight |
+
+If short on time drop from the bottom of Event 3 first; never skip 3, 5, 6.
+
 ## J42b: Trader crab dodge on grass (~15 min, Johnny + a walker; desktop Claude 2026-12-10)
 
 What: the Friday Trader line with the crab dodge ON. The car should sidestep in crab (heading kept) past (1) a person

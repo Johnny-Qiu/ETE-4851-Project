@@ -40,6 +40,22 @@ class GameCore:
         self.camera_gate = None   # robot_perception.camera_gate.CameraGate, or None (off)
         self.camera_pending = []  # detections since the last observation
         self.pose = None          # (x, y, yaw) map <- base_link, for the camera gate
+        self.rear = None          # rear guard (2026-12-10): (receipt time, nearest rear-camera robot range m or None)
+        self.rear_max_age = 0.6   # older rear frames = no detector output (the Trader then reverses as today)
+
+    REAR_CLEAR_M = 99.0           # 'a fresh rear frame saw no robot' (JSON has no Infinity)
+
+    def set_rear(self, now, detections):
+        ranges = [float(d['range_m']) for d in detections or [] if isinstance(d, dict) and d.get('range_m') is not None
+                  and math.isfinite(float(d['range_m']))]
+        self.rear = (now, min(ranges) if ranges else self.REAR_CLEAR_M)
+
+    def rear_robot_m(self, now):
+        """Range from the rear camera to the nearest robot box (>= the gap behind our bumper: the camera sits at the
+        rear), REAR_CLEAR_M when the last fresh frame saw none, None when there is no fresh frame."""
+        if self.rear is None or not 0 <= now - self.rear[0] <= self.rear_max_age:
+            return None
+        return self.rear[1]
 
     def add_camera(self, detections):
         if self.camera_gate is not None:
@@ -144,6 +160,9 @@ class GameCore:
         tracks = self.tracks(now)
         obs = dict(start=self.start_time is not None, tracks=tracks, occupied_posts=self.occupied(tracks),
                    tags=self.tags(now), blocked_for=self.blocked_for(now), hit_confirmed=self.hit)
+        rear = self.rear_robot_m(now)
+        if rear is not None:
+            obs['rear_robot_m'] = round(rear, 3)
         if self.start_time is not None:
             # Same ROS-clock stamp the relative `seen` values are measured from (EVENTS.md); the event node uses it
             # instead of its own receipt time. Absent before the start, so other senders and old receivers are unaffected.
