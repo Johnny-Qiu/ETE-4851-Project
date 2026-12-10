@@ -16,7 +16,7 @@ base="${E4_BASE:-/opt/agv-lyrical/event4-trader}"
 if [ "${SKIP_BUILD:-0}" != 1 ]; then
   cd "$repo/ros2_ws"
   colcon --log-base "$base/colcon-log" build --build-base "$base/build" --install-base "$base/install" \
-    --packages-up-to robot_navigation robot_perception robot_hardware --symlink-install --event-handlers console_cohesion+
+    --packages-up-to robot_navigation robot_perception robot_hardware robot_bringup --symlink-install --event-handlers console_cohesion+
 fi
 source "$base/install/setup.bash"
 cd "$repo"

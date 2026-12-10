@@ -25,7 +25,7 @@ from std_msgs.msg import String
 from rosgraph_msgs.msg import Clock
 from tf2_ros import TransformBroadcaster
 from coppeliasim_zmqremoteapi_client import RemoteAPIClient
-from .bridge_math import image_bgr,finite_command,ranges_front_only,command_is_fresh,relative_imu_quaternion,referee_state,world_to_body,reflex_mount,reflex_limit
+from .bridge_math import image_bgr,finite_command,ranges_front_only,command_is_fresh,relative_imu_quaternion,referee_state,world_to_body,reflex_mount,reflex_limit,reflex_status
 from robot_description.geometry import sha256,load_mount
 from robot_description.camera_geometry import calibrate_simulator_image
 from .calibration import steps_due,profile
@@ -55,7 +55,7 @@ class Bridge(Node):
         # Optional base_node LiDAR safety reflex (2026-12-09, E4N traffic): the car's base_node clips /cmd_vel with
         # robot_hardware.safety.SafetyReflex (front corridor stop + Event 4 creep); the sim has no base_node, so
         # without this the native harness drives into robots the car would stop for. Same class, same thresholds.
-        self.reflex=None;self.safety_stop=False
+        self.reflex=None;self.safety_stop=False;self.safety_limited=None
         if self.get_parameter('safety_reflex').value:
             from robot_hardware.safety import SafetyReflex
             self.reflex=SafetyReflex(reflex_mount(mount),self.get_parameter('surface').value,creep_mps=float(self.get_parameter('safety_creep_mps').value))
@@ -155,7 +155,7 @@ class Bridge(Node):
         cmd=self.last_command
         if cmd and command_is_fresh(cmd[0],cmd[1],self.t,time.monotonic()):_,_,vx,vy,wz=cmd
         else:vx,vy,wz=0.,0.,0.
-        vx,self.safety_stop=reflex_limit(self.reflex,self.t,vx)
+        asked=vx;vx,self.safety_stop=reflex_limit(self.reflex,self.t,vx);self.safety_limited=abs(vx) if vx!=asked else None
         command=None
         if self.t-self.last_write>=1/self.cfg['geometry']['command_rate_hz']-1e-6 or (vx==0 and self.sent_vx!=0):
             command=dict(time=self.t,vx=vx,vy=vy,wz=wz,steer_mode=self.steer_mode);self.last_write=self.t;self.sent_vx=vx
@@ -194,12 +194,8 @@ class Bridge(Node):
             self.pubs['encoders'].publish(String(data=json.dumps({key:state[key] for key in ('time','frontEncoderCounts','rearEncoderCounts','frontEncoderVx','rearEncoderVx','encoderCountsPerMeter')})))
             joints=JointState();self.stamp(joints,state['time'],'base_link');joints.name=state['jointNames'];joints.position=state['jointPositions'];joints.velocity=state['jointVelocities'];self.pubs['joints'].publish(joints)
             data=state['status']
-            if self.reflex is not None:   # base_node's drive/status fields (goal_follower note_blocked reads them)
-                try:
-                    st=json.loads(data);st['safety_stop']=self.safety_stop
-                    st['clear_ahead']=round(self.reflex.clear_distance,2) if math.isfinite(self.reflex.clear_distance) else None
-                    data=json.dumps(st)
-                except (ValueError,TypeError):pass
+            if self.reflex is not None:   # base_node's drive/status JSON (goal_follower and game_core read it)
+                data=reflex_status(data,state['wheelVx'],self.safety_limited,self.safety_stop,self.reflex.clear_distance)
             status=String();status.data=data;self.pubs['status'].publish(status);self.last_state=state['time']
         truth=frame.get('truth')
         if self.truth and truth:

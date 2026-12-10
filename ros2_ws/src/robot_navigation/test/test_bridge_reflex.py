@@ -72,5 +72,28 @@ class BridgeReflex(unittest.TestCase):
         self.assertEqual(reflex_limit(r, 1.5, 1.), (0., True))       # stale scan (> 0.3 s): no forward motion
 
 
+class SimBlockedFor(unittest.TestCase):
+    """sim_game_inputs car_blocked_for: the bridge's drive/status JSON goes through the car's game_core unchanged."""
+
+    def test_status_json_has_base_node_fields(self):
+        from robot_navigation.bridge_math import reflex_status
+        st = json.loads(reflex_status('Armed', .31, None, False, math.inf))
+        self.assertEqual((st['reason'], st['safety_stop'], st['clear_ahead']), ('Armed', False, None))
+        st = json.loads(reflex_status('Armed', 0., 0., True, .04))
+        self.assertTrue(st['reason'].startswith('Safety'))      # goal_follower: blocked
+        self.assertEqual((st['safety_stop'], st['clear_ahead']), (True, .04))
+
+    def test_held_reflex_stop_becomes_blocked_for_over_5_s(self):
+        from robot_bringup.game_core import GameCore
+        from robot_navigation.bridge_math import reflex_status
+        core = GameCore([])
+        t = 100.
+        for i in range(140):                                     # 5.6 s of drive/status at 25 Hz, stopped
+            core.set_drive_status(t + i * .04, json.loads(reflex_status('Armed', 0., 0., True, .03)))
+        self.assertGreater(core.blocked_for(t + 139 * .04), 5.)   # the Trader re-orders its posts
+        core.set_drive_status(t + 6., json.loads(reflex_status('Armed', .2, None, False, 2.)))
+        self.assertEqual(core.blocked_for(t + 6.), 0.)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -30,7 +30,7 @@ class SimulationGameInputs(Node):
     def __init__(self):
         super().__init__('simulation_game_inputs')
         if not self.get_parameter('use_sim_time').value:raise RuntimeError('Simulation fixtures require use_sim_time=true')
-        for key,value in [('scenario_file',''),('geometry_file',''),('lidar_mount_file',''),('posts_file',''),('camera_geometry_file',''),('perception_mode','oracle')]:self.declare_parameter(key,value)
+        for key,value in [('scenario_file',''),('geometry_file',''),('lidar_mount_file',''),('posts_file',''),('camera_geometry_file',''),('perception_mode','oracle'),('car_blocked_for',False)]:self.declare_parameter(key,value)
         get=lambda name:self.get_parameter(name).value
         self.scenario=json.loads(Path(get('scenario_file')).read_text());self.role=self.scenario['role']
         self.occluders=[corners((c['x'],c['y'],c['yaw']),c['length_m'],c['width_m']) for c in self.scenario.get('covers',[])]
@@ -60,6 +60,15 @@ class SimulationGameInputs(Node):
         self.create_subscription(String,'/simulation/beep',self.beep,10)
         if self.friday:self.create_subscription(String,'/simulation/opponent_state',self.native_opponent,10)
         self.create_subscription(String,'/simulation/contacts',lambda m:setattr(self,'contacts',json.loads(m.data)['collision_steps']),10)
+        # car_blocked_for (2026-12-09, E4N with the bridge's base_node reflex): blocked_for exactly as the car's game_adapter
+        # computes it (robot_bringup.game_core: drive/status safety_stop held continuously, or a goal_follower no-progress
+        # abort), so the Trader re-orders after 5 s blocked as on the car. Off = 0 (as before).
+        self.blocked=None
+        if get('car_blocked_for'):
+            from robot_bringup.game_core import GameCore
+            self.blocked=GameCore([])
+            self.create_subscription(String,'drive/status',lambda m:self.blocked_status(m,self.blocked.set_drive_status),10)
+            self.create_subscription(String,'goal_follower/status',lambda m:self.blocked_status(m,self.blocked.set_follower_status),10)
         self.create_service(Trigger,'/game/start',self.start)
         self.create_service(Trigger,'/game/reset',self.reset)
         self.create_timer(.04,self.tick)
@@ -101,6 +110,10 @@ class SimulationGameInputs(Node):
         self.status=json.loads(msg.data)
         if self.role=='trader' and self.status.get('state')=='EXIT':self.exit_authorized=True
 
+    def blocked_status(self,msg,setter):
+        try:setter(self.now(),json.loads(msg.data))
+        except (ValueError,AttributeError):pass
+
     def start(self,request,response):
         if self.pose is None or time.monotonic()-self.pose_wall>.3:
             response.success=False;response.message='Waiting for fresh simulation pose';return response
@@ -110,6 +123,7 @@ class SimulationGameInputs(Node):
     def reset(self,request,response):
         self.ref_start=None;self.freeze_time=None;self.hit=False;self.pending=[];self.beep_records=[];self.visited=set();self.exit_authorized=False;self.out_of_bounds=False;self.opponent_shot=False;self.opponent_move_at=None
         self.friday=self.new_friday_referee();self.opponent_state=None;self.status={}
+        if self.blocked is not None:self.blocked.reset()
         self.referee.publish(String(data=json.dumps(dict(active=False))))
         response.success=True;response.message='Simulation referee reset';return response
 
@@ -160,7 +174,7 @@ class SimulationGameInputs(Node):
 
     def tick(self):
         now=self.now();started=self.ref_start is not None
-        data=dict(start=started,referee_start_s=self.ref_start,tracks=[],tags={},occupied_posts=[],blocked_for=0.,hit_confirmed=self.hit)
+        data=dict(start=started,referee_start_s=self.ref_start,tracks=[],tags={},occupied_posts=[],blocked_for=self.blocked.blocked_for(now) if self.blocked is not None and started else 0.,hit_confirmed=self.hit)
         target=self.opponent()
         if started and self.pose is not None and time.monotonic()-self.pose_wall<.3:
             elapsed=now-self.ref_start

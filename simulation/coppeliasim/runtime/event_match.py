@@ -127,7 +127,7 @@ def main():
     p.add_argument('--surface',choices=['grass','pavement'],default='grass');p.add_argument('--perception-mode',choices=['oracle','tracker'],default='oracle')
     p.add_argument('--tuning-file',required=True)
     p.add_argument('--controller',choices=['mppi','simple'],default='mppi')
-    p.add_argument('--base-safety-creep',type=float,default=None,metavar='MPS',help="base_node LiDAR safety reflex on the sim base with this safety_creep_mps (car Event 4: 0.10); omit = no reflex (sim default, as before)")
+    p.add_argument('--base-safety-creep',type=float,default=None,metavar='MPS',help="base_node LiDAR safety reflex on the sim base with this safety_creep_mps (car Event 4: 0.10), plus the car's game_core blocked_for in the game inputs; omit = neither (sim default, as before)")
     p.add_argument('--evader-profile',choices=['default','typical','strong_short','strong_tall'],default='default')
     p.add_argument('--friday',action='store_true',help='Use the Friday pinwheel field and independent Event 3 referee')
     p.add_argument('--tracker-param',action='append',default=[],metavar='NAME:=VALUE',help='extra tracker_node ROS parameter, e.g. max_range:=12.0 (repeatable)')
@@ -185,7 +185,7 @@ def main():
     rclpy.init();monitor=MatchMonitor(a.controller);match_end_t=None
     result=dict(success=False,scenario=scenario,truth_localization=True,perception_mode=a.perception_mode,forward_only=a.forward_only,align_deployment=a.align_deployment,
                 tag_source='oracle geometry gated by real front scan; not image detection',surface=a.surface,controller=a.controller,
-                base_safety=None if a.base_safety_creep is None else dict(reflex=True,creep_mps=a.base_safety_creep),
+                base_safety=None if a.base_safety_creep is None else dict(reflex=True,creep_mps=a.base_safety_creep,car_blocked_for=True),
                 evader_profile=a.evader_profile,friday=a.friday,camera_rendering=not a.friday,
                 tuning=json.loads(Path(a.tuning_file).read_text()) if a.controller=='mppi' else None,
                 scene_sha256=hashlib.sha256(scene.read_bytes()).hexdigest())
@@ -205,7 +205,7 @@ def main():
         if a.perception_mode=='tracker':
             launch(['ros2','run','robot_perception','tracker_node','--ros-args','-p','use_sim_time:=true','-p','frame:=map','-p',f'posts_file:={ROOT}/ros2_ws/src/robot_navigation/config/event_posts.json',*[x for p in a.tracker_param for x in ('-p',p)]],'tracker')
             result['tracker_params']=list(a.tracker_param)
-        launch([sys.executable,'-m','robot_navigation.sim_game_inputs','--ros-args','-p','use_sim_time:=true','-p',f'scenario_file:={scenario_file}','-p',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json','-p',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json','-p',f'camera_geometry_file:={ROOT}/johnny/config/camera_geometry.json','-p',f'posts_file:={ROOT}/ros2_ws/src/robot_navigation/config/event_posts.json','-p',f'perception_mode:={a.perception_mode}'],'inputs')
+        launch([sys.executable,'-m','robot_navigation.sim_game_inputs','--ros-args','-p','use_sim_time:=true','-p',f'scenario_file:={scenario_file}','-p',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json','-p',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json','-p',f'camera_geometry_file:={ROOT}/johnny/config/camera_geometry.json','-p',f'posts_file:={ROOT}/ros2_ws/src/robot_navigation/config/event_posts.json','-p',f'perception_mode:={a.perception_mode}',*([] if a.base_safety_creep is None else ['-p','car_blocked_for:=true'])],'inputs')
         launched=time.monotonic()
         nav=launch(['ros2','launch','robot_navigation','events.launch.py',f'geometry_file:={ROOT}/johnny/config/robot_geometry.json',f'geofence_map_file:={geofence_map}',f'exit_map_file:={exit_map}',f'role:={scenario["role"]}',f'surface:={a.surface}',f'tuning_file:={Path(a.tuning_file).resolve()}',f'forward_only:={str(a.forward_only).lower()}',f'align_deployment:={str(a.align_deployment).lower()}',f'controller:={a.controller}',*([f'trader_block_layout:={scenario["trader_block_layout"]}'] if scenario.get('trader_block_layout') else []),*nav_options],'events')
         try:
