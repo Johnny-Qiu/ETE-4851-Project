@@ -1,0 +1,16 @@
+=== thu1b_line_s20261204
+trader_01
+   own_traffic t_ref= 120.7- 122.3 steps= 60 us=(7.00,9.23,yaw 177) v=-0.42 state~GO_TO_POST/DEPART_PULL we-toward-it -0.35 | T1 toward-us +0.48 dist 0.39
+trader_06
+   struck   
+   t_ref= 121.7- 122.3 steps= 32 us=(9.05,7.34,yaw -44) v=-0.00 state~YIELD/DEPART_PULL we-toward-it -0.00 | T1 toward-us +0.27 dist 0.38
+trader_07
+   own_traffic t_ref= 119.8- 120.7 steps= 42 us=(-9.24,6.48,yaw -103) v=-0.29 state~GO_TO_POST/DEPART_ALIGN we-toward-it -0.26 | T1 toward-us +0.43 dist 0.41
+   own_traffic t_ref= 125.3- 125.6 steps= 15 us=(-8.86,9.23,yaw -141) v=-0.32 state~EXIT/GO_TO_POST we-toward-it -0.32 | T1 toward-us +0.32 dist 0.39
+
+=== thu1b_novars_s20261204
+trader_01
+   own_traffic t_ref= 120.6- 120.7 steps=  6 us=(6.75,9.19,yaw 176) v=-0.01 state~GO_TO_POST/DEPART_ALIGN we-toward-it -0.00 | T1 toward-us +0.22 dist 0.28
+trader_07
+   own_traffic t_ref= 119.6- 120.3 steps= 34 us=(-9.21,6.36,yaw -104) v=-0.15 state~GO_TO_POST/DEPART_ALIGN we-toward-it -0.13 | T1 toward-us +0.40 dist 0.43
+

@@ -1,0 +1,25 @@
+# 2026-12-10 Thursday row: native E4N check of the Friday Trader line (James's desktop)
+
+Friday line: `TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1`, controller simple, crab off. E4N: `E4N_THROTTLE_FLOOR=1 E4N_SAFETY_REFLEX=1 E4N_CONTINUE_ON_CONTACT=1 E4N_FLOOR_MPS=0.15`, plus `E4N_GEOMETRY_FILE=simulation/coppeliasim/config/robot_geometry_scene_3d19249.json` (the scene's 15.84 deg lock; see SHARED_NOTES 12:55). Command: `trader_traffic.py --controller simple --no-base-safety --traffic <mode> --seed <s> --n <n>`. Reports: `thu_report.py` writes `summary.txt` in each folder (one JSON row per heat, then totals).
+
+`result.trader_env` in every heat is the TRADER_* environment of the live event_runner. Arm A shows `{"TRADER_EXIT_BY": "180", "TRADER_BLOCKED_CLOSE": "0.1"}`; arm B shows `{}`.
+
+## Step 1: 2 rivals (rival + counter), seed 20261204, n=10, with vs without the two TRADER_ vars
+
+| | A: Friday line (EXIT_BY 180 + BLOCKED_CLOSE 0.1) | B: same, no TRADER_ vars |
+|---|---|---|
+| Trades (whole heat) | 27/40 (3 in 7 heats, 2 in 3) | 40/40 |
+| Trades by 180 s | 27/40 | 30/40 (3 in every heat; the 4th at about 200 s) |
+| Exited | 9/10 (heat 01 stuck, see below) | 10/10 |
+| DONE by 180 s | **8/10** (134.0 / 177.2 / 180.4 s min/med/max; heat 02 180.4) | **0/10** (224.2-231.5 s) |
+| Contact heats | 3: 01 own_traffic 60, 06 struck 32, 07 own_traffic 57 | 2: 01 own_traffic 6, 07 own_traffic 34 |
+| Beep gaps | min 0.047, median 0.055 m | min 0.044, median 0.057 m |
+
+- **Contacts.** Every episode is the scripted counter-trader (T1) driving into us at +0.22 to +0.48 m/s while we back out of a post (DEPART_PULL or DEPART_ALIGN) or wait. Our own motion is 0 or away from it. That is the overnight harness artifact (scripted traffic never reacts). C12 labels it `own_traffic` because our |v| > 0.05 while reversing. Details: `step1_episodes.txt`.
+- **A, heat 01: FAILURE, stuck in EXIT** (`fail_exit_stuck_thu1b_h01/`).
+  - exit_by fired at 146.5 s at post_2's prestage with the car facing the post. The exit goal was behind it.
+  - The forward-only goal_follower drove nose-in to the post, and the LiDAR reflex held it there.
+  - The follower then logged "no progress for 10 s" and resent the same goal until the 600 s wall limit.
+  - Result: 2 trades and no exit.
+- **A, heats 06 and 07: early exit.** exit_by sent the car to EXIT at 125.8 and 123.2 s after 2 trades and finished at 134-137 s, leaving about 45 s unused. Its estimate (`too_late`: drive at 0.7 x speed + 18 s trade + exit) judged the next post too far.
+- **Reading.** Without the vars the car always finishes 44-52 s late (about 226 s) with 3 trades on the 180 s clock. With them it exits on time in 8/10 heats with 2-3 trades. Remaining risks are the EXIT dead-end (1/10) and an early exit (2/10).

@@ -4221,3 +4221,19 @@ The line under test is the Friday Trader line `TRADER_EXIT_BY=180 TRADER_BLOCKED
   - The planner decides the fix (for example, exit_by picking the exit only from a pose that can drive to it, or a reverse-out in EXIT). I did not change the Trader.
 - Known harness gap that does not change this failure: the C10 `Event4Base` path does not feed `blocked_for` to sim_game_inputs (only the james bridge reflex path does), so the Trader never sees `blocked_for > 0` in these E4N runs. blocked_close's creep trigger (`o.blocked_for>0`) therefore cannot fire in E4N; its `BLOCKED_CLOSE_S` backstop can.
 - Step (1) continues (the same seed, 10 heats with the vars, then 10 without).
+
+## 2026-12-10 14:05 - James Thursday row step (1): 2 rivals, Friday line vs no TRADER_ vars (s20261204, n=10 each)
+
+Details: `johnny/test_logs/2026-12-10_e4n_thursday/README.md`.
+
+- **A: Friday line (TRADER_EXIT_BY=180 + TRADER_BLOCKED_CLOSE=0.1).**
+  - 27/40 trades, 9/10 exited, **8/10 DONE by 180 s** (median 177.2).
+  - 3 contact heats, all the scripted counter-trader driving into us while we back out of a post. That is a harness artifact; C12 labels it own_traffic because we are reversing.
+  - Failures:
+    - heat 01: EXIT stuck nose-in at post_2 (see 12:55).
+    - heats 06 and 07: exit_by exits at about 124 s with only 2 trades, about 45 s unused. Its estimate looks too pessimistic at the 0.15 floor.
+- **B: no TRADER_ vars.**
+  - 40/40 trades, but **0/10 DONE by 180 s** (224-232 s), 3 trades by 180 s in every heat.
+  - 2 contact heats, same class as A.
+- **Takeaway.** exit_by is what makes the heat end on time. The cost is the EXIT dead-end (1/10) and early exits (2/10). The planner decides the follow-up; I made no Trader change.
+- **Next:** step (2), 1 rival n=6, launching now.
