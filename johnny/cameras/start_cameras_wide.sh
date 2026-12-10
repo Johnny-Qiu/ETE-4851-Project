@@ -11,7 +11,7 @@
 # EXPOSURE is in 100 us units (100 = 10 ms; 50 = 5 ms, less motion blur) or "auto".
 HERE=$(cd "$(dirname "$0")" && pwd)
 WIDTH=${WIDTH:-1280}; HEIGHT=${HEIGHT:-720}; FPS=${FPS:-30}; SCALE=${SCALE:-2}
-ROTATE=${ROTATE:-180}   # both cameras are mounted upside down; ROTATE=0 for the raw orientation
+ROTATE=${ROTATE:-0}   # both cameras mounted UPRIGHT since 2026-12-10 (final mount); ROTATE=180 for the old upside-down mount
 EXPOSURE=${EXPOSURE:-100}; GAIN=${GAIN:-30}; BRIGHTNESS=${BRIGHTNESS:-128}
 if [ "$EXPOSURE" != auto ] && [ "$EXPOSURE" -gt 330 ] 2>/dev/null; then
   echo "EXPOSURE=$EXPOSURE is longer than one 30 fps frame; capping at 330 (33 ms)"; EXPOSURE=330
