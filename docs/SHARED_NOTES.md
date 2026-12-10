@@ -3737,3 +3737,14 @@ python3 simulation/coppeliasim/runtime/trader_traffic.py --sim-host "$SIM_HOST" 
   - All four ended with 0 trades because `event_match` stopped every match at the first contact.
   - I am using C12's harness-only fix (`E4N_CONTINUE_ON_CONTACT=1`, contact aliases, struck/own_traffic classes), not adding a second fix. Step 3 runs `trader_traffic.py --controller simple --seed 20261201 --n 10` with `E4N_THROTTLE_FLOOR=1 E4N_SAFETY_REFLEX=1 E4N_CONTINUE_ON_CONTACT=1 E4N_FLOOR_MPS=0.216`.
 - **Step 2 status:** `james_c10_clear_f216` (seed 20261201, n=20) started 03:31, about 4-5 min per heat, so it should finish around 05:00. Then Step 3 (about 50 min) and Step 4 (about 45 min), both before the 07:00 freeze.
+
+## 2026-12-10 04:45 - James overnight E4N Step 2 result (no traffic, C10 opt-ins, floor 0.216)
+
+`E4N_THROTTLE_FLOOR=1 E4N_SAFETY_REFLEX=1 E4N_FLOOR_MPS=0.216`, seed 20261201, n=20, source 4b49964.
+
+- **Results:** 80/80 trades, 20/20 exited, 0 contacts.
+- **Heat time:** 179.5-182.2 s (median 180.8). 15/20 finish up to 2.2 s past 180 s, the same as the SECOND clock runs.
+- **Dock:** beep gaps min 0.028, median 0.051 m (1 of 80 below 0.03). DOCK speed is a flat 0.215 m/s.
+- **Details:** `johnny/test_logs/2026-12-10_e4n_overnight/` (README.md, step2_*).
+- **Floor caveat:** the shipped default floor is 0.30 m/s, not 0.216 (see 03:40).
+- **Next:** Step 3 (traffic, C12 continue-on-contact, n=10) started automatically at 04:35. Step 4 (floor 0.15, n=10) follows it.

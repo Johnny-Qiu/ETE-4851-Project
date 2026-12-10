@@ -1,0 +1,24 @@
+trader_01_seed20261201 trades 4 outcome exited; visited=4; score=pending_penalty contacts 0 time 181.82000000000002 gaps [0.051, 0.053, 0.05, 0.053] classes None floor 0.216
+trader_02_seed20261201 trades 4 outcome exited; visited=4; score=pending_penalty contacts 0 time 179.70000000000002 gaps [0.052, 0.05, 0.054, 0.046] classes None floor 0.216
+trader_03_seed20261201 trades 4 outcome exited; visited=4; score=pending_penalty contacts 0 time 180.3 gaps [0.039, 0.053, 0.055, 0.058] classes None floor 0.216
+trader_04_seed20261201 trades 4 outcome exited; visited=4; score=pending_penalty contacts 0 time 179.52 gaps [0.054, 0.042, 0.051, 0.041] classes None floor 0.216
+trader_05_seed20261201 trades 4 outcome exited; visited=4; score=pending_penalty contacts 0 time 179.8 gaps [0.06, 0.054, 0.061, 0.051] classes None floor 0.216
+trader_06_seed20261201 trades 4 outcome exited; visited=4; score=pending_penalty contacts 0 time 181.0 gaps [0.044, 0.057, 0.044, 0.051] classes None floor 0.216
+trader_07_seed20261201 trades 4 outcome exited; visited=4; score=pending_penalty contacts 0 time 181.66 gaps [0.057, 0.053, 0.05, 0.058] classes None floor 0.216
+trader_08_seed20261201 trades 4 outcome exited; visited=4; score=pending_penalty contacts 0 time 180.44 gaps [0.045, 0.049, 0.05, 0.043] classes None floor 0.216
+trader_09_seed20261201 trades 4 outcome exited; visited=4; score=pending_penalty contacts 0 time 180.04 gaps [0.052, 0.057, 0.055, 0.044] classes None floor 0.216
+trader_10_seed20261201 trades 4 outcome exited; visited=4; score=pending_penalty contacts 0 time 181.48 gaps [0.057, 0.047, 0.056, 0.04] classes None floor 0.216
+trader_11_seed20261201 trades 4 outcome exited; visited=4; score=pending_penalty contacts 0 time 180.32 gaps [0.057, 0.048, 0.057, 0.044] classes None floor 0.216
+trader_12_seed20261201 trades 4 outcome exited; visited=4; score=pending_penalty contacts 0 time 180.70000000000002 gaps [0.053, 0.047, 0.053, 0.061] classes None floor 0.216
+trader_13_seed20261201 trades 4 outcome exited; visited=4; score=pending_penalty contacts 0 time 181.8 gaps [0.049, 0.047, 0.044, 0.028] classes None floor 0.216
+trader_14_seed20261201 trades 4 outcome exited; visited=4; score=pending_penalty contacts 0 time 181.12 gaps [0.037, 0.051, 0.057, 0.055] classes None floor 0.216
+trader_15_seed20261201 trades 4 outcome exited; visited=4; score=pending_penalty contacts 0 time 179.92000000000002 gaps [0.037, 0.054, 0.049, 0.06] classes None floor 0.216
+trader_16_seed20261201 trades 4 outcome exited; visited=4; score=pending_penalty contacts 0 time 180.50000000000003 gaps [0.05, 0.055, 0.057, 0.042] classes None floor 0.216
+trader_17_seed20261201 trades 4 outcome exited; visited=4; score=pending_penalty contacts 0 time 181.04 gaps [0.053, 0.057, 0.049, 0.038] classes None floor 0.216
+trader_18_seed20261201 trades 4 outcome exited; visited=4; score=pending_penalty contacts 0 time 181.88 gaps [0.039, 0.044, 0.052, 0.046] classes None floor 0.216
+trader_19_seed20261201 trades 4 outcome exited; visited=4; score=pending_penalty contacts 0 time 182.22 gaps [0.058, 0.053, 0.05, 0.046] classes None floor 0.216
+trader_20_seed20261201 trades 4 outcome exited; visited=4; score=pending_penalty contacts 0 time 180.88 gaps [0.058, 0.041, 0.054, 0.045] classes None floor 0.216
+N 20 trades 80 / 80 4-trade heats 20 exited 20 contact heats 0
+time_used_s min/median/max 179.5 180.8 182.2 over 180: 15
+beep gaps n 80 min 0.028 median 0.051 max 0.061 <0.03: 1
+dock mean speed min/max 0.214 0.215
