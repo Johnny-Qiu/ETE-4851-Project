@@ -3552,3 +3552,47 @@ Same tracker params, `clutter_filter:=false`, seeds 1-3 x 17/30 cm (simq 1209-22
 ## 2026-12-09 23:35 - Is the camera worth it for our Hunter? (match2d, desktop Claude)
 
 200 paired seeds (9000-9199), LiDAR 12 m, pinwheel blocks, our Evader logic (typical profile), **tall** Evader (shows over the cover) arm added: cameras off 91/200 wins, cam12 91/200, cam8 91/200: 0 gained, 0 lost, p = 1.0 (typical Evader the same: 91 / 91 / 86 of 190). **No camera track is ever added in any of the 600 runs** (gate counts: lidar 1003, open_dropped 1113, occluded 46, hidden 0): at 1 Hz per camera, 12 m, 20 % misses, the Hunter rarely keeps an Evader hiding behind a block in view long enough for CameraGate's confirmation. So the pass bar (p < 0.05 better) is not met: **no camera_gate:=true for the Friday Hunter on this evidence** (it is also harmless in the sim). Not run: the scripted strong_hybrid Evader (match2d has strong_hybrid only as an opponent Hunter; the 'tall' arm is our Evader with evader_tall). Code: cherry-picked hollerith's 9c9575a (MatchConfig.hunter_cameras, default off); bench + results in johnny/test_logs/2026-12-09_hunter_cam/.
+
+## 2026-12-10 02:00 — Friday dock fix: (c) grass throttle floor 0.21 wins; (a) creep 0.30 is out; heat time is the cost (trader2d, desktop Claude)
+
+**Problem (found 00:10):** TRADER_MIN_REQUEST=0.30 with car.launch `safety_creep_mps:=0.10` stops every dock 0.13-0.16 m
+short of the 0.03-0.07 m beep window. base_node's reflex creeps only requests <= creep_mps (robot_hardware/safety.py:95);
+MIN_REQUEST lifts the 0.08 dock request to 0.30. trader2d `fri` + 0.30: stuck in DOCK until the timeout, 0 trades.
+
+**Options benched.** trader2d realcar `fri` + wait_clear 3.0 (the Friday default), fri traffic s0-39 + s100-139, plus no
+traffic on s200-239; simq 1209-224043.
+- **(a):** creep 0.30 + MIN_REQUEST 0.30.
+- **(c):** no MIN_REQUEST and a grass throttle floor. The dock asks 0.08, the reflex creeps it, and the car moves at the
+  floor speed. Floor speeds tested: J35 measured ~0.15 m/s at 20.8 %; 0.216 = the old sim model; 0.30 = a fast-surface
+  worst case.
+- `_pb1` = predictive beep (default off, not landed).
+- Stop gap = the closest back-wall gap during the beep.
+
+Traffic, 80 runs per arm:
+
+| Arm | Dock stop gap: median / min | Docks < 0.035 m (of ~320) | 4 trades (end) | 4 trades by 180 s | Struck runs | Median time |
+|---|---|---|---|---|---|---|
+| (a) creep 0.30 | 0.028 / 0.018 | 245 | 79 | 78 | 58 | 186 s |
+| **(c) floor 0.15 m/s (0.21 on grass, J35)** | **0.054 / 0.049** | **0** | **80** | **0** (3/run) | **11** | 222 s |
+| (c) floor 0.216 | 0.043 / 0.035 | 0 | 80 | 36 | 30 | 200 s |
+| (c) floor 0.30 | 0.028 / 0.018 | 236 | 78 | 77 | 60 | 187 s |
+| (c) floor 0.30 + predictive beep 0.01 s | 0.058 / 0.027 | 11 (39 > 0.07) | 78 | 78 | 65 | 186 s |
+
+No traffic: every (c) arm and (a) got 4/4 trades by 180 s in all 40 runs. Stop gaps were the same as with traffic:
+- (a) 0.028 / 0.019 (123 of 160 docks < 0.035 m);
+- floor 0.15: 0.053 / 0.049 (0);
+- floor 0.216: 0.042 / 0.035 (0).
+
+**Conclusions:**
+- **(a) is out.** Most docks end at ~2-3 cm, James's contact case. Its creep also lets 0.30 requests through to 0.00 m from
+  rivals.
+- **(c) with 0.21 on grass (87253bc, already live) is right for the dock:** every beep at 0.049-0.07 m, no contacts.
+- **The cost is time, and it is the car's, not (c)'s:**
+  - J35 shows the real car makes ~0.15 m/s at the 20.8 % floor whatever the request (0.30 under MIN_REQUEST too).
+  - With traffic waits, the 4th trade then lands after 180 s in this model (3 trades by 180 s in 80/80).
+  - Faster slow-moves (floor 0.216 or more) get the 4th trade sooner, but the beep gaps shrink: at 0.30 they need the
+    predictive beep, and that bench still leaves 4 docks < 0.03 m.
+  - Hold 0.21 for the dock; the heat time is a separate question for the planner (e.g. a DOCK-only floor of 0.21 with
+    faster non-dock slow moves).
+- The bench measures the beep gap from the true pose. The real tag noise is not modelled.
+- Car check: J45 (TASKS).
