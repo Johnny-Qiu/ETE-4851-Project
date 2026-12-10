@@ -1,0 +1,15 @@
+# Hunter cameras (match2d hunter_cameras via camera_gate), 200 paired seeds 9000-9199, LiDAR 12 m
+
+    python bench.py simulation/match2d OUT 9000 200 off,cam12,cam8 tall 12
+
+## tall Evader (this run, tall_9000.jsonl)
+('tall', 12.0) n=200 off wins 91
+  cam12: wins 91/200  gained 0 lost 0  p=1.000  mean time to win (both won) 82.4 vs off 82.4  cam tracks 0
+  cam8: wins 91/200  gained 0 lost 0  p=1.000  mean time to win (both won) 82.4 vs off 82.4  cam tracks 0
+
+## typical Evader (earlier partial run, typical_9000.jsonl)
+('typical', 12.0) n=200 off wins 91
+  cam12: wins 91/200  gained 0 lost 0  p=1.000  mean time to win (both won) 82.5 vs off 82.5  cam tracks 0
+  cam8: wins 86/190  gained 0 lost 0  p=1.000  mean time to win (both won) 82.3 vs off 82.3  cam tracks 0
+
+Camera-gate counts over the tall cam12 runs: lidar 1003, open_dropped 1113, occluded 46, hidden 0 -> 0 camera tracks in all 600 runs (gate needs confirm_s of repeated occluded detections; at 1 Hz per camera, 12 m, 20 % misses the Hunter almost never keeps a hidden Evader in view long enough).
