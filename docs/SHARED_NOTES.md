@@ -4195,3 +4195,29 @@ crosses our path without reacting (half straight, a quarter curving, a quarter s
 - The commit says 3 config-coupled unit tests fail until pinned: reginald to pin them.
 - Crab dodge return to path (Johnny 10:45): today it uses LiDAR tracks only (~250 deg view keeps the rival beside/behind us), not the rear camera. The rear camera could confirm "clear to return" once J41 shows the rear detector works; not needed for the gate.
 
+
+## 2026-12-10 13:40 - James Thursday row (desktop Claude, sim owner): TRADER_ vars proven in E4N; harness fixes; FAILURE: exit_by EXIT stuck nose-in at a post
+
+The line under test is the Friday Trader line `TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1`, simple controller, crab off, with `E4N_THROTTLE_FLOOR=1 E4N_SAFETY_REFLEX=1 E4N_CONTINUE_ON_CONTACT=1 E4N_FLOOR_MPS=0.15`. E4N runs `events.launch.py`, not `events_car`, but it starts the same event_runner/Trader and goal_follower.
+
+- **Proof that the TRADER_ vars arrive:**
+  - The Trader logs neither setting. So `event_match` now writes `result.trader_env`, read from the live `event_runner` process via `/proc/<pid>/environ` (`trader_env_probe.py` + test, 7387e62).
+  - Heat thu1b_line 01 shows `{"1162": {"TRADER_EXIT_BY": "180", "TRADER_BLOCKED_CLOSE": "0.1"}}`.
+  - Behaviour agrees: exit_by fired at 146.5 s with 2 trades, skipping post_2 and post_4.
+  - No harness change was needed for passing them through: env is inherited along event_match → ros2 launch → node.
+- **Harness fix 1 (4983b04):** b067093 changed `johnny/config/robot_geometry.json` (steering lock 15.84 → 17.42, the unmeasured guess). The bridge then refuses the 3d19249 scene ("geometry_file differs from the built scene"), so **every E4N heat on johnny/dev since 02:33 dies at launch with "No fresh truth pose"**. I added `E4N_GEOMETRY_FILE` (default unchanged) and pinned `simulation/coppeliasim/config/robot_geometry_scene_3d19249.json`, which is the scene's geometry and matches the planner's "plan at 15.84 until measured". I did not rebuild the scene; a scene rebuild belongs to the planner once the lock is measured.
+- **Harness fix 2 (7387e62):** `trader_traffic.py --traffic both|one|parked` (default `both` = the old 2 rivals).
+  - `one` = the rival on even heats and the counter on odd heats.
+  - `parked` = one robot docked in post_(i%4+1) for the whole heat.
+- **FAILURE (Trader + follower, not harness), heat thu1b_line_s20261204 01, traffic seed 20261204:**
+  - At 146.5 s exit_by switched to EXIT while the car was at post_2's prestage (-9.2, 9.1), facing the post (yaw about -37 deg).
+  - The exit goal is (-15.54, 7.91, 180 deg), i.e. behind the car.
+  - The forward-only goal_follower drove at 0.5-0.85 m/s toward the post and stopped nose-in at (-8.27, 7.91, -40 deg). From 149 s the LiDAR reflex (same `SafetyReflex`, creep 0.10, as base_node) holds every forward request (`safety_stop` true) while the follower asks for 1.3 m/s with a left turn.
+  - The goal_follower logs "ABORTED: no progress for 10 s" and gets the same goal again, repeating until the 600 s wall limit. **No exit, 2 trades.**
+  - Neither the follower nor the Trader backs up in EXIT. The Trader's `blocked_for` is not consulted in EXIT, and the follower has no reverse recovery.
+  - **On the car this is the same code and the same reflex, so it would also sit there until the heat ends.**
+  - Trace: `johnny/test_logs/2026-12-10_e4n_thursday/fail_exit_stuck_thu1b_h01/` (transitions, exit_motion, exit_commands, events_goals).
+  - The same heat had 60 own_traffic contact steps at about 121 s, right after leaving post_1. That episode is not classified yet.
+  - The planner decides the fix (for example, exit_by picking the exit only from a pose that can drive to it, or a reverse-out in EXIT). I did not change the Trader.
+- Known harness gap that does not change this failure: the C10 `Event4Base` path does not feed `blocked_for` to sim_game_inputs (only the james bridge reflex path does), so the Trader never sees `blocked_for > 0` in these E4N runs. blocked_close's creep trigger (`o.blocked_for>0`) therefore cannot fire in E4N; its `BLOCKED_CLOSE_S` backstop can.
+- Step (1) continues (the same seed, 10 heats with the vars, then 10 without).
