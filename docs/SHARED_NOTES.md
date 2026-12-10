@@ -4019,3 +4019,36 @@ crosses our path without reacting (half straight, a quarter curving, a quarter s
 - So, per the planner's rule (stuck costs a heat, a touch is a DQ): the guard holds while a robot is within 0.6 m behind and never reverses toward it. A hold ends only after 1.2 s of clear rear.
 - TRADER_REAR_HOLD_S (any value > 0) switches it on; default off. TRADER_REAR_MIN_GAP_M is gone.
 - Cross case (v2 bench): 0/20 touching vs 20/20 off, +3 s. Traffic: no change. On the Friday line only if J41 shows the rear detector working on the Pi.
+## 2026-12-10 12:50 - Exit-by no-finish fix (5261dd2), follower recoveries stay off, time-budget cuts (Claude Code desktop)
+**Exit by 3:00 is on the Friday Trader line** (planner 10:00; johnny/dev 54ab74b): the card's 'Exit by 3:00' setting is on by default; the runbook, FRIDAY_CARD T3 and the kill switch match it.
+
+**No-finish fix (johnny/dev 5261dd2): the car must run >= 5261dd2 with TRADER_EXIT_BY=180.**
+- Bug: the exit decision could fire at a post's opening while the car faced in. EXIT aims at the boundary behind it, the forward-only follower drove into the post walls, and the reflex held it.
+  - trader2d fri_real + TRADER_PRESTAGE=1.5, seed 12: decided at post_1 staging at 146.6 s, parked 300 s, timeout. blocked_detour frees it at 208 s; backup does not.
+- Fix: decide only while > 2.5 m from the next opening (EXIT_BY_COMMIT_M). Inside that, the trade is finished and the exit follows the departure, which turns away from the post.
+  - Seed 12 now exits at 179.2 s with 3 trades (prestage 1.5), or 148.6 s with 2 trades (prestage 2.0).
+  - New test; 125 Trader tests pass. test_trader_departure steering-bound test fails on cd1f80a without this change.
+
+**Follower recoveries (planner 09:40): keep blocked_detour / blocked_backup OFF.**
+- Setup: simq 1210-093831; fri_real (df6da15 realism) + wait_clear 3.0 + close-early, traffic s0-39 + s100-139, blocks not told to the Trader. Data: johnny/test_logs/2026-12-10_follower_recovery/, sim/event3 3e4e1f3.
+
+| Layout | Arm | 4 trades + exit | Timeouts | Runs with a stall > 15 s (not WAIT_POST) | Routed / struck runs |
+|---|---|---|---|---|---|
+| proposal | line | 80/80 | 0 | 0 | 18 / 40 |
+| proposal | detour 2.0 | 79/80 | 0 | 1 (s129, 47.6 s) | 20 / 40 |
+| proposal | backup 3.0 | 80/80 | 0 | 0 | 18 / 40 |
+| proposal@in2 | line | 79/80 | 1 | 1 (s7, 0 trades, same in every arm) | 15 / 44 |
+| proposal@in2 | detour 2.0 | 77/80 | 3 | 3 | 16 / 43 |
+| proposal@in2 | backup 3.0 | 78/80 | 2 | 1 | 14 / 43 |
+
+- Neither recovery cuts stalls; detour adds them. 4 trades by 180 s: 1/80 in every arm (median heat 214 s with realism).
+
+**Time-budget cuts (planner 09:00 (2); simq 1210-094456, fri_real + exit180, 80 seeds; johnny/test_logs/2026-12-10_heat_budget/summary_cuts.txt):**
+- exit180: 80/80 exit by 180 s, median 164.3 s.
+  - Trades at exit: 53 heats x3, 24 x2, 3 x1.
+  - With realism, waits are longer: wait_post mean 34.5 s, 41.7 s in the 1-2-trade heats.
+- The rest of the budget sits in levers already rejected: speed (R1, 1.5 m/s), slow-move floor (R1), wait length (12-09, 12-10). Driving already averages 0.84-0.96 m/s at the 1.0 cap; the only slow band is the 0.5 m/s run-in from prestage (~4.4 s per leg).
+- Two no-speed cuts tested:
+  - **TRADER_EXIT_DEPART** (patch only, not landed): decide the exit at UNDOCK_STOP so the last departure turns toward the exit. -0.9 s, identical contacts. Too small to add.
+  - **TRADER_PRESTAGE=1.5** (env already in the code): -0.7 s; struck runs 41 -> 23 (24 seeds better / 6 worse, p ~0.001); routed 18 -> 11; 1 timeout = the seed-12 bug above.
+    - Paired rerun on 5261dd2 is running (simq 1210-124532). Planner bar: struck ~40 % down with 0 timeouts -> propose it for the Friday line.

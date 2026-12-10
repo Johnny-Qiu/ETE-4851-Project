@@ -1,6 +1,7 @@
 """exit_by (TRADER_EXIT_BY, default off): before the next post, skip the rest and exit when one more trade plus the exit
 would end after the heat (Event 4 = 3:00; the car's Trader had no time limit and kept docking)."""
 import json
+import math
 import os
 from pathlib import Path
 import unittest
@@ -39,6 +40,14 @@ class ExitBy(unittest.TestCase):
         self.assertEqual(c.late_skips, 2)
         self.assertEqual(c.skipped, {POSTS[0]['id'], POSTS[1]['id']})
         self.assertFalse(out.geofence)
+
+    def test_near_the_opening_the_trade_is_finished(self):
+        c = self.core(180.)
+        ox, oy = POSTS[0]['opening']; nx, ny = POSTS[0]['outward']
+        pose = (ox + 1.5 * nx, oy + 1.5 * ny, math.atan2(-ny, -nx))     # 1.5 m out, facing in: an EXIT from here stalls
+        self.assertTrue(c.too_late(Observation(175., pose)))
+        self.assertNotEqual(c.tick(Observation(175., pose)).state, 'EXIT')
+        self.assertEqual(c.order[0], POSTS[0]['id'])
 
     def test_off_never_skips(self):
         c = self.core(None)
