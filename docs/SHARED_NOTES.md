@@ -3668,3 +3668,33 @@ Johnny re-stated these at 04:40 (some were lost in a cleared chat). Each one wit
 6. **No people in the 100 x 100 ft field during play.** Walkers in J42b etc. are only stand-ins for robots; people outside the field are ignored by the boundary filter.
 7. **Trader heats: at most 3 robots (2 incl. us with a lucky draw).** trader2d / E4N traffic = 2 scripted rivals + us = the worst case; results with 1 rival will be at least as good.
 
+## 2026-12-10 - Friday card + crab dodge review of 247aa6e: not ready to run ON (Claude Code, laptop T2)
+
+**Card:** `docs/FRIDAY_CARD.md`. Nine open decisions are listed at its end.
+
+**What is right:** every default is off (events_car, events, nav2_initial, goal_follower, event_runner, car.launch, base_node).
+`linear.y` is dropped twice without the arguments: event_runner rejects it without `allow_crab_nav`, base_node ignores it without `allow_crab`.
+
+**Faults, most important first** (scripts + output: `johnny/test_logs/2026-12-10_crab_dodge_review/`; no car code changed):
+1. **The dodge almost never starts after the first post.** goal_follower restarts its heat clock after 10 s without driving to a goal
+   (`accepted()`). Every dock takes longer than that, so the 20 s start gate applies again on each leg. trader2d, traffic, seeds 1, 9, 11,
+   14, 24: the clock restarts 4-5 times per heat. With the bench's clock a dodge starts in 4 of 5 heats, at 108-110 s. With the car's
+   clock, in 0 of 5. So the v5 bench does not describe the car. The planner's 5 s latch uses the same clock and would outlive a restart.
+2. **Grass clutter can start it.** J36 recording (car still, empty field, 5-90 s, 925 scans), as if driving at 1 m/s: a dodge would start in
+   17-32 % of scans for goals 0 to 20 deg right, 4 % at 30 deg right, 0 % to the left. With ClutterFilter: 0 % everywhere, but the filter was tuned
+   on this recording. The Trader line runs without the filter. "Oncoming" needs only 0.05 m/s. No driving recording exists.
+3. **It can fail to end.** The sidestep counts as done within 0.08 m of its target. With the heading held 10 deg off the goal line, the
+   offset settles just outside that: the dodge stayed in OUT for the whole 14 s test, past the goal. There is no time limit and no heading check at the start.
+   The test has no posts, blocks or reflex, which can end it earlier.
+4. **Only one of the two arguments given:** with `trader_crab_dodge` but no `allow_crab` the car drives straight at the oncoming robot and
+   only the reflex stops it. `/drive/status` `crab_deg` is null when the base does not allow crab, so the follower could check it.
+5. **Dashboard:** the Trader card defaults to crab ON, so J38 / J45 from the card now run with it. `test_trader_card_is_the_j38_stack` fails
+   since 247aa6e (it expects no `crab_dodge` setting).
+
+**Tests on the laptop:** robot_navigation 359 passed / 17 skipped, robot_hardware 45, robot_bringup 13. Dashboard + runbook: 39 passed, 2 failed
+(the one above, and `test_event3_every_background_program_gets_the_workspace`, which failed on Windows before too).
+
+**Not done:**
+- Do-no-harm bench 1210-032213: no v5 result in git yet.
+- Headless launch of the card's lines: the laptop has no ROS or WSL. Only checked that every argument and script option exists. The
+  desktop launched the crab Trader line in WSL (04:30 section).
