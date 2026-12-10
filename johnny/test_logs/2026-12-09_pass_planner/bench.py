@@ -73,6 +73,13 @@ if __name__ == '__main__':
     with mp.Pool(a.workers) as pool:
         rows = pool.map(job, jobs, chunksize=1)
     (HERE / f'results{a.tag}.json').write_text(json.dumps(rows, default=list))
-    txt = '\n'.join(summarise(rows, arms))
+    gain = set(json.loads((HERE.parents[2] / 'simulation/trader2d/seed_lists/goto_struck_fri_2026-12-09.json').read_text())
+               ['classes']['3_crossing_or_head_on']['seeds'])   # functional-hollerith 08e8828: head-on passes 0.23-0.28 m off centre
+    txt = ''
+    for name, keep in (('ALL', lambda r: True), ('GAIN SET (head-on GO_TO_POST contact seeds)', lambda r: r['seed'] in gain),
+                       ('DO-NO-HARM SET (the rest)', lambda r: r['seed'] not in gain)):
+        sub = [r for r in rows if keep(r)]
+        if sub:
+            txt += '=== ' + name + ' (n=%d)' % len({r['seed'] for r in sub}) + chr(10) + chr(10).join(summarise(sub, arms)) + chr(10) * 2
     (HERE / f'summary{a.tag}.txt').write_text(txt)
     print(txt)
