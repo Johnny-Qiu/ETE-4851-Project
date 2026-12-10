@@ -88,6 +88,39 @@ class FridayEvidenceTest(unittest.TestCase):
         self.assertEqual(clip_intervals([{'elapsed_s': 20}, {'elapsed_s': 15 + 20}], 40),
                          [(12.0, 22.0), (27.0, 37.0)])
 
+    def test_encounter_keeps_scripted_sensor_times_and_referee_tag(self):
+        self.result.update(success=False, won=False, outcome='hunter_wins_hit')
+        self.trace['opponent'] = [
+            dict(time=17., lidar_first_seen_s=6., camera_first_seen_s=2.,
+                 first_discovery_s=2.5, discovery_sensor='camera'),
+            dict(time=19., first_discovery_s=9., discovery_sensor='lidar'),
+        ]
+        self.trace['referee'][31]['core'] = dict(state='FLEE', flee_reason='discovery', hunter_seen=[3.1, 1., 2.])
+        self.trace['referee'][-1]['beeps'] = [
+            dict(valid=False, completed=True, elapsed_s=4., duration_s=.5, actor='opponent'),
+            dict(valid=True, completed=True, elapsed_s=7., duration_s=.5, actor='opponent'),
+        ]
+        encounter = audit_run(self.result, self.trace)['encounter']
+        self.assertEqual(encounter['scripted_role'], 'hunter')
+        self.assertEqual(encounter['scripted_first_lidar_s'], 6.)
+        self.assertEqual(encounter['scripted_first_camera_s'], 2.)
+        self.assertEqual(encounter['scripted_discovery_s'], 2.5)
+        self.assertEqual(encounter['scripted_discovery_sensor'], 'camera')
+        self.assertEqual(encounter['our_evader_flee_s'], 3.1)
+        self.assertEqual(encounter['tag_begin_s'], 7.)
+        self.assertEqual(encounter['tag_s'], 7.5)
+        self.assertEqual(encounter['tag_actor'], 'opponent')
+
+    def test_hunter_engagement_is_distinct_from_the_scripted_evader_discovery(self):
+        self.result['scenario']['role'] = 'hunter'
+        self.trace['referee'][20]['core']['state'] = 'INTERCEPT'
+        self.trace['opponent'] = [dict(time=16., first_discovery_s=3., discovery_sensor='lidar')]
+        encounter = audit_run(self.result, self.trace)['encounter']
+        self.assertEqual(encounter['scripted_role'], 'evader')
+        self.assertEqual(encounter['scripted_discovery_s'], 3.)
+        self.assertEqual(encounter['our_hunter_lidar_engagement_s'], 2.)
+        self.assertIsNone(encounter['tag_s'])
+
     def test_startup_error_has_no_match_trace_to_replay(self):
         self.result.update(success=False, won=False, terminal_reached=False, error='Nav2 unavailable')
         with tempfile.TemporaryDirectory() as tmp:

@@ -39,15 +39,42 @@ local function clearSight(a,b,sensorHeight)
     return true
 end
 
-local function sense(a,b)
-    return distance(a,b)<=cfg.sensing_range_m and clearSight(a,b,cfg.sensing_height_m)
+local function inView(point,fov)
+    if not fov or fov>=360 then return true end
+    local bearing=math.atan(point[2]-actor.position[2],point[1]-actor.position[1])
+    return math.abs(math.atan(math.sin(bearing-actor.yaw),math.cos(bearing-actor.yaw)))<=math.rad(fov)/2
 end
 
--- Optional sensing_fov_deg (strong Hunter: front 180 deg LiDAR); absent = 360 deg, as before.
-local function inView(point)
-    if not cfg.sensing_fov_deg or cfg.sensing_fov_deg>=360 then return true end
-    local bearing=math.atan(point[2]-actor.position[2],point[1]-actor.position[1])
-    return math.abs(math.atan(math.sin(bearing-actor.yaw),math.cos(bearing-actor.yaw)))<=math.rad(cfg.sensing_fov_deg)/2
+local function sense(point,range,height,fov)
+    return distance(actor.position,point)<=range and inView(point,fov) and clearSight(actor.position,point,height)
+end
+
+local function updateSight(own,elapsed)
+    local fov=(cfg.role=='hunter' or cfg.camera_range_m) and cfg.sensing_fov_deg
+    local lidar=sense(own,cfg.sensing_range_m,cfg.sensing_height_m,fov)
+    if not cfg.camera_range_m then
+        actor.sees_our_robot=lidar
+        return
+    end
+    -- Both detectors face forward. Their independent height tests model a low
+    -- LiDAR behind cover and the stereo camera's view over that same cover.
+    local camera=sense(own,cfg.camera_range_m,cfg.camera_height_m,cfg.camera_fov_deg)
+    actor.lidar_sees_our_robot,actor.camera_sees_our_robot=lidar,camera
+    actor.sees_our_robot=lidar or camera
+    if lidar and not actor.lidar_first_seen_s then actor.lidar_first_seen_s=elapsed end
+    if camera and not actor.camera_first_seen_s then actor.camera_first_seen_s=elapsed end
+end
+
+local function markDiscovery(elapsed)
+    if actor.first_discovery_s then return end
+    actor.first_discovery_s=elapsed
+    if actor.lidar_sees_our_robot and actor.camera_sees_our_robot then
+        actor.discovery_sensor='both'
+    elseif actor.lidar_sees_our_robot then
+        actor.discovery_sensor='lidar'
+    elseif actor.camera_sees_our_robot then
+        actor.discovery_sensor='camera'
+    end
 end
 
 local function startActor()
@@ -191,7 +218,7 @@ local function typical(referee,elapsed,active)
         actor.started=true
         local goal
         if cfg.role=='hunter' then
-            actor.sees_our_robot=sense(actor.position,own) and inView(own)
+            updateSight(own,elapsed)
             if cfg.memory_s and actor.sees_our_robot then
                 local last=actor.previous_own or own
                 actor.memory={elapsed,own[1],own[2],(own[1]-last[1])/dt,(own[2]-last[2])/dt}
@@ -217,7 +244,11 @@ local function typical(referee,elapsed,active)
                 end
             end
         else
-            actor.sees_our_robot=elapsed>=60 and sense(actor.position,own)
+            if elapsed>=60 then
+                updateSight(own,elapsed)
+            else
+                actor.sees_our_robot=false
+            end
             if not actor.hide_s then
                 actor.state='DEPLOY'
                 goal=cfg.hide
@@ -235,7 +266,7 @@ local function typical(referee,elapsed,active)
                     else
                         actor.approach_s=0
                     end
-                    if actor.approach_s>=.35 or d<1.1 then actor.first_discovery_s=elapsed end
+                    if actor.approach_s>=.35 or d<1.1 then markDiscovery(elapsed) end
                 else
                     actor.approach_s=0
                 end
@@ -250,13 +281,21 @@ local function typical(referee,elapsed,active)
         if goal then vx,vy=go(goal,elapsed,dt) end
         if cfg.role=='hunter' and actor.state=='CHASE' and
            (vx~=0 or vy~=0 or distance(actor.position,own)<=.55) then
-            actor.first_discovery_s=actor.first_discovery_s or elapsed
+            markDiscovery(elapsed)
         end
         actor.moving_for=(vx~=0 or vy~=0) and (actor.moving_for+dt) or 0
     end
-    return {time=now,active=active,x=actor.position[1],y=actor.position[2],yaw=actor.yaw,
+    local state={time=now,active=active,x=actor.position[1],y=actor.position[2],yaw=actor.yaw,
         vx=vx,vy=vy,moving_for=actor.moving_for,state=actor.state,hide_s=actor.hide_s,
         sees_our_robot=actor.sees_our_robot or false,first_discovery_s=actor.first_discovery_s}
+    if cfg.camera_range_m then
+        state.lidar_sees_our_robot=actor.lidar_sees_our_robot or false
+        state.camera_sees_our_robot=actor.camera_sees_our_robot or false
+        state.lidar_first_seen_s=actor.lidar_first_seen_s
+        state.camera_first_seen_s=actor.camera_first_seen_s
+        state.discovery_sensor=actor.discovery_sensor
+    end
+    return state
 end
 
 local function place(state)

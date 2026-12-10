@@ -50,10 +50,14 @@ class PassConfig:
     end_clear_m: float = 0.5         # reject a rollout that ends within this of a post or block
     side_margin_m: float = 0.3       # offset = rival half width + our half width + this (not a fixed sidestep)
     fixed_offset_m: float = 0.0      # > 0: a fixed sidestep (the comparison arm) instead of one sized to the rival
+    open_ground_m: float = 0.8       # start only if the straight stretch ahead keeps this from every post/block: the follower
+                                     # routes AROUND obstacles, the planner's reference is a straight line to the goal
     max_offset_m: float = 1.5        # hard cap off the follower's path
     rejoin_cost_m: float = 0.8       # lateral distance from the path beyond which the cost grows
     behind_m: float = 0.5            # return only once the rival is this far behind our rear axle
     return_sweep_s: float = 1.2      # the return crab must be clear of predicted rivals for this long
+    veto_hold_s: float = 0.4         # a rollout veto must persist this long before the pass is abandoned (tracker flicker)
+    min_start_gap_m: float = 1.2     # never start a pass with a rival this close (start-area scrums)
     latch_s: float = 5.0             # disabled this long after a reflex stop / no progress while passing
     kp_lat: float = 2.0              # lateral offset controller (1/s)
     kp_head: float = 1.5             # heading hold while crabbing (1/s)
@@ -97,6 +101,8 @@ class PassPlanner:
         self.target_e = 0.0
         self.mode = 'crab'
         self.latched_until = -math.inf
+        self.veto_since = None
+        self.last_out = None
         self.passes = 0
         self.aborts = 0
         self.max_offset = 0.0
@@ -211,10 +217,17 @@ class PassPlanner:
                 return None
             if not self.conflict(pose, goal, rivals):
                 return None
+            if any(math.hypot(rv['x'] - x, rv['y'] - y) < cfg.min_start_gap_m for rv in rivals):
+                return None
             d = math.hypot(goal[0] - x, goal[1] - y)
             if d < 1.5:
                 return None
-            self.ref = (x, y, (goal[0] - x) / d, (goal[1] - y) / d)
+            ux0, uy0 = (goal[0] - x) / d, (goal[1] - y) / d
+            for i in range(0, int(min(d, cfg.path_reach_m) / 0.25) + 1):     # open ground ahead? else the follower's routing rules
+                px, py = x + ux0 * 0.25 * i, y + uy0 * 0.25 * i
+                if any(_gap_circle_box(px, py, cfg.car_width / 2, b) < cfg.open_ground_m for b in boxes):
+                    return None
+            self.ref = (x, y, ux0, uy0)
             s_me, _ = self._frame(x, y)
             ahead = [rv for rv in rivals if self._frame(rv['x'], rv['y'])[0] > s_me - 0.2 and
                      math.hypot(rv['x'] - x, rv['y'] - y) < max(cfg.trigger_m + 1.0, cfg.trigger_horizon_s * max(
@@ -263,8 +276,16 @@ class PassPlanner:
         # a rollout of this command must not end within end_clear_m of a post or block, nor hit a rival
         if self.rollout_cost(pose, goal, (out[3], out[0], out[1], out[2]), rivals,
                              [b for b in boxes]) is None or self._ends_near(pose, out, boxes):
-            self.latch(t)
-            return None
+            if self.veto_since is None:
+                self.veto_since = t
+            if t - self.veto_since > cfg.veto_hold_s or self.last_out is None:
+                self.veto_since = None
+                self.last_out = None
+                self.latch(t)
+                return None
+            return self.last_out                         # one noisy frame must not end the pass: keep the last good command
+        self.veto_since = None
+        self.last_out = out
         self.mode_steps[out[3]] += 1
         self.used += 1
         self.max_offset = max(self.max_offset, abs(e_me))

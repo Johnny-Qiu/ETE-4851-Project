@@ -129,36 +129,71 @@ def test_extraction_uses_scripted_evader_pose_when_our_robot_is_hunter():
     assert report.result == 'evader_wins_extracted'
 
 
-def test_strong_opponent_only_changes_the_scripted_hunter_speed_sensing_and_memory():
+def test_legacy_strong_hunter_preserves_speed_sensing_and_memory():
     for seed, height in ((1, .17), (4, .30)):
         typical = friday_scenario('evader', seed, height)
-        strong = friday_scenario('evader', seed, height, 'strong')
+        strong = friday_scenario('evader', seed, height, 'strong_legacy')
         assert friday_scenario('evader', seed, height, 'typical') == typical
-        assert strong['name'] == typical['name'] + '_strong'
+        assert strong['name'] == typical['name'] + '_strong_legacy'
         assert {k: v for k, v in strong.items() if k not in ('name', 'opponent')} == \
             {k: v for k, v in typical.items() if k not in ('name', 'opponent')}
         assert {k: v for k, v in strong['opponent'].items() if typical['opponent'].get(k) != v} == dict(
             speed_mps=1.35, sensing_fov_deg=180., memory_s=8., memory_lead_s=1.5)
     with pytest.raises(ValueError):
-        friday_scenario('hunter', 1, .17, 'strong')
+        friday_scenario('hunter', 1, .17, 'strong_legacy')
     with pytest.raises(ValueError):
         friday_scenario('evader', 1, .17, 'fast')
+
+
+@pytest.mark.parametrize(('role', 'opponent_role'), [('evader', 'hunter'), ('hunter', 'evader')])
+def test_strong_hybrid_uses_forward_low_lidar_and_high_stereo_for_both_roles(role, opponent_role):
+    typical = friday_scenario(role, 4, .30)
+    hybrid = friday_scenario(role, 4, .30, 'strong_hybrid')
+    alias = friday_scenario(role, 4, .30, 'strong')
+    assert hybrid['name'] == typical['name'] + '_strong_hybrid'
+    assert alias['name'] == typical['name'] + '_strong'
+    assert alias['opponent'] == hybrid['opponent']
+    assert hybrid['covers'] == typical['covers']
+    assert hybrid['start_pose'] == typical['start_pose']
+    fixture = hybrid['opponent']
+    assert fixture['role'] == opponent_role
+    assert (fixture['speed_mps'], fixture['yaw_rate_rps']) == (1.35, 2.5)
+    assert (fixture['length_m'], fixture['width_m'], fixture['height_m']) == (.30, .30, .30)
+    assert (fixture['sensing_range_m'], fixture['sensing_fov_deg']) == (12., 180.)
+    assert (fixture['camera_range_m'], fixture['camera_fov_deg']) == (8., 90.)
+    assert all(fixture['sensing_height_m'] < block['height_m'] < fixture['camera_height_m']
+               for block in hybrid['covers'])
+    assert (fixture['points'], fixture['hide'], fixture['escape']) == (
+        typical['opponent']['points'], typical['opponent']['hide'], typical['opponent']['escape'])
+    if opponent_role == 'hunter':
+        assert (fixture['memory_s'], fixture['memory_lead_s']) == (8., 1.5)
+    else:
+        assert 'memory_s' not in fixture
 
 
 def test_batch_keeps_typical_run_names_and_marks_strong_runs(tmp_path):
     from event3_friday_batch import friday_cases, parse_args, run_case
 
     base = ['--sim-host', 'x', '--output', str(tmp_path), '--n', '1', '--controllers', 'mppi']
-    args = parse_args(base + ['--evader-profiles', 'strong_short', 'strong_tall', '--opponents', 'typical', 'strong',
-                              '--heights-cm', '17'])
+    args = parse_args(base + ['--evader-profiles', 'strong_short', 'strong_tall',
+                              '--opponents', 'typical', 'strong_hybrid', 'strong_legacy', '--heights-cm', '17'])
     assert friday_cases(args) == [('mppi', role, profile, kind, 1, 17) for role, profile, kind in (
-        ('hunter', 'default', 'typical'), ('evader', 'strong_short', 'typical'), ('evader', 'strong_short', 'strong'),
-        ('evader', 'strong_tall', 'typical'), ('evader', 'strong_tall', 'strong'))]
+        ('hunter', 'default', 'typical'), ('hunter', 'default', 'strong_hybrid'),
+        ('evader', 'strong_short', 'typical'), ('evader', 'strong_short', 'strong_hybrid'),
+        ('evader', 'strong_short', 'strong_legacy'), ('evader', 'strong_tall', 'typical'),
+        ('evader', 'strong_tall', 'strong_hybrid'), ('evader', 'strong_tall', 'strong_legacy'))]
     assert [c[3] for c in friday_cases(parse_args(base))] == ['typical'] * 6
     with pytest.raises(SystemExit):
-        parse_args(base + ['--opponents', 'strong'])
-    for kind, name in (('typical', 'mppi_evader_strong_short_seed01_opp17'),
-                       ('strong', 'mppi_evader_strong_short_seed01_opp17_strong')):
+        parse_args(base + ['--opponents', 'strong_legacy'])
+    with pytest.raises(SystemExit):
+        parse_args(base + ['--dashboard'])
+    dashboard = parse_args(base[:-1] + ['simple', '--dashboard', '--evader-profiles', 'typical',
+                                        '--opponents', 'strong', '--heights-cm', '30'])
+    assert friday_cases(dashboard) == [('simple', 'hunter', 'default', 'strong', 1, 30),
+                                       ('simple', 'evader', 'typical', 'strong', 1, 30)]
+    prefix = 'mppi_evader_strong_short_seed01_opp17'
+    for kind, name in (('typical', prefix), ('strong', prefix + '_strong'),
+                       ('strong_hybrid', prefix + '_strong_hybrid'), ('strong_legacy', prefix + '_strong_legacy')):
         scenario = friday_scenario('evader', 1, .17, kind)
         (tmp_path / name).mkdir()
         (tmp_path / name / 'result.json').write_text(json.dumps(dict(
@@ -169,10 +204,11 @@ def test_batch_keeps_typical_run_names_and_marks_strong_runs(tmp_path):
 
 
 def test_every_scripted_opponent_lidar_is_12_m():
-    # match2d c8d7906: every LiDAR at 12 m (typical 6 -> 12, strong front 10 -> 12; 8 m stereo inside the 12 m cone).
+    # match2d c8d7906: every LiDAR at 12 m, typical 6 -> 12 and strong front 10 -> 12.
     for role in ('evader', 'hunter'):
-        assert friday_scenario(role, 3, .17)['opponent']['sensing_range_m'] == 12.
-    assert friday_scenario('evader', 3, .30, 'strong')['opponent']['sensing_range_m'] == 12.
+        for kind in ('typical', 'strong_hybrid'):
+            assert friday_scenario(role, 3, .30, kind)['opponent']['sensing_range_m'] == 12.
+    assert friday_scenario('evader', 3, .30, 'strong_legacy')['opponent']['sensing_range_m'] == 12.
 
 
 def test_simple_controller_allowed_for_trader_but_not_forward_only():

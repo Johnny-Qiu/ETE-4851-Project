@@ -8,7 +8,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[2] / 'simulation' / 'trader2d'))
 import realcar  # noqa: E402
 
-ARMS = {'off': 'fri', 'all': 'fri_pass_all', 'opp': 'fri_pass_opp', 'front': 'fri_pass_front', 'fixed': 'fri_pass_fixed', 'wc': 'fri', 'wc_all': 'fri_pass_all'}   # wc*: TRADER_WAIT_CLEAR=3.0 (33df44a, the likely Friday default)
+ARMS = {'off': 'fri', 'all': 'fri_pass_all', 'opp': 'fri_pass_opp', 'front': 'fri_pass_front', 'fixed': 'fri_pass_fixed', 'wc': 'fri', 'wc_all': 'fri_pass_all', 'drift': 'fri_pass_all_drift'}   # wc*: TRADER_WAIT_CLEAR=3.0 (33df44a, the likely Friday default)
 KEEP = ('seed', 'result', 'exited', 'time_s', 'trades', 'passed', 'contact_steps', 'routed_contact_steps', 'struck_steps',
         'contacts', 'restarts', 'passing_steps', 'pass_modes', 'crab_s', 'longest_stall', 'min_other_gap_m')
 

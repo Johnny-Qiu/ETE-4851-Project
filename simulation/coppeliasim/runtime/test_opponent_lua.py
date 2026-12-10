@@ -1,4 +1,4 @@
-"""opponent.lua under Lua 5.4 (lupa) with a mocked `sim`: the strong Friday Hunter's front view and memory.
+"""Friday opponent policies under Lua 5.4 (lupa) with a mocked `sim`.
 
 Skipped without lupa (`uv pip install lupa`); no CoppeliaSim or ROS needed.
 """
@@ -50,20 +50,20 @@ def run(cfg, own, end_s):
 
 
 def hunter(kind):
-    cfg = friday_scenario('evader', 1, .17, kind)['opponent']
+    cfg = friday_scenario('evader', 1, .30 if kind == 'strong_hybrid' else .17, kind)['opponent']
     yaw = cfg['parked_yaw']
     return cfg, (3 * math.cos(yaw), 3 * math.sin(yaw))
 
 
 def test_strong_hunter_only_sees_its_front_half():
-    for kind, sees_behind in (('typical', True), ('strong', False)):
+    for kind, sees_behind in (('typical', True), ('strong_legacy', False), ('strong_hybrid', False)):
         cfg, ahead = hunter(kind)
         assert run(cfg, lambda t: ahead, 61.)[-1]['sees_our_robot']   # parked at the centre, scanning
         assert run(cfg, lambda t: (-ahead[0], -ahead[1]), 61.)[-1]['sees_our_robot'] == sees_behind
 
 
 def test_strong_hunter_chases_the_last_seen_position_then_patrols():
-    for kind in ('typical', 'strong'):
+    for kind in ('typical', 'strong_legacy', 'strong_hybrid'):
         cfg, ahead = hunter(kind)
         gone = (-4 * ahead[0], -4 * ahead[1])   # 12 m behind the centre: out of either sensor's range
         states = run(cfg, lambda t: ahead if t < 64. else gone, 70.)
@@ -77,3 +77,42 @@ def test_strong_hunter_chases_the_last_seen_position_then_patrols():
         assert {s['state'] for s in after[:patrol]} == {'SEARCH_LAST_SEEN'}
         assert math.dist((after[patrol]['x'], after[patrol]['y']), ahead) < .6
         assert after[patrol]['time'] < 64. + cfg['memory_s']
+
+
+def test_hybrid_hunter_reports_each_sensor_independently():
+    cfg, _ = hunter('strong_hybrid')
+    block = [2., 0., 0., .4, .2, .2032]
+    cfg.update(parked_yaw=0., sensor_obstacles=[block], obstacles=[block])
+    hidden = run(cfg, lambda t: (5., 0.), 61.)[-1]
+    assert hidden['sees_our_robot'] and hidden['camera_sees_our_robot']
+    assert not hidden['lidar_sees_our_robot']
+    assert hidden['camera_first_seen_s'] == 60.
+    assert 'lidar_first_seen_s' not in hidden
+
+    outside_camera_range = run(cfg, lambda t: (9., 0.), 61.)[-1]
+    assert not outside_camera_range['sees_our_robot']
+
+    outside_camera_fov = run(cfg, lambda t: (3., 4.), 61.)[-1]
+    assert outside_camera_fov['sees_our_robot'] and outside_camera_fov['lidar_sees_our_robot']
+    assert not outside_camera_fov['camera_sees_our_robot']
+    assert outside_camera_fov['lidar_first_seen_s'] == 60.
+    assert 'camera_first_seen_s' not in outside_camera_fov
+
+
+def test_hybrid_evader_hides_then_flees_on_camera_discovery_or_timer():
+    cfg = friday_scenario('hunter', 1, .30, 'strong_hybrid')['opponent']
+    block = [4., 0., 0., .4, .2, .2032]
+    cfg.update(points=[[0., 0.]], parked_yaw=0., hide=[2., 0.], escape=[-2., 0.],
+               sensor_obstacles=[block], obstacles=[block])
+    front = run(cfg, lambda t: (8. - max(t - 61., 0.), 0.), 62.)
+    assert front[round(61. / DT)]['state'] == 'HIDE'
+    discovery = next(row for row in front if row['state'] == 'FLEE')
+    assert discovery['camera_first_seen_s'] == 60.
+    assert discovery['first_discovery_s'] == pytest.approx(61.35)
+    assert discovery['discovery_sensor'] == 'camera'
+    assert 'lidar_first_seen_s' not in discovery
+
+    rear = run(cfg, lambda t: (-.5, 0.), 63.)
+    timer = next(row for row in rear if row['state'] == 'FLEE')
+    assert timer['time'] == pytest.approx(timer['hide_s'] + 60., abs=DT)
+    assert 'first_discovery_s' not in timer

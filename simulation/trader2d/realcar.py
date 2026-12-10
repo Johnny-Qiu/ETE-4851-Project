@@ -63,6 +63,9 @@ class RealCarConfig:
     stall_speed: float = 0.         # requests below this do not move the car at all (15 % stalls on grass?)
     steer_lag_s: float = .21        # first-order curvature lag (J6)
     crab_gain: float = 1.0          # realised sideways travel per commanded vy (J40 will measure; 1 = the kinematic tan(lock))
+    crab_drift_deg_per_4m: tuple | None = None   # J40 (James): open-loop crab does not hold heading, 3.5-44 deg drift; each
+                                    # crab episode gets a random-sign rate in this range (deg per 4 m of travel); the planner's
+                                    # own heading hold (and base_node's coming closed-loop hold) fights it
     pass_planner: dict | None = None  # robot_navigation.pass_planner.PassConfig overrides; None = off (the car today)
     cmd_delay_steps: int = 2        # 2 x 40 ms command path (event_node -> base node -> MCU)
     odo_scale: float = 1.03         # wheel odometry reads 3 % long (grass slip)
@@ -100,11 +103,12 @@ class FollowerNav:
         self.pass_boxes = list(obstacles)
         self.passing_steps = 0
         self._hist = []
+        self._noise = {}
         self._still = 0.
 
     def _rivals(self, pose, others):
         """Tracker-like rival estimates, not the truth (the car's tracker is a ~10 Hz LiDAR track): 0.2 s old, velocity
-        noise sigma 0.15 m/s, 10 % of the frames dropped (the last estimate is held). trader2d has no tracker model."""
+        noise sigma 0.15 m/s (AR(1), 0.5 s), 10 % of the frames dropped (the last estimate is held). trader2d has no tracker model."""
         t = self.run.t
         cur = {}
         for o in others:
@@ -117,8 +121,13 @@ class FollowerNav:
             self._held = {}
             old = self._hist[0][1]
             for k, (x, y, yaw, l, w, vx, vy) in old.items():
+                nx, ny = self._noise.get(k, (0., 0.))      # AR(1), tau 0.5 s: a tracker's velocity error is not white
+                f = math.exp(-.04 / .5)
+                nx = nx * f + self.run.rng2.gauss(0, .15) * math.sqrt(1 - f * f)
+                ny = ny * f + self.run.rng2.gauss(0, .15) * math.sqrt(1 - f * f)
+                self._noise[k] = (nx, ny)
                 self._held[k] = dict(x=x + vx * .2, y=y + vy * .2, yaw=yaw, length=l, width=w,   # re-extrapolated to now
-                                     vx=vx + self.run.rng2.gauss(0, .15), vy=vy + self.run.rng2.gauss(0, .15))
+                                     vx=vx + nx, vy=vy + ny)
         return [r for k, r in self._held.items() if k in cur or any(k in h for _, h in self._hist)]
 
     def _may_pass(self, pose):
@@ -190,6 +199,7 @@ class RealCarRun(TraderRun):
         self.k_act = 0.
         self.max_pose_err = 0.
         self.cmd_vy = self.vy_act = self.lat_step = self.crab_s = 0.
+        self._crabbing, self._drift_rate = False, 0.
         self.dock_pose_err = []     # |belief - truth| at each BEEP start
         self.fits = 0
         if r.nav == 'follower':
@@ -300,10 +310,18 @@ class RealCarRun(TraderRun):
         # crab: the car travels vy off its heading (|vy| <= v tan(lock)), heading unchanged by it
         vy = max(-abs(self.car.v) * LOCK_TAN, min(abs(self.car.v) * LOCK_TAN, self.vy_act)) * r.crab_gain if r.plant else 0.
         self.lat_step = vy * self.cfg.dt
+        on = abs(self.lat_step) > .03 * self.cfg.dt          # a real sidestep, not the residue of the steering lag
         if self.lat_step:
             x, y, th = self.car.pose
+            if on and r.crab_drift_deg_per_4m:
+                if not self._crabbing:
+                    lo, hi = r.crab_drift_deg_per_4m
+                    self._drift_rate = math.radians(self.rng2.uniform(lo, hi) * self.rng2.choice((-1, 1)) / 4.)
+                th += self._drift_rate * abs(self.car.v) * self.cfg.dt
             self.car.pose = (x - self.lat_step * math.sin(th), y + self.lat_step * math.cos(th), th)
-            self.crab_s += self.cfg.dt if abs(self.lat_step) > .03 * self.cfg.dt else 0.
+        if on:
+            self.crab_s += self.cfg.dt
+        self._crabbing = on
         self._odom_step()
 
     def blocked_for(self):
@@ -396,6 +414,7 @@ MODES['car_creep_nav_odom_turn02'] = replace(MODES['car_creep_nav_odom'], loc=di
 MODES['fri'] = MODES['car_creep_turn02']
 for _n, _modes in (('all', ('opp', 'crab', 'front')), ('opp', ('opp',)), ('front', ('front',)), ('crab', ('crab',))):
     MODES['fri_pass_' + _n] = replace(MODES['fri'], pass_planner=dict(modes=_modes))
+MODES['fri_pass_all_drift'] = replace(MODES['fri_pass_all'], crab_drift_deg_per_4m=(5., 20.))
 MODES['fri_pass_fixed'] = replace(MODES['fri'], pass_planner=dict(fixed_offset_m=.8))
 MODES['fri_detour'] = replace(MODES['fri'], follower={'blocked_detour_s': 2.0})
 MODES['fri_backup'] = replace(MODES['fri'], follower={'blocked_backup_s': 3.0})
