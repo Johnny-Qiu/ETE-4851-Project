@@ -50,7 +50,8 @@ class GameAdapter(Node):
                               # PostLocalizer map-correction guards (0 = off; post_fit.PostLocalizer docstring)
                               ('post_fix_min_inliers', 0), ('post_fix_max_turn_rad_s', 0.), ('post_fix_gate_m', 0.),
                               ('post_fix_gate_deg', 0.),
-                              ('camera_gate', False), ('camera_blocks_file', ''), ('camera_block_layout', '')):
+                              ('camera_gate', False), ('camera_blocks_file', ''), ('camera_block_layout', ''),
+                              ('camera_lidar_range_m', 8.)):
             self.declare_parameter(name, default)
         g = lambda n: self.get_parameter(n).value  # noqa: E731
         localizer = None
@@ -77,7 +78,7 @@ class GameAdapter(Node):
             boxes = [(b['x'], b['y'], b['yaw_rad'], size['length'], size['width'])
                      for name in layouts for b in cfg['layouts'][name]]
             boxes += [box_from_post(p) for p in posts if 'outward' in p and 'width_m' in p]
-            self.core.camera_gate = CameraGate(boxes)
+            self.core.camera_gate = CameraGate(boxes, lidar_range_m=float(g('camera_lidar_range_m')))
             self.camera_log = 0.
             self.get_logger().info(f'camera gate ON: {len(boxes)} known boxes ({", ".join(layouts)} + posts)')
         self.self_box = tuple(g('self_box'))

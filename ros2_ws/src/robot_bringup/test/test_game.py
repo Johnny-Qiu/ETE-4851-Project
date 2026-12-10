@@ -194,14 +194,17 @@ class CameraGateInObservation(unittest.TestCase):
             b = math.atan2(target[1], target[0] - .2)
             return dict(t=t, bearing=b, range_m=math.hypot(target[0] - .2, target[1]), sigma_r=.4, sigma_b=.01,
                         lens_x=.2, cam_yaw=0.)
-        for k, t in enumerate((100.2, 100.4)):
+        core.set_tracks(dict(stamp=99.5, frame='map', tracks=[]))
+        core.add_camera([det((4.3, 2.5), 99.5)])                         # in the open, inside LiDAR range: dropped
+        self.assertEqual(core.observation(99.5)['tracks'], [])
+        for t in (100.2, 100.4):
             core.set_tracks(dict(stamp=t, frame='map', tracks=[]))
-            core.add_camera([det((4.5, 0.05), t), det((4.3, 2.5), t)])   # behind the block / in the open
+            core.add_camera([det((4.5, 0.05), t)])                       # behind the block
             obs = core.observation(t)
         ids = [tr['id'] for tr in obs['tracks']]
         self.assertEqual(ids, ['cam_occluded'])
         self.assertAlmostEqual(obs['tracks'][0]['seen'], 0.4, places=3)
-        self.assertEqual(core.camera_gate.counts['open_dropped'], 2)
+        self.assertEqual(core.camera_gate.counts['open_dropped'], 1)
         core.camera_gate = None                                          # off: detections ignored
         core.add_camera([det((4.5, 0.05), 100.6)])
         core.set_tracks(dict(stamp=100.6, frame='map', tracks=[]))
