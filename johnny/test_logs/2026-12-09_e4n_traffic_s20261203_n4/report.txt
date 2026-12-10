@@ -1,0 +1,5 @@
+beep keys: ['completed', 'duration_s', 'elapsed_s', 'post', 'role', 'valid']
+trader_01_seed20261203_traffic: success=False outcome=yield to robot (UNDOCK) trades=2 contacts=41 time=None restart-like=0 [] beep_gaps=[0.066, 0.064] dock_mean_speed=[0.08, 0.079]
+trader_02_seed20261203_traffic: success=False outcome=post occupied, waiting here trades=0 contacts=1 time=None restart-like=0 [] beep_gaps=[] dock_mean_speed=[]
+trader_03_seed20261203_traffic: success=False outcome=prestage trades=0 contacts=26 time=None restart-like=0 [] beep_gaps=[] dock_mean_speed=[]
+trader_04_seed20261203_traffic: success=False outcome=prestage trades=0 contacts=29 time=None restart-like=0 [] beep_gaps=[] dock_mean_speed=[]
