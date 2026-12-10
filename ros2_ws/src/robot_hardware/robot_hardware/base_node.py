@@ -71,6 +71,8 @@ class BaseNode(Node):
         p('imu_max_yaw_rate', 6.0)       # rad/s; faster IMU heading steps are NDOF compass snaps (J10 grass_4). 0 = off
         p('max_speed', 0.0)              # 0 = measured top speed for the surface
         p('allow_crab', False)           # cmd_vel linear.y -> same-phase (crab) steering (Event 4 passing, 2026-12-09)
+        p('crab_hold_kp', 2.0)           # 1/s: IMU heading hold while crabbing with wz ~ 0 (J40: open loop drifts); 0 = off
+        p('crab_hold_max', 0.6)          # rad/s cap of that correction
         cfg = Path(self.get_parameter('config_dir').value).expanduser()
         self.geometry = json.loads((cfg / 'robot_geometry.json').read_text())
         self.setup = json.loads((cfg / 'drive_setup.json').read_text())
@@ -79,6 +81,9 @@ class BaseNode(Node):
         self.max_speed = self.get_parameter('max_speed').value or self.model.top_speed
         self.mount = load_mount(cfg)
         self.allow_crab = bool(self.get_parameter('allow_crab').value)
+        self.crab_hold_kp = float(self.get_parameter('crab_hold_kp').value)
+        self.crab_hold_max = float(self.get_parameter('crab_hold_max').value)
+        self.crab_yaw = None             # heading held during a crab (IMU yaw at its start)
         self.s1_axle = self.setup.get('s1_axle', 'front')
         self.safety = (SafetyReflex(self.mount, surface, creep_mps=float(self.get_parameter('safety_creep_mps').value))
                        if self.get_parameter('safety').value else None)
@@ -211,6 +216,10 @@ class BaseNode(Node):
     def drive(self, now, dt):
         v, vy, wz = self.cmd if now - self.cmd_time <= CMD_TIMEOUT else (0.0, 0.0, 0.0)
         crab = bool(vy) and self.model.mode == '4ws'
+        if crab:
+            wz = self.crab_hold(wz)
+        else:
+            self.crab_yaw = None
         angles = self.model.axle_angles(v, vy, wz) if crab else None
         if angles:
             front, rear = angles
@@ -253,6 +262,17 @@ class BaseNode(Node):
         self.throttle = self.model.ramp(self.throttle, self.model.throttle_for(v), dt)
         self.control.drive(round(self.throttle * 100, 1))
         self.control.steer(self.model.steering_for(self.delta))
+
+    def crab_hold(self, wz):
+        """Heading hold while crabbing: a commanded wz (|wz| > 0.05) is a wanted turn and moves the target; otherwise
+        hold the IMU heading from the crab start with a P term (J40: open-loop crab turned 3.5-44 deg)."""
+        if self.yaw is None or self.crab_hold_kp <= 0:
+            return wz
+        if abs(wz) > 0.05 or self.crab_yaw is None:
+            self.crab_yaw = self.yaw
+            return wz
+        err = math.atan2(math.sin(self.crab_yaw - self.yaw), math.cos(self.crab_yaw - self.yaw))
+        return wz + max(-self.crab_hold_max, min(self.crab_hold_max, self.crab_hold_kp * err))
 
     def read_serial(self, now):
         self.buffer += self.port.read(4096)

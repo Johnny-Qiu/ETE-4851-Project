@@ -409,6 +409,17 @@ class Crab(unittest.TestCase):
         f, r = self.m.axle_angles(-1.0, 0.2, 0.0)                # reverse toward back-left: wheels point right
         self.assertLess(f, 0)
 
+    def test_heading_correction_wins_at_full_lock_crab(self):
+        v = 1.0
+        f, r = self.m.axle_angles(v, 2.0, 0.0)                     # crab asked past the lock: both at the lock
+        self.assertAlmostEqual(f, self.m.lock)
+        self.assertAlmostEqual(r, self.m.lock)
+        f, r = self.m.axle_angles(v, 2.0, -0.3)                    # + a right-turn correction (J40 drift was left)
+        self.assertLessEqual(max(abs(f), abs(r)), self.m.lock + 1e-9)
+        yaw_rate = v * (math.tan(f) - math.tan(r)) / self.m.wheelbase
+        self.assertAlmostEqual(yaw_rate, -0.3, places=6)          # the correction is kept in full
+        self.assertGreater(min(f, r), 0.0)                         # still crabbing left
+
     def test_values_pulses_readback_round_trip(self):
         for beta in (0.2, -0.2, 0.0):
             pf, pr = self.m.axle_values(beta, beta)
