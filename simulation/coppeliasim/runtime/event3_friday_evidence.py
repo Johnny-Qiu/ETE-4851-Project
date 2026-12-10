@@ -132,6 +132,30 @@ def stuck_intervals(trace, start, refs, samples):
     return stuck
 
 
+def encounter_evidence(role, final, trace, refs, start, end):
+    """Read scripted sensor acquisition, our Hunter's pursuit and referee beeps."""
+    opponent_rows = trace.get('opponent') or [row['opponent'] for row in refs if row.get('opponent')]
+    opponent_rows = ordered([dict(row, t=row.get('time', row.get('t'))) for row in opponent_rows], 't')
+    opponent = next((row for row in reversed(opponent_rows)
+                     if start is not None and start <= row['t'] <= end + 1e-6), {})
+    discovery = opponent.get('first_discovery_s', final.get('first_discovery_s'))
+    engagement = next((row for row in refs if (row.get('core') or {}).get('state') in ('INTERCEPT', 'SHOOT')), None)
+    flight = next((row for row in refs if (row.get('core') or {}).get('state') == 'FLEE'), None)
+    hit = next((shot for shot in final.get('beeps', []) if shot.get('valid') and shot.get('completed')), None)
+    flight_core = (flight.get('core') or {}) if flight else {}
+    return dict(scripted_role='hunter' if role == 'evader' else 'evader',
+                scripted_first_lidar_s=opponent.get('lidar_first_seen_s'),
+                scripted_first_camera_s=opponent.get('camera_first_seen_s'),
+                scripted_discovery_s=discovery, scripted_discovery_sensor=opponent.get('discovery_sensor'),
+                our_hunter_lidar_engagement_s=engagement['elapsed_s'] if role == 'hunter' and engagement else None,
+                our_evader_flee_s=flight['elapsed_s'] if role == 'evader' and flight else None,
+                our_evader_flee_reason=flight_core.get('flee_reason') if role == 'evader' else None,
+                our_evader_hunter_track=flight_core.get('hunter_seen') if role == 'evader' else None,
+                tag_begin_s=hit['elapsed_s'] if hit else None,
+                tag_s=hit['elapsed_s'] + hit['duration_s'] if hit else None,
+                tag_actor=hit.get('actor') if hit else None, beeps=final.get('beeps', []))
+
+
 def audit_run(result, trace):
     start, end, refs, samples = match_trace(trace)
     final = result.get('referee') or (refs[-1] if refs else {})
@@ -193,6 +217,7 @@ def audit_run(result, trace):
     measured_block_contacts = sum(e['kind'] == 'block' for e in contacts)
     measured_post_contacts = sum(e['kind'] == 'post' for e in contacts)
     block_reverse = [e['reversing'] for e in contacts if e['kind'] == 'block']
+    encounter = encounter_evidence(role, final, trace, refs, start, end)
     return dict(referee_result=final.get('referee_result'), elapsed_s=elapsed,
                 collision_steps=collision_steps, block_contacts=measured_block_contacts or (None if unclassified else 0),
                 post_contacts=measured_post_contacts or (None if unclassified else 0),
@@ -202,7 +227,7 @@ def audit_run(result, trace):
                 out_of_bounds=True if oob_at is not None else final.get('out_of_bounds'),
                 stationary_minute_violation=stationary, time_to_hide_s=time_to_hide,
                 evader_subject='our_robot' if role == 'evader' else 'scripted_opponent',
-                truth_sample_count=len(samples), failures=failures)
+                truth_sample_count=len(samples), encounter=encounter, failures=failures)
 
 
 def clip_intervals(failures, duration):
@@ -230,7 +255,24 @@ def render_failure_clip(path, result, trace, audit):
     sample_times = [row['t'] for row in samples]
     ref_times = [row['elapsed_s'] for row in refs]
     duration = max(0.0, end - start) if samples else 0.0
-    findings = audit['failures']
+    findings = list(audit['failures'])
+    if result.get('terminal_reached') and not result.get('won'):
+        encounter = audit['encounter']
+        if encounter['scripted_discovery_s'] is not None:
+            sensor = encounter['scripted_discovery_sensor']
+            detail = f"Scripted {encounter['scripted_role']} discovery"
+            if sensor:
+                detail += f" via {'LiDAR and camera' if sensor == 'both' else sensor}"
+            findings.append(dict(kind='scripted_discovery', elapsed_s=encounter['scripted_discovery_s'], detail=detail))
+        if encounter['our_hunter_lidar_engagement_s'] is not None:
+            findings.append(dict(kind='hunter_engagement', elapsed_s=encounter['our_hunter_lidar_engagement_s'],
+                                 detail='Our Hunter first acted on a LiDAR track'))
+        if encounter['tag_s'] is not None:
+            findings.append(dict(kind='tag', elapsed_s=encounter['tag_s'], detail='Valid referee beep completed'))
+        if not any(row['kind'] == 'match_loss' for row in findings):
+            findings.append(dict(kind='match_loss', elapsed_s=audit['elapsed_s'],
+                                 detail=audit['referee_result'] or result.get('outcome') or 'No verified win'))
+    findings.sort(key=lambda row: (row['elapsed_s'] is None, row['elapsed_s'] or 0))
     intervals = clip_intervals(findings, duration)
     times = [min(lo + i / CLIP_FPS, hi) for lo, hi in intervals
              for i in range(math.ceil((hi - lo) * CLIP_FPS) + 1)]
