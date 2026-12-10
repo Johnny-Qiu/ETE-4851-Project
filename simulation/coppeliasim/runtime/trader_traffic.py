@@ -11,6 +11,10 @@ Bases are not set by the organizers. Assumption here: ours near the centre (as e
 toward their own first post (a first leg across another robot's base just measures a crash at the start).
 Scenario draws reuse match_benchmark.scenarios (same seed => same Trader start poses as event_benchmark.py).
 
+Base safety (2026-12-09, claude/e4n-creep): the car's base_node LiDAR reflex (robot_hardware.safety, front corridor
+stop + safety_creep_mps 0.10, J38) runs on the sim base by default (--base-safety-creep 0.10); --no-base-safety = the
+runs before it (E4N traffic s20261201 0/4, s20261202 2/4). result.json records it as base_safety.
+
 Build only:  python3 trader_traffic.py --seed 20261201 --n 2 --build-only --output <dir>
 Run:         python3 trader_traffic.py --sim-host <host> --seed 20261201 --n 2 --output <fresh dir>
 """
@@ -159,6 +163,9 @@ def main():
     p.add_argument('--seed', type=int, default=20261201)
     p.add_argument('--blocks', default='proposal', help="event4_blocks.json layout, or '' for none")
     p.add_argument('--controller', choices=['mppi', 'simple'], default='mppi', help='simple = the car follower (Friday Event 4 stack)')
+    p.add_argument('--base-safety-creep', type=float, default=.10, metavar='MPS',
+                   help='base_node LiDAR safety reflex on the sim base, as on the car (J38 Event 4 stack: creep 0.10)')
+    p.add_argument('--no-base-safety', action='store_true', help='no reflex (runs before 2026-12-09 claude/e4n-creep)')
     p.add_argument('--build-only', action='store_true')
     a = p.parse_args()
     sys.path.insert(0, str(ROOT / 'ros2_ws/src/robot_navigation'))
@@ -185,12 +192,13 @@ def main():
         if not (directory / 'result.json').exists():
             with (directory / 'match.log').open('w') as log:
                 subprocess.run([sys.executable, str(here / 'event_match.py'), '--sim-host', a.sim_host, '--scenario', str(source),
-                                '--output', str(directory), '--tuning-file', str(CONFIG / 'mppi_tuned.json'), '--controller', a.controller],
+                                '--output', str(directory), '--tuning-file', str(CONFIG / 'mppi_tuned.json'), '--controller', a.controller,
+                                *([] if a.no_base_safety else ['--base-safety-creep', str(a.base_safety_creep)])],
                                stdout=log, stderr=subprocess.STDOUT, check=False)
         r = json.loads((directory / 'result.json').read_text())
         results.append(r)
         row = {k: r.get(k) for k in ('success', 'outcome', 'won', 'collision_steps', 'undock_passed', 'route_reverse_passed',
-                                     'timing_passed', 'delivery_passed', 'real_time_factor', 'error')}
+                                     'timing_passed', 'delivery_passed', 'real_time_factor', 'base_safety', 'error')}
         print(scenario['name'], json.dumps(row), flush=True)
     (out / 'result.json').write_text(json.dumps(results, indent=2) + '\n')
 

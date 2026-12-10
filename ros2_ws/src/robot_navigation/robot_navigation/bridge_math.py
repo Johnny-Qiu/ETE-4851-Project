@@ -40,6 +40,24 @@ def ranges_front_only(values,angle_min,increment,yaw,upside_down):
     return out
 
 
+def reflex_mount(mount):
+    """robot_description load_mount() dict -> the mount robot_hardware.safety.SafetyReflex expects (base_node's
+    load_mount: laser frame, x/y in base_link, roll pi when upside down, resolved yaw)."""
+    return dict(frame=mount.get('frame','laser'),x=float(mount['x_m']),y=float(mount['y_m']),
+                roll=math.pi if mount.get('upside_down') else 0.,yaw=float(mount['resolved_yaw_rad']))
+
+
+def reflex_limit(reflex,t,vx):
+    """base_node.drive(): clip vx to the LiDAR reflex limit. Returns (vx, safety_stop): safety_stop = a forward
+    request cut below 0.02 m/s (base_node: below the drive model's min speed; the sim plant has none)."""
+    if reflex is None or vx==0:
+        return vx,False
+    limit=reflex.speed_limit(t,vx)
+    if abs(vx)<=limit:
+        return vx,False
+    return math.copysign(limit,vx),vx>0 and limit<.02
+
+
 def command_is_fresh(received_wall, stamp, sim_time, wall_time, timeout=.5):
     """Both original ROS stamp and arrival lease must remain fresh."""
     if not all(math.isfinite(v) for v in (received_wall,stamp,sim_time,wall_time)):
