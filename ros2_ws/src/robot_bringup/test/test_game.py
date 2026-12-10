@@ -211,5 +211,19 @@ class CameraGateInObservation(unittest.TestCase):
         self.assertEqual(core.observation(100.6)['tracks'], [])
 
 
+class RearGuardInput(unittest.TestCase):
+    """Rear guard (2026-12-10): rear-camera robot ranges reach the Trader only while fresh; JSON never carries Infinity."""
+
+    def test_fresh_nearest_range_clear_and_stale(self):
+        g = GameCore(POSTS)
+        self.assertNotIn('rear_robot_m', g.observation(1.0))                       # never seen: no key (today's car)
+        g.set_rear(1.0, [dict(range_m=1.4), dict(range_m=0.45), dict(range_m=None)])
+        self.assertEqual(g.observation(1.2)['rear_robot_m'], 0.45)
+        g.set_rear(2.0, [])
+        self.assertEqual(g.observation(2.1)['rear_robot_m'], GameCore.REAR_CLEAR_M)
+        self.assertNotIn('rear_robot_m', g.observation(2.0 + g.rear_max_age + .01))  # stale = no data
+        json.dumps(g.observation(2.1), allow_nan=False)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -133,3 +133,18 @@ class OpponentDetectorNodeTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def test_with_mount_re_tilts_and_re_heights_the_camera():
+    """J33 re-tilt (2026-12-10): pitch / height are parameters; ranges follow the new mount."""
+    import math as _m
+    from robot_perception.opponent_detector import CameraProjection
+    p = CameraProjection(640, 480, 500., 500., 240., .25, -.2, _m.pi)
+    assert abs(p.pitch_down_deg) < 1e-9
+    q = p.with_mount(pitch_down_deg=20., height_m=.30)
+    assert abs(q.pitch_down_deg - 20.) < 1e-9 and q.height_m == .30
+    assert p.with_mount() is p and p.with_mount(-99., 0.) is p and p.with_mount(float('nan'), -1.) is p
+    # a pixel row on the ground: tilting further down makes the same row nearer
+    near = q._polar(320, 400, 0.)[1]
+    far = p.with_mount(height_m=.30)._polar(320, 400, 0.)[1]
+    assert near < far

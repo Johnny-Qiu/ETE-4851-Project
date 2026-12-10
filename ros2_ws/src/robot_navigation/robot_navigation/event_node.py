@@ -25,6 +25,7 @@ from nav2_msgs.msg import SpeedLimit
 from nav2_msgs.srv import LoadMap
 from std_msgs.msg import String
 from robot_navigation.pass_planner import crab_ok
+from robot_navigation.event_common import rear_input
 from tf2_ros import Buffer,TransformListener
 from .events import Evader,Hunter,TradingPost,Observation,Track,inside,plan_posts
 from .trader import PRESTAGE_HEADING_RAD,PRESTAGE_HEADING_SIMPLE_RAD
@@ -305,7 +306,8 @@ class EventNode(Node):
             for track in tracks:
                 if not all(math.isfinite(v) for v in (track.x,track.y,track.vx,track.vy,track.seen)):raise ValueError('invalid track')
             obs=Observation(now,pose,tracks,set(self.input.get('occupied_posts',[])),self.input.get('tags',{}),
-                            float(self.input.get('blocked_for',0)),bool(self.input.get('hit_confirmed',False)),self.los,self.motion[1],self.motion[2])
+                            float(self.input.get('blocked_for',0)),bool(self.input.get('hit_confirmed',False)),self.los,self.motion[1],self.motion[2],
+                            rear_robot_m=rear_input(self.input.get('rear_robot_m')))
             decision=self.core.tick(obs)
             if decision is None:raise ValueError('event state produced no decision')
         except Exception as exc:

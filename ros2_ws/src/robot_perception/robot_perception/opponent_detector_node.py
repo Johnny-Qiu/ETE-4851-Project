@@ -30,6 +30,10 @@ class OpponentDetectorNode(Node):
         imgsz = self.declare_parameter('imgsz', 640).value
         self.pixel_sigma = self.declare_parameter('pixel_sigma', 2.0).value
         target_height = self.declare_parameter('target_height_m', 0.0).value
+        # Camera mount overrides (2026-12-10, J33 re-tilt): <camera>_pitch_down_deg / <camera>_height_m; the defaults
+        # (-99 deg, 0 m) keep johnny/config/camera_geometry.json
+        mount = {c: (self.declare_parameter(f'{c}_pitch_down_deg', -99.0).value,
+                     self.declare_parameter(f'{c}_height_m', 0.0).value) for c in ('front', 'rear')}
         if not weights:
             raise ValueError('Set the weights parameter to a local Ultralytics checkpoint or NCNN export')
         if not cameras or len(set(cameras)) != len(cameras) or set(cameras) - {'front', 'rear'}:
@@ -39,7 +43,10 @@ class OpponentDetectorNode(Node):
         if not math.isfinite(target_height) or target_height < 0:
             raise ValueError('target_height_m must be finite and nonnegative (zero uses the box bottom)')
         self.target_height_m = target_height or None
-        self.projections = {camera: CameraProjection.from_config(config, camera) for camera in cameras}
+        self.projections = {camera: CameraProjection.from_config(config, camera).with_mount(*mount[camera])
+                            for camera in cameras}
+        for camera, p in self.projections.items():
+            self.get_logger().info(f'{camera} camera: pitch down {p.pitch_down_deg:.1f} deg, height {p.height_m:.3f} m')
         self.detector = YoloOpponentDetector(weights, confidence=confidence, imgsz=imgsz)
         self.publisher = self.create_publisher(String, '/perception/camera_detections', 1)
         image_qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
