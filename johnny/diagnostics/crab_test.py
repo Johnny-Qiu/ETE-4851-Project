@@ -103,7 +103,9 @@ def main():
     if not 0 < a.speed <= 1.5 or not 0 < a.angle_deg <= LOCK_DEG:
         print(f'speed must be 0-1.5 m/s and angle 0-{LOCK_DEG} deg')
         return 1
-    rclpy.init()
+    # Keep the ROS context alive on Ctrl+C so the disarm in `finally` runs (same fix as game_go, a236ed4).
+    from rclpy.signals import SignalHandlerOptions
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     n = Crab()
     threading.Thread(target=rclpy.spin, args=(n,), daemon=True).start()
     try:

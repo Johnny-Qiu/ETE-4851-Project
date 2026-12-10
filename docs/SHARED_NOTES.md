@@ -3333,3 +3333,14 @@ trader2d realcar `fri`, seeds 0-39, traffic on+off, arms a (proposal told) / b (
   Event 4 launch. Or raise drive_setup `min_moving_throttle` to ~0.21 (all slow moves, Event 2 tiles too: decide).
 - Logs: `johnny/test_logs/2026-12-09_j35_dock_speed/`.
 
+## 2026-12-09 20:15 — J40 crab on the car: wheels/displacement PASS, open-loop heading FAIL (car, Claude Code)
+
+- allow_crab works: all four wheels same way (air), sideways displacement matches (1.0 m/s: 19 in measured, 0.53 m
+  wheel odom, 0.54 m expected). Wheel odometry vy is good.
+- **Open-loop crab turns the car left 3.5-44 deg** over ~4 m (EKF, confirmed by Johnny on the 44 deg run).
+  **Passing planner (James / fuzzy-dahl): close the heading loop during crab** (wz from EKF yaw error); do not crab open-loop.
+- IMU/EKF heading verified on the car tonight (3 m goal re-run: -9 deg end heading matched by eye).
+- `crab_test.py`: same SIGINT/disarm fix as game_go (rclpy.init(signal_handler_options=SignalHandlerOptions.NO)).
+- `ros2 bag record` on the Pi ignores SIGINT from a non-tty setsid launch: stop it with SIGTERM (and never `pkill -f` a
+  pattern that is also in your own ssh command line).
+
