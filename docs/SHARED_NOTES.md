@@ -3743,3 +3743,12 @@ The gate (04:00 section) was no extra contacts or timeouts on the do-no-harm see
 - **Not predictable** (new track, erratic, stopped, turning in place) -> no dodge: brake and hold (collision rule: stopping = not at fault). A rival that STOPS during our dodge is fine: we are already sliding away from its last path.
 - Johnny's intent is crab ON Friday. The gate stays as the safety check: the fixed code must pass the paired bench (routed contacts and struck runs <= off on do-no-harm, no lost trades, no timeouts). trader2d's scripted traders must move like differential robots (straight / sweeping curves / stops) for the bench to count.
 
+## 2026-12-10 06:45 - Planner checkpoint: overnight queue while Johnny sleeps (laptop planner, autonomous-ground-vehicle-47)
+| Session | Queue (in order) | Reports to |
+|---|---|---|
+| reginald ("MPPI advantage", desktop) | crab dodge faults 1-5 + predictable-rival trigger (06:30) + per-axle locks from config + realcar RNG patch (_scratch/v5_rng) + car-clock bench -> paired GATE bench (off vs v5d) -> headless launch of every FRIDAY_CARD line -> R1 heat-time readout (simq 1210-032726) -> rear-camera reverse guard -> over-block camera bench (raised cameras) | planner + SHARED_NOTES |
+| functional-hollerith (desktop) | stuck-post A/B 1210-043022 (TRADER_BLOCKED_CLOSE) + nav suite -> land it default off -> paired v5 diagnostic 1210-041716 -> occupied wait vs speed (1.0/1.5 x 8/15/25 s) | planner |
+| laptop T2 ("FRIDAY_CARD") | card O2/O7/step 0 -> re-review reginald's crab fix -> crossing / T-bone guard (always brake) | planner |
+| James's desktop | overnight E4N Steps 2-4 + FOURTH (crab natively once landed) -> Thursday native check of the final Friday line | SHARED_NOTES on james/trader-sim |
+Decisions tonight: crab ON for Friday only if the paired gate passes; Hunter max 1.6 (J44 at 1.6, fallback 1.2); Event 4 heat 3:00 (--max-s 190); collision = DQ only if at fault (brake = not at fault); Thursday car plan = NEXT_TESTS "2026-12-10 Thursday".
+
