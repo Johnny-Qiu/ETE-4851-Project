@@ -24,7 +24,7 @@ from nav2_msgs.action import NavigateToPose
 from nav2_msgs.msg import SpeedLimit
 from nav2_msgs.srv import LoadMap
 from std_msgs.msg import String
-from robot_navigation.pass_planner import crab_ok
+from robot_navigation.pass_planner import crab_lock_rad,crab_ok
 from robot_navigation.event_common import rear_input
 from tf2_ros import Buffer,TransformListener
 from .events import Evader,Hunter,TradingPost,Observation,Track,inside,plan_posts
@@ -42,9 +42,10 @@ class EventNode(Node):
         self.declare_parameter('forward_only',False)
         self.forward_only=self.get_parameter('forward_only').value
         # Trader crab dodge (2026-12-10, default off): pass the follower's cmd_vel linear.y (crab) through, at most the
-        # same-phase lock (15.84 deg) off the heading. Set by events.launch.py trader_crab_dodge.
+        # car's crab lock off the heading (/drive/status crab_lock_deg, else 15.84 deg). Set by events.launch.py trader_crab_dodge.
         self.declare_parameter('allow_crab_nav',False)
         self.allow_crab_nav=bool(self.get_parameter('allow_crab_nav').value)
+        self.crab_lock=crab_lock_rad(None)
         self.declare_parameter('align_deployment',True)
         # controller simple (goal_follower) plans Dubins paths to the hide heading itself: the Evader's short align arcs
         # made it orbit the start for 26-33 s (CoppeliaSim C2 2026-12-08 re-run, MPPI ~4 s), park at DEPLOY_STOP
@@ -174,6 +175,7 @@ class EventNode(Node):
         self.last_goal_time=-math.inf;self.core_started=False;self.finished=False
         self.create_subscription(String,'/simulation/game_observations',self.observe,10)
         self.create_subscription(TwistStamped,'/nav2/cmd_vel',self.nav,10)
+        if self.allow_crab_nav:self.create_subscription(String,'drive/status',self.drive_status,10)
         self.create_subscription(OccupancyGrid,'/global_costmap/costmap',self.costmap,10)
         self.create_subscription(Odometry,'/odometry/filtered',self.odometry,10)
         # Wall leases must release throttle even when a simulation clock stalls.
@@ -195,9 +197,12 @@ class EventNode(Node):
         except (ValueError,TypeError) as exc:self.get_logger().error(str(exc))
 
     def nav(self,msg):self.nav_command=(time.monotonic(),msg)
+    def drive_status(self,msg):
+        try:self.crab_lock=crab_lock_rad(json.loads(msg.data))
+        except (ValueError,AttributeError):pass
     def nav_allowed(self,msg):
         return (all(math.isfinite(value) for value in (msg.twist.linear.x,msg.twist.linear.y,msg.twist.angular.z))
-                and (abs(msg.twist.linear.y)<1e-8 or crab_ok(self.allow_crab_nav,msg.twist.linear.x,msg.twist.linear.y))
+                and (abs(msg.twist.linear.y)<1e-8 or crab_ok(self.allow_crab_nav,msg.twist.linear.x,msg.twist.linear.y,self.crab_lock))
                 and (not self.forward_only or msg.twist.linear.x>=0.))
     def costmap(self,msg):self.map=msg;self.map_wall=time.monotonic()
     def odometry(self,msg):self.motion=(time.monotonic(),msg.twist.twist.linear.x,msg.twist.twist.angular.z)

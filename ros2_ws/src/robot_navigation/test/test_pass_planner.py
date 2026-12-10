@@ -103,11 +103,15 @@ ME, GOAL = (-3.0, 0.0, 0.0), (4.0, 0.0, 0.0)          # mid-field, far from ever
 
 
 def track(x, y, vx=0., vy=0., length=.3, width=.2):
-    return dict(id=1, x=x, y=y, vx=vx, vy=vy, yaw=0., length=length, width=width, seen=True)
+    # a confirmed moving track (T2 review fault 2: CrabDodge ignores tracks that are not)
+    return dict(id=1, x=x, y=y, vx=vx, vy=vy, yaw=0., length=length, width=width, seen=True, known_post=False,
+                grey_block=False, moving_for=2.)
 
 
 def dodge_cmd(d, tracks, t=100., match_t=30., pose=ME, v_meas=1.0, safety=False, follower_v=1.0):
-    d.update_tracks(t, tracks)
+    for i in range(10, -1, -1):          # 1 s of straight history (CrabDodge dodges only a CTRV-predictable track)
+        a = i * .1
+        d.update_tracks(t - a, [dict(k, seen=t - a, x=k['x'] - k['vx'] * a, y=k['y'] - k['vy'] * a) for k in tracks])
     return d.command(t, match_t, pose, v_meas, GOAL, follower_v, 0., safety)
 
 

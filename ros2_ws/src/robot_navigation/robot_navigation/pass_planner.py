@@ -67,6 +67,11 @@ class PassConfig:
     latch_s: float = 5.0             # disabled this long after a reflex stop / no progress while passing
     kp_lat: float = 2.0              # lateral offset controller (1/s)
     kp_head: float = 1.5             # heading hold while crabbing (1/s)
+    # T2 review fault 3 (2026-12-10): a pass must end. 0 / negative = off (the v4/v5 benches)
+    max_pass_s: float = 0.0          # give the leg back to the follower after this long in a pass
+    end_past_goal_m: float = -1.0    # ... or once we are within this of the goal along the pass line (or past it)
+    start_heading_max_rad: float = 0.0   # start only with the heading within this of the line to the goal (crab holds it)
+    abreast_tol_m: float = 0.08      # OUT -> ABREAST within this of the target offset
 
 
 def _circles(cx, cy, yaw, length, width, extra=0.0):
@@ -86,6 +91,54 @@ def _gap_circle_box(x, y, r, box):
     u, v = dx * c + dy * s, -dx * s + dy * c
     qx, qy = max(-bl / 2, min(bl / 2, u)), max(-bw / 2, min(bw / 2, v))
     return math.hypot(u - qx, v - qy) - r
+
+
+def predict(rv, t):
+    """A rival's (x, y, yaw) t seconds ahead: unicycle / CTRV (Johnny 2026-12-10 06:30: every other robot is differential
+    drive, heading = its velocity direction, no sideways motion, straight or long curves). rv['wz'] (rad/s, from
+    CrabDodge's fit) = turn rate; absent or ~0 = straight at constant velocity (the v4/v5 model)."""
+    vx, vy = rv['vx'], rv['vy']
+    sp = math.hypot(vx, vy)
+    w = rv.get('wz', 0.0) or 0.0
+    if sp < 0.05:
+        return rv['x'], rv['y'], rv['yaw']
+    h = math.atan2(vy, vx)
+    if abs(w) < 1e-3:
+        return rv['x'] + vx * t, rv['y'] + vy * t, h
+    return (rv['x'] + sp / w * (math.sin(h + w * t) - math.sin(h)),
+            rv['y'] - sp / w * (math.cos(h + w * t) - math.cos(h)), h + w * t)
+
+
+def ctrv_fit(hist):
+    """Fit [(t, x, y)] (oldest first) with constant speed + constant turn rate. -> (speed, heading at the newest
+    sample, wz, rms position residual m) or None with too few / too close samples."""
+    if len(hist) < 4:
+        return None
+    steps = []
+    for (t0, x0, y0), (t1, x1, y1) in zip(hist, hist[1:]):
+        d = math.hypot(x1 - x0, y1 - y0)
+        if t1 > t0 and d > 1e-4:
+            steps.append(((t0 + t1) / 2, math.atan2(y1 - y0, x1 - x0), d, t1 - t0))
+    if len(steps) < 3:
+        return None
+    hs = [steps[0][1]]
+    for st in steps[1:]:                                  # unwrap the heading
+        hs.append(hs[-1] + math.atan2(math.sin(st[1] - hs[-1]), math.cos(st[1] - hs[-1])))
+    ts = [st[0] for st in steps]
+    tm, hm = sum(ts) / len(ts), sum(hs) / len(hs)
+    var = sum((a - tm) ** 2 for a in ts)
+    w = sum((a - tm) * (b - hm) for a, b in zip(ts, hs)) / var if var > 1e-9 else 0.0
+    span = hist[-1][0] - hist[0][0]
+    sp = sum(st[2] for st in steps) / span if span > 0 else 0.0
+    # integrate the fit from the oldest sample and compare positions
+    x, y = hist[0][1], hist[0][2]
+    err = 0.0
+    for (ta, _, _), (tb, xb, yb) in zip(hist, hist[1:]):
+        h = hm + w * ((ta + tb) / 2 - tm)
+        x += sp * math.cos(h) * (tb - ta)
+        y += sp * math.sin(h) * (tb - ta)
+        err += (x - xb) ** 2 + (y - yb) ** 2
+    return sp, hm + w * (hist[-1][0] - tm), w, math.sqrt(err / (len(hist) - 1))
 
 
 def _seg_dist(px, py, ax, ay, bx, by):
@@ -112,6 +165,8 @@ class PassPlanner:
         self.passes = 0
         self.aborts = 0
         self.max_offset = 0.0
+        self.pass_t0 = None
+        self.timeouts = 0
 
     def conflict(self, pose, goal, rivals):
         """Some rival, extrapolated at constant velocity over the horizon, comes within trigger_m of the straight
@@ -125,7 +180,7 @@ class PassPlanner:
         for rv in rivals:
             for k in range(int(cfg.trigger_horizon_s / 0.5) + 1):
                 t = k * 0.5
-                px, py = rv['x'] + rv['vx'] * t, rv['y'] + rv['vy'] * t
+                px, py, _ = predict(rv, t)
                 if _seg_dist(px, py, pose[0], pose[1], ex, ey) < cfg.trigger_m * 0.5 + rv['width'] / 2 + cfg.car_width / 2:
                     return True
         return False
@@ -185,9 +240,8 @@ class PassPlanner:
             th += vx * k * cfg.step_s
             mine = _circles(x, y, th, cfg.car_length, cfg.car_width)
             for rv in rivals:
-                px, py = rv['x'] + rv['vx'] * t, rv['y'] + rv['vy'] * t
+                px, py, yaw = predict(rv, t)
                 sp = math.hypot(rv['vx'], rv['vy'])
-                yaw = math.atan2(rv['vy'], rv['vx']) if sp > 0.05 else rv['yaw']
                 theirs = _circles(px, py, yaw, rv['length'], rv['width'])
                 if sp > 0.05:      # the corridor it is about to drive through
                     theirs += _circles(px + math.cos(yaw) * cfg.corridor_m, py + math.sin(yaw) * cfg.corridor_m, yaw,
@@ -259,6 +313,9 @@ class PassPlanner:
             if d < 1.5:
                 return None
             ux0, uy0 = (goal[0] - x) / d, (goal[1] - y) / d
+            if cfg.start_heading_max_rad > 0 and abs(math.atan2(math.sin(th - math.atan2(uy0, ux0)),
+                                                              math.cos(th - math.atan2(uy0, ux0)))) > cfg.start_heading_max_rad:
+                return None                                  # a held heading off the line would never settle on the offset
             for i in range(0, int(min(d, cfg.path_reach_m) / 0.25) + 1):     # open ground ahead? else the follower's routing rules
                 px, py = x + ux0 * 0.25 * i, y + uy0 * 0.25 * i
                 if any(_gap_circle_box(px, py, cfg.car_width / 2, b) < cfg.open_ground_m for b in boxes):
@@ -288,13 +345,22 @@ class PassPlanner:
             self.mode = next((m for m in ('crab', 'opp', 'front') if m in cfg.modes), 'crab')
             self.state = 'OUT'
             self.passes += 1
+            self.pass_t0 = t
         s_me, e_me = self._frame(x, y)
         v = max(0.4, min(1.0, speed))
         if abs(e_me) > cfg.max_offset_m + 0.1:          # hard cap
             self.latch(t)
             return None
+        if cfg.max_pass_s > 0 and self.pass_t0 is not None and t - self.pass_t0 > cfg.max_pass_s:
+            self.timeouts += 1
+            self.latch(t)                                # too long: the follower takes the leg back
+            return None
+        if cfg.end_past_goal_m >= 0 and s_me >= self._frame(goal[0], goal[1])[0] - cfg.end_past_goal_m:
+            self.state = 'IDLE'                          # at / past the goal along the line: hand back
+            self.latched_until = t + 0.5
+            return None
         # state transitions
-        if self.state == 'OUT' and abs(e_me - self.target_e) < 0.08:
+        if self.state == 'OUT' and abs(e_me - self.target_e) < cfg.abreast_tol_m:
             self.state = 'ABREAST'
         if self.state in ('OUT', 'ABREAST'):
             gone = all(self._frame(rv['x'], rv['y'])[0] + rv['length'] / 2 < s_me - cfg.car_length / 2 - cfg.behind_m
@@ -381,7 +447,10 @@ class PassPlanner:
 # These are the v5 settings benched in trader2d (realcar MODES['fri_pass_v5'], 6a8d75e); keep the two in step
 # (simulation/trader2d/test_trader2d.py checks it). Kill switch: events_car.launch.py trader_crab_dodge:=false (default).
 FRIDAY_V5 = dict(modes=('crab',), strict_trigger=True, min_start_t=20., hold_in_base=True, no_go_post_m=3.5,
-                 open_ground_m=.35, end_clear_m=.25)
+                 open_ground_m=.35, end_clear_m=.25,
+                 # T2 review fault 3: always ends (8 s, at the goal, heading within 8 deg of the line at the start)
+                 max_pass_s=8., end_past_goal_m=.5, start_heading_max_rad=math.radians(8.), abreast_tol_m=.15)
+CRAB_LOCK_DEG_FALLBACK = 15.84   # until base_node publishes the car's crab locks (/drive/status crab_lock_deg)
 
 
 def lane_gap(xy, post, lane_m=1.0):
@@ -400,23 +469,64 @@ class CrabDodge:
     A pass may start only on a DRIVING routed leg, away from every docking lane (>= 0.75 m) and from every staging
     point (>= no_go_staging_m; trader2d checks only the next one, the car does not know it, so this is stricter).
     It latches (latch_s) when the base_node reflex stops us or we make no progress for still_s while passing.
+    T2 review fixes (2026-12-10): match_t is the referee clock (/simulation/game_status elapsed_s), never restarted
+    inside a heat, None = no dodge; rivals must be confirmed moving tracks (moving_for >= min_moving_s, speed >=
+    min_speed_mps; grass clutter flickers); lock_rad from base_node's crab locks.
     command() -> (v, curvature, vy) to send, or None (the follower's command stands)."""
 
     def __init__(self, boxes, posts, overrides=None, track_range_m=6.0, track_max_age_s=0.5, still_s=1.5,
-                 min_length_m=0.45, min_width_m=0.30):
+                 min_length_m=0.45, min_width_m=0.30, min_moving_s=1.0, min_speed_mps=0.15, clutter_filter=True,
+                 fit_s=1.2, min_fit_s=0.8, max_fit_rms_m=0.06, max_wz=0.8):
         self.pp = PassPlanner(PassConfig(enabled=True, **dict(FRIDAY_V5 if overrides is None else overrides)))
         self.boxes = list(boxes)
         self.posts = [p for p in posts if 'opening' in p and 'outward' in p and 'staging' in p]
         self.posts_xy = [tuple(p['opening'][:2]) for p in self.posts] + [tuple(p['staging'][:2]) for p in self.posts]
         self.track_range_m, self.track_max_age_s, self.still_s = track_range_m, track_max_age_s, still_s
         self.min_length_m, self.min_width_m = min_length_m, min_width_m
+        self.min_moving_s, self.min_speed_mps = min_moving_s, min_speed_mps
+        self.fit_s, self.min_fit_s, self.max_fit_rms_m, self.max_wz = fit_s, min_fit_s, max_fit_rms_m, max_wz
+        self.hist = {}                                       # track id -> [(t, x, y)] over fit_s
+        self.fits = {}                                       # track id -> ctrv_fit result of the newest tracks
+        self.unpredictable = 0                               # moving tracks refused as not predictable (diagnostics)
+        self.clutter = None
+        if clutter_filter:                                   # J36: grass clutter (the Trader line runs without the tracker's)
+            try:
+                from robot_perception.tracking import ClutterFilter
+                self.clutter = ClutterFilter()
+            except ImportError:
+                pass
         self.tracks, self.tracks_t = [], -math.inf
         self.still = 0.0
         self.last_t = None
         self.steps = 0
 
-    def update_tracks(self, t, tracks):
-        self.tracks, self.tracks_t = list(tracks or []), t
+    def update_tracks(self, t, tracks, stamp=None):
+        """t = the clock command() gets; stamp = the tracks message's own stamp (their 'seen' times), default t."""
+        tracks = list(tracks or [])
+        if self.clutter is not None:
+            try:
+                tracks = self.clutter.filter(t if stamp is None else stamp, tracks)
+            except (KeyError, TypeError, ValueError):
+                pass                                         # not tracker dicts: unfiltered (the confirm rules still apply)
+        self.tracks, self.tracks_t = tracks, t
+        ts = t if stamp is None else stamp
+        live = set()
+        for k in tracks:
+            try:
+                key, x, y = k['id'], float(k['x']), float(k['y'])
+            except (KeyError, TypeError, ValueError):
+                continue
+            live.add(key)
+            h = self.hist.setdefault(key, [])
+            if not h or ts > h[-1][0]:
+                h.append((ts, x, y))
+            while h and h[0][0] < ts - self.fit_s:
+                h.pop(0)
+        for key in list(self.hist):
+            if key not in live:
+                del self.hist[key]
+        self.fits = {key: (ctrv_fit(h) if h and h[-1][0] - h[0][0] >= self.min_fit_s else None)
+                     for key, h in self.hist.items()}
 
     def rivals(self, t, pose):
         if t - self.tracks_t > self.track_max_age_s:
@@ -427,12 +537,20 @@ class CrabDodge:
                 x, y = float(k['x']), float(k['y'])
             except (KeyError, TypeError, ValueError):
                 continue
-            if math.hypot(x - pose[0], y - pose[1]) >= self.track_range_m:
+            if math.hypot(x - pose[0], y - pose[1]) >= self.track_range_m or k.get('known_post') or k.get('grey_block'):
                 continue
+            vx, vy = float(k.get('vx') or 0.), float(k.get('vy') or 0.)
+            if float(k.get('moving_for') or 0.) < self.min_moving_s or math.hypot(vx, vy) < self.min_speed_mps:
+                continue                                     # not a confirmed moving robot (clutter, a parked robot)
+            fit = self.fits.get(k.get('id'))
+            if fit is None or fit[3] > self.max_fit_rms_m or abs(fit[2]) > self.max_wz or fit[0] < self.min_speed_mps:
+                self.unpredictable += 1
+                continue                                     # new / erratic / spinning: no dodge (the reflex brakes)
+            sp = math.hypot(vx, vy)
+            vx, vy = sp * math.cos(fit[1]), sp * math.sin(fit[1])   # heading = direction of travel, no sideways part
             length, width = float(k.get('length') or 0.), float(k.get('width') or 0.)   # LiDAR sees one side only
             out.append(dict(x=x, y=y, yaw=float(k.get('yaw') or 0.), length=max(length, width, self.min_length_m),
-                            width=max(min(length, width), self.min_width_m), vx=float(k.get('vx') or 0.),
-                            vy=float(k.get('vy') or 0.)))
+                            width=max(min(length, width), self.min_width_m), vx=vx, vy=vy, wz=fit[2]))
         return out
 
     def may_pass(self, pose):
@@ -441,9 +559,15 @@ class CrabDodge:
             return False
         return all(lane_gap(pose[:2], p, 1.5) >= .75 for p in self.posts)
 
-    def command(self, t, match_t, pose, v_meas, goal, follower_v, speed_limit, safety_stop):
-        """t = monotonic seconds, match_t = seconds since this heat's first goal (min_start_t gate)."""
+    def command(self, t, match_t, pose, v_meas, goal, follower_v, speed_limit, safety_stop, lock_rad=None):
+        """t = monotonic seconds, match_t = referee seconds (None = unknown: no dodge), lock_rad = the base's crab lock."""
         pp = self.pp
+        if match_t is None:
+            if pp.state != 'IDLE':
+                pp.state = 'IDLE'
+            return None
+        if lock_rad is not None and 0 < lock_rad < math.radians(45):
+            pp.cfg.lock_rad = lock_rad
         dt = 0.0 if self.last_t is None else max(0.0, min(0.5, t - self.last_t))
         self.last_t = t
         active = pp.state != 'IDLE'
@@ -461,6 +585,21 @@ class CrabDodge:
         v = min(pv, speed_limit) if speed_limit and speed_limit > 0 else pv
         self.steps += 1
         return v, pk, (pvy * v / pv if pv else 0.)
+
+
+def crab_lock_rad(status):
+    """The car's crab lock (rad) from a base_node /drive/status dict: the smallest of crab_lock_deg (the per-axle,
+    per-direction locks of the 2026-12-09 re-tune once drive_setup.json carries them, else the geometry lock);
+    CRAB_LOCK_DEG_FALLBACK without it."""
+    locks = []
+    for v in ((status or {}).get('crab_lock_deg') or []):
+        try:
+            v = float(v)
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(v) and 0 < v < 45:
+            locks.append(v)
+    return math.radians(min(locks) if locks else CRAB_LOCK_DEG_FALLBACK)
 
 
 def crab_ok(allowed, vx, vy, lock_rad=PassConfig.lock_rad):

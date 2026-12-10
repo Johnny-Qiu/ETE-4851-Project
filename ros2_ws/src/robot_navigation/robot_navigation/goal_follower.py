@@ -507,8 +507,8 @@ def main():
             if g('crab_dodge'):
                 from robot_navigation.pass_planner import CrabDodge
                 self.dodge = CrabDodge(obstacles, posts)
-            self.heat_t0 = None         # crab dodge min_start_t: seconds since this heat's first goal
-            self.last_goal_wall = -math.inf
+            self.game = None            # crab dodge clock: (monotonic receipt, referee elapsed_s) from event_runner
+            self.crab_warned = 0.
             # Live tuning on the car (J44, 2026-12-09): `ros2 param set /goal_follower max_lat_accel 1.2` changes the
             # running follower's config (FollowerConfig fields only; a same-type value, applied at the next tick).
             from rcl_interfaces.msg import SetParametersResult
@@ -544,6 +544,7 @@ def main():
             self.create_subscription(String, 'drive/status', self.on_status, 10)
             if self.dodge is not None:
                 self.create_subscription(String, 'perception/tracks', self.on_tracks, 10)
+                self.create_subscription(String, '/simulation/game_status', self.on_game, 10)
             self.server = ActionServer(self, NavigateToPose, 'navigate_to_pose', execute_callback=self.execute,
                                        goal_callback=lambda _: GoalResponse.ACCEPT,
                                        cancel_callback=lambda _: CancelResponse.ACCEPT,
@@ -569,9 +570,38 @@ def main():
 
         def on_tracks(self, m):
             try:
-                self.dodge.update_tracks(time.monotonic(), json.loads(m.data).get('tracks', []))
+                d = json.loads(m.data)
+                st = d.get('stamp')
+                self.dodge.update_tracks(time.monotonic(), d.get('tracks', []),
+                                         float(st) if isinstance(st, (int, float)) else None)
             except (ValueError, AttributeError):
                 pass
+
+        def on_game(self, m):
+            try:
+                e = json.loads(m.data).get('elapsed_s')
+                if isinstance(e, (int, float)) and math.isfinite(e):
+                    self.game = (time.monotonic(), float(e))
+            except (ValueError, AttributeError):
+                pass
+
+        def match_time(self, now):
+            """The referee clock (one per heat, as trader2d's run.t); None without a fresh game status."""
+            if self.game is None or now - self.game[0] > 1.0:
+                return None
+            return self.game[1] + (now - self.game[0])
+
+        def crab_lock(self, now):
+            """(available, lock rad): the base allows crab (drive/status crab_deg not null) and its smallest crab lock."""
+            st = self.status
+            if st.get('crab_deg') is None:
+                if now - self.crab_warned > 10.:
+                    self.crab_warned = now
+                    self.get_logger().warning('crab_dodge is on but the base does not allow crab (car.launch allow_crab:=true?): '
+                                              'no dodging')
+                return False, None
+            from robot_navigation.pass_planner import crab_lock_rad
+            return True, crab_lock_rad(st)
 
         def on_status(self, m):
             try:
@@ -585,10 +615,6 @@ def main():
                 if preempt:
                     self.outcome[id(self.active)] = 'PREEMPTED'
                 self.active = handle
-                now = time.monotonic()
-                if self.heat_t0 is None or now - self.last_goal_wall > 10.:   # a new heat after >10 s without goals
-                    self.heat_t0 = now
-                self.last_goal_wall = now
                 p = handle.request.pose.pose
                 yaw = math.atan2(2 * (p.orientation.w * p.orientation.z + p.orientation.x * p.orientation.y),
                                  1 - 2 * (p.orientation.y ** 2 + p.orientation.z ** 2))
@@ -658,9 +684,9 @@ def main():
                 vy = 0.
                 dodge = None
                 if self.dodge is not None and state == 'DRIVING' and self.follower.goal is not None:
-                    self.last_goal_wall = now
-                    dodge = self.dodge.command(now, now - (self.heat_t0 or now), (x, y, yaw), self.v_meas,
-                                               self.follower.goal, v, self.speed_limit, bool(st.get('safety_stop')))
+                    crab, lock = self.crab_lock(now)
+                    dodge = self.dodge.command(now, self.match_time(now) if crab else None, (x, y, yaw), self.v_meas,
+                                               self.follower.goal, v, self.speed_limit, bool(st.get('safety_stop')), lock)
                 if dodge is not None:
                     v_out, k, vy = dodge
                     if self.boost:

@@ -39,12 +39,30 @@ import trader2d  # noqa: E402
 from trader2d import POSTS, SIZE, TraderConfig, TraderRun  # noqa: E402
 from robot_navigation.goal_follower import Follower, FollowerConfig, field_obstacles  # noqa: E402
 from robot_navigation.trader import PRESTAGE_HEADING_SIMPLE_RAD  # noqa: E402
-from robot_navigation.pass_planner import PassConfig, PassPlanner  # noqa: E402
+from robot_navigation.pass_planner import FRIDAY_V5, CrabDodge, PassConfig, PassPlanner  # noqa: E402
 from robot_perception.post_fit import PostLocalizer, compose, invert, simulate_scan, wrap  # noqa: E402
 from robot_hardware.safety import SafetyReflex  # noqa: E402
 from robot_bringup.game_core import GameCore  # noqa: E402
 
-LOCK_TAN = math.tan(math.radians(15.84))   # robot_geometry.json steering_lock_angle_deg: 0.28 m sideways per metre
+def _car_crab_lock_deg():
+    """The car's crab lock: the smallest drive_setup.json crab_locks_deg (2026-12-09 re-tune, base_node's
+    /drive/status crab_lock_deg), else robot_geometry.json steering_lock_angle_deg (15.84: 0.28 m sideways per metre)."""
+    import json
+    from robot_hardware.drive_model import crab_locks_deg
+    cfg = ROOT / 'johnny' / 'config'
+    try:
+        lock = math.radians(float(json.loads((cfg / 'robot_geometry.json').read_text())['steering_lock_angle_deg']))
+    except (OSError, ValueError, KeyError, TypeError):
+        lock = math.radians(15.84)
+    try:
+        setup = json.loads((cfg / 'drive_setup.json').read_text())
+    except (OSError, ValueError):
+        setup = {}
+    return min(crab_locks_deg(setup, lock))
+
+
+CRAB_LOCK_DEG = _car_crab_lock_deg()
+LOCK_TAN = math.tan(math.radians(CRAB_LOCK_DEG))
 GRASS_MIN_MPS = .216      # drive_model: speed_for(min_moving_throttle 0.15) on grass (0.5 -> 0.72 m/s, linear)
 
 
@@ -68,6 +86,8 @@ class RealCarConfig:
                                     # own heading hold (and base_node's coming closed-loop hold) fights it
     crab_hold: tuple | None = None  # base_node crab_hold (0d6a6ad): IMU P-hold on the heading during a crab, (kp 1/s, cap rad/s) = (2., .6)
     pass_planner: dict | None = None  # robot_navigation.pass_planner.PassConfig overrides; None = off (the car today)
+    car_dodge: bool = False         # True: the car's goal_follower glue (pass_planner.CrabDodge: confirmed moving tracks,
+                                    # clutter filter, every staging point, the car's crab lock) instead of the bench stand-in
     cmd_delay_steps: int = 2        # 2 x 40 ms command path (event_node -> base node -> MCU)
     odo_scale: float = 1.03         # wheel odometry reads 3 % long (grass slip)
     yaw_scale: float = 1.02         # gyro scale error
@@ -100,7 +120,13 @@ class FollowerNav:
         self.reverse_left = 0.
         self.ends = collections.Counter()
         pc = run.real.pass_planner
-        self.pass_planner = PassPlanner(PassConfig(enabled=True, **pc)) if pc is not None else None
+        self.dodge = CrabDodge(obstacles, POSTS, overrides=pc) if pc is not None and run.real.car_dodge else None
+        if self.dodge is not None:
+            self.dodge.pp.cfg.lock_rad = math.radians(CRAB_LOCK_DEG)
+        self.pass_planner = (self.dodge.pp if self.dodge is not None else
+                             PassPlanner(PassConfig(enabled=True, **pc)) if pc is not None else None)
+        self.rng = random.Random(f'tracker/{run.cfg.seed}')   # own stream: off and pass arms keep the same LiDAR noise
+        self._moving_for = {}
         self.pass_boxes = list(obstacles)
         self.passing_steps = 0
         self._hist = []
@@ -118,18 +144,29 @@ class FollowerNav:
         self._hist.append((t, cur))
         while len(self._hist) > 2 and self._hist[1][0] <= t - .2:
             self._hist.pop(0)
-        if self.run.rng2.random() >= .10 or not hasattr(self, '_held'):
+        if self.rng.random() >= .10 or not hasattr(self, '_held'):
             self._held = {}
             old = self._hist[0][1]
             for k, (x, y, yaw, l, w, vx, vy) in old.items():
                 nx, ny = self._noise.get(k, (0., 0.))      # AR(1), tau 0.5 s: a tracker's velocity error is not white
                 f = math.exp(-.04 / .5)
-                nx = nx * f + self.run.rng2.gauss(0, .15) * math.sqrt(1 - f * f)
-                ny = ny * f + self.run.rng2.gauss(0, .15) * math.sqrt(1 - f * f)
+                nx = nx * f + self.rng.gauss(0, .15) * math.sqrt(1 - f * f)
+                ny = ny * f + self.rng.gauss(0, .15) * math.sqrt(1 - f * f)
                 self._noise[k] = (nx, ny)
-                self._held[k] = dict(x=x + vx * .2, y=y + vy * .2, yaw=yaw, length=l, width=w,   # re-extrapolated to now
+                self._held[k] = dict(rid=k, x=x + vx * .2, y=y + vy * .2, yaw=yaw, length=l, width=w,   # re-extrapolated to now
                                      vx=vx + nx, vy=vy + ny)
         return [r for k, r in self._held.items() if k in cur or any(k in h for _, h in self._hist)]
+
+    def _tracks(self, pose):
+        """The rival estimates as /perception/tracks dicts (moving_for as tracking.Tracker: time above 0.15 m/s)."""
+        t, out = self.run.t, []
+        dt = self.run.cfg.dt
+        rv = self._rivals(pose, self.run.others)
+        for r in rv:
+            m = self._moving_for.get(r['rid'], 0.) + dt if math.hypot(r['vx'], r['vy']) > .15 else 0.
+            self._moving_for[r['rid']] = m
+            out.append(dict(r, id=f"r{r['rid']}", seen=t, known_post=False, grey_block=False, moving_for=m))
+        return out
 
     def _may_pass(self, pose):
         """Never in a docking lane or within no_go_staging_m of the next staging point (and the planner itself refuses
@@ -155,7 +192,20 @@ class FollowerNav:
         out_v, k, state = self.f.command(pose, v, speed_limit, self.run.t)
         self.run.cmd_vy = 0.
         pp = self.pass_planner
-        if pp is not None and state == 'DRIVING' and self.goal is not None:
+        if self.dodge is not None and state == 'DRIVING' and self.goal is not None:
+            t = self.run.t
+            plan = None
+            self.dodge.update_tracks(t, self._tracks(pose))          # the car's tracker runs all the time
+            if self.dodge.pp.state != 'IDLE' or self.dodge.may_pass(pose):
+                # match_t = the referee clock (trader2d run.t), the car's /simulation/game_status elapsed_s
+                plan = self.dodge.command(t, t, pose, self.run.car.v, self.goal, out_v, speed_limit,
+                                          bool(self.run.safety_stop), math.radians(CRAB_LOCK_DEG))
+            else:
+                self.dodge.command(t, t, pose, self.run.car.v, self.goal, out_v, speed_limit, bool(self.run.safety_stop))
+            if plan is not None:
+                out_v, k, self.run.cmd_vy = plan
+                self.passing_steps += 1
+        elif pp is not None and state == 'DRIVING' and self.goal is not None:
             t = self.run.t
             active = pp.state != 'IDLE'
             self._still = self._still + self.run.cfg.dt if (active and abs(self.run.car.v) < .05) else 0.
@@ -191,6 +241,7 @@ class RealCarRun(TraderRun):
         super().__init__(cfg)
         r = self.real
         self.rng2 = random.Random(f'realcar/{self.cfg.seed}')
+        self.rng_drift = random.Random(f'drift/{self.cfg.seed}')   # own stream: crab drift draws do not shift the LiDAR noise
         # odometry starts at 0 where the car is; map <- odom = the start pose (game_car.launch.py's static TF)
         self.odom = (0., 0., 0.)
         self.loc = PostLocalizer(POSTS, start_correction=self.start, nose_offset=SIZE[0] / 2, gain=r.gain, **r.loc)
@@ -322,7 +373,7 @@ class RealCarRun(TraderRun):
             if on and r.crab_drift_deg_per_4m:
                 if not self._crabbing:
                     lo, hi = r.crab_drift_deg_per_4m
-                    self._drift_rate = math.radians(self.rng2.uniform(lo, hi) * self.rng2.choice((-1, 1)) / 4.)
+                    self._drift_rate = math.radians(self.rng_drift.uniform(lo, hi) * self.rng_drift.choice((-1, 1)) / 4.)
                 th += self._drift_rate * abs(self.car.v) * self.cfg.dt
             self.car.pose = (x - self.lat_step * math.sin(th), y + self.lat_step * math.cos(th), th)
         if on:
@@ -425,6 +476,9 @@ _V5 = dict(modes=('crab',), strict_trigger=True, min_start_t=20., hold_in_base=T
 MODES['fri_pass_v5'] = replace(MODES['fri'], crab_hold=(2., .6), pass_planner=dict(_V5))
 MODES['fri_pass_v5_drift'] = replace(MODES['fri_pass_v5'], crab_drift_deg_per_4m=(5., 20.))
 MODES['fri_pass_v5_drift_nohold'] = replace(MODES['fri_pass_v5_drift'], crab_hold=None)
+# Friday crab gate (O9, 2026-12-10): the car's glue after the T2 review fixes, referee clock, hold + J40 drift
+MODES['fri_crab'] = replace(MODES['fri'], crab_hold=(2., .6), crab_drift_deg_per_4m=(5., 20.), pass_planner=dict(FRIDAY_V5),
+                            car_dodge=True)
 MODES['fri_pass_fixed'] = replace(MODES['fri'], pass_planner=dict(fixed_offset_m=.8))
 MODES['fri_detour'] = replace(MODES['fri'], follower={'blocked_detour_s': 2.0})
 MODES['fri_backup'] = replace(MODES['fri'], follower={'blocked_backup_s': 3.0})

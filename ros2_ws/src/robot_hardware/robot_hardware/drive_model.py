@@ -138,3 +138,22 @@ class DriveModel:
     def radius(self):
         """Minimum turning radius (m) in the current mode."""
         return self.wheelbase / (self.axle_factor * math.tan(self.lock))
+
+
+def crab_locks_deg(setup, lock_rad):
+    """The crab locks base_node reports in /drive/status (deg): every number under drive_setup.json crab_locks_deg
+    (the 2026-12-09 re-tune: per axle and per direction; any nesting) or, without it, the one steering lock."""
+    found = []
+
+    def walk(v):
+        if isinstance(v, dict):
+            for w in v.values():
+                walk(w)
+        elif isinstance(v, (list, tuple)):
+            for w in v:
+                walk(w)
+        elif isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and 0 < abs(v) < 45:
+            found.append(round(abs(float(v)), 2))
+
+    walk((setup or {}).get('crab_locks_deg'))
+    return sorted(found) or [round(math.degrees(lock_rad), 2)]
