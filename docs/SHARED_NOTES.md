@@ -3390,3 +3390,8 @@ staging (that is its way out); wait at hold_pose (HOLD_OUT_M) instead. simq 1209
 ## 2026-12-09 - Codex handoff (C11 claim)
 
 In progress on sim/event3. Next implement the hybrid opponent and measure Friday settings in both roles. Uncommitted at claim: board and handoff, plus unrelated shared-folder work.
+
+## 2026-12-09 22:40 - hu_clutter_cf: Hunter with the clutter filter ON in CoppeliaSim (desktop Claude, laptop T2 request)
+
+`laptop_1209_hu_cf` (simq 1209-221217, Hunter simple, 17 and 30 cm, seeds 1-6, tracker max_range 12, far_min_points 2, field_half_m 15.24, clutter_filter:=true, code = sim/event3 with cherry-pick 9bfdd23): **12/12 Hunter wins, but only 9/12 by a hit** (3 by the stationary-minute rule: seed 1 opp17, seed 3 opp17 and opp30; the filter-off baseline planner_1209b_hu_trk12 was 12/12 `hunter_wins_hit`). So the stated bar "hits >= 11/12" is NOT met (9/12); wins are 12/12.
+No real robot was lost as a total (no `evader_wins_*`), 4 runs carry the other_contact flag after the hit (baseline 5/12). Seeds 1 and 3 are the ones to look at: the Hunter did not hit and the Evader eventually moved inside the stationary minute, i.e. the Hunter spent the minute without closing: possible track dropped as clutter near a block (CoppeliaSim's tracker does not know the blocks). Raw per-run lines: `simq.py log 1209-221217-claude-laptop-hu_clutter_cf`; no summary json was written to reports/. Not reproduced with the filter off on the same seeds (planner_1209b may differ in seeds); a clutter_filter:=false rerun of seeds 1 and 3 would settle it.
