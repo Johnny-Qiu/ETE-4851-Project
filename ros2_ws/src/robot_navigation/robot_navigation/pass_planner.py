@@ -28,7 +28,9 @@ class PassConfig:
     modes: tuple = MODES
     horizon_s: float = 2.0
     step_s: float = 0.1
-    trigger_m: float = 3.0           # a rival predicted within this of our path in the next horizon_s
+    trigger_m: float = 3.0           # a rival predicted within this of our path in the next trigger_horizon_s
+    trigger_horizon_s: float = 4.0   # an oncoming rival (closing speed up to ~1.5 m/s) must be seen this early
+    path_reach_m: float = 4.0        # the stretch of our path (towards the goal) checked for conflicts
     clearance_m: float = 0.4
     corridor_m: float = 0.6          # a rival's travel corridor: its footprint swept this far ahead stays clear
     lock_rad: float = math.radians(15.84)
@@ -106,10 +108,10 @@ class PassPlanner:
         d = math.hypot(goal[0] - pose[0], goal[1] - pose[1])
         if d < 1e-6:
             return False
-        reach = min(d, 3.0)
+        reach = min(d, cfg.path_reach_m)
         ex, ey = pose[0] + (goal[0] - pose[0]) / d * reach, pose[1] + (goal[1] - pose[1]) / d * reach
         for rv in rivals:
-            for k in range(int(cfg.horizon_s / 0.5) + 1):
+            for k in range(int(cfg.trigger_horizon_s / 0.5) + 1):
                 t = k * 0.5
                 px, py = rv['x'] + rv['vx'] * t, rv['y'] + rv['vy'] * t
                 if _seg_dist(px, py, pose[0], pose[1], ex, ey) < cfg.trigger_m * 0.5 + rv['width'] / 2 + cfg.car_width / 2:
@@ -215,7 +217,8 @@ class PassPlanner:
             self.ref = (x, y, (goal[0] - x) / d, (goal[1] - y) / d)
             s_me, _ = self._frame(x, y)
             ahead = [rv for rv in rivals if self._frame(rv['x'], rv['y'])[0] > s_me - 0.2 and
-                     math.hypot(rv['x'] - x, rv['y'] - y) < cfg.trigger_m + 1.0]
+                     math.hypot(rv['x'] - x, rv['y'] - y) < max(cfg.trigger_m + 1.0, cfg.trigger_horizon_s * max(
+                         0.0, speed - (rv['vx'] * math.cos(math.atan2(goal[1] - y, goal[0] - x)) + rv['vy'] * math.sin(math.atan2(goal[1] - y, goal[0] - x)))))]
             if not ahead:
                 self.ref = None
                 return None

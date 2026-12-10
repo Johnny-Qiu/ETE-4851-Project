@@ -8,14 +8,18 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[2] / 'simulation' / 'trader2d'))
 import realcar  # noqa: E402
 
-ARMS = {'off': 'fri', 'all': 'fri_pass_all', 'opp': 'fri_pass_opp', 'front': 'fri_pass_front', 'fixed': 'fri_pass_fixed'}
+ARMS = {'off': 'fri', 'all': 'fri_pass_all', 'opp': 'fri_pass_opp', 'front': 'fri_pass_front', 'fixed': 'fri_pass_fixed', 'wc': 'fri', 'wc_all': 'fri_pass_all'}   # wc*: TRADER_WAIT_CLEAR=3.0 (33df44a, the likely Friday default)
 KEEP = ('seed', 'result', 'exited', 'time_s', 'trades', 'passed', 'contact_steps', 'routed_contact_steps', 'struck_steps',
         'contacts', 'restarts', 'passing_steps', 'pass_modes', 'crab_s', 'longest_stall', 'min_other_gap_m')
 
 
 def job(a):
     arm, seed = a
+    import os
+    if arm.startswith('wc'):
+        os.environ['TRADER_WAIT_CLEAR'] = '3.0'
     r = realcar.run_one((seed, ARMS[arm], 'proposal', True))
+    os.environ.pop('TRADER_WAIT_CLEAR', None)
     out = {k: r.get(k) for k in KEEP}
     out['arm'] = arm
     return out
@@ -69,6 +73,13 @@ if __name__ == '__main__':
     with mp.Pool(a.workers) as pool:
         rows = pool.map(job, jobs, chunksize=1)
     (HERE / f'results{a.tag}.json').write_text(json.dumps(rows, default=list))
-    txt = '\n'.join(summarise(rows, arms))
+    gain = set(json.loads((HERE.parents[2] / 'simulation/trader2d/seed_lists/goto_struck_fri_2026-12-09.json').read_text())
+               ['classes']['3_crossing_or_head_on']['seeds'])   # functional-hollerith 08e8828: head-on passes 0.23-0.28 m off centre
+    txt = ''
+    for name, keep in (('ALL', lambda r: True), ('GAIN SET (head-on GO_TO_POST contact seeds)', lambda r: r['seed'] in gain),
+                       ('DO-NO-HARM SET (the rest)', lambda r: r['seed'] not in gain)):
+        sub = [r for r in rows if keep(r)]
+        if sub:
+            txt += '=== ' + name + ' (n=%d)' % len({r['seed'] for r in sub}) + chr(10) + chr(10).join(summarise(sub, arms)) + chr(10) * 2
     (HERE / f'summary{a.tag}.txt').write_text(txt)
     print(txt)
