@@ -133,16 +133,20 @@ OTHER_TRADE_S=12.5
 # (straight line at our speed vs its track speed); an occupied last post never ends in ATTEMPTED + exit while the
 # clock leaves the exit time (as must_complete), we keep waiting beside the lane instead.
 RACE_MARGIN_S=3.
-# wait_clear_m (2026-12-09, yield-lane class; default OFF = None): while another robot is in our post's pocket or lane
+# wait_clear_m (2026-12-09, yield-lane class; default ON 3.0 m since 2026-12-10, None = off): while another robot is in our post's pocket or lane
 # it will reverse out to staging and drive off to its next post. Waiting beside the lane within this of staging put
 # us on that path (trader2d fri traffic: 19 of 22 YIELD contacts, the rival leaving the shared first post at ~32 s;
 # E4N s20261201 r3 / s20261202 r2), so wait at the hold point (HOLD_OUT_M out, ~3.3 m) instead.
 
 
+WAIT_CLEAR_M=3.   # Friday default (Johnny 2026-12-10 00:30): trader2d fri traffic struck runs 35 -> 16, passed 78 -> 80
+
+
 def wait_clear_setting():
-    """TRADER_WAIT_CLEAR=<m> turns wait_clear_m on (default off; proposal 3.0)."""
+    """TRADER_WAIT_CLEAR=<m> sets wait_clear_m; unset = WAIT_CLEAR_M (3.0, on); off/0 = the previous behaviour."""
     value=os.environ.get('TRADER_WAIT_CLEAR','').strip().lower()
-    return None if value in ('','off','0','none','false') else float(value)
+    if value=='':return WAIT_CLEAR_M
+    return None if value in ('off','0','none','false') else float(value)
 
 
 def last_post_race_setting():

@@ -30,14 +30,16 @@ class WaitClear(unittest.TestCase):
         c.order = ['post_1', 'post_2']
         return c
 
-    def test_off_by_default(self):
+    def test_on_by_default_and_off_switch(self):
         with mock.patch.dict(os.environ, {'TRADER_WAIT_CLEAR': ''}):
+            self.assertEqual(self.core().wait_clear_m, 3.)        # Friday default (Johnny 2026-12-10)
+        with mock.patch.dict(os.environ, {'TRADER_WAIT_CLEAR': 'off'}):
             self.assertIsNone(self.core().wait_clear_m)
 
     def test_waits_at_the_hold_point_instead_of_beside_staging(self):
         pose = beside_staging(P1)
         obs = Observation(0., pose, occupied_posts={'post_1'}, tracks=[docked(P1)])
-        off = self.core().tick(obs)
+        off = self.core(wait_clear_m=None).tick(obs)
         self.assertEqual(off.state, 'WAIT_POST')
         self.assertNotEqual(off.result, 'post occupied, waiting off its departure path')
         c = self.core(wait_clear_m=3.)
