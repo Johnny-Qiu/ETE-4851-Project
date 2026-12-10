@@ -147,9 +147,6 @@ CROSS_CLEAR_S=.4
 CROSS_MIN_MPS=.25
 CROSS_MOVING_S=.5
 CROSS_ANGLE_RAD=math.radians(30)
-# ... and its mean heading over the last CROSS_TURN_FIT_S must already be this far from along our line: heading noise read as
-# a turn made oncoming robots look like crossers (bench v1 2026-12-10: held for head-on rivals, moved the meeting).
-CROSS_MEAN_RAD=math.radians(20)
 
 
 # Turn rate: least-squares slope of the track's velocity direction over CROSS_TURN_FIT_S; below CROSS_TURN_MIN = straight.
@@ -238,6 +235,24 @@ def blocked_close_setting():
     return None if value in ('','off','0','none','false') else float(value)
 
 
+# exit_by (2026-12-10, Event 4 heat 3:00; default OFF = None): the car's Trader did not know the heat length (event_node
+# passes no time_limit) and kept docking: trader2d fri traffic heats exit at ~201 s median, after the 3:00 limit (not a
+# finish). With exit_by_s set (referee seconds since GO, = Observation.now), before each next post (GO_TO_POST /
+# STAGE_STOP, waits included) the Trader estimates now + drive to that staging + one trade (TRADE_CYCLE_S: staging ->
+# departure complete) + staging -> nearest exit, at EXIT_SPEED_FRACTION of its speed; past exit_by_s - EXIT_BY_MARGIN_S
+# it skips the remaining posts and exits (score = time + unvisited x penalty: an exit with 3 trades scores, no exit
+# does not). A dock already started is finished.
+TRADE_CYCLE_S=18.
+EXIT_SPEED_FRACTION=.7
+EXIT_BY_MARGIN_S=5.
+
+
+def exit_by_setting():
+    """TRADER_EXIT_BY=<s> sets exit_by_s (e.g. 180 for the 3:00 heat; default off)."""
+    value=os.environ.get('TRADER_EXIT_BY','').strip().lower()
+    return None if value in ('','off','0','none','false') else float(value)
+
+
 def last_post_race_setting():
     """TRADER_LAST_POST_RACE=1 turns last_post_race on (default off)."""
     return os.environ.get('TRADER_LAST_POST_RACE','').strip().lower() in ('1','on','true','yes')
@@ -268,11 +283,12 @@ class TradingPost:
                  prestage_heading_rad=PRESTAGE_HEADING_RAD,min_request_mps='default',rear_hold_s='default',perception_wait_s=PERCEPTION_WAIT_S,
                  must_complete='default',must_complete_until_s=MUST_COMPLETE_UNTIL_S,wait_estimate='default',
                  other_trade_s=OTHER_TRADE_S,last_post_race='default',wait_clear_m='default',
-                 blocked_close='default',cross_yield='default'):
+                 blocked_close='default',cross_yield='default',exit_by_s='default'):
         self.posts={p['id']:p for p in posts};self.estimate,self.order=plan_posts(base,posts,speed)
         self.wheelbase=wheelbase;self.track=track;self.speed=speed
         self.state='GO_TO_POST';self.visited=set();self.attempted=set();self.undock_start=None
         self.blocked_close=blocked_close_setting() if blocked_close=='default' else blocked_close;self.close_since=None
+        self.exit_by_s=exit_by_setting() if exit_by_s=='default' else exit_by_s;self.late_skips=0
         self.blocker=None;self.early_attempts=0;self.early_post=None   # [post, ref xy, since, last seen] of the robot in our next post's opening
         self.time_limit=time_limit;self.missed_penalty=missed_penalty;self.trade_until=None
         self.skipped=set()
@@ -337,6 +353,13 @@ class TradingPost:
         if d is None:return None
         nx,ny=post['outward'];x,y,yaw=post['staging']
         return (x+nx*d,y+ny*d,yaw)
+
+    def too_late(self,o):
+        """exit_by: one more trade at order[0] and the exit from there would end after exit_by_s - EXIT_BY_MARGIN_S."""
+        staging=self.posts[self.order[0]]['staging'];v=max(self.speed*EXIT_SPEED_FRACTION,.1)
+        finish=(o.now+distance(o.pose,staging)/v+TRADE_CYCLE_S
+                +distance(staging,self.exit_goal(tuple(staging)))/v)
+        return finish>self.exit_by_s-EXIT_BY_MARGIN_S
 
     def exit_goal(self,p):
         """nearest_exit, or with known blocks the nearest boundary whose straight run keeps BLOCK_CLEARANCE_M."""
@@ -608,9 +631,7 @@ class TradingPost:
             if t.known_post or t.grey_block or t.moving_for<CROSS_MOVING_S:continue
             u=math.hypot(t.vx,t.vy);h=math.atan2(t.vy,t.vx)
             if u<CROSS_MIN_MPS or distance(t.xy,(x0,y0))>CROSS_HORIZON_S*(v+u)+1.:continue
-            past=self.cross_heading.get(t.id) or [(o.now,h)]
-            if not CROSS_MEAN_RAD<=abs(wrap(sum(a for _,a in past)/len(past)-yaw0))<=math.pi-CROSS_MEAN_RAD:continue
-            turn=turn_rate(past);tx,ty=t.xy;now=None
+            turn=turn_rate(self.cross_heading.get(t.id,()));tx,ty=t.xy;now=None
             for k,m in enumerate(mine):
                 if k:tx+=u*math.cos(h)*dt;ty+=u*math.sin(h)*dt;h+=turn*dt
                 # crossing: judged at its heading now or on the way (a curving robot turns into our side)
@@ -682,6 +703,8 @@ class TradingPost:
             return Decision('DONE',velocity=(0.,0.),result='heat_timeout')
         if self.state!='EXIT' and not inside(o.pose,0):
             return Decision('DONE',velocity=(0.,0.),result='premature_exit')
+        if self.exit_by_s is not None and self.order and self.state in ('GO_TO_POST','STAGE_STOP') and self.too_late(o):
+            self.late_skips=len(self.order);self.skipped|=set(self.order);self.order=[]
         if not self.order:self.state='EXIT'
         if self.state=='EXIT':
             # Event rule: one wheel crosses the boundary, not centre of chassis.
