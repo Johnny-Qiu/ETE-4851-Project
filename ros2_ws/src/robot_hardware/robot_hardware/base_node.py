@@ -31,7 +31,7 @@ from sensor_msgs.msg import Imu, LaserScan
 from std_msgs.msg import String
 from std_srvs.srv import SetBool
 
-from .drive_model import DriveModel, crab_locks_deg, ramp_fraction, stage_axles
+from .drive_model import CRAB_REAR_SCALES, DriveModel, crab_locks_deg, ramp_fraction, stage_axles
 from .heading_hold import HeadingHold
 from .odometry import HeadingJumpFilter, WheelOdometry, axle_values_from_pulses, compass_to_yaw, steering_from_pulses
 from .protocol import Control, servo_mode
@@ -75,9 +75,9 @@ class BaseNode(Node):
         p('allow_crab', False)           # cmd_vel linear.y -> same-phase (crab) steering (Event 4 passing, 2026-12-09)
         p('crab_hold_kp', 3.0)           # 1/s: IMU heading hold while crabbing with wz ~ 0 (J40: open loop drifts); 0 = off
         p('crab_hold_max', 1.2)          # rad/s cap of that correction
-        p('crab_rear_scale', 0.82)        # crab only: rear axle angle x this (< 1 = rear turns less; J40b 2026-12-10: the rear
+        p('crab_rear_scale', CRAB_REAR_SCALES[0])        # crab only: rear axle angle x this (< 1 = rear turns less; J40b 2026-12-10: the rear
         #                                  kicks out at crab entry and the car yaws toward the crab's opposite side). 1 = off
-        p('crab_rear_scale_left', 0.93)   # left crabs (vy > 0) use this rear scale instead; 0 = same as crab_rear_scale
+        p('crab_rear_scale_left', CRAB_REAR_SCALES[1])   # left crabs (vy > 0) use this rear scale instead; 0 = same as crab_rear_scale
         p('crab_hold_ki', 0.0)           # 1/s^2: integral of the crab heading error (removes the P-only residual). 0 = off
         p('crab_ramp_s', 0.3)            # s: each axle eases its crab angle in over this time instead of a step. 0 = off
         p('crab_rear_lag_s', 0.07)        # s: the rear axle starts its crab this much after the front (front leads). 0 = off
@@ -94,12 +94,13 @@ class BaseNode(Node):
         self.max_speed = self.get_parameter('max_speed').value or self.model.top_speed
         self.mount = load_mount(cfg)
         self.allow_crab = bool(self.get_parameter('allow_crab').value)
-        self.crab_lock_deg = crab_locks_deg(self.setup, self.model.lock)   # /drive/status: the dodge's lock (pass_planner)
+        self.crab_lock_deg = None   # /drive/status: the dodge's lock per side (pass_planner), after the crab params below
         self.crab_hold_kp = float(self.get_parameter('crab_hold_kp').value)
         self.crab_hold_max = float(self.get_parameter('crab_hold_max').value)
         self.crab_rear_scale = float(self.get_parameter('crab_rear_scale').value)
         self.crab_hold_ki = float(self.get_parameter('crab_hold_ki').value)
         self.crab_rear_scale_left = float(self.get_parameter('crab_rear_scale_left').value)
+        self.crab_lock_deg = self.crab_locks()
         self.crab_ramp_s = float(self.get_parameter('crab_ramp_s').value)
         self.crab_rear_lag_s = float(self.get_parameter('crab_rear_lag_s').value)
         self.crab_exit_lag_s = float(self.get_parameter('crab_exit_lag_s').value)
@@ -182,7 +183,13 @@ class BaseNode(Node):
             if prm.name in self.CRAB_LIVE:
                 setattr(self, prm.name, float(prm.value))
                 self.get_logger().info(f'{prm.name} = {float(prm.value):g}')
+        self.crab_lock_deg = self.crab_locks()
         return SetParametersResult(successful=True)
+
+    def crab_locks(self):
+        """[right, left] travel direction at full crab with the current rear scales (drive_model.crab_locks_deg)."""
+        left = self.crab_rear_scale_left if self.crab_rear_scale_left > 0 else self.crab_rear_scale
+        return crab_locks_deg(self.setup, self.model.lock, (self.crab_rear_scale, left))
 
     # --- inputs ---------------------------------------------------------------------------------
     def cmd_cb(self, msg):

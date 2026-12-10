@@ -1,5 +1,5 @@
-"""rear_hold_s (2026-12-10, Johnny 04:40; default off): the rear camera holds a reverse for a robot close behind, but never
-for more than rear_hold_s per reverse; stale / no detector output = today's behaviour."""
+"""rear guard (2026-12-10, default off; planner rule: never reverse toward a robot behind, stuck beats a DQ): the rear
+camera holds a reverse while a robot is close behind; stale / no detector output = today's behaviour."""
 import json
 import math
 import os
@@ -8,7 +8,7 @@ import unittest
 from unittest import mock
 
 from robot_navigation.event_common import Decision, Observation
-from robot_navigation.trader import REAR_CREEP_MPS, REAR_HOLD_M, TradingPost
+from robot_navigation.trader import REAR_HOLD_M, TradingPost
 
 ROOT = Path(__file__).resolve().parents[4]
 POSTS = json.loads((ROOT / 'ros2_ws/src/robot_navigation/config/event_posts.json').read_text())
@@ -47,29 +47,17 @@ class RearHold(unittest.TestCase):
         self.assertTrue(all(d.velocity == (0., 0.) for d in ds))
         self.assertEqual((c.rear_holds, c.rear_hold_timeouts), (1, 0))
 
-    def test_never_stuck_a_robot_that_never_leaves(self):
-        c = self.core()
-        ds = self.run_ticks(c, [.2] * 200)                                     # 8 s parked behind us
-        held = [d for d in ds if d.state == 'REAR_HOLD']
-        self.assertAlmostEqual(len(held) * .04, 3., delta=.05)                 # at most 3 s per reverse
-        self.assertTrue(all(d.velocity == (-REAR_CREEP_MPS, 0.) for d in ds[len(held):]))
-        self.assertEqual(c.rear_hold_timeouts, 1)
+    def test_never_reverses_toward_a_robot_that_never_leaves(self):
+        for gap in (.10, .15, .30, .55):
+            c = self.core(hold=10.)
+            ds = self.run_ticks(c, [gap] * 1000)                                 # 40 s parked behind us
+            self.assertTrue(all(d.state == 'REAR_HOLD' and d.velocity == (0., 0.) for d in ds), gap)
+            self.assertEqual(c.rear_hold_timeouts, 1)                            # counted once, still held
 
-    def test_never_reverses_into_a_robot_at_or_below_the_min_gap(self):
-        """Planner 09:00 (06:10 fault rule): after the hold, creep only while the gap is above 0.15 m."""
-        c = self.core(hold=10.)
-        ds = self.run_ticks(c, [.10] * 500)                                    # 20 s right behind us
-        self.assertTrue(all(d.state == 'REAR_HOLD' and d.velocity == (0., 0.) for d in ds))
-        c = self.core(hold=10.)
-        ds = self.run_ticks(c, [.30] * 300 + [.14] * 50)                      # creeps back, stops when it closes in
-        self.assertTrue(all(d.velocity == (0., 0.) for d in ds[:250]))
-        self.assertTrue(all(d.velocity == (-REAR_CREEP_MPS, 0.) for d in ds[251:300]))
-        self.assertTrue(all(d.state == 'REAR_HOLD' for d in ds[300:]))
-
-    def test_min_gap_env(self):
-        with mock.patch.dict(os.environ, {'TRADER_REAR_MIN_GAP_M': '0.25', 'TRADER_REAR_HOLD_S': '10'}):
+    def test_env_switches_it_on(self):
+        with mock.patch.dict(os.environ, {'TRADER_REAR_HOLD_S': '10'}):
             c = TradingPost((0, 0), POSTS[:1])
-        self.assertEqual((c.rear_hold_s, c.rear_min_gap_m), (10., .25))
+        self.assertEqual(c.rear_hold_s, 10.)
 
     def test_no_or_stale_detector_output_is_todays_behaviour(self):
         c = self.core()
@@ -77,7 +65,7 @@ class RearHold(unittest.TestCase):
         self.assertTrue(all(d.state == 'UNDOCK' for d in self.run_ticks(c, [REAR_HOLD_M + .01] * 10)))   # far enough
         self.assertEqual(c.rear_holds, 0)
 
-    def test_forward_moves_are_never_held_and_each_reverse_gets_its_own_budget(self):
+    def test_forward_moves_are_never_held_and_each_reverse_is_held_again(self):
         fwd = self.core(decision=Decision('DEPART_PULL', velocity=(.25, 0.)))
         self.assertEqual(fwd.tick(self.obs(0., .1)).state, 'DEPART_PULL')
         c = self.core()
@@ -87,13 +75,6 @@ class RearHold(unittest.TestCase):
         c._tick = lambda o: Decision('UNDOCK', velocity=(-.08, 0.))
         self.assertEqual(c.tick(self.obs(30., .2)).state, 'REAR_HOLD')         # next reverse: held again
         self.assertEqual(c.rear_holds, 2)
-
-    def test_a_faster_reverse_is_slowed_to_the_creep_after_the_hold(self):
-        c = self.core(hold=.5, decision=Decision('DEPART_ALIGN', velocity=(-.3, .6)))
-        d = self.run_ticks(c, [.2] * 20)[-1]
-        self.assertAlmostEqual(d.velocity[0], -REAR_CREEP_MPS)
-        self.assertAlmostEqual(d.velocity[1], .6 * REAR_CREEP_MPS / .3)
-
 
 if __name__ == '__main__':
     unittest.main()

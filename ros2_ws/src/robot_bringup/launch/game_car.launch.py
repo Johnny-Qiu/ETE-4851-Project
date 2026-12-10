@@ -14,7 +14,7 @@ opponent detector (front + rear) and lets the adapter add camera tracks only beh
 (robot_perception/camera_gate.py). camera_block_layout:=ccw|cw (the coin flip), '' = both layouts.
 Event 4 rear guard (2026-12-10, default off): rear_guard:=true camera_weights:=<weights> runs the detector on the rear
 camera (only the rear one unless camera_gate is on) and sends the nearest rear robot range to the Trader as
-rear_robot_m; the Trader holds a reverse for it only with TRADER_REAR_HOLD_S set (trader.py; at most that many seconds).
+rear_robot_m; the Trader holds a reverse for it only with TRADER_REAR_HOLD_S set (trader.py; holds while a robot is behind, never reverses toward it).
 Range = the box bottom edge on the ground plane (camera_geometry.json; opponents are at most ~1 x 1 ft).
 rear_camera_pitch_down_deg / rear_camera_height_m override the calibrated rear mount (J33 re-tilt; -99 / 0 = the file).
 Codex's Nav2 + event_runner for the real car still need a wall-clock mode (TASKS.md request).
@@ -34,7 +34,7 @@ def generate_launch_description():
     posts = os.path.join(get_package_share_directory('robot_navigation'), 'config', 'event_posts.json')
     args = [DeclareLaunchArgument(n, default_value=d) for n, d in
             (('start_x', '0.0'), ('start_y', '0.0'), ('start_yaw', '0.0'), ('posts_file', posts),
-             ('beeper_line', 'GPIO17'), ('beeper_dry_run', 'true'), ('post_tags', 'true'), ('post_localize', 'false'),  # dry run until J11 wires the buzzer
+             ('beeper_line', 'GPIO26'), ('beeper_dry_run', 'true'), ('post_tags', 'true'), ('post_localize', 'false'),  # dry run until J11 wires the buzzer
              # LiDAR tracker reach (2026-12-09): 8 m / 3 points sees a car only inside ~8 m; candidate 12 m with
              # 2 points beyond 8 m waits on the CoppeliaSim check (TASKS SIM REQUEST)
              ('tracker_max_range', '8.0'), ('tracker_far_min_points', '3'), ('tracker_far_range', '8.0'),

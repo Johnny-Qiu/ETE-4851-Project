@@ -155,9 +155,15 @@ def stage_axles(front, rear, f_front, f_rear):
     return math.atan(common * f_front + diff), math.atan(common * f_rear - diff)
 
 
-def crab_locks_deg(setup, lock_rad):
+CRAB_REAR_SCALES = (0.82, 0.93)   # base_node crab_rear_scale (right) / crab_rear_scale_left defaults (J40b 2026-12-10)
+
+
+def crab_locks_deg(setup, lock_rad, rear_scales=None):
     """The crab locks base_node reports in /drive/status (deg): every number under drive_setup.json crab_locks_deg
-    (the 2026-12-09 re-tune: per axle and per direction; any nesting) or, without it, the one steering lock."""
+    (any nesting) or, without it, the travel direction at full crab per side [right, left]. With the front at the lock
+    and the rear at atan(tan(lock) x rear scale) (J40b), capped by rear_axle_max_us / travel_us, the car travels at
+    atan((tan front + tan rear) / 2) off its heading: 17.42 deg lock, scales 0.82 / 0.93 -> 15.9 / 16.9 deg.
+    rear_scales None = the one steering lock (no per-direction rear scaling)."""
     found = []
 
     def walk(v):
@@ -171,4 +177,13 @@ def crab_locks_deg(setup, lock_rad):
             found.append(round(abs(float(v)), 2))
 
     walk((setup or {}).get('crab_locks_deg'))
-    return sorted(found) or [round(math.degrees(lock_rad), 2)]
+    if found:
+        return sorted(found)
+    if not rear_scales:
+        return [round(math.degrees(lock_rad), 2)]
+    setup = setup or {}
+    cap = lock_rad
+    if setup.get('rear_axle_max_us') and setup.get('travel_us'):
+        cap = lock_rad * min(1.0, float(setup['rear_axle_max_us']) / float(setup['travel_us']))
+    t = math.tan(lock_rad)
+    return [round(math.degrees(math.atan((t + min(math.tan(cap), t * s)) / 2)), 2) for s in rear_scales]
