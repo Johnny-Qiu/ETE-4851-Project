@@ -1,0 +1,52 @@
+Evader wins vs ['strong_hybrid:1.35:tall', 'strong_hybrid:1.5:tall', 'typical'], seeds 6000..6059, cameras False, our car {'max_speed': 1.5, 'min_turn_radius': 0.55, 'grip_accel': None}
+  strong_hybrid:1.35:tall typical                      split   41/60 ( 68.3 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 19}  HIDE ended {'discovered': 42, 'minute over, Hunter not in view': 18}
+  strong_hybrid:1.35:tall ro                           split   56/60 ( 93.3 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 4}  HIDE ended {'discovered': 42, 'minute over, Hunter not in view': 18}
+  strong_hybrid:1.5:tall typical                      split   35/60 ( 58.3 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 25}  HIDE ended {'discovered': 42, 'minute over, Hunter not in view': 18}
+  strong_hybrid:1.5:tall ro                           split   48/60 ( 80.0 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 12}  HIDE ended {'discovered': 42, 'minute over, Hunter not in view': 18}
+  typical              typical                      split   46/60 ( 76.7 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 14}  HIDE ended {'discovered': 37, 'minute over, Hunter not in view': 23}
+  typical              ro                           split   60/60 (100.0 %)  hide r median 12.5 m  losses {}  HIDE ended {'discovered': 37, 'minute over, Hunter not in view': 23}
+
+Paired (same cell, same seeds): A vs B  only-A / only-B  sign test p
+  strong_hybrid:1.35:tall typical/split                  vs ro/split                         1 /  16  p = 0.000
+  strong_hybrid:1.5:tall typical/split                  vs ro/split                         3 /  16  p = 0.004
+  typical              typical/split                  vs ro/split                         0 /  14  p = 0.000
+  248 s wall
+Evader wins vs ['strong_hybrid:1.35:tall', 'strong_hybrid:1.5:tall', 'typical'], seeds 6000..6059, cameras False, our car {'max_speed': 1.2, 'min_turn_radius': 0.55, 'grip_accel': 2.0}
+  strong_hybrid:1.35:tall typical                      split   13/60 ( 21.7 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 47}  HIDE ended {'discovered': 42, 'minute over, Hunter not in view': 18}
+  strong_hybrid:1.35:tall ro                           split   11/60 ( 18.3 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 49}  HIDE ended {'discovered': 42, 'minute over, Hunter not in view': 18}
+  strong_hybrid:1.5:tall typical                      split    6/60 ( 10.0 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 54}  HIDE ended {'discovered': 42, 'minute over, Hunter not in view': 18}
+  strong_hybrid:1.5:tall ro                           split    7/60 ( 11.7 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 53}  HIDE ended {'discovered': 42, 'minute over, Hunter not in view': 18}
+  typical              typical                      split   35/60 ( 58.3 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 25}  HIDE ended {'discovered': 37, 'minute over, Hunter not in view': 23}
+  typical              ro                           split   48/60 ( 80.0 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 10, 'evader_out_of_bounds': 1, 'hunter_wins_timeout': 1}  HIDE ended {'discovered': 37, 'minute over, Hunter not in view': 23}
+
+Paired (same cell, same seeds): A vs B  only-A / only-B  sign test p
+  strong_hybrid:1.35:tall typical/split                  vs ro/split                         3 /   1  p = 0.625
+  strong_hybrid:1.5:tall typical/split                  vs ro/split                         0 /   1  p = 1.000
+  typical              typical/split                  vs ro/split                         5 /  18  p = 0.011
+  218 s wall
+Evader wins vs ['strong_hybrid:1.35:tall', 'strong_hybrid:1.5:tall', 'typical'], seeds 7000..7059, cameras False, our car {'max_speed': 1.5, 'min_turn_radius': 0.55, 'grip_accel': None}
+  strong_hybrid:1.35:tall typical                      split   33/60 ( 55.0 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 27}  HIDE ended {'discovered': 43, 'minute over, Hunter not in view': 17}
+  strong_hybrid:1.35:tall ro                           split   57/60 ( 95.0 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 3}  HIDE ended {'discovered': 43, 'minute over, Hunter not in view': 17}
+  strong_hybrid:1.5:tall typical                      split   27/60 ( 45.0 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 33}  HIDE ended {'discovered': 47, 'minute over, Hunter not in view': 13}
+  strong_hybrid:1.5:tall ro                           split   45/60 ( 75.0 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 15}  HIDE ended {'discovered': 47, 'minute over, Hunter not in view': 13}
+  typical              typical                      split   39/60 ( 65.0 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 21}  HIDE ended {'discovered': 43, 'minute over, Hunter not in view': 17}
+  typical              ro                           split   60/60 (100.0 %)  hide r median 12.5 m  losses {}  HIDE ended {'discovered': 43, 'minute over, Hunter not in view': 17}
+
+Paired (same cell, same seeds): A vs B  only-A / only-B  sign test p
+  strong_hybrid:1.35:tall typical/split                  vs ro/split                         1 /  25  p = 0.000
+  strong_hybrid:1.5:tall typical/split                  vs ro/split                         6 /  24  p = 0.001
+  typical              typical/split                  vs ro/split                         0 /  21  p = 0.000
+  258 s wall
+Evader wins vs ['strong_hybrid:1.35:tall', 'strong_hybrid:1.5:tall', 'typical'], seeds 7000..7059, cameras False, our car {'max_speed': 1.2, 'min_turn_radius': 0.55, 'grip_accel': 2.0}
+  strong_hybrid:1.35:tall typical                      split   11/60 ( 18.3 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 49}  HIDE ended {'discovered': 43, 'minute over, Hunter not in view': 17}
+  strong_hybrid:1.35:tall ro                           split   10/60 ( 16.7 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 49, 'evader_out_of_bounds': 1}  HIDE ended {'discovered': 43, 'minute over, Hunter not in view': 17}
+  strong_hybrid:1.5:tall typical                      split    1/60 (  1.7 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 59}  HIDE ended {'discovered': 47, 'minute over, Hunter not in view': 13}
+  strong_hybrid:1.5:tall ro                           split    3/60 (  5.0 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 57}  HIDE ended {'discovered': 47, 'minute over, Hunter not in view': 13}
+  typical              typical                      split   32/60 ( 53.3 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 28}  HIDE ended {'discovered': 43, 'minute over, Hunter not in view': 17}
+  typical              ro                           split   49/60 ( 81.7 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 10, 'hunter_wins_timeout': 1}  HIDE ended {'discovered': 43, 'minute over, Hunter not in view': 17}
+
+Paired (same cell, same seeds): A vs B  only-A / only-B  sign test p
+  strong_hybrid:1.35:tall typical/split                  vs ro/split                         2 /   1  p = 1.000
+  strong_hybrid:1.5:tall typical/split                  vs ro/split                         0 /   2  p = 0.500
+  typical              typical/split                  vs ro/split                         4 /  21  p = 0.001
+  212 s wall

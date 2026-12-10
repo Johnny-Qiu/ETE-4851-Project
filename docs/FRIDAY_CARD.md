@@ -70,7 +70,7 @@ Camera gate stays off [12].
 ```
 ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10
 ros2 launch robot_bringup game_car.launch.py start_x:=0.0 start_y:=0.0 start_yaw:=0.0 post_localize:=true beeper_dry_run:=false
-ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple
+TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple
 python3 ~/ETE-4851-Project/johnny/event3/game_go.py --check --wait 150
 python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go --max-s 190
 ```
@@ -78,13 +78,17 @@ python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go --max-s 190
 - The heat is 3:00; GO stops the car after 190 s [29].
 - T1 must log `min throttle 0.21, safety True (creep 0.10 m/s)` [3]. `post_localize:=true` is required [13].
 - Waiting 3.0 m off a busy post is already the code default, no argument [14]. Busy-post wait stays 25 s [15].
+- `TRADER_BLOCKED_CLOSE=0.1` on T3 = the stuck-post attempt (Johnny: a robot stuck in a post: go close, beep, move on). It is a
+  prefix for that one launch, so step 3 (`env | grep TRADER_` prints nothing) still holds. Dashboard: Stuck-post attempt `on` (default) [30].
+- `TRADER_EXIT_BY=180` on T3 = the heat clock: before each next post, if one more trade + the exit would end after 3:00 (5 s
+  margin), skip the rest and exit. Seconds since GO. Also a one-launch prefix. Dashboard: Exit by 3:00 `on` (default) [31].
 - Add `trader_block_layout:=proposal` to T3 only if the organisers' blocks are exactly the proposal [8] [16].
-- **Crab dodge (Johnny: ON for Friday [17]): in the code since 247aa6e, but the review found faults, see O9.** The lines above are the
+- **Crab dodge (Johnny: ON for Friday [17]): in the code, but not ready, see O9.** The lines above are the
   Trader without it. With it, T1 and T3 become the two lines below. **Always both or neither.** The dashboard card has it `off` by default (621de3e).
 
 ```
 ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10 allow_crab:=true
-ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple trader_crab_dodge:=true
+TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple trader_crab_dodge:=true
 ```
 
 ## Kill switches (Ctrl+C everything, change the line, relaunch)
@@ -93,6 +97,8 @@ ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simpl
 |---|---|
 | Crab dodge: bad swerve or heading drift | Drop `trader_crab_dodge:=true` from T3 and `allow_crab:=true` from T1. Without `allow_crab` the base ignores sideways commands [18]. Dashboard: Crab dodge `off` |
 | Trader waits too far from a busy post | `TRADER_WAIT_CLEAR=off` in front of the T3 line [14] |
+| Trader leaves a post out although there was time (or must do all four) | Drop `TRADER_EXIT_BY=180` from T3. Dashboard: Exit by 3:00 `off` [31] |
+| Trader creeps at a robot in a post and should not | Drop `TRADER_BLOCKED_CLOSE=0.1` from T3. Dashboard: Stuck-post attempt `off` [30] |
 | Trader stops ~15 cm short and never beeps | Check step 3 and the T1 log line. Last resort: T1 with `safety:=false` and no creep. **No LiDAR stop: a marshal watches the back wall** [19]. Never creep 0.30 [3] |
 | Trader's map pose jumps | `post_localize:=false` in T2 [19]. Last resort: 0/40 in the simulator [13] |
 | Hunter chases nothing (grass clutter) | O5. Shorter reach (drop the three `tracker_` arguments) is the J36 fallback [20], but J30 says it does not fix clutter [21] |
@@ -108,7 +114,7 @@ ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simpl
 | O5 | Hunter `tracker_clutter_filter:=true`? | "Safe to enable" [9]. "Only if J36 (c) and J30 both pass" [23]; neither is logged. Without it the Hunter failed on grass [21]. To enable: add it to T2 | J36 (c), J30 |
 | O6 | Event 4 start pose | 0, 0, 0 is only a placeholder: "confirm the field start with Johnny" [20] | Johnny |
 | O8 | Dock and crab on grass | The dock line has no logged car pass (J38, J45). Crab still needs heading change under 8 deg (J40b) and the dodge check (J42b) [17] | J45, J40b, J42b |
-| O9 | Crab dodge on or off | Johnny: on [17]. Review [25]: it almost never starts after the first post, grass clutter can set it off, and it can fail to end. Bench 1210-032213 is unpaired and settles nothing [26]; rerun 1210-041329 pending. **OFF unless it passes the gate below** | Gate, J42b, Johnny |
+| O9 | Crab dodge on or off | Johnny wants it on [17]. **OFF unless it passes the gate below.** The first five faults are fixed; the re-review found two more: it steers back across a rival that stops, and on the car it may almost never start [25] | Fixes, gate, J42b, Johnny |
 
 **Crab dodge gate (planner, 12-10 [27]):** a paired bench on the fixed code with the car's clock, seeds 0-39 + 100-139. With the dodge and grass drift (v5d) against
 off: no more routed contacts on the do-no-harm seeds, no more struck runs, no lost trades, no timeouts.
@@ -124,4 +130,6 @@ N = `docs/SHARED_NOTES.md` section, T = `docs/TASKS.md` row.
 [9] N 12-10 03:45 (on sim/event3). [10] N 12-09 evening J31/J29, a236ed4. [11] N 12-09 14:15 and 15:35. [12] N 12-09 23:55 (on sim/event3).
 [13] `game_car.launch.py` header, T J38. [14] d570d9b. [15] N 12-09 20:15. [16] N 12-09 20:30 block sweep. [17] N 12-10 04:00 (on sim/event3), 3dbe418.
 [18] N 12-09 20:15 crab, e213684. [19] T J38. [20] `docs/FRIDAY_RUNBOOK.md`. [21] N 12-09 19:45 J30. [22] T J33.
-[23] N 12-09 22:10, 9bfdd23. [25] N 12-10 crab dodge review (laptop T2). [26] 6f64e6d (on sim/event3), N 12-10 04:20 with its correction. [27] same N section. [28] N 12-10 06:10. [29] N 12-10 06:20.
+[23] N 12-09 22:10, 9bfdd23. [25] N 12-10 crab dodge review and 08:55 re-review (laptop T2). [26] 6f64e6d (on sim/event3), N 12-10 04:20 with its correction. [27] same N section. [28] N 12-10 06:10. [29] N 12-10 06:20.
+[30] N 12-10 stuck-post close-early bench (johnny/test_logs/2026-12-10_stuck_post/summary_early.txt): 40/40 attempt + 3 trades + exit, attempt median 121 s, no new contacts.
+[31] N 12-10 heat clock bench (johnny/test_logs/2026-12-10_heat_budget/summary.txt): Friday line exit by 180 s 0/80 (median 201 s, 4 trades) -> 80/80 with TRADER_EXIT_BY=180 (159 s, 3 trades), same contacts.

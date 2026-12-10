@@ -1,0 +1,18 @@
+=== [4] ros2 launch robot_navigation events_car.launch.py role:=evader block_layout:=ccw controller:=simple max_speed:=1.2 evader_profile:=typical
+nodes: /event_runner /global_costmap/global_costmap /goal_follower /map_server /navigation_lifecycle /planner_server /transform_listener_impl_5a691992ede0 
+=== [5] ros2 launch robot_bringup car.launch.py surface:=grass
+nodes: /ekf_filter_node /static_transform_publisher_Gp3NwheYRTcRQKGQ /transform_listener_impl_64fc4356a350 
+=== [6] ros2 launch robot_bringup game_car.launch.py start_yaw:=0.0 beeper_dry_run:=false tracker_max_range:=12.0 tracker_far_min_points:=2 tracker_field_half_m:=15.24
+nodes: /game_adapter /lidar_tracker /map_to_odom_start_pose 
+=== [7] ros2 launch robot_navigation events_car.launch.py role:=hunter block_layout:=ccw controller:=simple max_speed:=1.6
+nodes: /event_runner /global_costmap/global_costmap /goal_follower /map_server /navigation_lifecycle /planner_server /transform_listener_impl_7726640086f0 
+=== [8] ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10
+nodes: /ekf_filter_node /static_transform_publisher_vTKHqZY68WrMt1oG /transform_listener_impl_5b631ab13060 
+=== [9] ros2 launch robot_bringup game_car.launch.py start_x:=0.0 start_y:=0.0 start_yaw:=0.0 post_localize:=true beeper_dry_run:=false
+nodes: /game_adapter /lidar_tracker 
+=== [10] TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple
+nodes: /event_runner /global_costmap/global_costmap /goal_follower /map_server /navigation_lifecycle /planner_server /transform_listener_impl_617e6186b290 
+=== [11] ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10 allow_crab:=true
+nodes: /ekf_filter_node /static_transform_publisher_Dpuv4XYENTGgECrH /transform_listener_impl_60867db3a4b0 
+=== [12] TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple trader_crab_dodge:=true
+nodes: /event_runner /global_costmap/global_costmap /goal_follower /map_server /navigation_lifecycle /planner_server /transform_listener_impl_5580f1c052e0 

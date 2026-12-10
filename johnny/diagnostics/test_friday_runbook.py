@@ -173,6 +173,37 @@ def test_trader_block_layout_is_plumbed_and_the_card_line_is_in_the_runbook():
     assert 'tell_trader_blocks: bool = True' in t2d and "'--blocks', default='proposal'" in t2d
 
 
+def test_trader_stuck_attempt_is_on_in_the_card_runbook_and_friday_card():
+    """TRADER_BLOCKED_CLOSE=0.1 in front of every Trader events_car line (card default on; code default off)."""
+    import event_runner
+    main, _ = event_runner.commands('trader', event_runner.check_settings('trader', {}))
+    assert 'TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_car.launch.py role:=trader' in main
+    text, lines = runbook_lines()
+    trader = [l for l in lines if 'events_car.launch.py role:=trader' in l]
+    assert trader and all('TRADER_BLOCKED_CLOSE=0.1 ros2 launch' in l or 'TRADER_MIN_REQUEST' in l for l in trader), trader
+    card = (REPO / 'docs' / 'FRIDAY_CARD.md').read_text(encoding='utf-8')
+    assert 'TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple\n' in card
+    src = (SRC / 'robot_navigation/robot_navigation/trader.py').read_text(encoding='utf-8')
+    assert 'def blocked_close_setting():' in src and 'STUCK_S=20.' in src
+    assert 'Kill switch: Stuck-post attempt `off`' in text
+
+
+def test_trader_exit_by_180_is_on_in_the_card_runbook_and_friday_card():
+    """TRADER_EXIT_BY=180 (heat 3:00) at the start of every Trader events_car line (card default on; code default off)."""
+    import event_runner
+    main, _ = event_runner.commands('trader', event_runner.check_settings('trader', {}))
+    assert '& TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_car.launch.py role:=trader' in main
+    text, lines = runbook_lines()
+    trader = [l for l in lines if 'events_car.launch.py role:=trader' in l]
+    assert trader and all(l.startswith('TRADER_EXIT_BY=180 ') for l in trader), trader
+    card = (REPO / 'docs' / 'FRIDAY_CARD.md').read_text(encoding='utf-8')
+    assert card.count('TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_car.launch.py role:=trader') == 2
+    assert 'Exit by 3:00 `off`' in card
+    src = (SRC / 'robot_navigation/robot_navigation/trader.py').read_text(encoding='utf-8')
+    assert 'def exit_by_setting():' in src and "os.environ.get('TRADER_EXIT_BY'" in src
+    assert 'Kill switch: Exit by 3:00 `off`' in text
+
+
 def test_trader_crab_dodge_card_default_off_until_its_gate_passes():
     """Crab dodge: card default off (T2 review, O9); on adds both args; the launch default is off too."""
     import event_runner

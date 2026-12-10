@@ -125,6 +125,12 @@ class EventNode(Node):
         self.declare_parameter('evader_flee_away_deg',0.)
         away=float(self.get_parameter('evader_flee_away_deg').value)
         if away>0:self.evader_opponent['flee_away_deg']=away
+        # evader_flee_rollout (m/s, 0 = off): once discovered, choose the escape by simulating the chase
+        # (flee_rollout.py); the value = our real top speed in FLEE (the follower's max_speed), so it does not plan
+        # with a speed the car does not have.
+        self.declare_parameter('evader_flee_rollout',0.)
+        rollout=float(self.get_parameter('evader_flee_rollout').value)
+        if rollout>0:self.evader_opponent.update(flee_rollout=True,rollout_own_speed=rollout)
         # Event 4 blocks (docs/RULES_CHANGES.md proposal; config/event4_blocks.json): trader_block_layout = a layout name
         # ('proposal'), '' = none known. The Trader keeps its own prestage waypoints and open-loop departure clear of them;
         # Nav2 still finds them with the LiDAR. Validated only in simulation/trader2d so far.

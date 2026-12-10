@@ -3934,3 +3934,264 @@ The gate (04:00 section) was no extra contacts or timeouts on the do-no-harm see
 | James's desktop | overnight E4N Steps 2-4 + FOURTH (crab natively once landed) -> Thursday native check of the final Friday line | SHARED_NOTES on james/trader-sim |
 Decisions tonight: crab ON for Friday only if the paired gate passes; Hunter max 1.6 (J44 at 1.6, fallback 1.2); Event 4 heat 3:00 (--max-s 190); collision = DQ only if at fault (brake = not at fault); Thursday car plan = NEXT_TESTS "2026-12-10 Thursday".
 
+## 2026-12-10 07:35 - Stuck-post fix landed (default off), paired v5 diagnostic, occupied wait vs speed (Claude Code desktop, functional-hollerith queue)
+
+**1. Robot stuck in our last post all heat: TRADER_BLOCKED_CLOSE landed on johnny/dev 3fc77c9, default OFF.**
+- Cause today: with a robot docked in the pocket, the occupied-post goal is staging, 0.49 m from it. The blocked-post attempt needs <= 0.35 m, so it never fires.
+  - The car parks at staging until the 450 s timeout.
+  - The existing post-ATTEMPTED exit would also stall: the plain EXIT goal, nose toward the post, drives the forward-only follower into the reflex stop.
+- Fix, `TRADER_BLOCKED_CLOSE=<m/s>` (0.1 benched):
+  - At staging, creep straight in. Beep at 0.35 m or at the first reflex stop (blocked_for > 0), whichever comes first; 4 s backstop.
+  - Hold still through the 0.5 s beep, then leave exactly as after a trade: UNDOCK reverse 0.235 m -> UNDOCK_STOP -> DEPART_TURN/PULL/ALIGN -> Nav2 -> EXIT.
+  - Off = unchanged.
+- Bench (trader2d realcar fri_pass_v5 + wait_clear 3.0; parked robot in each post x seeds 0-9 + the moving counter; simq 1210-043022; johnny/test_logs/2026-12-10_stuck_post/, sim/event3 82844d5):
+
+| Arm | Attempt + 3 trades + exit | Timeouts | Beep (median, range) | Exit (median, max) | Beep gap, true footprint | New contacts |
+|---|---|---|---|---|---|---|
+| base (today) | 0/40 | 40 | - | - | - | - |
+| TRADER_BLOCKED_CLOSE=0.1 | **39/40** | 1 | 234 s (183-255) | 254 s (276) | 0.38 m median (0.56 max) | none |
+
+- The one miss (post_2 s3) is a pre-existing fault, identical in both arms: a REORDER loop from ~95 s (57 reorders, 1 trade).
+  - It comes from `(occupied or blocked_for > 5) and len(order) > 1`. Unowned; worth a look.
+- Tests: test_trader_blocked_close.py (6). The nav suite is 371 passed / 17 skipped on the fixed build, and the Trader + crab-review tests pass on johnny/dev 5bb6db1 + fix (55).
+- To use it on the car, set `TRADER_BLOCKED_CLOSE=0.1` in the Event 4 environment. It needs a launch/runbook line (planner).
+- Heads-up: the agv-python `._pth` pins sys.path to the LIVE repo, so pytest run from a scratch copy tests the live code unless the scratch path is inserted first.
+
+**2. Paired v5 diagnostic (simq 1210-041716).** Same 80 seeds, wait_clear 3.0. realcar tracker noise and crab drift each get their own RNG (patch johnny/test_logs/2026-12-09_pass_planner/realcar_rng.patch, for reginald).
+- Pairing check passes: 48/48 seeds with no pass are identical to off, in both v5 and v5d.
+
+| Arm | 4 trades + exit | Timeouts | Routed, do-no-harm 60 | Struck, do-no-harm 60 | Routed, gain 20 | Routed, all 80 | Median |
+|---|---|---|---|---|---|---|---|
+| off | 80 | 0 | 7 | 12 | 2 | 9 | 201 s |
+| v5 | 80 | 0 | 7 (2 gained / 2 lost) | 13 | 3 | 10 | 201 s |
+| v5d | 80 | 0 | 8 (2/3) | 15 | 3 | 11 | 201 s |
+
+- The unpaired 6f64e6d excess (16/18 routed) was mostly the RNG artifact.
+- What is left is small and not significant:
+  - New contacts on seeds 1, 7 and 26 (v5d also 129), all the head-on with `counter` at ~111-114 s in GO_TO_POST/prestage, on seeds where the crab ran.
+  - The dodge also removes 2 contacts elsewhere.
+- Against the planner gate (v5d routed and struck on do-no-harm no higher than off), v5d fails narrowly: routed 8 vs 7, struck 15 vs 12.
+- No gain on the head-on gain set. Diagnostic only: the gate run is reginald's fixed code on the car clock.
+
+**3. Occupied wait vs Trader speed (simq 1210-043411; johnny/test_logs/2026-12-10_occupied_wait_speed/).**
+- Setup: fri_pass_v5 + wait_clear 3.0 + traffic, 80 seeds. Speed = TradingPost speed and the follower's max_speed.
+- '4tr <= 180 s' = 4th trade beep by 180 s.
+- 'Meets again' = WAIT_POST after a REORDER, before the next trade.
+
+| Arm | 4 tr <= 180 s | 4 tr + exit | Timeouts | Routed runs | Struck runs | Median | Reorders | Meets again |
+|---|---|---|---|---|---|---|---|---|
+| 1.0 m/s, 8 s | 3 | 26 | 54 | 20 | 32 | 301 s | 1893 | 209 |
+| 1.0 m/s, 15 s | 4 | 53 | 27 | 9 | 21 | 284 s | 742 | 204 |
+| **1.0 m/s, 25 s (today)** | 33 | **80** | 0 | 16 | 24 | 201 s | 0 | 0 |
+| 1.5 m/s, 8 s | 0 | 36 | 44 | 27 (+6 own) | 32 | 257 s | 1737 | 208 |
+| 1.5 m/s, 15 s | 0 | 44 | 36 | 26 (+9 own) | 19 | 273 s | 1079 | 229 |
+| 1.5 m/s, 25 s | **63** | **80** | 0 | **39** | 25 | **189 s** | 0 | 0 |
+
+- **A shorter wait does not win at 1.5 m/s either.**
+  - Every reorder in the 8 / 15 s arms runs into the rival again at the next post (~200 meets).
+  - Heats then loop and time out (36-54 at 8 s).
+- **Keep OCCUPIED_WAIT_S 25 s.**
+- 1.5 m/s at 25 s is faster (median 189 vs 201 s; 63 vs 33 heats with 4 trades by 180 s, p < 0.001), but routed-contact runs go 16 -> 39 (contact-free p 0.003).
+  - So no proposal for the Trader at 1.5 m/s from this bench.
+  - The extra contacts are stand-in follower contacts at speed; J44 on grass would decide whether the car holds 1.5.
+
+
+## 2026-12-10 07:00 - R1 heat time on grass: NO arm passes, keep the Friday floor as is (Claude Code desktop)
+trader2d realcar `fri` + wait_clear 3.0, traffic s0-39 + s100-139 (80), no traffic s200-239 (40), simq 1210-032726.
+Data + scripts: `johnny/event4/test_logs/2026-12-10_heat_time_grass_r1/`.
+
+| Arm | Docks < 0.035 m | 4 trades by 180 s (traffic) | Struck runs (traffic) | Median time traffic / none |
+|---|---|---|---|---|
+| h1 floor 0.21 everywhere (~0.15 m/s) | 0 | 0 / 80 | 11 | 222 / 199 s |
+| h2 DOCK-only floor, other slow moves 0.216 | 0 | 0 / 80 | 29 (p 0.001 worse) | 209 / 185 s |
+| h3 DOCK-only floor, other slow moves 0.30 | 0 | 42 / 80 | 55 (p < 0.001 worse) | 197 / 171 s |
+| h4 min request 0.25 outside DOCK | 0 | 3 / 80 | 40 (p < 0.001 worse) | 203 / 177 s |
+
+- Pass bar (0 docks < 0.035 AND >= 70/80 by 180 s, no added struck runs): none. Every faster arm buys its time with struck runs.
+- With traffic no arm is near 180 s, h1 included. The heat-time problem is waiting on rivals, not the slow-move floor.
+- No code change. Beep gaps are the same in every arm (median 0.054, min 0.049 m).
+
+## 2026-12-10 08:05 - Evader escape by simulated chase: large match2d gain at 1.35 m/s and up, none vs strong_hybrid at 1.2 (Claude laptop T2)
+
+**What:** `flee_rollout.py`, used by evader.py once the Hunter has discovered us. Every 0.5 s it simulates the chase along several hundred routes
+and takes the one with the best worst case. While we cannot see the Hunter, its last track is moved on as a pursuer. Default OFF.
+Launch arg `evader_flee_rollout:=<our max_speed>` (events.launch.py, events_car.launch.py); simulator env `EVENT3_EVADER_FLEE_ROLLOUT`.
+
+**match2d `hybrid_bench.py`, profile typical, no cameras, paired seeds, wins off -> on:**
+
+| Our top speed | Seeds | strong_hybrid 1.35 tall | strong_hybrid 1.5 tall | typical Hunter |
+|---|---|---|---|---|
+| 1.5 m/s | 6000-6059 | 41 -> 56 of 60 (p < 0.001) | 35 -> 48 (p 0.004) | 46 -> 60 (p < 0.001) |
+| 1.5 m/s | 7000-7059 (fresh) | 33 -> 57 (p < 0.001) | 27 -> 45 (p 0.001) | 39 -> 60 (p < 0.001) |
+| 1.5 m/s, grip 2.0 m/s^2 | 7000-7059 | 34 -> 57 (p < 0.001) | not run | 39 -> 60 (p < 0.001) |
+| 1.35 m/s, grip 2.0 | 7000-7059 | 22 -> 41 (p 0.001) | not run | 38 -> 58 (p < 0.001) |
+| 1.2 m/s, grip 2.0 | 6000-6059 | 13 -> 11 (p 0.63) | 6 -> 7 (p 1.0) | 35 -> 48 (p 0.011) |
+| 1.2 m/s, grip 2.0 | 7000-7059 | 11 -> 10 (p 1.0) | 1 -> 3 (p 0.5) | 32 -> 49 (p 0.001) |
+
+- **Speed decides it.** The card's 1.2 m/s loses to strong_hybrid either way (about 20 % wins at best). J44 matters for the Evader, not only the Hunter.
+- Out of bounds: 0 at 1.35 and 1.5 m/s; 2 of 360 heats at 1.2 m/s with it on, 0 with it off. So the row's "no rule losses" is met at 1.35-1.5, not at 1.2.
+- Told 1.5 while the car only does 1.35: 46/60 and 60/60, no worse than told the truth.
+- One replan: median 34 ms, max 52 ms on the laptop. Not measured on the Pi (J46).
+- Not tested: CoppeliaSim (SIM REQUEST on the board), the real follower, grass, tracker clutter.
+
+**Proposal (planner / Johnny decide; nothing flipped):** add `evader_flee_rollout:=1.5` to the Evader line only if J44 passes at 1.5 or more, the CoppeliaSim pair
+is better with it, and J46 passes. Raw output: johnny/test_logs/2026-12-10_evader_rollout/.
+
+**For the desktop:** this touches evader.py, event_node.py, both events launch files, package.xml (python3-numpy), event_match.py, hybrid_bench.py. On johnny/dev f6052a9.
+
+- Claude (laptop T2) checkpoint 2026-12-10 08:05 (headless resume run, Evader row only). **Done:** rollout committed, merged with johnny/dev + sim/event3, benched, pushed.
+  Navigation suite on the merged code: 387 passed, 17 skipped (one borderline scene in test_flee_rollout.py rewritten).
+  **Next:** read the SIM REQUEST pair. The crossing guard row stays with the interactive T2 terminal (its work is uncommitted in _scratch/wt_t2).
+  **Uncommitted in the main folder, not from this run:** hardware/mechanical/lidar_spine/, johnny/test_logs/2026-12-06_v9_rear_camera/hunter_modes*.
+
+## 2026-12-10 08:50 - Stuck post: close-early landed + TRADER_BLOCKED_CLOSE=0.1 on the Friday Trader line (Claude Code desktop, functional-hollerith queue)
+
+The 07:35 fix only attempted a stuck post once it was the last one: beep median 233 s, after the 3:00 heat (planner 07:50).
+- **Close-early** (johnny/dev 1ef2f2f, part of blocked_close, so off in the code): when the 25 s busy-post wait ends and the robot in the opening has moved <= 0.1 m for 20 s, the Trader attempts that post right then and goes on to the next one.
+  - The attempt = staging, creep 0.1 m/s, beep at 0.35 m or the first reflex stop, trade departure.
+  - A robot that moves keeps the old reorder.
+- **Friday line:** the dashboard Trader card has a new setting, Stuck-post attempt, default `on`. It prefixes `TRADER_BLOCKED_CLOSE=0.1` to the events_car line; the card's `env | grep TRADER_` check still holds.
+  - docs/FRIDAY_RUNBOOK.md (section 4 paragraph, hand lines, defaults row) and docs/FRIDAY_CARD.md (T3, crab T3, kill-switch row, [30]) match the card.
+  - Kill switch: Stuck-post attempt `off`.
+  - Tests: test_trader_card_is_the_j38_stack and test_friday_runbook are green (82 pass incl. the new stuck-attempt test and 3 new trader tests).
+  - test_event3_every_background_program_gets_the_workspace fails on Windows before and after (bash); not this change.
+- Bench (simq 1210-072813; trader2d fri_pass_v5 + wait_clear 3.0; a robot parked in each post x seeds 0-9 + a moving rival; johnny/test_logs/2026-12-10_stuck_post/summary_early.txt, sim/event3 1843545):
+
+| Arm | Attempt + 3 trades + exit | Timeouts | Attempt median (range) | Attempt by 180 s | 4th beep median | Exit median (max) | Routed / struck runs |
+|---|---|---|---|---|---|---|---|
+| base (today without the flag) | 0/40 | 40 | - | 0 | - | - | 1 / 6 |
+| close, last post only (07:35) | 40/40 | 0 | 233 s (184-319) | 0 | 233 s | 254 s (340) | 1 / 6 |
+| **close-early (Friday line)** | **40/40** | 0 | **121 s (60-190)** | **30** | 189 s | **209 s (220)** | 1 / 6 |
+
+- Nothing reaches 4 beeps or the exit by 180 s. In this sim a heat with traffic and no stuck robot already takes ~201 s median, so that bar is the sim's pace, not the stuck post.
+- The 10 heats whose attempt came at 184-190 s had the stuck post already last in the plan: there was no reorder to skip, and the 25 s wait comes first.
+  - A possible next step, not done: end the wait at 20 s for a still robot, or keep its stillness clock from an earlier pass.
+- Contacts: none new on net. The counter head-on moved in time (post_3 s5 new, post_1 s6 gone); struck runs 6 / 6 / 6.
+- The 07:35 REORDER loop (post_2 s3) does not reproduce on johnny/dev ca85a17 (newer follower): base post_2 s3 reorders once and trades.
+- For Johnny's 11:20 test: the Trader card default now includes the stuck-post attempt.
+
+## 2026-12-10 08:55 - Crab dodge re-review (bbdbe60): faults 1-5 fixed, two new problems, keep it OFF (Claude Code, laptop T2)
+
+**Does the real car publish the clock (planner's question)? Yes.** event_runner sends `/simulation/game_status` `elapsed_s` on every game tick, on the car too. The car's
+J30 log (`game_go_20261209_193953.jsonl`) has it in 1168 of 1168 rows, 126.52 s at 126.56 s after GO.
+
+**Faults 1-5:** all five are fixed as described in the commits (621de3e for the card default). The J36 replay's 0 starts is the author's result; I checked the rules, not the whole replay.
+
+**New** (`rereview.py` / `.txt` in johnny/test_logs/2026-12-10_crab_dodge_review/):
+1. **A rival that stops during our dodge disappears from the planner.** `CrabDodge.rivals()` drops every robot that is not moving (moving_for < 1 s, < 0.15 m/s), also
+   while a pass runs. With no rivals left the pass counts the rival as gone and steers back into line, across the stopped robot. This is Johnny's 06:30 case
+   "a rival that STOPS during our dodge". Toy test with the car's LiDAR reflex: no contact in 16 stop cases, but the gap falls from 0.32 m (rival keeps moving) to 0.03-0.21 m,
+   and 0.03-0.04 m at 0.7-1.0 m/s when an oncoming rival stops 1.5 or 0.7 m ahead. Suggested fix: the moving / fit rules decide only whether a pass may START;
+   during a pass keep the rival, at its last position when it has stopped or its track is refused.
+2. **On the car the dodge may almost never start.** The predictable-rival fit uses the heading between single 10 Hz positions, so a little position noise breaks it. Share of
+   updates where a straight-driving robot is accepted:
+
+| White position noise of the track | 0.3 m/s | 0.5 m/s | 0.8 m/s |
+|---|---|---|---|
+| 0 (trader2d: its tracks have velocity noise only) | 100 % | 100 % | 100 % |
+| 1 cm | 83 % | 99 % | 100 % |
+| 2 cm | 4 % | 21 % | 57 % |
+| 3 cm | 0 % | 1 % | 6 % |
+
+   In the J36 recording (real tracker, a person walking) 0 of 326 scans were accepted, and only 27 reached `moving_for` 1 s. Legs are harder to track than a robot, and the real
+   tracker noise on a robot is not measured, so this is a warning, not proof. **J42b uses walkers: expect "no dodge" there for this reason.** Suggested: fit
+   positions over the whole window, and add position noise to the trader2d tracks.
+
+**What this means for the gate run 1210-043718 (no result in git yet):** its rivals are always accepted and its scripted traders do not react to us. A pass would not cover problem 1 or 2.
+**Recommendation: crab dodge stays OFF.** The Pi's new crab settings are also still missing: base_node only reports `crab_locks_deg`, it does not steer with it.
+
+Tests: crab review, pass planner, events launch and robot_hardware: 77 passed.
+
+- Claude (laptop T2, interactive) checkpoint 08:55. **Done:** card (O2, O7, step 0), crab re-review. **Crossing guard:** handed to session ete-4851-project-b2, which copied the files. Laptop results
+  so far, 4 seeds: crosser hits 3 -> 0 with the first version (straight prediction); braking for oncoming robots too got us hit more, so that mode was removed. Quick model, 200 cases each:
+  straight crossers 200 -> 0 hits, curving crossers 200 -> 8 (19 without the turn-rate prediction), J36 empty field 0 false holds. It also holds in 98 of 200 cases
+  where the robot would have passed clear. **Full paired bench not run. Next for the card row:** gate result, headless launch of the card lines. **Uncommitted:** none.
+
+## 2026-12-10 09:00 - Rear-camera reverse guard A/B (trader2d) + crab dodge re-review fixes (Claude Code desktop)
+**Rear guard** (johnny/dev bf06814, default off: TRADER_REAR_HOLD_S, game_car rear_guard:=true). simq 1210-041014, data `johnny/test_logs/2026-12-10_rear_guard/` (summary.txt).
+Rear camera model 72 deg / 4 m / 2 Hz / 20 % misses; tracks masked to the front 180 deg.
+
+| Scenario | Arm | Runs with contact | Contact steps (median / total) | 4 trades + exit | Median time | Holds / timeouts |
+|---|---|---|---|---|---|---|
+| cross: a robot 0.15 m behind at the first BEEP, leaves after 4 s (n 20) | off | 20 | 65 / 1313 | 20 | 177 s | - |
+| | on (3 s) | 15 | 3 / 306 | 20 | 178 s | 20 / 17 |
+| never: the robot never leaves (n 20) | off / on | 20 / 20 | ~10500 each | 0 / 0 | 450 s | on: 20 / 19 |
+| traffic s0-39 + s100-139 | off / on | 0 / 0 | - | 80 / 80 | 201 s | 0 / 0 |
+
+- It cuts contact steps by about 4x and costs no time or trades. Traffic: no effect.
+- The 3 s cap is shorter than the 4 s the robot stays, so 17 of 20 holds time out. The car then backs into the robot at 0.08 m/s; that is where the remaining contacts in 15 runs come from.
+  By the 06:10 fault rule (reversing into a robot = our fault), Johnny may want a longer cap or "no reverse while < 0.3 m". Not changed; the spec is 3 s.
+- The never-leaves case is blocked in both arms (the undock cannot finish), with or without the guard. It is a pre-existing no-timeout path, as the existing undock YIELD in trader2d also waits on a robot behind.
+- Rear guard: the camera pitch/height are parameters now (rear_camera_pitch_down_deg / rear_camera_height_m, -99 / 0 = calibration) and range comes from the box bottom. LiDAR rear sectors (06:10 b) are not used yet.
+
+**Crab dodge re-review** (T2 9646a60): fixed in a8773d4. A rival that stops or vanishes mid-pass stays a rival at its last position until the pass ends; the predictable gate only decides the START.
+- Fit: least-squares line over the whole window (quadratic only if clearly curved). rereview.py: stop cases closest gap 0.31 m (was 0.03); 2-3 cm noise accepted 100 % (was 1-21 %); J36 0 starts.
+- trader2d realism df6da15: tracker position noise 2.5 cm, 30 % of rival driving segments with a 2-5 s stop. Realistic O9 gate queued: simq 1210-085404 (fri_real vs fri_crab_real).
+- The non-realistic gate on 6aa701d PASSED (do-no-harm routed 5 vs 7 off, struck 10 vs 12, 320/320 trades, 0 timeouts, pairing exact). It is superseded by the realistic one.
+
+## 2026-12-10 09:40 - Trader crossing guard (TRADER_CROSS_YIELD, default OFF): v1 bench done, v2 bench running (Claude laptop T2, headless run)
+**What:** on routed legs the Trader predicts both footprints 2.5 s ahead and brakes for a robot that will cross into our side (gap < 0.30 m, at most 4 s per hold).
+
+trader2d `fri` (crab off) + wait_clear 3.0 + blocked_close 0.1, seeds 0-39 + 100-139, paired. "Crosser" = the same traffic plus one robot that
+crosses our path without reacting (half straight, a quarter curving, a quarter stopping for 5 s).
+
+| v1 (commit 63c088c) | 4 trades + exit | 4 trades by 180 s | Struck heats | Struck while we moved | Struck by the crosser | Median time |
+|---|---|---|---|---|---|---|
+| Traffic, off | 80/80 | 30 | 17 | 13 | - | 200.8 s |
+| Traffic, on | 80/80 | 11 | 17 (8 fixed / 8 new) | 10 | - | 202.7 s |
+| With crosser, off | 80/80 | 21 | 53 | 50 | 41 | 202.3 s |
+| With crosser, on | 80/80 | 2 | 17 (p < 0.001) | 5 (p < 0.001) | 3 (p < 0.001) | 204.5 s |
+
+- It stops side hits, but **v1 fails "no trade loss"**: about 2 s slower, and the 4th beep sits close to 180 s in this sim, so 2 s costs 19 heats.
+- Fault found: oncoming robots were held for too, because tracker noise in their heading was read as a turn.
+  v2 also needs the robot's mean heading over 1 s to be >= 20 deg off our line. Quick model, 120 cases each: false holds for oncoming robots 93 -> 22, curving crossers that hit us 4 -> 5.
+- Claude (laptop T2) checkpoint 2026-12-10 09:40 (headless run). **Done:** guard landed default off + v1 bench. **Running:** v2 bench, laptop, `_scratch/cross_smoke/run_v2.out` + `results_v2.json`, ends ~10:05.
+  **Next:** v2 table and verdict. **Uncommitted:** none from this run.
+
+## 2026-12-10 09:55 - Event 4 heat clock: the car Trader did not know 3:00; TRADER_EXIT_BY landed default off (Claude Code desktop)
+**(1) Heat clock (planner 09:00).**
+- **Today on the car:** event_node builds TradingPost without time_limit, so the Trader has no heat length. It keeps docking until all 4 trades are done, then exits.
+  - Even with time_limit it only stops dead at the limit (`heat_timeout`), it does not leave early.
+  - game_go `--max-s 190` then stops the car.
+- **Scoring** (docs/STRATEGY.md section 2): score = elapsed + unvisited x penalty (penalty pending); finish = a wheel breaks the boundary while exiting; heat 3:00.
+  - So an exit by 3:00 with 3 trades scores. A 4th trade that pushes the exit past 3:00 is no finish.
+- **Fix (johnny/dev 795975b + 0d23d25, default off): `TRADER_EXIT_BY=<s>`, seconds since GO (event_node's clock).**
+  - Before each next post (GO_TO_POST / STAGE_STOP, waits included) it estimates now + drive to staging + one trade (18 s) + staging -> nearest exit, at 0.7 x speed.
+  - If that passes exit_by - 5 s, it skips the remaining posts and exits. A dock already started is finished.
+  - 5 tests; 124 Trader tests pass.
+  - 0d23d25 restores the crossing-guard mean heading gate (8f6833d) that my 795975b dropped in a push race; trader.py = bd9e6d9 + exit_by only.
+- **trader2d** (simq 1210-080914; Friday line fri_pass_v5 + wait_clear 3.0 + close-early, traffic, s0-39 + s100-139; johnny/test_logs/2026-12-10_heat_budget/, sim/event3 3be602c):
+
+| Arm | Exit by 180 s | Trades at exit | Median exit | Routed / struck runs |
+|---|---|---|---|---|
+| Friday line | 0/80 | 4 (all at ~201 s) | 200.9 s | 10 / 17 |
+| + TRADER_EXIT_BY=180 | **80/80** (p < 0.001) | 3 | **159.2 s** | 10 / 17 |
+
+- **Proposal (planner's call):** put `TRADER_EXIT_BY=180` on the Friday Trader line (same prefix pattern as TRADER_BLOCKED_CLOSE).
+  - In this sim the 4th beep comes at ~181 s, so the 4th post can never be finished by 180 s; the choice is 3 trades + exit vs no finish.
+  - If the referee clock starts later than our GO, lower the value.
+
+**(2) Time budget of the Friday-line heat** (same run, mean s per heat; median heat 200.9 s):
+
+| State | Mean s | Share |
+|---|---|---|
+| drive to prestage | 73.4 | 36 % |
+| departure (turn, pull, align, stops) | 37.0 | 18 % |
+| wait_post (rival at our first post at ~14 s, ~21 s wait) | 24.8 | 12 % |
+| stage stop + dock creep | 22.8 | 11 % |
+| prestage -> staging (0.5 m/s cap) | 18.1 | 9 % |
+| undock | 17.1 | 9 % |
+| exit drive | 5.9 | 3 % |
+| beep | 2.1 | 1 % |
+| yield | 0.3 | 0 % |
+
+- The big buckets are already ruled out: speed (R1, 1.5 m/s), slow-move floor (R1: faster departure / creep adds struck runs), shorter wait (12-09 20:15 and 12-10 07:35: loses trades, loops).
+- Follower recovery bench (planner 09:40) is running first (simq 1210-093831); the cut bench follows.
+
+## 2026-12-10 10:50 - J40b crab hardware PASS; open items from it (laptop planner)
+- J40b (Pi b067093, merged a79b134; johnny/test_logs/2026-12-10_j40b_crab/README.md): heading hold works on grass: best runs CR9 right -1.1 deg, CL6 left +2.7 deg (pass < 8 deg). base_node defaults now per-direction (rear scale R 0.82 / L 0.93, staged entry/exit, kp 3 / max 1.2). J40c not needed.
+- **robot_geometry steering lock 15.84 -> 17.42 deg is a LINEAR GUESS (440/400 us), not measured**; it changes the min turn radius every planner/sim uses (0.397 -> 0.359 m). Planner: keep it only if a turning-circle measurement today confirms it (NEXT_TESTS step 1b, 5 min, tape the circle at full lock both ways); otherwise revert to 15.84 for planning.
+- Servo signal moved 3.3 V -> 5 V logic after J40b: re-check servo behaviour (stutter) in the first drive today.
+- The commit says 3 config-coupled unit tests fail until pinned: reginald to pin them.
+- Crab dodge return to path (Johnny 10:45): today it uses LiDAR tracks only (~250 deg view keeps the rival beside/behind us), not the rear camera. The rear camera could confirm "clear to return" once J41 shows the rear detector works; not needed for the gate.
+

@@ -23,6 +23,7 @@ from pathlib import Path
 import rclpy
 from geometry_msgs.msg import TwistStamped
 from nav_msgs.msg import Odometry
+from rcl_interfaces.msg import SetParametersResult
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
@@ -30,7 +31,7 @@ from sensor_msgs.msg import Imu, LaserScan
 from std_msgs.msg import String
 from std_srvs.srv import SetBool
 
-from .drive_model import DriveModel, crab_locks_deg
+from .drive_model import DriveModel, crab_locks_deg, ramp_fraction, stage_axles
 from .heading_hold import HeadingHold
 from .odometry import HeadingJumpFilter, WheelOdometry, axle_values_from_pulses, compass_to_yaw, steering_from_pulses
 from .protocol import Control, servo_mode
@@ -70,9 +71,21 @@ class BaseNode(Node):
         p('imu_yaw_offset_rad', 0.0)
         p('imu_max_yaw_rate', 6.0)       # rad/s; faster IMU heading steps are NDOF compass snaps (J10 grass_4). 0 = off
         p('max_speed', 0.0)              # 0 = measured top speed for the surface
+        # crab_* defaults below = J40b 2026-12-10 best runs (CR9 right, CL6 left); they act only with allow_crab.
         p('allow_crab', False)           # cmd_vel linear.y -> same-phase (crab) steering (Event 4 passing, 2026-12-09)
-        p('crab_hold_kp', 2.0)           # 1/s: IMU heading hold while crabbing with wz ~ 0 (J40: open loop drifts); 0 = off
-        p('crab_hold_max', 0.6)          # rad/s cap of that correction
+        p('crab_hold_kp', 3.0)           # 1/s: IMU heading hold while crabbing with wz ~ 0 (J40: open loop drifts); 0 = off
+        p('crab_hold_max', 1.2)          # rad/s cap of that correction
+        p('crab_rear_scale', 0.82)        # crab only: rear axle angle x this (< 1 = rear turns less; J40b 2026-12-10: the rear
+        #                                  kicks out at crab entry and the car yaws toward the crab's opposite side). 1 = off
+        p('crab_rear_scale_left', 0.93)   # left crabs (vy > 0) use this rear scale instead; 0 = same as crab_rear_scale
+        p('crab_hold_ki', 0.0)           # 1/s^2: integral of the crab heading error (removes the P-only residual). 0 = off
+        p('crab_ramp_s', 0.3)            # s: each axle eases its crab angle in over this time instead of a step. 0 = off
+        p('crab_rear_lag_s', 0.07)        # s: the rear axle starts its crab this much after the front (front leads). 0 = off
+        p('crab_rear_lag_left_s', 0.15)  # left crabs use this front-first lag (J40b best left CL6: 0.15; right CR9: 0.07)
+        p('crab_exit_lag_s', 0.05)        # s: leaving a crab, the rear holds its angle this much longer (front centres first);
+        #                                  NEGATIVE = the front holds longer (rear centres first). 0 = both together
+        p('crab_exit_lag_left_s', 0.0)   # left crabs (vy > 0) use this exit lag instead (J40b best: left 0, right +0.05)
+        p('crab_exit_ramp_s', 0.2)       # s: leaving a crab, each axle eases back to straight over this time. 0 + 0 = off
         cfg = Path(self.get_parameter('config_dir').value).expanduser()
         self.geometry = json.loads((cfg / 'robot_geometry.json').read_text())
         self.setup = json.loads((cfg / 'drive_setup.json').read_text())
@@ -84,6 +97,21 @@ class BaseNode(Node):
         self.crab_lock_deg = crab_locks_deg(self.setup, self.model.lock)   # /drive/status: the dodge's lock (pass_planner)
         self.crab_hold_kp = float(self.get_parameter('crab_hold_kp').value)
         self.crab_hold_max = float(self.get_parameter('crab_hold_max').value)
+        self.crab_rear_scale = float(self.get_parameter('crab_rear_scale').value)
+        self.crab_hold_ki = float(self.get_parameter('crab_hold_ki').value)
+        self.crab_rear_scale_left = float(self.get_parameter('crab_rear_scale_left').value)
+        self.crab_ramp_s = float(self.get_parameter('crab_ramp_s').value)
+        self.crab_rear_lag_s = float(self.get_parameter('crab_rear_lag_s').value)
+        self.crab_exit_lag_s = float(self.get_parameter('crab_exit_lag_s').value)
+        self.crab_rear_lag_left_s = float(self.get_parameter('crab_rear_lag_left_s').value)
+        self.crab_exit_ramp_s = float(self.get_parameter('crab_exit_ramp_s').value)
+        self.crab_exit_lag_left_s = float(self.get_parameter('crab_exit_lag_left_s').value)
+        self.crab_left = False           # the last crab went left (vy > 0)
+        self.crab_last = None            # last crab axle angles (front, rear), for the staged exit
+        self.crab_exit_t0 = None
+        self.crab_int = 0.0              # integral of the crab heading error, rad s
+        self.crab_t0 = None              # monotonic time this crab started (entry staging)
+        self.add_on_set_parameters_callback(self.on_params)   # crab_* tunable live (ros2 param set)
         self.crab_yaw = None             # heading held during a crab (IMU yaw at its start)
         self.s1_axle = self.setup.get('s1_axle', 'front')
         self.safety = (SafetyReflex(self.mount, surface, creep_mps=float(self.get_parameter('safety_creep_mps').value))
@@ -108,6 +136,9 @@ class BaseNode(Node):
                                      travel=int(self.setup['travel_us']),
                                      front_center=int(self.setup['front_center_us']),
                                      rear_center=int(self.setup['rear_center_us']))
+        if self.setup.get('rear_axle_max_us'):   # physical rear travel limit (J40b: rubs the frame past 425 us)
+            self.control.settings[('front' if self.setup.get('s1_axle', 'front') == 'rear' else 'rear') + '_max'] = \
+                int(self.setup['rear_axle_max_us'])
         self.buffer = bytearray()
         self.cmd = (0.0, 0.0, 0.0)   # (v, vy, wz); vy only with allow_crab
         self.beta = 0.0              # commanded direction of travel off the heading (crab), rad
@@ -136,6 +167,22 @@ class BaseNode(Node):
                                f'{self.model.min_radius:.3f} m, min throttle {self.model.min_throttle:.2f}, safety {bool(self.safety)}'
                                + (f' (creep {self.safety.creep_mps:.2f} m/s)' if self.safety and self.safety.creep_mps else '')
                                + f', hold {bool(self.hold)}' + (', CRAB allowed' if self.allow_crab else ''))
+
+    CRAB_LIVE = ('crab_hold_kp', 'crab_hold_max', 'crab_rear_scale', 'crab_rear_scale_left', 'crab_hold_ki', 'crab_ramp_s', 'crab_rear_lag_s', 'crab_rear_lag_left_s',
+                 'crab_exit_lag_s', 'crab_exit_lag_left_s', 'crab_exit_ramp_s')
+
+    def on_params(self, params):
+        """Live tuning of the crab settings only; every other parameter is still read once at start."""
+        for prm in params:
+            if prm.name in self.CRAB_LIVE:
+                val = float(prm.value)
+                if not math.isfinite(val) or (val < 0 and not prm.name.startswith('crab_exit_lag')) or abs(val) > 5 or (prm.name.startswith('crab_rear_scale') and val > 1.5):
+                    return SetParametersResult(successful=False, reason=f'{prm.name} out of range')
+        for prm in params:
+            if prm.name in self.CRAB_LIVE:
+                setattr(self, prm.name, float(prm.value))
+                self.get_logger().info(f'{prm.name} = {float(prm.value):g}')
+        return SetParametersResult(successful=True)
 
     # --- inputs ---------------------------------------------------------------------------------
     def cmd_cb(self, msg):
@@ -218,10 +265,45 @@ class BaseNode(Node):
         v, vy, wz = self.cmd if now - self.cmd_time <= CMD_TIMEOUT else (0.0, 0.0, 0.0)
         crab = bool(vy) and self.model.mode == '4ws'
         if crab:
-            wz = self.crab_hold(wz)
+            if self.crab_t0 is None:
+                self.crab_t0 = now
+            wz = self.crab_hold(wz, dt)
         else:
             self.crab_yaw = None
+            self.crab_t0 = None
+            self.crab_int = 0.0
         angles = self.model.axle_angles(v, vy, wz) if crab else None
+        rear_scale = self.crab_rear_scale_left if vy > 0 and self.crab_rear_scale_left > 0 else self.crab_rear_scale
+        if angles and rear_scale != 1.0:
+            angles = (angles[0], math.atan(math.tan(angles[1]) * rear_scale))
+        rear_lag = self.crab_rear_lag_left_s if vy > 0 else self.crab_rear_lag_s
+        if angles and (self.crab_ramp_s > 0 or rear_lag > 0):
+            age = now - self.crab_t0
+            angles = stage_axles(*angles, ramp_fraction(age, self.crab_ramp_s),
+                                 ramp_fraction(age - rear_lag, self.crab_ramp_s))
+        # Staged crab EXIT (J40b 2026-12-10 video: the rear centred before the front, the car turned toward the crab
+        # side): straight driving right after a crab first brings the front back, the rear follows crab_exit_lag_s later.
+        exiting = False
+        if crab:
+            self.crab_exit_t0 = None
+            self.crab_last = angles
+            self.crab_left = vy > 0
+        elif (self.crab_last and ((self.crab_exit_lag_left_s if self.crab_left else self.crab_exit_lag_s) != 0 or self.crab_exit_ramp_s > 0) and abs(wz) <= 0.05
+              and abs(v) >= self.model.min_speed and self.model.mode == '4ws'):
+            if self.crab_exit_t0 is None:
+                self.crab_exit_t0 = now
+            age = now - self.crab_exit_t0
+            lag = self.crab_exit_lag_left_s if self.crab_left else self.crab_exit_lag_s
+            f_front = 1.0 - ramp_fraction(age - max(0.0, -lag), self.crab_exit_ramp_s)
+            f_rear = 1.0 - ramp_fraction(age - max(0.0, lag), self.crab_exit_ramp_s)
+            if f_front > 0 or f_rear > 0:
+                f0, r0 = self.crab_last
+                angles = (math.atan(math.tan(f0) * f_front), math.atan(math.tan(r0) * f_rear))
+                exiting = True
+            else:
+                self.crab_last = self.crab_exit_t0 = None
+        else:
+            self.crab_last = self.crab_exit_t0 = None
         if angles:
             front, rear = angles
             self.beta = math.atan((math.tan(front) + math.tan(rear)) / 2)
@@ -231,7 +313,7 @@ class BaseNode(Node):
         limited = False
         if self.safety and v != 0:
             path = math.copysign(math.hypot(v, vy), v) if crab else v
-            limit = self.safety.speed_limit(now, path, self.beta if crab and v > 0 else 0.0)
+            limit = self.safety.speed_limit(now, path, self.beta if (crab or exiting) and v > 0 else 0.0)
             if abs(path) > limit:
                 limited = True
                 self.safety_stop = v > 0 and limit < self.model.min_speed
@@ -242,7 +324,7 @@ class BaseNode(Node):
             # 2026-12-09: the reason used to stick after the obstacle had gone, and goal_follower turns StallBoost
             # off while it reads 'Safety...': one clip disabled the grass stall boost for the rest of the run.
             self.reason = 'Armed'
-        if crab:
+        if crab or exiting:
             # Path speed = wheel speed (all wheels roll along the travel direction). Heading hold is off while
             # crabbing. Below min_speed keep the last axle angles (no servo chatter), as delta_for does.
             path = math.copysign(math.hypot(v, vy), v) if abs(v) >= self.model.min_speed else 0.0
@@ -264,16 +346,22 @@ class BaseNode(Node):
         self.control.drive(round(self.throttle * 100, 1))
         self.control.steer(self.model.steering_for(self.delta))
 
-    def crab_hold(self, wz):
+    def crab_hold(self, wz, dt=0.0):
         """Heading hold while crabbing: a commanded wz (|wz| > 0.05) is a wanted turn and moves the target; otherwise
         hold the IMU heading from the crab start with a P term (J40: open-loop crab turned 3.5-44 deg)."""
         if self.yaw is None or self.crab_hold_kp <= 0:
             return wz
         if abs(wz) > 0.05 or self.crab_yaw is None:
             self.crab_yaw = self.yaw
+            self.crab_int = 0.0
             return wz
         err = math.atan2(math.sin(self.crab_yaw - self.yaw), math.cos(self.crab_yaw - self.yaw))
-        return wz + max(-self.crab_hold_max, min(self.crab_hold_max, self.crab_hold_kp * err))
+        u = self.crab_hold_kp * err
+        if self.crab_hold_ki > 0:   # anti-windup: the integral alone never asks more than crab_hold_max
+            cap = self.crab_hold_max / self.crab_hold_ki
+            self.crab_int = max(-cap, min(cap, self.crab_int + err * dt))
+            u += self.crab_hold_ki * self.crab_int
+        return wz + max(-self.crab_hold_max, min(self.crab_hold_max, u))
 
     def read_serial(self, now):
         self.buffer += self.port.read(4096)

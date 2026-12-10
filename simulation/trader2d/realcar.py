@@ -86,6 +86,10 @@ class RealCarConfig:
                                     # own heading hold (and base_node's coming closed-loop hold) fights it
     crab_hold: tuple | None = None  # base_node crab_hold (0d6a6ad): IMU P-hold on the heading during a crab, (kp 1/s, cap rad/s) = (2., .6)
     pass_planner: dict | None = None  # robot_navigation.pass_planner.PassConfig overrides; None = off (the car today)
+ 
+    tracker_pos_noise_m: float = 0.  # tracker position noise per frame, 1 sigma (T2 re-review: 2-3 cm), own RNG stream
+    rival_stop_share: float = 0.     # this share of the scripted traders' driving segments get a 2-5 s stop half way
+                                    # (differential-drive rivals: straight / turn in place / stop; own RNG stream)
     car_dodge: bool = False         # True: the car's goal_follower glue (pass_planner.CrabDodge: confirmed moving tracks,
                                     # clutter filter, every staging point, the car's crab lock) instead of the bench stand-in
     cmd_delay_steps: int = 2        # 2 x 40 ms command path (event_node -> base node -> MCU)
@@ -153,7 +157,9 @@ class FollowerNav:
                 nx = nx * f + self.rng.gauss(0, .15) * math.sqrt(1 - f * f)
                 ny = ny * f + self.rng.gauss(0, .15) * math.sqrt(1 - f * f)
                 self._noise[k] = (nx, ny)
-                self._held[k] = dict(rid=k, x=x + vx * .2, y=y + vy * .2, yaw=yaw, length=l, width=w,   # re-extrapolated to now
+                pn = self.run.real.tracker_pos_noise_m
+                ex, ey = (self.rng.gauss(0, pn), self.rng.gauss(0, pn)) if pn > 0 else (0., 0.)
+                self._held[k] = dict(rid=k, x=x + vx * .2 + ex, y=y + vy * .2 + ey, yaw=yaw, length=l, width=w,   # re-extrapolated to now
                                      vx=vx + nx, vy=vy + ny)
         return [r for k, r in self._held.items() if k in cur or any(k in h for _, h in self._hist)]
 
@@ -166,6 +172,16 @@ class FollowerNav:
             m = self._moving_for.get(r['rid'], 0.) + dt if math.hypot(r['vx'], r['vy']) > .15 else 0.
             self._moving_for[r['rid']] = m
             out.append(dict(r, id=f"r{r['rid']}", seen=t, known_post=False, grey_block=False, moving_for=m))
+        # the blocks, as the car's LiDAR tracker reports them: still tracks (grey_block stays False on the car),
+        # inside the scan's ~250 deg and 6 m, with the tracker's position noise
+        pn = self.run.real.tracker_pos_noise_m
+        for i, b in enumerate(self.run.blocks):
+            dx, dy = b[0] - pose[0], b[1] - pose[1]
+            if math.hypot(dx, dy) >= 6. or math.cos(math.atan2(dy, dx) - pose[2]) < math.cos(math.radians(125)):
+                continue
+            ex, ey = (self.rng.gauss(0, pn), self.rng.gauss(0, pn)) if pn > 0 else (0., 0.)
+            out.append(dict(id=f'b{i}', x=b[0] + ex, y=b[1] + ey, yaw=b[2], length=b[3], width=b[4], vx=0., vy=0., seen=t,
+                            known_post=False, grey_block=False, moving_for=0.))
         return out
 
     def _may_pass(self, pose):
@@ -230,6 +246,26 @@ class FollowerNav:
         return out_v, k
 
 
+def add_stops(conf, share, rng):
+    """A scripted trader that sometimes stops: each driving keyframe segment, with probability share, is split half
+    way with a 2-5 s stop (pose held), and every later keyframe shifts by that time."""
+    out, shift = [], 0.
+    frames = conf['keyframes']
+    for a, b in zip(frames, frames[1:] + [None]):
+        out.append([a[0] + shift] + list(a[1:]))
+        if b is None:
+            break
+        moving = math.hypot(b[1] - a[1], b[2] - a[2]) > .3 and b[0] > a[0]
+        if moving and rng.random() < share:
+            f = rng.uniform(.3, .7)
+            tm = a[0] + f * (b[0] - a[0]) + shift
+            mid = [tm, a[1] + f * (b[1] - a[1]), a[2] + f * (b[2] - a[2]), a[3]]
+            stop = rng.uniform(2., 5.)
+            out += [mid, [tm + stop] + mid[1:]]
+            shift += stop
+    return dict(conf, keyframes=out)
+
+
 class RealCarRun(TraderRun):
     def __init__(self, cfg: TraderConfig | None = None, real: RealCarConfig | None = None):
         self.real = real or RealCarConfig()
@@ -242,6 +278,9 @@ class RealCarRun(TraderRun):
         r = self.real
         self.rng2 = random.Random(f'realcar/{self.cfg.seed}')
         self.rng_drift = random.Random(f'drift/{self.cfg.seed}')   # own stream: crab drift draws do not shift the LiDAR noise
+        if r.rival_stop_share > 0:
+            self.traders = [add_stops(c, r.rival_stop_share, random.Random(f'stops/{self.cfg.seed}/{i}'))
+                            for i, c in enumerate(self.traders)]
         # odometry starts at 0 where the car is; map <- odom = the start pose (game_car.launch.py's static TF)
         self.odom = (0., 0., 0.)
         self.loc = PostLocalizer(POSTS, start_correction=self.start, nose_offset=SIZE[0] / 2, gain=r.gain, **r.loc)
@@ -479,6 +518,10 @@ MODES['fri_pass_v5_drift_nohold'] = replace(MODES['fri_pass_v5_drift'], crab_hol
 # Friday crab gate (O9, 2026-12-10): the car's glue after the T2 review fixes, referee clock, hold + J40 drift
 MODES['fri_crab'] = replace(MODES['fri'], crab_hold=(2., .6), crab_drift_deg_per_4m=(5., 20.), pass_planner=dict(FRIDAY_V5),
                             car_dodge=True)
+# T2 re-review realism: tracker position noise 2.5 cm and 30 % of the rivals' driving segments with a stop half way
+REALISM = dict(tracker_pos_noise_m=.025, rival_stop_share=.3)
+MODES['fri_real'] = replace(MODES['fri'], **REALISM)
+MODES['fri_crab_real'] = replace(MODES['fri_crab'], **REALISM)
 MODES['fri_pass_fixed'] = replace(MODES['fri'], pass_planner=dict(fixed_offset_m=.8))
 MODES['fri_detour'] = replace(MODES['fri'], follower={'blocked_detour_s': 2.0})
 MODES['fri_backup'] = replace(MODES['fri'], follower={'blocked_backup_s': 3.0})

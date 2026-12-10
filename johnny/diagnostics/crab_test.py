@@ -20,6 +20,7 @@ import math
 import sys
 import threading
 import time
+from pathlib import Path
 
 import rclpy
 from geometry_msgs.msg import TwistStamped
@@ -28,7 +29,7 @@ from rclpy.node import Node
 from std_msgs.msg import String
 from std_srvs.srv import SetBool
 
-LOCK_DEG = 15.84  # johnny/config/robot_geometry.json steering_lock_angle_deg
+LOCK_DEG = json.loads((Path(__file__).resolve().parents[1] / 'config' / 'robot_geometry.json').read_text())['steering_lock_angle_deg']
 
 
 def yaw_of(q):

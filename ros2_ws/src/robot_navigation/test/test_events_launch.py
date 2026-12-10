@@ -61,6 +61,7 @@ class EventsLaunchTest(unittest.TestCase):
         opts = lambda **kw: self.launch.evader_options({**base, **kw}.get)  # noqa: E731
         self.assertEqual(opts(), {})
         self.assertEqual(opts(evader_flee_away_deg='45'), {'evader_flee_away_deg': 45.})
+        self.assertEqual(opts(evader_flee_rollout='1.2'), {'evader_flee_rollout': 1.2})
 
 
 if __name__ == '__main__':

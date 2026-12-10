@@ -6,7 +6,7 @@ range = gap from the bumper to the robot box. Scenarios:
           (traffic off): today's undock (0.235 m at 0.08 m/s) backs into it
   never   the same robot never leaves (traffic off): the guard must not leave us stuck
   traffic the two scripted traders, no extra robot (do-no-harm), seeds 0-39 + 100-139
-Arms: off (hold 0 = today's car) / on (hold 3 s). usage: bench.py <out.json> [workers]
+Arms: off (hold 0 = today's car) / on (hold 10 s, then creep only above 0.15 m; v1 = 3 s cap, results_v1). usage: bench.py <out.json> [workers]
 LiDAR tracks are masked to the car's front 180 deg (sensors.lua: cos(bearing) >= 0): trader2d's oracle tracks are 360 deg,
 which let the undock YIELD see the robot behind (not the car's case).
 """
@@ -47,7 +47,7 @@ def rear_gap(pose, others):
 def one(args):
     seed, scenario, arm = args
     run = realcar.RealCarRun(trader2d.TraderConfig(seed=seed, blocks='proposal', traffic=scenario == 'traffic'), FRI)
-    run.core.rear_hold_s = 3. if arm == 'on' else 0.
+    run.core.rear_hold_s = 10. if arm == 'on' else 0.   # planner 09:00: hold 10 s, then creep only while gap > 0.15 m
     rng = random.Random(f'rear/{seed}/{scenario}')
     cam = dict(next_t=0., value=None)
     extra = dict(id='parked', length_m=.45, width_m=.30, keyframes=None)
@@ -73,8 +73,8 @@ def one(args):
     own = {k: v for k, v in (s.get('contacts') or {}).items()}
     return dict(seed=seed, scenario=scenario, arm=arm, result=s['result'], trades=s['trades'], passed=s['passed'],
                 exited=s.get('exited'), time_s=s['time_s'], contact_steps=s['contact_steps'], struck_steps=s.get('struck_steps'),
-                routed_contact_steps=s.get('routed_contact_steps'), parked_contact='parked' in own,
-                parked_contact_state=(own.get('parked') or [None, None])[1], rear_holds=run.core.rear_holds,
+                routed_contact_steps=s.get('routed_contact_steps'), parked_contact='parked (own)' in own or 'parked' in own,
+                parked_contact_state=(own.get('parked (own)') or own.get('parked') or [None, None])[1], rear_holds=run.core.rear_holds,
                 rear_hold_timeouts=run.core.rear_hold_timeouts)
 
 

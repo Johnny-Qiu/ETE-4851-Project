@@ -17,8 +17,8 @@ def generate_launch_description():
             DeclareLaunchArgument('safety', default_value='true'),
             DeclareLaunchArgument('safety_creep_mps', default_value='0.0'),
             DeclareLaunchArgument('allow_crab', default_value='false'),
-            DeclareLaunchArgument('crab_hold_kp', default_value='2.0'),     # = base_node defaults (J40c tuning sheet)
-            DeclareLaunchArgument('crab_hold_max', default_value='0.6'),
+            DeclareLaunchArgument('crab_hold_kp', default_value='3.0'),     # = base_node defaults (J40b best runs 2026-12-10)
+            DeclareLaunchArgument('crab_hold_max', default_value='1.2'),
              DeclareLaunchArgument('heading_hold', default_value='false'),
              DeclareLaunchArgument('heading_hold_blend', default_value='false'),
              DeclareLaunchArgument('heading_hold_keep_target', default_value='false')]

@@ -86,6 +86,10 @@ allow_crab_nav]. **Kill switch: Crab dodge `off`** (by hand: drop both args; the
 add `allow_crab:=true` to the car.launch line and `trader_crab_dodge:=true` to the events_car line below. Log: the
 `/goal_follower/status` JSON gains `crab_vy` and `dodge` (IDLE / OUT / ABREAST / RETURN).
 
+**Stuck-post attempt: ON (card setting `on`, default; `TRADER_BLOCKED_CLOSE=0.1` in front of the Trader line; code default off).** Johnny's rule: a robot stuck in a post and not moving: go close, beep, move on. When the 25 s busy-post wait ends and the robot in the opening has not moved more than 0.1 m for 20 s, the Trader drives to staging, creeps in at 0.1 m/s, beeps 0.5 s at 0.35 m (or at the first LiDAR reflex stop), then leaves as after a trade and goes on to its next post (not a trade: blocked_attempt_not_trade). A robot that moves keeps the old reorder. trader2d stuck-post bench (johnny/test_logs/2026-12-10_stuck_post/, one robot parked in each post x seeds 0-9 + a moving rival): attempt + 3 trades + exit 0/40 today (40 timeouts) -> 40/40, attempt median 121 s (30/40 by 180 s; the other 10 are the stuck post already last in the plan, ~185-190 s), exit median 209 s, no new contacts. **Kill switch: Stuck-post attempt `off`** (by hand: drop the `TRADER_BLOCKED_CLOSE=0.1` prefix).
+
+**Exit by 3:00: ON (card setting `on`, default; `TRADER_EXIT_BY=180` in front of the Trader line; code default off).** The heat is 3:00 and the car's Trader had no clock: it docked all four posts and exited at ~201 s in trader2d traffic heats (no finish). With it, before each next post the Trader adds the drive there, one trade (18 s) and the drive to the nearest exit (at 0.7 x speed); if that ends after 175 s it skips the remaining posts and exits. A dock already started is finished. Score = time + unvisited posts x penalty, so 3 trades + exit scores. trader2d Friday line, traffic, 80 seeds (johnny/test_logs/2026-12-10_heat_budget/): exit by 180 s 0/80 -> 80/80, median exit 201 -> 159 s with 3 trades, same contacts. The clock is seconds since GO: if the referee starts the heat clock before our GO, lower the value by the difference. **Kill switch: Exit by 3:00 `off`** (by hand: drop the `TRADER_EXIT_BY=180` prefix).
+
 **Blocks:** set Known blocks layout to the organisers' announced layout **if it matches one** (today only `proposal`, from
 `config/event4_blocks.json` = docs/RULES_CHANGES.md); otherwise leave `none` (= the Trader is not told, today's car behaviour). It
 adds `trader_block_layout:=proposal` to the Trader line, and the Trader keeps its prestage waypoints and departure clear of those
@@ -96,7 +100,7 @@ blocks. Evidence: every trader2d run behind the numbers in this runbook knew the
 layout the by-hand Trader line is:
 
 ```
-ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple trader_block_layout:=proposal
+TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple trader_block_layout:=proposal
 ```
 
 **If the announced layout is not `proposal`, or unknown: pick `none`.** The 12-09 sweep (johnny/test_logs/2026-12-09_trader2d_block_risk/,
@@ -113,7 +117,7 @@ starts), everything also into one log file:
 L=~/logs/event_trader.log
 ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10 2>&1 | tee $L
 ros2 launch robot_bringup game_car.launch.py start_x:=0.0 start_y:=0.0 start_yaw:=0.0 post_localize:=true beeper_dry_run:=false 2>&1 | tee -a $L
-ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple 2>&1 | tee -a $L
+TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple 2>&1 | tee -a $L
 python3 ~/ETE-4851-Project/johnny/event3/game_go.py --check --wait 150 | tee -a $L
 python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go --max-s 190 | tee -a $L
 ```
@@ -128,6 +132,8 @@ python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go --max-s 190 | tee -a $L
 | Hunter simple, tracker 12 m, 2 far points, field gate 15.24 | event_runner.py | code default of game_car is 8.0 / 3 / 0.0: the Hunter needs the three tracker args |
 | Turn guard `post_fix_max_turn_rad_s` 0.2 | game_car.launch.py | ignore post fits while turning faster than this |
 | PERCEPTION_WAIT_S 6 s, OCCUPIED_WAIT_S 25 s | trader.py | wait for a fresh tag / an occupied post before replanning |
+| TRADER_EXIT_BY off in the code, **180 on the Friday Trader line** | trader.py, event_runner.py | heat clock: skip the rest and exit when one more trade will not fit by 3:00 (section 4) |
+| TRADER_BLOCKED_CLOSE off in the code, **0.1 on the Friday Trader line** | trader.py, event_runner.py | stuck-post attempt (section 4); keep OCCUPIED_WAIT_S 25 s (12-10 bench: 8 / 15 s time out) |
 | WAIT_CLEAR_M 3.0 m (on by default; `TRADER_WAIT_CLEAR=off` turns it off) | trader.py | a robot in our post or its lane: wait at the hold point ~3.3 m out, off its exit path (Johnny 2026-12-10; trader2d fri traffic struck runs 35 -> 16, passed 78 -> 80; car check J43) |
 | Trader prestage heading 0.8 rad with controller simple | trader.py PRESTAGE_HEADING_SIMPLE_RAD | event_node.py picks it when controller is simple |
 | `safety_creep_mps` 0.0, `post_localize` false, `TRADER_MIN_REQUEST` off | car.launch.py, game_car.launch.py, trader.py | **Event 4 must override the first two** (section 4) |
