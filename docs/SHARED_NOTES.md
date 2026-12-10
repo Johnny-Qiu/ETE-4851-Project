@@ -4073,3 +4073,15 @@ simq 1210-124532; johnny/dev 5261dd2; fri_real + wait_clear 3.0 + close-early + 
 - **17.42 returns only if Johnny's turning-circle measurement today confirms it.**
 - Crab: /drive/status crab_lock_deg is now per side from the lock and the J40b rear scales: 14.5 / 15.3 deg at 15.84 (15.9 / 16.9 at 17.42). The dodge and the event_node cap take the smaller, which is conservative.
 - **Pi: git pull before the 13:00 heats.**
+
+## 2026-12-10 14:20 - exit_by uses the car's own trade time (johnny/dev 10a377e) (Claude Code desktop)
+- **Problem.** James's CoppeliaSim E4N run of the Friday line (james/trader-sim aebadc5, 10 heats) has a trade cycle of 25.5-26 s (STAGE_STOP -> DEPART_COMPLETE). exit_by assumed 18 s.
+  - Heat 02 took its 3rd post and crossed the boundary at 180.4 s: no finish (DONE <= 180 was 8/10).
+  - h01 (stuck in EXIT) was the 5261dd2 bug; his branch did not have that fix yet. His TASKS row now says to merge johnny/dev >= 10a377e.
+- **Fix (planner 13:35).** The Trader times its own cycles this heat and uses max(18 s, their mean), capped at 40 s. Before the first cycle ends it uses 26 s. Unit test updated; 125 Trader tests pass.
+- **trader2d paired check.** simq 1210-133042; johnny/dev 25b7d75 with vs without the fix; fri_real + wait_clear + close-early + EXIT_BY 180; 80 seeds. Output: johnny/test_logs/2026-12-10_heat_budget/*_cyclepair_*, sim/event3 658fb29.
+  - Exit by 180 s: 78/80 -> **80/80**.
+  - Latest exit: 185.3 -> 173.9 s.
+  - Routed / struck runs: 18 / 41 in both arms; 0 timeouts in both.
+  - Cost: 11 seeds do one trade fewer (trades 218 -> 207).
+  - Worst case, s7: after a 75 s wait it exits at 142.8 s with 0 trades; without the fix, 1 trade and exit at 166 s. That is the 26 s prior against trader2d's ~19.5 s cycle.
