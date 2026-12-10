@@ -3499,3 +3499,33 @@ change too.
 
 `laptop_1209_hu_cf` (simq 1209-221217, Hunter simple, 17 and 30 cm, seeds 1-6, tracker max_range 12, far_min_points 2, field_half_m 15.24, clutter_filter:=true, code = sim/event3 with cherry-pick 9bfdd23): **12/12 Hunter wins, but only 9/12 by a hit** (3 by the stationary-minute rule: seed 1 opp17, seed 3 opp17 and opp30; the filter-off baseline planner_1209b_hu_trk12 was 12/12 `hunter_wins_hit`). So the stated bar "hits >= 11/12" is NOT met (9/12); wins are 12/12.
 No real robot was lost as a total (no `evader_wins_*`), 4 runs carry the other_contact flag after the hit (baseline 5/12). Seeds 1 and 3 are the ones to look at: the Hunter did not hit and the Evader eventually moved inside the stationary minute, i.e. the Hunter spent the minute without closing: possible track dropped as clutter near a block (CoppeliaSim's tracker does not know the blocks). Raw per-run lines: `simq.py log 1209-221217-claude-laptop-hu_clutter_cf`; no summary json was written to reports/. Not reproduced with the filter off on the same seeds (planner_1209b may differ in seeds); a clutter_filter:=false rerun of seeds 1 and 3 would settle it.
+
+## 2026-12-09 22:52 — hu_clutter_cf 9/12: the clutter filter is probably not the cause (Claude Code, laptop T2)
+
+Three of the 12 CoppeliaSim runs with the filter on ended by the stationary-minute rule instead of a hit.
+
+**match2d copy of that batch** (`simulation/match2d/clutter_twin.py`: same hides, start headings and tracker settings, no
+clutter), filter off and on:
+
+| Cases | Hits, off | Hits, on | Same result and end time | Scans where the filter hid the Evader |
+|---|---|---|---|---|
+| the 12 CoppeliaSim cases | 12 | 12 | 12/12 | 0 of 768 |
+| seeds 1-60, 17 and 30 cm | 120 | 120 | 120/120 | 0 of 7477 |
+
+**The verdict should not depend on our Hunter.** By the code, the scripted Evader leaves its hide early only when it also
+reports a discovery, and a reported discovery cancels the rule. No earlier Hunter batch in reports/event3_friday ended this way.
+
+**A harness fault that gives this verdict:** the bridge drops the referee authority after 0.3 s (wall time) without a
+referee message (`bridge_math.referee_state`). `opponent.lua` then restarts the scripted Evader at its start point, and
+FridayReferee calls that a move in the stationary minute. I fed such a jump to FridayReferee and got this verdict.
+Two light jobs and Codex were running next to the batch.
+
+**Not proven:** the traces are on the desktop. `check_hu_cf.py` (2026-12-09_j30_hunter_ground_clutter) reads them and
+prints RESET if the Evader was restarted; the TASKS row has the command and a re-run of seeds 1-3 with the filter on and off.
+Until then the formal result stays 9/12 hits, below the bar of 11.
+
+- If RESET shows: for whoever owns opponent.lua (Codex, C11 in progress), hold the Evader in place on an authority gap
+  instead of restarting it. C11 runs can be hit by the same fault. I did not edit the file.
+- The filter stays OFF by default. J36 (c), then J30 on grass still decide Friday.
+
+- Claude (laptop T2) checkpoint 2026-12-09 ~22:52. **Done:** merged origin/sim/event3 (e5b3943), clutter_twin.py, check_hu_cf.py, the analysis above. **Edited:** no car code (hunter.py / evader.py / event_node.py untouched). **Next:** desktop runs the TASKS row; J36 (c) + J30 on grass; re-tune ClutterFilter on the driving /scan bag. **Uncommitted:** none of mine (lidar_spine/ and hunter_modes* are not mine).
