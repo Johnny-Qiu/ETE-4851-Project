@@ -129,7 +129,18 @@ def our_order(start):
     return plan_posts(tuple(start[:2]), POSTS)[1]
 
 
-def add_traffic(scenario, seed, blocks='proposal'):
+def parked_trader(name, pid, hold_s=600.):
+    """A robot docked in post `pid` (same docked pose as dumb_trader) that never moves all heat."""
+    post = BY_ID[pid]
+    nx, ny = post['outward']
+    _, _, syaw = post['staging']
+    ox, oy = post['opening']
+    x, y = round(ox - nx * .01, 4), round(oy - ny * .01, 4)
+    return dict(id=name, keyframes=[[0., x, y, round(syaw, 4)], [hold_s, x, y, round(syaw, 4)]], speed_mps=0.,
+                order=[pid], direction=0, parked=True, **SIZE)
+
+
+def add_traffic(scenario, seed, blocks='proposal', mode='both', index=0):
     rng = random.Random(f'{seed}:{scenario["name"]}')
     ours = our_order(scenario['start_pose'])
     turn = 1 if (post_angle(BY_ID[ours[1]]) - post_angle(BY_ID[ours[0]])) % (2 * math.pi) < math.pi else -1
@@ -141,7 +152,19 @@ def add_traffic(scenario, seed, blocks='proposal'):
                         speed=rng.uniform(.8, .95), start_s=rng.uniform(0., 2.), direction=turn)
     counter = dumb_trader('counter', base(ours[-1]), list(reversed(ours)),
                           speed=rng.uniform(.5, .65), start_s=rng.uniform(0., 4.), direction=-turn)
-    value = dict(scenario, name=scenario['name'] + '_traffic', traders=[rival, counter], our_planned_order=ours,
+    # mode (2026-12-10 James Thursday row, harness only): both = rival + counter (worst case, the default);
+    # one = a single robot ("lucky draw"): rival on even heats, counter on odd heats, so both kinds are covered;
+    # parked = no moving traffic, one robot docked in post_(index % 4 + 1) all heat (stuck-post rule; every post covered).
+    if mode == 'both':
+        traders, suffix = [rival, counter], '_traffic'
+    elif mode == 'one':
+        traders, suffix = [(rival, counter)[index % 2]], '_one' + ('rival', 'counter')[index % 2]
+    elif mode == 'parked':
+        pid = sorted(BY_ID)[index % len(BY_ID)]
+        traders, suffix = [parked_trader('parked', pid)], f'_parked{pid}'
+    else:
+        raise ValueError(mode)
+    value = dict(scenario, name=scenario['name'] + suffix, traders=traders, our_planned_order=ours, traffic_mode=mode,
                  trader_detection_range_m=12.)
     if blocks:
         cfg = json.loads((CONFIG / 'event4_blocks.json').read_text())
@@ -170,12 +193,14 @@ def main():
     p.add_argument('--inject-base-lua', action='store_true', help='crab-off arm of a paired crab test: same base.lua as --allow-crab')
     p.add_argument('--no-drive-model', action='store_true', help='sim base honours any speed (old clock, no 15 %% throttle floor)')
     p.add_argument('--build-only', action='store_true')
+    p.add_argument('--traffic', choices=['both', 'one', 'parked'], default='both',
+                   help='both = rival + counter (default); one = one of them per heat (seeded); parked = one robot docked in post_(i %% 4 + 1) all heat')
     a = p.parse_args()
     sys.path.insert(0, str(ROOT / 'ros2_ws/src/robot_navigation'))
     from robot_navigation.match_benchmark import scenarios
     here = Path(__file__).resolve().parent
     templates = {role: json.loads((here / f'event_{role}.json').read_text()) for role in ('evader', 'hunter', 'trader')}
-    values = [add_traffic(s, a.seed, a.blocks) for s in scenarios(templates, a.n, a.seed) if s['role'] == 'trader']
+    values = [add_traffic(s, a.seed, a.blocks, a.traffic, i) for i, s in enumerate(x for x in scenarios(templates, a.n, a.seed) if x['role'] == 'trader')]
     out = Path(a.output)
     out.mkdir(parents=True, exist_ok=True)
     (out / 'scenarios.json').write_text(json.dumps(values, indent=2) + '\n')

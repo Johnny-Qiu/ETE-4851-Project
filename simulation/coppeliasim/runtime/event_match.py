@@ -309,6 +309,9 @@ def main():
         if not monitor.wait(lambda:monitor.referee and monitor.start.service_is_ready(),10):raise RuntimeError('No simulation referee')
         if a.perception_mode=='tracker' and not monitor.wait(lambda:monitor.track_messages>0,10):raise RuntimeError('LiDAR tracker is not publishing tracks')
         result['launch_to_ready_wall_s']=time.monotonic()-launched
+        # Proof that TRADER_* settings reach the Trader (it logs none): the live event_runner's environment.
+        from trader_env_probe import trader_env
+        result['trader_env']=trader_env();print('trader_env',json.dumps(result['trader_env']),flush=True)
         if a.friday:
             keys=['role','use_sim_time','evader_block_layout','evader_profile','evader_hide_seed']
             applied=monitor.node_parameters('event_runner',keys)
