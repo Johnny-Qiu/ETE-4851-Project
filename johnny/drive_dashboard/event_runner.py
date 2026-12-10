@@ -92,9 +92,9 @@ EVENTS = {
                              # organisers' announced layout only if it matches one of these.
                              'blocks': dict(label="Known blocks layout (none unless the organisers' layout matches)",
                                             default='none', choices=['none', 'proposal']),
-                             # Johnny 2026-12-10: Friday Trader crab-dodges a slower robot ahead going our way and an
-                             # oncoming one (pass_planner v5). off = kill switch (no allow_crab, no trader_crab_dodge).
-                             'crab_dodge': dict(label='Crab dodge (slower robot ahead / oncoming)', default='on',
+                             # Crab dodge (pass_planner v5): OFF until the T2 review faults are fixed and the paired
+                             # car-clock bench passes (docs/FRIDAY_CARD.md O9); on adds allow_crab + trader_crab_dodge.
+                             'crab_dodge': dict(label='Crab dodge (OFF until its bench gate passes)', default='off',
                                                 choices=['on', 'off'])},
                    note='J38 NOT DONE YET: the dock with LiDAR safety on has not been run on grass. Car ON ITS START POSE '
                         '(the pose you enter; the EKF starts at zero there) before Start: Start brings the stack up DISARMED '

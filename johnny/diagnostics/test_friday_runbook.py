@@ -173,11 +173,11 @@ def test_trader_block_layout_is_plumbed_and_the_card_line_is_in_the_runbook():
     assert 'tell_trader_blocks: bool = True' in t2d and "'--blocks', default='proposal'" in t2d
 
 
-def test_trader_crab_dodge_card_default_on_and_kill_switch():
-    """Johnny 2026-12-10: the Friday Trader line crab-dodges; the card's off = the kill switch (launch default off)."""
+def test_trader_crab_dodge_card_default_off_until_its_gate_passes():
+    """Crab dodge: card default off (T2 review, O9); on adds both args; the launch default is off too."""
     import event_runner
-    on, _ = event_runner.commands('trader', event_runner.check_settings('trader', {}))
-    off, _ = event_runner.commands('trader', event_runner.check_settings('trader', {'crab_dodge': 'off'}))
+    on, _ = event_runner.commands('trader', event_runner.check_settings('trader', {'crab_dodge': 'on'}))
+    off, _ = event_runner.commands('trader', event_runner.check_settings('trader', {}))
     assert 'allow_crab:=true' in on and 'trader_crab_dodge:=true' in on
     assert 'allow_crab' not in off and 'trader_crab_dodge' not in off
     assert "'trader_crab_dodge':'false'" in (SRC / 'robot_navigation/launch/events_car.launch.py').read_text(encoding='utf-8')

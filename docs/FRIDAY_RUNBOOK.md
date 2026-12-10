@@ -76,12 +76,14 @@ EVENTS['trader']]. Card settings: start x / y / heading (default 0, 0, 0: **conf
 (odometry only = 0/40 in sim) [game_car.launch.py]; `safety_creep_mps:=0.10` lets the reflex pass dock speeds, log line
 `safety True (creep 0.10 m/s)` [car.launch.py].
 
-**Crab dodge (Johnny 2026-12-10: ON Friday).** Card setting Crab dodge `on` (default) adds `allow_crab:=true` to car.launch
+**Crab dodge: OFF until its gate passes** (T2 review faults + paired car-clock bench, docs/FRIDAY_CARD.md O9; Johnny wants it
+ON if it passes). Card setting Crab dodge `on` (default `off`) adds `allow_crab:=true` to car.launch
 and `trader_crab_dodge:=true` to the Trader line: on a routed leg the follower crab-sidesteps (same-phase steering, heading
 held by base_node's crab_hold, at most 15.8 deg off the heading) past (1) a slower robot ahead going our way or (2) an oncoming
 robot, never before 20 s, never within 3.5 m of a post or staging point, never in a docking lane, and hands back after a reflex
 stop [robot_navigation/pass_planner.py CrabDodge, FRIDAY_V5 = trader2d `fri_pass_v5`; goal_follower.py; event_node.py
-allow_crab_nav]. **Kill switch: Crab dodge `off`** (by hand: drop both args; the launch default is off). Log: the
+allow_crab_nav]. **Kill switch: Crab dodge `off`** (by hand: drop both args; the launch default is off). By hand with it on:
+add `allow_crab:=true` to the car.launch line and `trader_crab_dodge:=true` to the events_car line below. Log: the
 `/goal_follower/status` JSON gains `crab_vy` and `dodge` (IDLE / OUT / ABREAST / RETURN).
 
 **Blocks:** set Known blocks layout to the organisers' announced layout **if it matches one** (today only `proposal`, from
@@ -94,7 +96,7 @@ blocks. Evidence: every trader2d run behind the numbers in this runbook knew the
 layout the by-hand Trader line is:
 
 ```
-ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple trader_block_layout:=proposal trader_crab_dodge:=true
+ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple trader_block_layout:=proposal
 ```
 
 **If the announced layout is not `proposal`, or unknown: pick `none`.** The 12-09 sweep (johnny/test_logs/2026-12-09_trader2d_block_risk/,
@@ -109,9 +111,9 @@ starts), everything also into one log file:
 
 ```
 L=~/logs/event_trader.log
-ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10 allow_crab:=true 2>&1 | tee $L
+ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10 2>&1 | tee $L
 ros2 launch robot_bringup game_car.launch.py start_x:=0.0 start_y:=0.0 start_yaw:=0.0 post_localize:=true beeper_dry_run:=false 2>&1 | tee -a $L
-ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple trader_crab_dodge:=true 2>&1 | tee -a $L
+ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple 2>&1 | tee -a $L
 python3 ~/ETE-4851-Project/johnny/event3/game_go.py --check --wait 150 | tee -a $L
 python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go | tee -a $L
 ```

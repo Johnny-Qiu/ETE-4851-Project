@@ -107,7 +107,8 @@ class EventRunnerTests(unittest.TestCase):
         self.assertTrue(event_runner.EVENTS['trader']['ready'])
         self.assertIn('J38 pending', event_runner.EVENTS['trader']['label'])
         d = check_settings('trader', {})
-        self.assertEqual(d, {'start_x': 0.0, 'start_y': 0.0, 'start_yaw_deg': 0, 'safety': 'creep', 'blocks': 'none'})
+        self.assertEqual(d, {'start_x': 0.0, 'start_y': 0.0, 'start_yaw_deg': 0, 'safety': 'creep', 'blocks': 'none',
+                             'crab_dodge': 'off'})                      # crab dodge OFF until its gate passes (O9)
         main, go = event_runner.commands('trader', d)
         for part in ('ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10 &',
                      'ros2 launch robot_bringup game_car.launch.py start_x:=0.0 start_y:=0.0 start_yaw:=0.0000 '
