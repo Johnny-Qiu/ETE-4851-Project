@@ -4005,3 +4005,11 @@ crosses our path without reacting (half straight, a quarter curving, a quarter s
 
 - The big buckets are already ruled out: speed (R1, 1.5 m/s), slow-move floor (R1: faster departure / creep adds struck runs), shorter wait (12-09 20:15 and 12-10 07:35: loses trades, loops).
 - Follower recovery bench (planner 09:40) is running first (simq 1210-093831); the cut bench follows.
+
+## 2026-12-10 10:50 - J40b crab hardware PASS; open items from it (laptop planner)
+- J40b (Pi b067093, merged a79b134; johnny/test_logs/2026-12-10_j40b_crab/README.md): heading hold works on grass: best runs CR9 right -1.1 deg, CL6 left +2.7 deg (pass < 8 deg). base_node defaults now per-direction (rear scale R 0.82 / L 0.93, staged entry/exit, kp 3 / max 1.2). J40c not needed.
+- **robot_geometry steering lock 15.84 -> 17.42 deg is a LINEAR GUESS (440/400 us), not measured**; it changes the min turn radius every planner/sim uses (0.397 -> 0.359 m). Planner: keep it only if a turning-circle measurement today confirms it (NEXT_TESTS step 1b, 5 min, tape the circle at full lock both ways); otherwise revert to 15.84 for planning.
+- Servo signal moved 3.3 V -> 5 V logic after J40b: re-check servo behaviour (stutter) in the first drive today.
+- The commit says 3 config-coupled unit tests fail until pinned: reginald to pin them.
+- Crab dodge return to path (Johnny 10:45): today it uses LiDAR tracks only (~250 deg view keeps the rival beside/behind us), not the rear camera. The rear camera could confirm "clear to return" once J41 shows the rear detector works; not needed for the gate.
+
