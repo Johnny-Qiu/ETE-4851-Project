@@ -3529,3 +3529,18 @@ Until then the formal result stays 9/12 hits, below the bar of 11.
 - The filter stays OFF by default. J36 (c), then J30 on grass still decide Friday.
 
 - Claude (laptop T2) checkpoint 2026-12-09 ~22:52. **Done:** merged origin/sim/event3 (e5b3943), clutter_twin.py, check_hu_cf.py, the analysis above. **Edited:** no car code (hunter.py / evader.py / event_node.py untouched). **Next:** desktop runs the TASKS row; J36 (c) + J30 on grass; re-tune ClutterFilter on the driving /scan bag. **Uncommitted:** none of mine (lidar_spine/ and hunter_modes* are not mine).
+
+## 2026-12-09 23:00 — Evader discover_range 11.5: no gain, stays 8 m (Claude Code, laptop T2)
+
+Last open part of the "Evader typical vs the 12 m opponent" row. The planner's 2026-12-08 bench ran at 1.0 m/s by mistake; this one
+uses the car's speeds (FLEE 1.5 m/s, the rest 1.0) and today's typical profile. match2d, seeds 5000-5119, paired:
+
+| Opponent | 8 m (today) | 11.5 m | only 8 m wins / only 11.5 m wins | p |
+|---|---|---|---|---|
+| typical, short | 87/120 | 91/120 | 8 / 12 | 0.50 |
+| typical, tall | 88/120 | 89/120 | 9 / 10 | 1.00 |
+
+With 11.5 m one match at each height is lost by moving in the stationary minute; with 8 m none. Row closed, no code change.
+`cd simulation/match2d; python hybrid_bench.py --seeds 120 --first-seed 5000 --processes 7 --cell typical --cell typical::tall --setting typical --setting "dr115=typical:discover_range=11.5" --deploy split`
+
+- Claude (laptop T2) checkpoint 2026-12-09 ~23:00 (supersedes 22:52). **Done:** hu_clutter_cf analysis (8d3aefe), discover_range row closed. **Edited:** no car code. **Next:** desktop runs check_hu_cf.py and the seeds 1-3 re-run (TASKS row); J36 (c) + J30 on grass. No other laptop T1/T2 row can move without those. **Uncommitted:** none of mine.
