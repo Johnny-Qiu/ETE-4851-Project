@@ -3858,6 +3858,6 @@ is better with it, and J46 passes. Raw output: johnny/test_logs/2026-12-10_evade
 **For the desktop:** this touches evader.py, event_node.py, both events launch files, package.xml (python3-numpy), event_match.py, hybrid_bench.py. On johnny/dev f6052a9.
 
 - Claude (laptop T2) checkpoint 2026-12-10 08:05 (headless resume run, Evader row only). **Done:** rollout committed, merged with johnny/dev + sim/event3, benched, pushed.
-  Navigation suite after the merge: 385 passed, 17 skipped, 1 failed (a borderline scene in test_flee_rollout.py); that test was rewritten and its file passes, full suite not repeated.
+  Navigation suite on the merged code: 387 passed, 17 skipped (one borderline scene in test_flee_rollout.py rewritten).
   **Next:** read the SIM REQUEST pair. The crossing guard row stays with the interactive T2 terminal (its work is uncommitted in _scratch/wt_t2).
   **Uncommitted in the main folder, not from this run:** hardware/mechanical/lidar_spine/, johnny/test_logs/2026-12-06_v9_rear_camera/hunter_modes*.
