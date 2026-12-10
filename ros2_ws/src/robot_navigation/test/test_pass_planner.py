@@ -48,3 +48,45 @@ def test_modes_can_be_restricted_and_no_plan_when_boxed_in():
     assert {a[0] for a in p.actions()} == {'opp'}
     pen = [(1.0, 0, math.pi / 2, 3., .3), (-1.0, 0, math.pi / 2, 3., .3), (0, 1.0, 0., 3., .3), (0, -1.0, 0., 3., .3)]
     assert p.plan((0, 0, 0), (6, 0), [rival(.7, 0.)], pen) is None      # a pen 2 m wide round us, a rival inside it
+
+
+def _drive(planner, rv, goal=(12., 0.), t_end=14.):
+    """Kinematic car on the planner's commands (crab plant) past a rival; returns (max |offset|, final offset, steps used)."""
+    x, y, th, t, dt = 0., 0., 0., 0., 0.05
+    off = 0.
+    while t < t_end:
+        rvs = [dict(rv, x=rv['x'] + rv['vx'] * t, y=rv['y'] + rv['vy'] * t)]
+        out = planner.step(t, (x, y, th), goal, 1.0, rvs, [], [])
+        v, k, vy = (1.0, 0., 0.) if out is None else out[:3]
+        x += (v * math.cos(th) - vy * math.sin(th)) * dt
+        y += (v * math.sin(th) + vy * math.cos(th)) * dt
+        th += v * k * dt
+        off = max(off, abs(y))
+        t += dt
+        if x > goal[0] - 1:
+            break
+    return off, y, planner.used
+
+
+def test_pass_state_machine_sizes_the_offset_returns_and_hands_back():
+    p = PassPlanner(PassConfig(enabled=True))
+    off, final, used = _drive(p, rival(4.0, 0.0, .3, 0.))
+    need = .3 / 2 + .3 / 2 + .3                              # rival width/2 + our width/2 + margin
+    assert used > 0 and p.passes == 1 and p.aborts == 0
+    assert need - .12 < off < need + .25                     # sized to the rival, not a fixed sidestep
+    assert abs(final) < .15 and p.state == 'IDLE'            # back on the path, handed back
+
+
+def test_the_fixed_offset_arm_and_the_latch():
+    p = PassPlanner(PassConfig(enabled=True, fixed_offset_m=.9))
+    off, _, _ = _drive(p, rival(4.0, 0.0, .3, 0.))
+    assert off > .8
+    p.latch(0.)
+    assert p.step(1., (0, 0, 0), (6, 0), 1., [rival(2., 0.)], [], []) is None      # latched for 5 s
+    assert p.aborts == 0 or p.state == 'IDLE'
+
+
+def test_no_pass_within_two_metres_of_a_post_and_off_by_default():
+    assert PassPlanner(PassConfig()).step(0., (0, 0, 0), (6, 0), 1., [rival(2., 0.)], [], []) is None
+    p = PassPlanner(PassConfig(enabled=True))
+    assert p.step(0., (0, 0, 0), (6, 0), 1., [rival(2., 0.)], [], [(1.0, 1.0)]) is None

@@ -99,17 +99,31 @@ class FollowerNav:
         self.pass_planner = PassPlanner(PassConfig(enabled=True, **pc)) if pc is not None else None
         self.pass_boxes = list(obstacles)
         self.passing_steps = 0
+        self._hist = []
+        self._still = 0.
 
     def _rivals(self, pose, others):
-        out = []
+        """Tracker-like rival estimates, not the truth (the car's tracker is a ~10 Hz LiDAR track): 0.2 s old, velocity
+        noise sigma 0.15 m/s, 10 % of the frames dropped (the last estimate is held). trader2d has no tracker model."""
+        t = self.run.t
+        cur = {}
         for o in others:
-            t = o[5]
             if math.hypot(o[0] - pose[0], o[1] - pose[1]) < 6.:
-                out.append(dict(x=o[0], y=o[1], yaw=o[2], length=o[3], width=o[4], vx=t.vx, vy=t.vy))
-        return out
+                cur[o[5].id] = (o[0], o[1], o[2], o[3], o[4], o[5].vx, o[5].vy)
+        self._hist.append((t, cur))
+        while len(self._hist) > 2 and self._hist[1][0] <= t - .2:
+            self._hist.pop(0)
+        if self.run.rng2.random() >= .10 or not hasattr(self, '_held'):
+            self._held = {}
+            old = self._hist[0][1]
+            for k, (x, y, yaw, l, w, vx, vy) in old.items():
+                self._held[k] = dict(x=x + vx * .2, y=y + vy * .2, yaw=yaw, length=l, width=w,   # re-extrapolated to now
+                                     vx=vx + self.run.rng2.gauss(0, .15), vy=vy + self.run.rng2.gauss(0, .15))
+        return [r for k, r in self._held.items() if k in cur or any(k in h for _, h in self._hist)]
 
     def _may_pass(self, pose):
-        """Never in a docking lane or within no_go_staging_m of the next staging point."""
+        """Never in a docking lane or within no_go_staging_m of the next staging point (and the planner itself refuses
+        within no_go_post_m of any post opening)."""
         st = self.run.next_staging()
         if st is not None and math.hypot(st[0] - pose[0], st[1] - pose[1]) < self.pass_planner.cfg.no_go_staging_m:
             return False
@@ -131,10 +145,16 @@ class FollowerNav:
         out_v, k, state = self.f.command(pose, v, speed_limit, self.run.t)
         self.run.cmd_vy = 0.
         pp = self.pass_planner
-        if pp is not None and state == 'DRIVING' and self.goal is not None and self._may_pass(pose):
-            rivals = self._rivals(pose, [o for o in self.run.others])
-            if rivals and pp.conflict(pose, self.goal, rivals):
-                plan = pp.plan(pose, self.goal, rivals, self.pass_boxes)
+        if pp is not None and state == 'DRIVING' and self.goal is not None:
+            t = self.run.t
+            active = pp.state != 'IDLE'
+            self._still = self._still + self.run.cfg.dt if (active and abs(self.run.car.v) < .05) else 0.
+            if active and (self.run.safety_stop or self._still > 1.5):    # the reflex stopped us / no progress: latch
+                pp.latch(t)
+            elif self._may_pass(pose) or active:
+                rivals = self._rivals(pose, self.run.others)
+                plan = pp.step(t, pose, self.goal, out_v, rivals, self.pass_boxes,
+                               [tuple(p['opening']) for p in POSTS])
                 if plan is not None:
                     pv, pk, pvy, _mode = plan
                     out_v, k = min(pv, speed_limit or pv), pk
@@ -283,7 +303,7 @@ class RealCarRun(TraderRun):
         if self.lat_step:
             x, y, th = self.car.pose
             self.car.pose = (x - self.lat_step * math.sin(th), y + self.lat_step * math.cos(th), th)
-            self.crab_s += self.cfg.dt
+            self.crab_s += self.cfg.dt if abs(self.lat_step) > .03 * self.cfg.dt else 0.
         self._odom_step()
 
     def blocked_for(self):
@@ -334,7 +354,10 @@ class RealCarRun(TraderRun):
                  reorders=sum(1 for _, st, _ in self.transitions if st == 'REORDER'),
                  detours=getattr(getattr(self.nav, 'f', None), 'detours', 0),
                  passing_steps=getattr(self.nav, 'passing_steps', 0), crab_s=round(self.crab_s, 1),
-                 pass_modes=dict(self.nav.pass_planner.mode_steps) if getattr(self.nav, 'pass_planner', None) else {})
+                 pass_modes=dict(self.nav.pass_planner.mode_steps) if getattr(self.nav, 'pass_planner', None) else {},
+                 passes=getattr(getattr(self.nav, 'pass_planner', None), 'passes', 0),
+                 pass_aborts=getattr(getattr(self.nav, 'pass_planner', None), 'aborts', 0),
+                 pass_max_offset=round(getattr(getattr(self.nav, 'pass_planner', None), 'max_offset', 0.), 2))
         return s
 
 
@@ -373,6 +396,7 @@ MODES['car_creep_nav_odom_turn02'] = replace(MODES['car_creep_nav_odom'], loc=di
 MODES['fri'] = MODES['car_creep_turn02']
 for _n, _modes in (('all', ('opp', 'crab', 'front')), ('opp', ('opp',)), ('front', ('front',)), ('crab', ('crab',))):
     MODES['fri_pass_' + _n] = replace(MODES['fri'], pass_planner=dict(modes=_modes))
+MODES['fri_pass_fixed'] = replace(MODES['fri'], pass_planner=dict(fixed_offset_m=.8))
 MODES['fri_detour'] = replace(MODES['fri'], follower={'blocked_detour_s': 2.0})
 MODES['fri_backup'] = replace(MODES['fri'], follower={'blocked_backup_s': 3.0})
 
