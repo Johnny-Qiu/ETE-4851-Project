@@ -100,7 +100,12 @@ EVENTS = {
                              # of the Trader line (trader.py blocked_close + close-early; code default off). off = the
                              # Trader as before (a stuck post is attempted only last, ~234 s: after the 3:00 heat).
                              'stuck_attempt': dict(label='Stuck-post attempt (go close, beep, move on)', default='on',
-                                                   choices=['on', 'off'])},
+                                                   choices=['on', 'off']),
+                             # Heat clock (Event 4 heat 3:00): TRADER_EXIT_BY=180 in front of the Trader line (trader.py
+                             # exit_by; code default off): skip the remaining posts and exit when one more trade would
+                             # end after 3:00. off = the Trader docks all 4 posts first (trader2d: exit ~201 s, no finish).
+                             'exit_by': dict(label='Exit by 3:00 (skip the rest when one more trade will not fit)',
+                                             default='on', choices=['on', 'off'])},
                    note='J38 NOT DONE YET: the dock with LiDAR safety on has not been run on grass. Car ON ITS START POSE '
                         '(the pose you enter; the EKF starts at zero there) before Start: Start brings the stack up DISARMED '
                         'and waits for READY. GO at the referee signal arms and starts the game. Stop disarms. Safety = creep '
@@ -164,7 +169,8 @@ def commands(event, settings):
             f'ros2 launch robot_bringup game_car.launch.py start_x:={settings["start_x"]:.1f} '
             f'start_y:={settings["start_y"]:.1f} start_yaw:={math.radians(settings["start_yaw_deg"]):.4f} '
             'post_localize:=true beeper_dry_run:=false',
-            ('TRADER_BLOCKED_CLOSE=0.1 ' if settings['stuck_attempt'] == 'on' else '')
+            ('TRADER_EXIT_BY=180 ' if settings['exit_by'] == 'on' else '')
+            + ('TRADER_BLOCKED_CLOSE=0.1 ' if settings['stuck_attempt'] == 'on' else '')
             + 'ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple'
             + (f' trader_block_layout:={settings["blocks"]}' if settings['blocks'] != 'none' else '')
             + (' trader_crab_dodge:=true' if crab else '')]

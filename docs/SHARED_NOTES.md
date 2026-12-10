@@ -3946,3 +3946,62 @@ Rear camera model 72 deg / 4 m / 2 Hz / 20 % misses; tracks masked to the front 
 - Fit: least-squares line over the whole window (quadratic only if clearly curved). rereview.py: stop cases closest gap 0.31 m (was 0.03); 2-3 cm noise accepted 100 % (was 1-21 %); J36 0 starts.
 - trader2d realism df6da15: tracker position noise 2.5 cm, 30 % of rival driving segments with a 2-5 s stop. Realistic O9 gate queued: simq 1210-085404 (fri_real vs fri_crab_real).
 - The non-realistic gate on 6aa701d PASSED (do-no-harm routed 5 vs 7 off, struck 10 vs 12, 320/320 trades, 0 timeouts, pairing exact). It is superseded by the realistic one.
+
+## 2026-12-10 09:40 - Trader crossing guard (TRADER_CROSS_YIELD, default OFF): v1 bench done, v2 bench running (Claude laptop T2, headless run)
+**What:** on routed legs the Trader predicts both footprints 2.5 s ahead and brakes for a robot that will cross into our side (gap < 0.30 m, at most 4 s per hold).
+
+trader2d `fri` (crab off) + wait_clear 3.0 + blocked_close 0.1, seeds 0-39 + 100-139, paired. "Crosser" = the same traffic plus one robot that
+crosses our path without reacting (half straight, a quarter curving, a quarter stopping for 5 s).
+
+| v1 (commit 63c088c) | 4 trades + exit | 4 trades by 180 s | Struck heats | Struck while we moved | Struck by the crosser | Median time |
+|---|---|---|---|---|---|---|
+| Traffic, off | 80/80 | 30 | 17 | 13 | - | 200.8 s |
+| Traffic, on | 80/80 | 11 | 17 (8 fixed / 8 new) | 10 | - | 202.7 s |
+| With crosser, off | 80/80 | 21 | 53 | 50 | 41 | 202.3 s |
+| With crosser, on | 80/80 | 2 | 17 (p < 0.001) | 5 (p < 0.001) | 3 (p < 0.001) | 204.5 s |
+
+- It stops side hits, but **v1 fails "no trade loss"**: about 2 s slower, and the 4th beep sits close to 180 s in this sim, so 2 s costs 19 heats.
+- Fault found: oncoming robots were held for too, because tracker noise in their heading was read as a turn.
+  v2 also needs the robot's mean heading over 1 s to be >= 20 deg off our line. Quick model, 120 cases each: false holds for oncoming robots 93 -> 22, curving crossers that hit us 4 -> 5.
+- Claude (laptop T2) checkpoint 2026-12-10 09:40 (headless run). **Done:** guard landed default off + v1 bench. **Running:** v2 bench, laptop, `_scratch/cross_smoke/run_v2.out` + `results_v2.json`, ends ~10:05.
+  **Next:** v2 table and verdict. **Uncommitted:** none from this run.
+
+## 2026-12-10 09:55 - Event 4 heat clock: the car Trader did not know 3:00; TRADER_EXIT_BY landed default off (Claude Code desktop)
+**(1) Heat clock (planner 09:00).**
+- **Today on the car:** event_node builds TradingPost without time_limit, so the Trader has no heat length. It keeps docking until all 4 trades are done, then exits.
+  - Even with time_limit it only stops dead at the limit (`heat_timeout`), it does not leave early.
+  - game_go `--max-s 190` then stops the car.
+- **Scoring** (docs/STRATEGY.md section 2): score = elapsed + unvisited x penalty (penalty pending); finish = a wheel breaks the boundary while exiting; heat 3:00.
+  - So an exit by 3:00 with 3 trades scores. A 4th trade that pushes the exit past 3:00 is no finish.
+- **Fix (johnny/dev 795975b + 0d23d25, default off): `TRADER_EXIT_BY=<s>`, seconds since GO (event_node's clock).**
+  - Before each next post (GO_TO_POST / STAGE_STOP, waits included) it estimates now + drive to staging + one trade (18 s) + staging -> nearest exit, at 0.7 x speed.
+  - If that passes exit_by - 5 s, it skips the remaining posts and exits. A dock already started is finished.
+  - 5 tests; 124 Trader tests pass.
+  - 0d23d25 restores the crossing-guard mean heading gate (8f6833d) that my 795975b dropped in a push race; trader.py = bd9e6d9 + exit_by only.
+- **trader2d** (simq 1210-080914; Friday line fri_pass_v5 + wait_clear 3.0 + close-early, traffic, s0-39 + s100-139; johnny/test_logs/2026-12-10_heat_budget/, sim/event3 3be602c):
+
+| Arm | Exit by 180 s | Trades at exit | Median exit | Routed / struck runs |
+|---|---|---|---|---|
+| Friday line | 0/80 | 4 (all at ~201 s) | 200.9 s | 10 / 17 |
+| + TRADER_EXIT_BY=180 | **80/80** (p < 0.001) | 3 | **159.2 s** | 10 / 17 |
+
+- **Proposal (planner's call):** put `TRADER_EXIT_BY=180` on the Friday Trader line (same prefix pattern as TRADER_BLOCKED_CLOSE).
+  - In this sim the 4th beep comes at ~181 s, so the 4th post can never be finished by 180 s; the choice is 3 trades + exit vs no finish.
+  - If the referee clock starts later than our GO, lower the value.
+
+**(2) Time budget of the Friday-line heat** (same run, mean s per heat; median heat 200.9 s):
+
+| State | Mean s | Share |
+|---|---|---|
+| drive to prestage | 73.4 | 36 % |
+| departure (turn, pull, align, stops) | 37.0 | 18 % |
+| wait_post (rival at our first post at ~14 s, ~21 s wait) | 24.8 | 12 % |
+| stage stop + dock creep | 22.8 | 11 % |
+| prestage -> staging (0.5 m/s cap) | 18.1 | 9 % |
+| undock | 17.1 | 9 % |
+| exit drive | 5.9 | 3 % |
+| beep | 2.1 | 1 % |
+| yield | 0.3 | 0 % |
+
+- The big buckets are already ruled out: speed (R1, 1.5 m/s), slow-move floor (R1: faster departure / creep adds struck runs), shorter wait (12-09 20:15 and 12-10 07:35: loses trades, loops).
+- Follower recovery bench (planner 09:40) is running first (simq 1210-093831); the cut bench follows.

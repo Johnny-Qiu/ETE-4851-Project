@@ -26,6 +26,13 @@ def case(rng, kind):
     return at, u
 
 
+def oncoming(rng):
+    """Head-on within 10 deg, passing 0.3-0.7 m to our side: not a crosser, a hold here is a false one."""
+    u, h = rng.uniform(.4, 1.), math.pi + math.radians(rng.uniform(-10, 10))
+    off, tm = rng.choice((-1, 1)) * rng.uniform(.3, .7), rng.uniform(3, 5)
+    return (lambda t: (tm + u * (t - tm) * math.cos(h), off + u * (t - tm) * math.sin(h), h)), u
+
+
 def run(at, u, seed, on):
     rng = random.Random(seed)
     core = T.TradingPost((0, 0), POSTS, cross_yield=on)
@@ -53,13 +60,14 @@ def run(at, u, seed, on):
 
 
 def main(n):
-    for kind in ('straight', 'curve', 'clear'):
+    for kind in ('straight', 'curve', 'clear', 'oncoming'):
         out = {}
         for name in ('off', 'straight model', 'unicycle'):
             T.turn_rate = (lambda _h: 0.) if name == 'straight model' else FIT
             res = []
             for i in range(n):
-                at, u = case(random.Random(f'{kind}/{i}'), kind)
+                rng = random.Random(f'{kind}/{i}')
+                at, u = oncoming(rng) if kind == 'oncoming' else case(rng, kind)
                 res.append(run(at, u, i, name != 'off'))
             out[name] = res
             hits = [h for h, _ in res if h is not None]
