@@ -3,6 +3,10 @@
 Typed commands for the Pi, branch `johnny/dev`. Details and logs: `docs/FRIDAY_RUNBOOK.md`. Where the two differ, this card has
 the newer value. `[n]` = source, listed at the end. **`(O1)` etc. = not settled, see Open before using that line.**
 
+## Step 0, Thursday 10:00, once, BEFORE any `git pull` on the Pi
+
+Wednesday night's crab settings (steering trims, crab angles) and logs exist **only on the Pi** [28]. Commit and push them first. Do not stash, reset or overwrite them.
+
 ## Before every match (2 minutes, DISARMED)
 
 1. Wheel nuts tight [1], wheels straightened by hand [2], battery: `python3 ~/ETE-4851-Project/johnny/diagnostics/ups_status.py`.
@@ -100,7 +104,7 @@ ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simpl
 | O1 | Evader max speed, 1.2 or 1.5 | Plan of record 1.5 [8], also the dashboard default. Car test: 1.5 failed the turn, "Friday = 1.2" [10] [21]. The card uses 1.2, the only speed that passed | J44 |
 | O2 | Hunter max speed, 1.0 or 1.2 | Runbook, dashboard and every simulator win rate: 1.0 [11]. J31: "Event 3 Max speed = 1.2" [10], and J30 ran at 1.2 [21] | Planner |
 | O3 | Race speed, 0.5 or 1.0 | Dashboard default 0.5 [5]. J32 plans 50 % twice, then 100 % twice [7]. No lane-filter run in daylight is logged | J32 |
-| O4 | Can the lane filter run at all? | Rear camera has water in it, "front-only until it is replaced" [1], but the mode needs both. Both cameras were then mounted higher, so the calibration no longer fits [22]; `camera_geometry.json` is unchanged since 12-02 | Camera swap, J33 |
+| O4 | Camera calibration for the lane filter | Both cameras are refit and clear again [28], but mounted higher, so the old calibration no longer fits [22]; `camera_geometry.json` is unchanged since 12-02 | J33, then J32 |
 | O5 | Hunter `tracker_clutter_filter:=true`? | "Safe to enable" [9]. "Only if J36 (c) and J30 both pass" [23]; neither is logged. Without it the Hunter failed on grass [21]. To enable: add it to T2 | J36 (c), J30 |
 | O6 | Event 4 start pose | 0, 0, 0 is only a placeholder: "confirm the field start with Johnny" [20] | Johnny |
 | O7 | `--go` stops the Trader after 200 s | `game_go.py` default `--max-s 200`. With traffic the simulated heat takes 222 s [3]. Heat limit pending, originally 3 min [24]. If the limit is longer, GO needs e.g. `--max-s 300` | Organisers, planner |
@@ -121,4 +125,4 @@ N = `docs/SHARED_NOTES.md` section, T = `docs/TASKS.md` row.
 [9] N 12-10 03:45 (on sim/event3). [10] N 12-09 evening J31/J29, a236ed4. [11] N 12-09 14:15 and 15:35. [12] N 12-09 23:55 (on sim/event3).
 [13] `game_car.launch.py` header, T J38. [14] d570d9b. [15] N 12-09 20:15. [16] N 12-09 20:30 block sweep. [17] N 12-10 04:00 (on sim/event3), 3dbe418.
 [18] N 12-09 20:15 crab, e213684. [19] T J38. [20] `docs/FRIDAY_RUNBOOK.md`. [21] N 12-09 19:45 J30. [22] T J33.
-[23] N 12-09 22:10, 9bfdd23. [24] `docs/STRATEGY.md` section 2. [25] N 12-10 crab dodge review (laptop T2). [26] 6f64e6d (on sim/event3), N 12-10 04:20 with its correction. [27] same N section.
+[23] N 12-09 22:10, 9bfdd23. [24] `docs/STRATEGY.md` section 2. [25] N 12-10 crab dodge review (laptop T2). [26] 6f64e6d (on sim/event3), N 12-10 04:20 with its correction. [27] same N section. [28] N 12-10 06:10.

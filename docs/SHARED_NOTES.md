@@ -3725,3 +3725,10 @@ The gate (04:00 section) was no extra contacts or timeouts on the do-no-harm see
 - This is the bench's clock. The car's clock fault (review section above) hides most of it: **fixing only that fault would bring these extra contacts to the car.**
 - Scripted rivals never react, so the counts overstate real contacts. That applies to every arm.
 - Recommendation: crab dodge OFF for Friday unless a fixed version passes a new bench. Johnny decides; Johnny asked for it ON.
+
+## 2026-12-10 06:10 - Johnny: car state + collision rule (laptop planner)
+1. **Hardware final:** wheels and nuts back on, both cameras refit and focused (no more fog/blur). J33 calibration refit (lens heights, pitch) still to run Thursday 10:15 if the mount angles changed.
+2. **Crab re-tuned on the car (Wednesday night, James + Johnny), logs + config ON THE PI, not in git yet:** steering trims and per-axle, per-direction crab locks (crab left and crab right each have their own front/rear angles) replace the single full lock; straight / crab left / crab right now hold heading. **Code that assumes one 15.84 deg lock** (pass_planner.py lock_rad, event_node / event_runner allow_crab_nav cap, trader2d plant) must read the car's new values once they are pushed. Thursday 10:00 step 0: push the Pi's crab config + logs BEFORE `git pull`.
+3. **LiDAR field of view is ~230-270 deg, not 180:** it sees part of the sides and rear. base_node's reflex already uses every scan point; match2d/trader2d model 180 deg (pessimistic). The rear-camera guard and the crossing guard should use the real scan sectors.
+4. **Collision rule (Johnny, competition):** a collision is a DQ if WE are at fault. We are NOT at fault if the referee sees that we evaded, stopped or tried to prevent it. => On any predicted collision: brake and stop (visible, unambiguous) is always acceptable; never keep driving into a predicted conflict. The crossing guard now always brakes (TASKS row updated). Reversing into a robot is our fault -> the rear guard matters.
+
