@@ -62,6 +62,14 @@ class Drive(unittest.TestCase):
         self.assertAlmostEqual(grass.throttle_for(1.51), 1.0, places=6)
         self.assertGreater(grass.throttle_for(1.0), self.m.throttle_for(1.0))
 
+    def test_surface_throttle_floor(self):
+        # min_moving_throttle_grass (optional): grass only; absent = min_moving_throttle on both surfaces
+        self.assertEqual(DriveModel(GEOMETRY, SETUP, 'grass').min_throttle, SETUP.get('min_moving_throttle_grass', SETUP['min_moving_throttle']))
+        setup = dict(SETUP, min_moving_throttle_grass=0.21)
+        self.assertEqual(DriveModel(GEOMETRY, setup, 'grass').throttle_for(0.08), 0.21)
+        self.assertEqual(DriveModel(GEOMETRY, setup, 'pavement').throttle_for(0.08), SETUP['min_moving_throttle'])
+        self.assertEqual(DriveModel(GEOMETRY, setup, 'grass').throttle_for(0.02), 0.0)
+
     def test_ramp(self):
         t, steps = 0.0, 0
         while t < 1.0:

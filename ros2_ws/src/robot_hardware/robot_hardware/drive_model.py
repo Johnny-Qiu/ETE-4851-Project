@@ -43,7 +43,10 @@ class DriveModel:
         self.lock = math.radians(float(lock))
         self.min_radius = self.wheelbase / (2 * math.tan(self.lock))
         self.steer_left_sign = int(setup['steer_left_sign'])
-        self.min_throttle = float(setup['min_moving_throttle'])
+        # min_moving_throttle_<surface> (2026-12-09, optional; absent = min_moving_throttle): J35 found the car breaks
+        # away on grass only at ~17-21 % duty, so a grass-only floor lets the Trader's 0.08 m/s dock request move the
+        # car while base_node's safety reflex still sees 0.08 (<= safety_creep_mps) and lets it reach the back wall.
+        self.min_throttle = float(setup.get(f'min_moving_throttle_{surface}', setup['min_moving_throttle']))
         self.ramp_s = float(setup['throttle_ramp_s'])
         self.min_speed = 0.05  # m/s; below this a command means stop
         self.mode = '4ws'

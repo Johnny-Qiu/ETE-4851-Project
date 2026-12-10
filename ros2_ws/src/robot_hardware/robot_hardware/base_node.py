@@ -132,7 +132,7 @@ class BaseNode(Node):
         self.create_timer(1.0 / float(self.geometry['command_rate_hz']), self.tick)
         self.create_timer(0.5, self.publish_status)
         self.get_logger().info(f'base_node: {surface}, top {self.max_speed:.2f} m/s, min radius '
-                               f'{self.model.min_radius:.3f} m, safety {bool(self.safety)}'
+                               f'{self.model.min_radius:.3f} m, min throttle {self.model.min_throttle:.2f}, safety {bool(self.safety)}'
                                + (f' (creep {self.safety.creep_mps:.2f} m/s)' if self.safety and self.safety.creep_mps else '')
                                + f', hold {bool(self.hold)}' + (', CRAB allowed' if self.allow_crab else ''))
 
