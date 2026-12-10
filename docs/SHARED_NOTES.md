@@ -4085,3 +4085,19 @@ simq 1210-124532; johnny/dev 5261dd2; fri_real + wait_clear 3.0 + close-early + 
   - Routed / struck runs: 18 / 41 in both arms; 0 timeouts in both.
   - Cost: 11 seeds do one trade fewer (trades 218 -> 207).
   - Worst case, s7: after a 75 s wait it exits at 142.8 s with 0 trades; without the fix, 1 trade and exit at 166 s. That is the 26 s prior against trader2d's ~19.5 s cycle.
+
+## 2026-12-10 15:50 - Trader crossing guard v2 (TRADER_CROSS_YIELD): passes "no trade loss" in normal traffic; still default OFF, planner's call (Claude laptop T2)
+v2 = 8f6833d (mean-heading gate for oncoming robots). Same paired bench as v1 (trader2d `fri`, crab off, wait_clear 3.0, blocked_close 0.1, s0-39 + s100-139, no TRADER_EXIT_BY). johnny/test_logs/2026-12-10_cross_yield/summary_v2.txt.
+
+| v2 | 4 by 180 | trades <= 180 | Struck heats | Side hits | Struck while we moved | Struck by crosser | Median time | Held s (80 heats) |
+|---|---|---|---|---|---|---|---|---|
+| Traffic, off | 30 | 270 | 17 | 0 | 13 | - | 200.8 | 0 |
+| Traffic, on | 28 (5 gained / 7 lost, p 0.77) | 268 | 17 | 0 | 11 (p 0.69) | - | 201.1 | 47 |
+| Crosser, off | 21 | 261 | 53 | 42 | 50 | 41 | 202.3 | 0 |
+| Crosser, on | 9 (1 / 13, p 0.002) | 249 | 24 (p < 0.001) | 3 | 13 | 2 | 203.6 | 165 |
+
+- **Normal traffic: no trade loss now** (v1 lost 19 heats of 4-by-180, v2 2, not significant; mean time -0.02 s). The guard does nothing measurable there either (no side hits in the scripted traffic).
+- **With a robot that crosses without reacting:** side hits 42 -> 3, at-fault contacts 50 -> 13, every crosser kind ~0 (straight 26 -> 2, curve 8 -> 0, stop 7 -> 0). Cost: ~2 s held per heat, and the 4th trade misses 180 s in 12 more heats (it sits right at 180 s in this sim).
+- **Open:** the Friday line now has `TRADER_EXIT_BY=180` (3 trades, ~159 s), so "4 by 180" is no longer the right cost measure. Re-run with TRADER_EXIT_BY=180 is running on the laptop (7 workers, `_scratch/cross_smoke/results_v2_exitby.json`, est. ~60-70 min, ends ~17:00). Then the verdict: trades before the exit + finish time, on vs off.
+- **My recommendation (best estimate, planner decides):** if the exit_by re-run shows no trade loss in traffic, turn it ON Friday (`TRADER_CROSS_YIELD=1` prefix on T3) only after a car check (J47: tracks of a real crossing person drive a hold, no hold for someone walking straight at us). Not tested on the car yet; it uses the tracker's velocity, which J36/J30 showed is noisy on grass (clutter), so the car check is the real gate. Logic freeze 20:00: the code is already in, ON/OFF is a setting.
+- Claude (laptop T2) checkpoint 2026-12-10 15:50 (headless resume run). **Done:** merged origin/sim/event3 (eaccd7c), v2 write-up + results committed. **Running:** exit_by re-run on the laptop (no repo writes). **Next:** exit_by table + verdict, then J47 if the planner wants it ON. **Edited:** no hunter.py / evader.py / event_node.py. **Uncommitted:** none of mine (lidar_spine/ and hunter_modes* are not mine).
