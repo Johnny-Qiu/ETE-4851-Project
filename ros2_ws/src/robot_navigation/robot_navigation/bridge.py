@@ -13,6 +13,7 @@ import io
 import queue
 import threading
 import uuid
+from pathlib import Path
 from PIL import Image as PilImage
 import rclpy
 from rclpy.node import Node
@@ -25,7 +26,7 @@ from std_msgs.msg import String
 from rosgraph_msgs.msg import Clock
 from tf2_ros import TransformBroadcaster
 from coppeliasim_zmqremoteapi_client import RemoteAPIClient
-from .bridge_math import image_bgr,finite_command,ranges_front_only,command_is_fresh,relative_imu_quaternion,referee_state,world_to_body,reflex_mount,reflex_limit,reflex_status
+from .bridge_math import image_bgr,finite_command,ranges_front_only,command_is_fresh,relative_imu_quaternion,referee_state,world_to_body,reflex_mount,reflex_limit,reflex_status,drive_model_command
 from robot_description.geometry import sha256,load_mount
 from robot_description.camera_geometry import calibrate_simulator_image
 from .calibration import steps_due,profile
@@ -35,7 +36,7 @@ from .race_geometry import lane_from_truth
 class Bridge(Node):
     def __init__(self):
         super().__init__('coppelia_bridge')
-        for name,value in [('sim_host','127.0.0.1'),('sim_port',23000),('native_pacer',False),('truth_localization',False),('race_lane_truth',False),('camera_hz',30.),('surface','grass'),('steering_center_to_lock_s',0.),('drift_deg_per_5m',19.),('imu_heading_mode','gyro_only'),('geometry_file',''),('lidar_mount_file',''),('calibration_file',''),('safety_reflex',False),('safety_creep_mps',0.)]:self.declare_parameter(name,value)
+        for name,value in [('sim_host','127.0.0.1'),('sim_port',23000),('native_pacer',False),('truth_localization',False),('race_lane_truth',False),('camera_hz',30.),('surface','grass'),('steering_center_to_lock_s',0.),('drift_deg_per_5m',19.),('imu_heading_mode','gyro_only'),('geometry_file',''),('lidar_mount_file',''),('calibration_file',''),('safety_reflex',False),('safety_creep_mps',0.),('drive_model_speed',False),('drive_setup_file','')]:self.declare_parameter(name,value)
         host=self.get_parameter('sim_host').value;port=self.get_parameter('sim_port').value
         with socket.create_connection((host,port),timeout=5):pass
         self.client=RemoteAPIClient(host=host,port=port);self.client.timeout=10
@@ -60,6 +61,14 @@ class Bridge(Node):
             from robot_hardware.safety import SafetyReflex
             self.reflex=SafetyReflex(reflex_mount(mount),self.get_parameter('surface').value,creep_mps=float(self.get_parameter('safety_creep_mps').value))
             self.get_logger().info(f'base_node safety reflex ON (creep {self.reflex.creep_mps:.2f} m/s, surface {self.get_parameter("surface").value})')
+        # Optional base_node speed path (E4N realistic clock): /cmd_vel speed -> DriveModel throttle (15 % floor) -> speed.
+        self.drive_model=None
+        if self.get_parameter('drive_model_speed').value:
+            from robot_hardware.drive_model import DriveModel
+            setup=json.loads(Path(self.get_parameter('drive_setup_file').value).read_text())
+            geometry=json.loads(Path(self.get_parameter('geometry_file').value).read_text())
+            self.drive_model=DriveModel(geometry,setup,self.get_parameter('surface').value)
+            self.get_logger().info(f'base_node drive model speed ON (min throttle {self.drive_model.min_throttle:.2f} = {self.drive_model.speed_for(self.drive_model.min_throttle):.2f} m/s, surface {self.drive_model.surface})')
         self.imu_mode=self.get_parameter('imu_heading_mode').value
         if self.imu_mode not in ('gyro_only','relative','disabled'):raise ValueError('imu_heading_mode must be gyro_only, relative or disabled')
         self.initial_imu_yaw=None;self.base=s.getObject('/AGV/base_link')
@@ -156,6 +165,7 @@ class Bridge(Node):
         if cmd and command_is_fresh(cmd[0],cmd[1],self.t,time.monotonic()):_,_,vx,vy,wz=cmd
         else:vx,vy,wz=0.,0.,0.
         asked=vx;vx,self.safety_stop=reflex_limit(self.reflex,self.t,vx);self.safety_limited=abs(vx) if vx!=asked else None
+        vx,vy,wz=drive_model_command(self.drive_model,vx,vy,wz)
         command=None
         if self.t-self.last_write>=1/self.cfg['geometry']['command_rate_hz']-1e-6 or (vx==0 and self.sent_vx!=0):
             command=dict(time=self.t,vx=vx,vy=vy,wz=wz,steer_mode=self.steer_mode);self.last_write=self.t;self.sent_vx=vx

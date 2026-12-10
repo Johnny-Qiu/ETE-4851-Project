@@ -48,6 +48,19 @@ def reflex_mount(mount):
                 roll=math.pi if mount.get('upside_down') else 0.,yaw=float(mount['resolved_yaw_rad']))
 
 
+def drive_model_command(model,vx,vy,wz):
+    """base_node.drive() speed path (2026-12-09, E4N realistic clock): the car turns /cmd_vel speed into a throttle with
+    DriveModel.throttle_for (|v| < min_speed -> 0, else at least min_moving_throttle, 15 % = ~0.22 m/s on grass) and
+    moves at speed_for(throttle). The CoppeliaSim base honours any speed, so without this the 0.08 m/s dock/undock
+    creeps run literally and E4N times are not the car's. vy and wz are scaled with vx (same path curvature).
+    model=None or vx=0 -> unchanged. No throttle ramp (0.3 s 0->100 %); the plant has its own acceleration."""
+    if model is None or vx==0:
+        return vx,vy,wz
+    v=model.speed_for(model.throttle_for(vx))
+    k=v/vx
+    return v,vy*k,wz*k
+
+
 def reflex_limit(reflex,t,vx):
     """base_node.drive(): clip vx to the LiDAR reflex limit. Returns (vx, safety_stop): safety_stop = a forward
     request cut below 0.02 m/s (base_node: below the drive model's min speed; the sim plant has none)."""

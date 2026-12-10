@@ -166,6 +166,7 @@ def main():
     p.add_argument('--base-safety-creep', type=float, default=.10, metavar='MPS',
                    help='base_node LiDAR safety reflex on the sim base, as on the car (J38 Event 4 stack: creep 0.10)')
     p.add_argument('--no-base-safety', action='store_true', help='no reflex (runs before 2026-12-09 claude/e4n-creep)')
+    p.add_argument('--no-drive-model', action='store_true', help='sim base honours any speed (old clock, no 15 %% throttle floor)')
     p.add_argument('--build-only', action='store_true')
     a = p.parse_args()
     sys.path.insert(0, str(ROOT / 'ros2_ws/src/robot_navigation'))
@@ -193,7 +194,8 @@ def main():
             with (directory / 'match.log').open('w') as log:
                 subprocess.run([sys.executable, str(here / 'event_match.py'), '--sim-host', a.sim_host, '--scenario', str(source),
                                 '--output', str(directory), '--tuning-file', str(CONFIG / 'mppi_tuned.json'), '--controller', a.controller,
-                                *([] if a.no_base_safety else ['--base-safety-creep', str(a.base_safety_creep)])],
+                                *([] if a.no_base_safety else ['--base-safety-creep', str(a.base_safety_creep)]),
+                                *(['--no-drive-model'] if a.no_drive_model else [])],
                                stdout=log, stderr=subprocess.STDOUT, check=False)
         r = json.loads((directory / 'result.json').read_text())
         results.append(r)
