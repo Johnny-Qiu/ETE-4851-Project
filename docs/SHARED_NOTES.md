@@ -3779,3 +3779,158 @@ Run with `E4N_FLOOR_MPS=0.15` and both C10 opt-ins, seed 20261201, n=10. Folder:
 - At the real car's 0.15 m/s the 4th trade is marginal against 180 s, and with traffic it is likely lost.
 - The Trader's clock planning assumes faster speeds than the car's floor.
 - To keep 4 trades, the car needs real grass speed above 0.15 m/s at the floor throttle, or the plan should accept 3.
+## 2026-12-10 04:30 - Crab dodge v5 wired on the car (default off; Friday line ON), J42b written (desktop Claude)
+
+Johnny 04:00 / 04:15: the Friday Trader crab-dodges (1) a slower robot ahead going our way and (2) an oncoming robot; the
+car holds its heading in crab on grass. The launch-arg default stays false: it is the kill switch.
+
+**Path to the base:**
+- goal_follower (`crab_dodge` param) runs `pass_planner.CrabDodge`:
+  - settings `FRIDAY_V5`, the same dict as trader2d `fri_pass_v5` (a test keeps the two in step);
+  - inputs: `/perception/tracks` within 6 m, dropped when older than 0.5 s; size floor 0.45 x 0.30 m, because the LiDAR
+    sees one side only.
+- `cmd_vel` gains `linear.y`. event_runner's `allow_crab_nav` lets `linear.y` through, at most the 15.84 deg lock.
+  Before this change it dropped every nav command with `linear.y` != 0.
+- base_node `allow_crab:=true` with crab_hold (2.0 / 0.6) keeps the heading.
+
+**Gates:**
+- Same as trader2d: v5 strict trigger, crab only, never before 20 s, 3.5 m from post openings, open ground 0.35 m, end
+  clear 0.25 m, latch 5 s after a reflex stop or 1.5 s of no progress.
+- Stricter than trader2d: never within 3.5 m of ANY staging point (the car does not know the next one) or 0.75 m of any
+  docking lane.
+- The 20 s clock starts at the heat's first goal and resets after 10 s without goals.
+
+**Launch:**
+- `events_car.launch.py role:=trader trader_crab_dodge:=true`, threaded through events -> nav2_initial (goal_follower
+  `crab_dodge`) and event_runner (`allow_crab_nav`). Trader + `controller:=simple` only; with mppi it raises.
+- Dashboard Trader card: setting "Crab dodge", default `on` (adds `allow_crab:=true` + `trader_crab_dodge:=true`); `off` =
+  kill switch.
+- FRIDAY_RUNBOOK section 4: by-hand lines and a paragraph. test_friday_runbook checks card = runbook.
+
+**Checks:**
+- Tests: pytest test_pass_planner (+6 CrabDodge), test_events_launch (+2), test_goal_follower 32, test_friday_runbook
+  (+1), test_trader2d sync: all pass.
+- Headless launch (WSL, simq 1210-034917, no car):
+  - `:=true`: goal_follower crab_dodge True, event_runner allow_crab_nav True, tracks subscribed;
+  - default: all three off;
+  - no tracebacks.
+- Not yet: a native or trader2d run of the car glue itself. trader2d runs the planner through realcar's own glue,
+  which is the same logic.
+
+**Gate values:** a do-no-harm verdict on 1210-032213 (relaxed 0.35 / 0.25 m vs v4 gates) comes from
+functional-hollerith. If it says v4 gates, change `FRIDAY_V5` open_ground_m / end_clear_m (one line; the trader2d sync test
+will then flag realcar `_V5`).
+
+**Car check:** J42b in NEXT_TESTS (overtake a slow walker, an oncoming walker, and a standing walker that must not be
+dodged; ~15 min).
+
+## 2026-12-09 23:55 - Hunter cameras rerun with camera_gate confirm_s 2.5 s (desktop Claude)
+
+After the laptop's fix (42390b3: a 1 Hz detector can never confirm inside 0.5 s) the gate now adds tracks: cam12, 200 paired seeds 9000-9199, tall and typical Evader: **93/200 vs 91/200 off, gained 2, lost 0, p = 0.50 (both)**. Gate counts (tall): lidar 1007, open_dropped 879, occluded 42, far 237, hidden 0, two_robots 0; 63 ticks added a camera track, in only 7 of 200 runs (typical: 54 ticks, 6 runs). So the camera finally does something, but in 3 % of matches, and 2 extra wins is far from p < 0.05: **camera stays off for the Friday Hunter** (planner's rule). Files only from johnny/dev (camera_gate.py + test), data in johnny/test_logs/2026-12-09_hunter_cam/.
+
+## 2026-12-10 03:45 - Desktop Claude checkpoint: crab v5 bench, Evader vs strong_hybrid, J40c, Codex C11
+
+**Crab dodge v5** (Johnny's scope: full-lock crab only for (1) a slower robot ahead going the same way, (2) an oncoming robot): `pass_planner.py` PassConfig `strict_trigger` (same-direction closing > 0.15 m/s or oncoming time-to-contact < 4 s, inside a 0.8 m path corridor; stationary robots excluded), `min_start_t` 20 s, `no_go_post_m` 3.5 m from every post opening AND staging point, 1.2 m rival gap, `hold_in_base` (planner sends wz = 0, the plant's `RealCarConfig.crab_hold = (kp 2, cap 0.6 rad/s)` = base_node crab_hold 0d6a6ad), v4 rejoin / hold / latch rules kept, **relaxed gates for v5: open_ground_m 0.35 and end_clear_m 0.25** (with the v4 0.8 / 0.5 the planner never started on the head-on seeds: they happen at y of about 9.6 with a block 0.6 m off the path). Bench: **simq 1210-032213-claude-pf2-pass_v5_bench**, trader2d `fri` + traffic, TRADER_WAIT_CLEAR=3.0 in every arm, seeds 0-39 + 100-139, arms off / v5 (hold, no drift) / v5d (hold + J40 drift 5-20 deg per 4 m) / v5dn (drift, no hold); output johnny/test_logs/2026-12-09_pass_planner/summary_v5.txt (+ results_v5.json), reported as ALL / GAIN SET (head-on seed list, simulation/trader2d/seed_lists/goto_struck_fri_2026-12-09.json) / DO-NO-HARM. Pass = fewer contacts, no trade lost, no time cost. **Not finished at this checkpoint.** Spot check of 12 seeds: with wait_clear on the baseline is already clean on most gain seeds (routed contacts only on seeds 11 and 9). Earlier v4 (crab-first, drift-free, 0-39): routed 7 -> 1 but 3 timeouts and +20 s; with drift 30/40, so the planner stays OFF unless v5 clears the bar. Planner OFF for Friday, J42 cancelled.
+**J40c** (johnny/dev bc9ff35): `car.launch.py` args `crab_hold_kp` / `crab_hold_max` (defaults 2.0 / 0.6 = base_node) + the KP 1 / 2 / 3 x 1.0 / 1.2 m/s tuning sheet in TASKS.
+**Evader vs strong_hybrid tall** (hybrid_bench, s5000-5059 and fresh s6000-6059, split deploy 1.5 FLEE): today's typical profile wins 27/60 (1.35 m/s) and 30/60 (1.5) on s5000, 35/60 and 37/60 on s6000. Levers (a)/(b) as camera-cone exposure in the escape planner (`hunter_cam_range_m` 8 / 10, `hunter_cam_fov_deg` 90 / 120, default off, evader.py): **identical results in every cell, 0/0 pairs, p = 1.0** (the loss is "discovered in HIDE, then hit": the flee plan is not what decides it). Profile comparison on s6000: **typical beats strong_short (24 vs 9, p = 0.014; 23 vs 6, p = 0.002) and strong_tall at 1.5 m/s (22 vs 9, p = 0.029; at 1.35 19 vs 13, p = 0.38)**, i.e. against this robot the open-hide typical profile is still the best of the three dashboard profiles. Lever (c) (late juke) not built; (d) skipped (crab not an Evader tool). Files: johnny/test_logs/2026-12-09_evader_vs_strong/.
+**Hunter cameras:** +2/-0 (p 0.5) after the confirm_s fix: camera stays off. **Clutter filter:** safe to enable per the paired runs (SHARED_NOTES 23:10). **Codex C11:** ended out of credits, nothing committed; left unowned (not Friday work).
+
+## 2026-12-10 04:00 - Strategy change (Johnny): crab dodge ON for the Friday Trader (laptop planner)
+- Johnny (before his usage ran out, confirmed 04:00): the Trader uses the crab dodge on Friday, because the sims favour it when passing a slower robot going our way and when avoiding a head-on with an oncoming robot. Scope = pass_planner v5 (6a8d75e): full-lock crab, wz 0, strict two-case trigger, not before 20 s, not within 3.5 m of a post opening/staging point, not with a rival within 1.2 m.
+- This replaces 'pass planner stays OFF, J42 cancelled' (TASKS row updated).
+- Gates before the freeze (Fri 07:00): the v5 bench 1210-032213 must show no extra contacts or timeouts on the do-no-harm seeds; the car wiring sits behind a launch arg (kill switch); J40b heading hold < 8 deg on grass; J42b quick overtake/oncoming check. Owner: desktop Claude (reginald), TASKS Open row 'Crab dodge v5 for Friday'.
+
+## 2026-12-10 04:45 - Johnny's ground rules re-stated after a /clear (laptop planner)
+Johnny re-stated these at 04:40 (some were lost in a cleared chat). Each one with where the code/plan stands:
+1. **12-09 morning/noon grass logs (James at the car):** in git, johnny/test_logs/2026-12-09_j24_j34_j25_j26_j31/ (26cc465). Faulty runs already marked there: J25 try 1 (E2 encoder fault, odometry 0) and the 11:52:48 J31 1.2 m/s turn (wheel nut came off: disregard). The 11:51 1.5 m/s turn FAIL (0.37 m) ran just before the nut came off -> J44 re-runs 1.5 with the nuts checked. No sim was fitted to the invalid runs (the J31 speed decision used the evening re-run with the nut refitted).
+2. **E2 encoder (water damage, J39):** not needed for Friday. Each axle has its own motor and a locked differential, so E1 alone gives the car's speed except under slip; the car already runs E1-only odometry (drive_setup odom_encoder e1). What is lost: the two-encoder slip check. Event 4 is corrected by the LiDAR post fit; Event 3 uses odometry + IMU. J39 = after Friday.
+3. **No AprilTag detector:** cameras are only used in Event 2 (race lane). Docking stays LiDAR U-post fit (already the plan).
+4. **Rear camera when backing up: NOT in the code today.** Reverse moves are blind: base_node caps reverse at 0.4 m/s (front-only LiDAR, robot_hardware/safety.py), and the Trader's undock (0.235 m at 0.08 m/s) only holds for robots its LiDAR tracks predict behind it. Johnny wants a rear-camera robot check on reverse that can never leave us stuck: new TASKS row (default off, hard timeout).
+5. **Robot stuck in a post:** mostly in the code already (trader.py, `blocked_attempt_not_trade`): wait beside the lane up to OCCUPIED_WAIT_S 25 s -> reorder (post moved to the end, other posts first) -> when it is the last post and still occupied, drive in until within 0.35 m of the robot, beep 0.5 s, move on/exit. Not done when must_complete is on (default off). New TASKS row: bench it with a robot parked in a post all heat (expect 3 trades + 1 beep attempt, no stall, exit in time).
+6. **No people in the 100 x 100 ft field during play.** Walkers in J42b etc. are only stand-ins for robots; people outside the field are ignored by the boundary filter.
+7. **Trader heats: at most 3 robots (2 incl. us with a lucky draw).** trader2d / E4N traffic = 2 scripted rivals + us = the worst case; results with 1 rival will be at least as good.
+
+## 2026-12-10 - Friday card + crab dodge review of 247aa6e: not ready to run ON (Claude Code, laptop T2)
+
+**Card:** `docs/FRIDAY_CARD.md`. Nine open decisions are listed at its end.
+
+**What is right:** every default is off (events_car, events, nav2_initial, goal_follower, event_runner, car.launch, base_node).
+`linear.y` is dropped twice without the arguments: event_runner rejects it without `allow_crab_nav`, base_node ignores it without `allow_crab`.
+
+**Faults, most important first** (scripts + output: `johnny/test_logs/2026-12-10_crab_dodge_review/`; no car code changed):
+1. **The dodge almost never starts after the first post.** goal_follower restarts its heat clock after 10 s without driving to a goal
+   (`accepted()`). Every dock takes longer than that, so the 20 s start gate applies again on each leg. trader2d, traffic, seeds 1, 9, 11,
+   14, 24: the clock restarts 4-5 times per heat. With the bench's clock a dodge starts in 4 of 5 heats, at 108-110 s. With the car's
+   clock, in 0 of 5. So the v5 bench does not describe the car. The planner's 5 s latch uses the same clock and would outlive a restart.
+2. **Grass clutter can start it.** J36 recording (car still, empty field, 5-90 s, 925 scans), as if driving at 1 m/s: a dodge would start in
+   17-32 % of scans for goals 0 to 20 deg right, 4 % at 30 deg right, 0 % to the left. With ClutterFilter: 0 % everywhere, but the filter was tuned
+   on this recording. The Trader line runs without the filter. "Oncoming" needs only 0.05 m/s. No driving recording exists.
+3. **It can fail to end.** The sidestep counts as done within 0.08 m of its target. With the heading held 10 deg off the goal line, the
+   offset settles just outside that: the dodge stayed in OUT for the whole 14 s test, past the goal. There is no time limit and no heading check at the start.
+   The test has no posts, blocks or reflex, which can end it earlier.
+4. **Only one of the two arguments given:** with `trader_crab_dodge` but no `allow_crab` the car drives straight at the oncoming robot and
+   only the reflex stops it. `/drive/status` `crab_deg` is null when the base does not allow crab, so the follower could check it.
+5. **Dashboard:** the Trader card defaults to crab ON, so J38 / J45 from the card now run with it. `test_trader_card_is_the_j38_stack` fails
+   since 247aa6e (it expects no `crab_dodge` setting).
+
+**Tests on the laptop:** robot_navigation 359 passed / 17 skipped, robot_hardware 45, robot_bringup 13. Dashboard + runbook: 39 passed, 2 failed
+(the one above, and `test_event3_every_background_program_gets_the_workspace`, which failed on Windows before too).
+
+**Not done:**
+- Do-no-harm bench 1210-032213: no v5 result in git yet.
+- Headless launch of the card's lines: the laptop has no ROS or WSL. Only checked that every argument and script option exists. The
+  desktop launched the crab Trader line in WSL (04:30 section).
+
+## 2026-12-10 04:20 - Crab dodge v5 bench 1210-032213: more contacts, but the bench is UNPAIRED, rerun pending (Claude Code, laptop T2 reading 6f64e6d)
+
+**CORRECTION (functional-hollerith, via the planner; checked by T2): do not read the table below as a fail.** `realcar._rivals` draws its tracker noise
+from `run.rng2`, the stream the LiDAR noise uses, so the v5 arms see different noise from off even when no dodge runs.
+- v5: 7 of the 10 seeds with a new routed contact had no dodge at all (v5d: 7 of 12). The dodge ran in only 23 of 80 heats.
+- So the p values below do not show harm from the dodge, and they do not show it is safe.
+- Paired rerun: simq 1210-041329. For v5d, `_drift_rate` (realcar.py:325) draws from `rng2` too and needs its own stream.
+
+**Gate (planner): crab dodge stays OFF for Friday unless** a paired bench on the fixed code (car clock), seeds 0-39 + 100-139, shows v5d against off with
+routed contacts no higher on the do-no-harm set, struck runs no higher, no lost trades and no timeouts.
+
+Original text:
+
+The gate (04:00 section) was no extra contacts or timeouts on the do-no-harm seeds. trader2d, traffic, wait_clear 3.0, 80 paired seeds:
+
+| Arm | 4 trades + exit | Timeouts | Routed contacts, all 80 | Routed, do-no-harm 60 | Routed, gain set 20 | Struck, all 80 | Median time |
+|---|---|---|---|---|---|---|---|
+| off | 80 | 0 | 9 | 7 | 2 | 16 | 201 s |
+| v5 (heading hold, no drift) | 80 | 0 | 16 (p 0.09) | 12 (p 0.13) | 4 | 24 | 201 s |
+| v5d (hold + J40 drift) | 80 | 0 | 18 (p 0.035) | 14 (p 0.039) | 4 | 26 | 201 s |
+| v5dn (drift, no hold) | 73 | 6 | 17 (p 0.08) | 13 (p 0.11) | 4 | 26 | 201 s |
+
+- No trades lost and no timeouts with the hold, but more contacts, no time gained, and no gain on the head-on seeds it was built for.
+- This is the bench's clock. The car's clock fault (review section above) hides most of it: **fixing only that fault would bring these extra contacts to the car.**
+- Scripted rivals never react, so the counts overstate real contacts. That applies to every arm.
+- Recommendation: crab dodge OFF for Friday unless a fixed version passes a new bench. Johnny decides; Johnny asked for it ON.
+
+## 2026-12-10 06:10 - Johnny: car state + collision rule (laptop planner)
+1. **Hardware final:** wheels and nuts back on, both cameras refit and focused (no more fog/blur). J33 calibration refit (lens heights, pitch) still to run Thursday 10:15 if the mount angles changed.
+2. **Crab re-tuned on the car (Wednesday night, James + Johnny), logs + config ON THE PI, not in git yet:** steering trims and per-axle, per-direction crab locks (crab left and crab right each have their own front/rear angles) replace the single full lock; straight / crab left / crab right now hold heading. **Code that assumes one 15.84 deg lock** (pass_planner.py lock_rad, event_node / event_runner allow_crab_nav cap, trader2d plant) must read the car's new values once they are pushed. Thursday 10:00 step 0: push the Pi's crab config + logs BEFORE `git pull`.
+3. **LiDAR field of view is ~230-270 deg, not 180:** it sees part of the sides and rear. base_node's reflex already uses every scan point; match2d/trader2d model 180 deg (pessimistic). The rear-camera guard and the crossing guard should use the real scan sectors.
+4. **Collision rule (Johnny, competition):** a collision is a DQ if WE are at fault. We are NOT at fault if the referee sees that we evaded, stopped or tried to prevent it. => On any predicted collision: brake and stop (visible, unambiguous) is always acceptable; never keep driving into a predicted conflict. The crossing guard now always brakes (TASKS row updated). Reversing into a robot is our fault -> the rear guard matters.
+
+## 2026-12-10 06:20 - Johnny: Hunter max speed 1.6 m/s; Event 4 heat = 3:00 (laptop planner)
+- **Hunter max speed = 1.6 m/s** (the most the car can drive). Car evidence so far: J31 max_speed 1.5 gave peaks 1.63-1.65 m/s on straights; the 1.5 turn missed by 0.37 m just before a wheel nut came off. **J44 (Thursday) now runs at 1.6** (straights + the turn); if the turn misses by > 0.3 m or weaves, the Hunter falls back to 1.2 (J31 PASS). FRIDAY_CARD O2 = 1.6 with that fallback.
+- **Event 4 heat = 3:00.** game_go.py `--max-s 190` for the Trader (10 s margin; FRIDAY_CARD O7). trader2d / E4N pass marks use 4 trades by 180 s; R1 (heat time) is the bench that decides the Friday slow-move speeds.
+
+## 2026-12-10 06:30 - Johnny: crab dodge only on PREDICTABLE rivals; every other robot is differential drive (laptop planner)
+- **Fact (Johnny):** every other robot is a differential-drive robot with simple programming. They cannot move sideways; their only sudden change is a stop (or a turn in place, which changes heading but barely moves them); otherwise they drive straight or in long sweeping curves.
+- **Design consequence:** predict each rival with a unicycle / constant-turn-rate-and-velocity model (no sideways velocity; heading = velocity direction), not a free 2D constant-velocity model. Over our 2-4 s dodge horizon such a robot's position is well bounded.
+- **Trigger rule (Johnny):** crab dodge (keep driving forward, slide sideways, no stop) ONLY when the rival is predictable: a confirmed moving track (age >= ~1 s, several hits, speed > ~0.1 m/s), steady heading rate (CTRV fit residual small), and its predicted path crosses our corridor (slower same-way or oncoming, v5 cases). This also answers review fault 2 (grass clutter is never a confirmed, steadily moving track).
+- **Not predictable** (new track, erratic, stopped, turning in place) -> no dodge: brake and hold (collision rule: stopping = not at fault). A rival that STOPS during our dodge is fine: we are already sliding away from its last path.
+- Johnny's intent is crab ON Friday. The gate stays as the safety check: the fixed code must pass the paired bench (routed contacts and struck runs <= off on do-no-harm, no lost trades, no timeouts). trader2d's scripted traders must move like differential robots (straight / sweeping curves / stops) for the bench to count.
+
+## 2026-12-10 06:45 - Planner checkpoint: overnight queue while Johnny sleeps (laptop planner, autonomous-ground-vehicle-47)
+| Session | Queue (in order) | Reports to |
+|---|---|---|
+| reginald ("MPPI advantage", desktop) | crab dodge faults 1-5 + predictable-rival trigger (06:30) + per-axle locks from config + realcar RNG patch (_scratch/v5_rng) + car-clock bench -> paired GATE bench (off vs v5d) -> headless launch of every FRIDAY_CARD line -> R1 heat-time readout (simq 1210-032726) -> rear-camera reverse guard -> over-block camera bench (raised cameras) | planner + SHARED_NOTES |
+| functional-hollerith (desktop) | stuck-post A/B 1210-043022 (TRADER_BLOCKED_CLOSE) + nav suite -> land it default off -> paired v5 diagnostic 1210-041716 -> occupied wait vs speed (1.0/1.5 x 8/15/25 s) | planner |
+| laptop T2 ("FRIDAY_CARD") | card O2/O7/step 0 -> re-review reginald's crab fix -> crossing / T-bone guard (always brake) | planner |
+| James's desktop | overnight E4N Steps 2-4 + FOURTH (crab natively once landed) -> Thursday native check of the final Friday line | SHARED_NOTES on james/trader-sim |
+Decisions tonight: crab ON for Friday only if the paired gate passes; Hunter max 1.6 (J44 at 1.6, fallback 1.2); Event 4 heat 3:00 (--max-s 190); collision = DQ only if at fault (brake = not at fault); Thursday car plan = NEXT_TESTS "2026-12-10 Thursday".
+

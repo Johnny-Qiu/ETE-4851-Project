@@ -51,7 +51,7 @@ class GameAdapter(Node):
                               ('post_fix_min_inliers', 0), ('post_fix_max_turn_rad_s', 0.), ('post_fix_gate_m', 0.),
                               ('post_fix_gate_deg', 0.),
                               ('camera_gate', False), ('camera_blocks_file', ''), ('camera_block_layout', ''),
-                              ('camera_lidar_range_m', 8.)):
+                              ('camera_lidar_range_m', 8.), ('rear_guard', False)):
             self.declare_parameter(name, default)
         g = lambda n: self.get_parameter(n).value  # noqa: E731
         localizer = None
@@ -95,7 +95,9 @@ class GameAdapter(Node):
             threading.Thread(target=self.fit_loop, daemon=True).start()
         self.pub = self.create_publisher(String, '/simulation/game_observations', 10)
         self.create_subscription(String, 'perception/tracks', self.on_tracks, 10)
-        if self.core.camera_gate is not None:
+        # rear guard (2026-12-10, default off): rear-camera robot ranges -> observation rear_robot_m (Trader TRADER_REAR_HOLD_S)
+        self.rear_guard = bool(g('rear_guard'))
+        if self.core.camera_gate is not None or self.rear_guard:
             self.create_subscription(String, '/perception/camera_detections', self.on_camera, 10)
         # blocked_for: base_node's safety stop and the simple follower's no-progress abort
         self.create_subscription(String, 'drive/status', self.on_drive_status, 10)
@@ -130,7 +132,10 @@ class GameAdapter(Node):
 
     def on_camera(self, msg):
         try:
-            self.core.add_camera(json.loads(msg.data).get('detections', []))
+            data = json.loads(msg.data)
+            self.core.add_camera(data.get('detections', []))
+            if self.rear_guard and data.get('camera') == 'rear':
+                self.core.set_rear(self.now(), data.get('detections', []))
         except (ValueError, AttributeError) as exc:
             self.get_logger().error(f'bad camera detections JSON: {exc}', throttle_duration_sec=5)
 

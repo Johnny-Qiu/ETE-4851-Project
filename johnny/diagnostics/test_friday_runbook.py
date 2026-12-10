@@ -124,14 +124,14 @@ def test_race_card_runs_the_runbook_lane_filter_line():
 def test_event3_max_speed_defaults_match_the_runbook():
     import event_runner
     text, lines = runbook_lines()
-    for role, speed in (('evader', '1.5'), ('hunter', '1.0')):
+    for role, speed in (('evader', '1.5'), ('hunter', '1.6')):
         main, _ = event_runner.commands('event3', event_runner.check_settings('event3', dict(role=role)))
         sent = re.search(r'role:=%s .*?max_speed:=(\S+)' % role, main)
         assert sent and float(sent.group(1)) == float(speed), role
     # the by-hand Evader line in the runbook carries the same value the dashboard sends
     hand = [a for k, t, a in commands(lines) if k == 'launch' and t[1] == 'events_car.launch.py']
     by_role = {dict(h)['role']: float(dict(h)['max_speed']) for h in hand if dict(h)['role'] in ('evader', 'hunter')}
-    assert by_role == {'evader': 1.5, 'hunter': 1.0}
+    assert by_role == {'evader': 1.5, 'hunter': 1.6}
     assert 'dashboard Max speed 0 sends 1.5 for the Evader' in text
 
 
@@ -163,7 +163,7 @@ def test_trader_block_layout_is_plumbed_and_the_card_line_is_in_the_runbook():
     layouts = json.loads((SRC / 'robot_navigation/config/event4_blocks.json').read_text())['layouts']
     assert event_runner.EVENTS['trader']['settings']['blocks']['choices'] == ['none'] + list(layouts)
     main, _ = event_runner.commands('trader', event_runner.check_settings('trader', {'blocks': 'proposal'}))
-    card = re.search(r'ros2 launch robot_navigation events_car.launch.py (\S+ \S+ \S+)', main).group(1).split()
+    card = re.search(r'ros2 launch robot_navigation events_car.launch.py ((?:\S+:=\S+ ?)+)', main).group(1).split()
     hand = [a for k, t, a in commands(lines) if k == 'launch' and ('trader_block_layout', 'proposal') in a]
     assert len(hand) == 1 and [f'{k}:={v}' for k, v in hand[0]] == card, 'card line != runbook line with blocks'
     for needle in ("organisers' announced layout", '38/40', '99/100', 'event4_blocks.json',
@@ -171,3 +171,15 @@ def test_trader_block_layout_is_plumbed_and_the_card_line_is_in_the_runbook():
         assert needle in text, needle
     t2d = (REPO / 'simulation/trader2d/trader2d.py').read_text(encoding='utf-8')
     assert 'tell_trader_blocks: bool = True' in t2d and "'--blocks', default='proposal'" in t2d
+
+
+def test_trader_crab_dodge_card_default_off_until_its_gate_passes():
+    """Crab dodge: card default off (T2 review, O9); on adds both args; the launch default is off too."""
+    import event_runner
+    on, _ = event_runner.commands('trader', event_runner.check_settings('trader', {'crab_dodge': 'on'}))
+    off, _ = event_runner.commands('trader', event_runner.check_settings('trader', {}))
+    assert 'allow_crab:=true' in on and 'trader_crab_dodge:=true' in on
+    assert 'allow_crab' not in off and 'trader_crab_dodge' not in off
+    assert "'trader_crab_dodge':'false'" in (SRC / 'robot_navigation/launch/events_car.launch.py').read_text(encoding='utf-8')
+    text, _ = runbook_lines()
+    assert 'Kill switch: Crab dodge `off`' in text

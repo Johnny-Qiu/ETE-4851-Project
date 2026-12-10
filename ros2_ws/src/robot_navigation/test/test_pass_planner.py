@@ -90,3 +90,71 @@ def test_no_pass_within_two_metres_of_a_post_and_off_by_default():
     assert PassPlanner(PassConfig()).step(0., (0, 0, 0), (6, 0), 1., [rival(2., 0.)], [], []) is None
     p = PassPlanner(PassConfig(enabled=True))
     assert p.step(0., (0, 0, 0), (6, 0), 1., [rival(2., 0.)], [], [(1.0, 1.0)]) is None
+
+
+# ------------------------------------------------------------------ Friday crab dodge glue (goal_follower, 2026-12-10)
+import json
+from pathlib import Path
+from robot_navigation.pass_planner import CrabDodge, FRIDAY_V5, crab_ok, lane_gap
+
+POSTS = json.loads((Path(__file__).resolve().parents[1] / 'config' / 'event_posts.json').read_text())
+BOXES = [(p['center'][0], p['center'][1], math.atan2(p['outward'][1], p['outward'][0]), p['depth_m'], p['width_m']) for p in POSTS]
+ME, GOAL = (-3.0, 0.0, 0.0), (4.0, 0.0, 0.0)          # mid-field, far from every post lane and staging point
+
+
+def track(x, y, vx=0., vy=0., length=.3, width=.2):
+    # a confirmed moving track (T2 review fault 2: CrabDodge ignores tracks that are not)
+    return dict(id=1, x=x, y=y, vx=vx, vy=vy, yaw=0., length=length, width=width, seen=True, known_post=False,
+                grey_block=False, moving_for=2.)
+
+
+def dodge_cmd(d, tracks, t=100., match_t=30., pose=ME, v_meas=1.0, safety=False, follower_v=1.0):
+    for i in range(10, -1, -1):          # 1 s of straight history (CrabDodge dodges only a CTRV-predictable track)
+        a = i * .1
+        d.update_tracks(t - a, [dict(k, seen=t - a, x=k['x'] - k['vx'] * a, y=k['y'] - k['vy'] * a) for k in tracks])
+    return d.command(t, match_t, pose, v_meas, GOAL, follower_v, 0., safety)
+
+
+def test_friday_settings_are_v5_crab_only():
+    d = CrabDodge(BOXES, POSTS)
+    c = d.pp.cfg
+    assert c.enabled and c.modes == ('crab',) and c.strict_trigger and c.hold_in_base and c.min_start_t == 20.
+    assert (c.no_go_post_m, c.open_ground_m, c.end_clear_m) == (3.5, .35, .25)
+    assert FRIDAY_V5['modes'] == ('crab',)
+
+
+def test_crabs_past_a_slower_robot_ahead_going_our_way():
+    d = CrabDodge(BOXES, POSTS)
+    out = dodge_cmd(d, [track(-1.2, 0.05, .3)])
+    assert out is not None
+    v, k, vy = out
+    assert v > 0 and k == 0. and vy != 0.                      # crab: heading held by base_node (wz = 0)
+    assert abs(vy) <= v * math.tan(d.pp.cfg.lock_rad) + 1e-9
+    assert crab_ok(True, v, vy) and not crab_ok(False, v, vy)
+
+
+def test_crabs_round_an_oncoming_robot():
+    d = CrabDodge(BOXES, POSTS)
+    out = dodge_cmd(d, [track(0.0, 0.05, -.8)])
+    assert out is not None and out[2] != 0.
+
+
+def test_no_dodge_for_a_stationary_robot_before_20_s_stale_tracks_or_near_staging():
+    assert dodge_cmd(CrabDodge(BOXES, POSTS), [track(-1.2, 0.05)]) is None                     # stationary = neither case
+    assert dodge_cmd(CrabDodge(BOXES, POSTS), [track(-1.2, 0.05, .3)], match_t=10.) is None     # min_start_t 20 s
+    d = CrabDodge(BOXES, POSTS)
+    d.update_tracks(90., [track(-1.2, 0.05, .3)])
+    assert d.command(100., 30., ME, 1.0, GOAL, 1.0, 0., False) is None                       # 10 s old tracks
+    st = POSTS[0]['staging']
+    near = (st[0] - 2.5 * POSTS[0]['outward'][0], st[1] - 2.5 * POSTS[0]['outward'][1], 0.)
+    assert not CrabDodge(BOXES, POSTS).may_pass(near)
+    assert CrabDodge(BOXES, POSTS).may_pass(ME)
+    assert lane_gap(POSTS[0]['staging'][:2], POSTS[0]) == pytest.approx(0., abs=1e-9)
+
+
+def test_reflex_stop_while_passing_hands_back_and_latches():
+    d = CrabDodge(BOXES, POSTS)
+    assert dodge_cmd(d, [track(-1.2, 0.05, .3)]) is not None and d.pp.state != 'IDLE'
+    assert dodge_cmd(d, [track(-1.2, 0.05, .3)], t=100.05, match_t=30.05, safety=True) is None
+    assert d.pp.state == 'IDLE' and d.pp.latched_until > 30.05
+    assert dodge_cmd(d, [track(-1.2, 0.05, .3)], t=101., match_t=31.) is None                # latched for latch_s
