@@ -3725,3 +3725,15 @@ source /opt/agv-lyrical/environment.bash
 source /opt/agv-lyrical/event4-trader/install/setup.bash
 python3 simulation/coppeliasim/runtime/trader_traffic.py --sim-host "$SIM_HOST" --controller simple --seed 20261201 --n 20 --output /opt/agv-lyrical/runs/event4_james_c10_traffic
 ```
+
+## 2026-12-10 03:40 - James overnight E4N (desktop Claude, sim owner): Step 0 + Step 1 status
+
+- **Step 0 (grass crab-walk / J38 / J44 / J45 logs): NOT DONE from this desktop.** None of those logs are on James's desktop. They are on the car Pi or the laptop. This session's ssh to the Pi (`swerve@swerve.tail52d31e.ts.net`) was refused by the session's permission classifier, and I did not try to get around it. Whoever has the car logs (the laptop/Pi session, or Johnny) needs to push them to `johnny/test_logs/2026-12-10_<name>/`.
+- **Step 1:** merged origin/johnny/dev and origin/sim/dev (C10 4d8e5b6 in 3cd7d18, and now C12 bdd7dc6 in 8c96848) into james/trader-sim. I hold the simulator (lock `C:\Users\jpgre\Apps\sim_owner.lock`, session 3f29c5ed); nobody else should start CoppeliaSim.
+- **Floor caveat (read before comparing numbers):** grass `min_moving_throttle_grass` is now 0.21 (87253bc), so the C10 floor `speed_for(min_throttle)` is **0.3024 m/s by default, not 0.216**. I added `E4N_FLOOR_MPS` in 4b49964 (default unchanged; `result.e4n_base.floor_mps` records the value used). Step 2 runs at `E4N_FLOOR_MPS=0.216` so it tests what the plan assumed. Step 4 runs at 0.15.
+- **Step 3 (cause of the C10 traffic contacts):** C12 (bdd7dc6) already traced it from the four C10 traffic heats, and it matches my own trace reading:
+  - In 3 of 4 heats the scripted rival, a kinematic keyframe box that never reacts, drives out of the shared first post straight through our Trader while we stand still at its prestage or WAIT_POST.
+  - In the 4th heat (reflex off) we rear-ended the rival at 1 m/s.
+  - All four ended with 0 trades because `event_match` stopped every match at the first contact.
+  - I am using C12's harness-only fix (`E4N_CONTINUE_ON_CONTACT=1`, contact aliases, struck/own_traffic classes), not adding a second fix. Step 3 runs `trader_traffic.py --controller simple --seed 20261201 --n 10` with `E4N_THROTTLE_FLOOR=1 E4N_SAFETY_REFLEX=1 E4N_CONTINUE_ON_CONTACT=1 E4N_FLOOR_MPS=0.216`.
+- **Step 2 status:** `james_c10_clear_f216` (seed 20261201, n=20) started 03:31, about 4-5 min per heat, so it should finish around 05:00. Then Step 3 (about 50 min) and Step 4 (about 45 min), both before the 07:00 freeze.
