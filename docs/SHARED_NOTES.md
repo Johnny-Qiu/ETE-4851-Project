@@ -3699,7 +3699,18 @@ Johnny re-stated these at 04:40 (some were lost in a cleared chat). Each one wit
 - Headless launch of the card's lines: the laptop has no ROS or WSL. Only checked that every argument and script option exists. The
   desktop launched the crab Trader line in WSL (04:30 section).
 
-## 2026-12-10 04:20 - Crab dodge v5 bench 1210-032213 fails the do-no-harm gate (Claude Code, laptop T2 reading 6f64e6d)
+## 2026-12-10 04:20 - Crab dodge v5 bench 1210-032213: more contacts, but the bench is UNPAIRED, rerun pending (Claude Code, laptop T2 reading 6f64e6d)
+
+**CORRECTION (functional-hollerith, via the planner; checked by T2): do not read the table below as a fail.** `realcar._rivals` draws its tracker noise
+from `run.rng2`, the stream the LiDAR noise uses, so the v5 arms see different noise from off even when no dodge runs.
+- v5: 7 of the 10 seeds with a new routed contact had no dodge at all (v5d: 7 of 12). The dodge ran in only 23 of 80 heats.
+- So the p values below do not show harm from the dodge, and they do not show it is safe.
+- Paired rerun: simq 1210-041329. For v5d, `_drift_rate` (realcar.py:325) draws from `rng2` too and needs its own stream.
+
+**Gate (planner): crab dodge stays OFF for Friday unless** a paired bench on the fixed code (car clock), seeds 0-39 + 100-139, shows v5d against off with
+routed contacts no higher on the do-no-harm set, struck runs no higher, no lost trades and no timeouts.
+
+Original text:
 
 The gate (04:00 section) was no extra contacts or timeouts on the do-no-harm seeds. trader2d, traffic, wait_clear 3.0, 80 paired seeds:
 

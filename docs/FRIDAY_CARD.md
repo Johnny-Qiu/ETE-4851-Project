@@ -105,7 +105,10 @@ ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simpl
 | O6 | Event 4 start pose | 0, 0, 0 is only a placeholder: "confirm the field start with Johnny" [20] | Johnny |
 | O7 | `--go` stops the Trader after 200 s | `game_go.py` default `--max-s 200`. With traffic the simulated heat takes 222 s [3]. Heat limit pending, originally 3 min [24]. If the limit is longer, GO needs e.g. `--max-s 300` | Organisers, planner |
 | O8 | Dock and crab on grass | The dock line has no logged car pass (J38, J45). Crab still needs heading change under 8 deg (J40b) and the dodge check (J42b) [17] | J45, J40b, J42b |
-| O9 | Crab dodge on or off | Johnny: on [17]. Review [25]: it almost never starts after the first post, grass clutter can set it off, and it can fail to end. **Bench 1210-032213 fails its gate: more contacts with it on** [26]. Use the lines without it until this closes | Fixes + a new bench, J42b, Johnny |
+| O9 | Crab dodge on or off | Johnny: on [17]. Review [25]: it almost never starts after the first post, grass clutter can set it off, and it can fail to end. Bench 1210-032213 is unpaired and settles nothing [26]; rerun 1210-041329 pending. **OFF unless it passes the gate below** | Gate, J42b, Johnny |
+
+**Crab dodge gate (planner, 12-10 [27]):** a paired bench on the fixed code with the car's clock, seeds 0-39 + 100-139. With the dodge and grass drift (v5d) against
+off: no more routed contacts on the do-no-harm seeds, no more struck runs, no lost trades, no timeouts.
 
 Settled, in case you find the old text: `TRADER_MIN_REQUEST=0.25` (runbook) and `0.30` (notes 12-09 19:50) are both replaced by the 0.21 grass throttle floor [3].
 "Pass planner OFF" (12-10 03:45) is replaced by 04:00 [17]. "wait_clear default off" (12-09 21:05) is replaced by [14].
@@ -118,4 +121,4 @@ N = `docs/SHARED_NOTES.md` section, T = `docs/TASKS.md` row.
 [9] N 12-10 03:45 (on sim/event3). [10] N 12-09 evening J31/J29, a236ed4. [11] N 12-09 14:15 and 15:35. [12] N 12-09 23:55 (on sim/event3).
 [13] `game_car.launch.py` header, T J38. [14] d570d9b. [15] N 12-09 20:15. [16] N 12-09 20:30 block sweep. [17] N 12-10 04:00 (on sim/event3), 3dbe418.
 [18] N 12-09 20:15 crab, e213684. [19] T J38. [20] `docs/FRIDAY_RUNBOOK.md`. [21] N 12-09 19:45 J30. [22] T J33.
-[23] N 12-09 22:10, 9bfdd23. [24] `docs/STRATEGY.md` section 2. [25] N 12-10 crab dodge review (laptop T2). [26] 6f64e6d `summary_v5.txt` (on sim/event3).
+[23] N 12-09 22:10, 9bfdd23. [24] `docs/STRATEGY.md` section 2. [25] N 12-10 crab dodge review (laptop T2). [26] 6f64e6d (on sim/event3), N 12-10 04:20 with its correction. [27] same N section.
