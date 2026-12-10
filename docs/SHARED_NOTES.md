@@ -3752,3 +3752,63 @@ The gate (04:00 section) was no extra contacts or timeouts on the do-no-harm see
 | James's desktop | overnight E4N Steps 2-4 + FOURTH (crab natively once landed) -> Thursday native check of the final Friday line | SHARED_NOTES on james/trader-sim |
 Decisions tonight: crab ON for Friday only if the paired gate passes; Hunter max 1.6 (J44 at 1.6, fallback 1.2); Event 4 heat 3:00 (--max-s 190); collision = DQ only if at fault (brake = not at fault); Thursday car plan = NEXT_TESTS "2026-12-10 Thursday".
 
+## 2026-12-10 07:35 - Stuck-post fix landed (default off), paired v5 diagnostic, occupied wait vs speed (Claude Code desktop, functional-hollerith queue)
+
+**1. Robot stuck in our last post all heat: TRADER_BLOCKED_CLOSE landed on johnny/dev 3fc77c9, default OFF.**
+- Cause today: with a robot docked in the pocket, the occupied-post goal is staging, 0.49 m from it. The blocked-post attempt needs <= 0.35 m, so it never fires.
+  - The car parks at staging until the 450 s timeout.
+  - The existing post-ATTEMPTED exit would also stall: the plain EXIT goal, nose toward the post, drives the forward-only follower into the reflex stop.
+- Fix, `TRADER_BLOCKED_CLOSE=<m/s>` (0.1 benched):
+  - At staging, creep straight in. Beep at 0.35 m or at the first reflex stop (blocked_for > 0), whichever comes first; 4 s backstop.
+  - Hold still through the 0.5 s beep, then leave exactly as after a trade: UNDOCK reverse 0.235 m -> UNDOCK_STOP -> DEPART_TURN/PULL/ALIGN -> Nav2 -> EXIT.
+  - Off = unchanged.
+- Bench (trader2d realcar fri_pass_v5 + wait_clear 3.0; parked robot in each post x seeds 0-9 + the moving counter; simq 1210-043022; johnny/test_logs/2026-12-10_stuck_post/, sim/event3 82844d5):
+
+| Arm | Attempt + 3 trades + exit | Timeouts | Beep (median, range) | Exit (median, max) | Beep gap, true footprint | New contacts |
+|---|---|---|---|---|---|---|
+| base (today) | 0/40 | 40 | - | - | - | - |
+| TRADER_BLOCKED_CLOSE=0.1 | **39/40** | 1 | 234 s (183-255) | 254 s (276) | 0.38 m median (0.56 max) | none |
+
+- The one miss (post_2 s3) is a pre-existing fault, identical in both arms: a REORDER loop from ~95 s (57 reorders, 1 trade).
+  - It comes from `(occupied or blocked_for > 5) and len(order) > 1`. Unowned; worth a look.
+- Tests: test_trader_blocked_close.py (6). The nav suite is 371 passed / 17 skipped on the fixed build, and the Trader + crab-review tests pass on johnny/dev 5bb6db1 + fix (55).
+- To use it on the car, set `TRADER_BLOCKED_CLOSE=0.1` in the Event 4 environment. It needs a launch/runbook line (planner).
+- Heads-up: the agv-python `._pth` pins sys.path to the LIVE repo, so pytest run from a scratch copy tests the live code unless the scratch path is inserted first.
+
+**2. Paired v5 diagnostic (simq 1210-041716).** Same 80 seeds, wait_clear 3.0. realcar tracker noise and crab drift each get their own RNG (patch johnny/test_logs/2026-12-09_pass_planner/realcar_rng.patch, for reginald).
+- Pairing check passes: 48/48 seeds with no pass are identical to off, in both v5 and v5d.
+
+| Arm | 4 trades + exit | Timeouts | Routed, do-no-harm 60 | Struck, do-no-harm 60 | Routed, gain 20 | Routed, all 80 | Median |
+|---|---|---|---|---|---|---|---|
+| off | 80 | 0 | 7 | 12 | 2 | 9 | 201 s |
+| v5 | 80 | 0 | 7 (2 gained / 2 lost) | 13 | 3 | 10 | 201 s |
+| v5d | 80 | 0 | 8 (2/3) | 15 | 3 | 11 | 201 s |
+
+- The unpaired 6f64e6d excess (16/18 routed) was mostly the RNG artifact.
+- What is left is small and not significant:
+  - New contacts on seeds 1, 7 and 26 (v5d also 129), all the head-on with `counter` at ~111-114 s in GO_TO_POST/prestage, on seeds where the crab ran.
+  - The dodge also removes 2 contacts elsewhere.
+- Against the planner gate (v5d routed and struck on do-no-harm no higher than off), v5d fails narrowly: routed 8 vs 7, struck 15 vs 12.
+- No gain on the head-on gain set. Diagnostic only: the gate run is reginald's fixed code on the car clock.
+
+**3. Occupied wait vs Trader speed (simq 1210-043411; johnny/test_logs/2026-12-10_occupied_wait_speed/).**
+- Setup: fri_pass_v5 + wait_clear 3.0 + traffic, 80 seeds. Speed = TradingPost speed and the follower's max_speed.
+- '4tr <= 180 s' = 4th trade beep by 180 s.
+- 'Meets again' = WAIT_POST after a REORDER, before the next trade.
+
+| Arm | 4 tr <= 180 s | 4 tr + exit | Timeouts | Routed runs | Struck runs | Median | Reorders | Meets again |
+|---|---|---|---|---|---|---|---|---|
+| 1.0 m/s, 8 s | 3 | 26 | 54 | 20 | 32 | 301 s | 1893 | 209 |
+| 1.0 m/s, 15 s | 4 | 53 | 27 | 9 | 21 | 284 s | 742 | 204 |
+| **1.0 m/s, 25 s (today)** | 33 | **80** | 0 | 16 | 24 | 201 s | 0 | 0 |
+| 1.5 m/s, 8 s | 0 | 36 | 44 | 27 (+6 own) | 32 | 257 s | 1737 | 208 |
+| 1.5 m/s, 15 s | 0 | 44 | 36 | 26 (+9 own) | 19 | 273 s | 1079 | 229 |
+| 1.5 m/s, 25 s | **63** | **80** | 0 | **39** | 25 | **189 s** | 0 | 0 |
+
+- **A shorter wait does not win at 1.5 m/s either.**
+  - Every reorder in the 8 / 15 s arms runs into the rival again at the next post (~200 meets).
+  - Heats then loop and time out (36-54 at 8 s).
+- **Keep OCCUPIED_WAIT_S 25 s.**
+- 1.5 m/s at 25 s is faster (median 189 vs 201 s; 63 vs 33 heats with 4 trades by 180 s, p < 0.001), but routed-contact runs go 16 -> 39 (contact-free p 0.003).
+  - So no proposal for the Trader at 1.5 m/s from this bench.
+  - The extra contacts are stand-in follower contacts at speed; J44 on grass would decide whether the car holds 1.5.
