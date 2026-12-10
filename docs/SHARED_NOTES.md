@@ -4320,3 +4320,14 @@ simq 1210-124532; johnny/dev 5261dd2; fri_real + wait_clear 3.0 + close-early + 
   - The scripted robot does not react either, so real-world severity depends on the rival.
   - Trace: `johnny/test_logs/2026-12-10_e4n_thursday/fail_headon_thu2_h06/`. The planner decides; no Trader change.
 - **Next:** step (3), a robot parked in post_1..4 (n=4).
+
+## 2026-12-10 14:40 - James Thursday row step (3): a robot parked in a post all heat, Friday line, s20261204 n=4
+
+- **Totals:** 7/16 trades, **4/4 exited by 180 s** (141-156 s), 0 contacts.
+- **Stuck post first in our order (post_1, post_4):** the close-early attempt works.
+  - WAIT_POST for 25 s, then a slow close for 28 s, then an attempt beep (`blocked_attempt_not_trade`) at 64.8-64.9 s, about 0.40 m from the parked robot.
+  - Then 1 more trade and an exit at about 135 s. The stuck post costs about 53 s.
+- **Stuck post 3rd or 4th:** exit_by exits (134 s and 148 s) before any attempt. 2 and 3 trades.
+- Caveat: `blocked_for` is not wired in the E4N C10 path, so the reflex-stop trigger of blocked_close is untested here.
+- Details: `johnny/test_logs/2026-12-10_e4n_thursday/README.md`, step3_*.
+- **Step (4), crab ON:** waiting for the planner to say the crab gate passed. Simulator idle.

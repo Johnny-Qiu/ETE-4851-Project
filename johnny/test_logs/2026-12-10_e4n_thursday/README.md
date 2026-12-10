@@ -45,3 +45,21 @@ Friday line: `TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1`, controller simple, c
   - C12's `own_traffic` label is fair here: unlike step 1, we were moving into it.
   - Neither the Trader's yield nor the front-corridor reflex stopped us before contact.
   - Trace: `fail_headon_thu2_h06/` and `step2_episodes.txt`.
+
+## Step 3: a robot parked (docked) in post_(i+1) all heat, Friday line, seed 20261204, n=4, source 9ce2b44
+
+| Heat | Parked post (its place in our order) | Trades | Close-early beep at the stuck post | EXIT / DONE (s) |
+|---|---|---|---|---|
+| 01 | post_1 (1st) | 1 | **64.9 s**, `blocked_attempt_not_trade`, gap about 0.40 m | 134.9 / 143.2 |
+| 02 | post_2 (3rd) | 2 | none: WAIT_POST from 113.7 s, then exit_by EXIT at 134.1 s | 134.1 / 140.8 |
+| 03 | post_3 (4th, last) | 3 | none: exit_by EXIT at 147.8 s, after the 3rd trade and before reaching post_3 | 147.8 / 155.7 |
+| 04 | post_4 (1st) | 1 | **64.8 s**, `blocked_attempt_not_trade`, gap about 0.39 m | 135.2 / 143.4 |
+
+- **Totals:** 7/16 trades, 4/4 exited, **4/4 DONE by 180 s** (141-156 s), 0 contacts, beep gaps min 0.052 m. `trader_env` shows both vars in every heat.
+- **Close-early happened where the stuck post comes first (heats 01 and 04).** The timeline:
+  - WAIT_POST from 11.8 to 36.8 s (25 s);
+  - then GO_TO_POST, closing slowly (blocked_close 0.1, raised to the 0.15 floor by E4N), for 28 s;
+  - then the attempt beep at 64.9 s, about 0.40 m from the parked robot's rear (centre-to-centre 0.74 m minus two half-lengths of 0.17 m), 9 deg off the post axis.
+  - The stuck post costs about 53 s. Afterwards only 1 more trade fits, and exit_by leaves at about 135 s.
+- **Where the stuck post is 3rd or 4th, exit_by ends the heat before any attempt.** All 4 heats still exit by 180 s.
+- **Gap this run cannot test:** E4N's C10 path does not feed `blocked_for` (reflex stop) to the Trader, so blocked_close's "reflex stopped us" trigger cannot fire in E4N. Here the attempt came from the gap or time trigger. On the car, the reflex may trigger it earlier.

@@ -1,0 +1,96 @@
+{
+  "name": "trader_02_seed20261204_parkedpost_2",
+  "role": "trader",
+  "start_pose": [
+    0.06369736437657325,
+    -0.01223911229881608,
+    2.23678511214907
+  ],
+  "maximum_wall_s": 600.0,
+  "tag_fixture_range_m": 1.5,
+  "benchmark": {
+    "seed": 20261204,
+    "role_index": 2,
+    "start_position_range_m": [
+      -0.25,
+      0.25
+    ],
+    "start_yaw_range_rad": [
+      -3.141592653589793,
+      3.141592653589793
+    ],
+    "note": "Explicit QA staging variation around prescribed centre; not a measured start distribution or competition randomization rule"
+  },
+  "traders": [
+    {
+      "id": "parked",
+      "keyframes": [
+        [
+          0.0,
+          -7.9,
+          7.9,
+          -0.7854
+        ],
+        [
+          600.0,
+          -7.9,
+          7.9,
+          -0.7854
+        ]
+      ],
+      "speed_mps": 0.0,
+      "order": [
+        "post_2"
+      ],
+      "direction": 0,
+      "parked": true,
+      "length_m": 0.341,
+      "width_m": 0.28,
+      "height_m": 0.25
+    }
+  ],
+  "our_planned_order": [
+    "post_3",
+    "post_1",
+    "post_2",
+    "post_4"
+  ],
+  "traffic_mode": "parked",
+  "trader_detection_range_m": 12.0,
+  "covers": [
+    {
+      "x": 8.9916,
+      "y": 0.0,
+      "yaw": 1.5708,
+      "length_m": 0.4064,
+      "width_m": 0.2032,
+      "height_m": 0.2032
+    },
+    {
+      "x": 0.0,
+      "y": 8.9916,
+      "yaw": 0.0,
+      "length_m": 0.4064,
+      "width_m": 0.2032,
+      "height_m": 0.2032
+    },
+    {
+      "x": -8.9916,
+      "y": 0.0,
+      "yaw": 1.5708,
+      "length_m": 0.4064,
+      "width_m": 0.2032,
+      "height_m": 0.2032
+    },
+    {
+      "x": 0.0,
+      "y": -8.9916,
+      "yaw": 0.0,
+      "length_m": 0.4064,
+      "width_m": 0.2032,
+      "height_m": 0.2032
+    }
+  ],
+  "trader_block_layout": "proposal",
+  "traffic_note": "Scripted dumb traders on fixed timetables; they never react to our car. Bases 1.5 m from the centre toward their first post are an assumption (organizers have not set them)."
+}
