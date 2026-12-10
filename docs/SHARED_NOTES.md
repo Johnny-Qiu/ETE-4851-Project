@@ -3280,3 +3280,28 @@ Wiring: `GameCore.camera_gate` / `add_camera` / `pose` (camera tracks joined to 
 ## 2026-12-09 20:30 - Trader block risk sweep: blind / wrong layout lose nothing (desktop Claude)
 
 trader2d realcar `fri`, seeds 0-39, traffic on+off, arms a (proposal told) / b (blind) / c (proposal moved 2 m in, rotated 45 deg, Trader told proposal) / d (same, blind): **no difference in any arm** (4 trades + exit 40/40, 0 own contacts, 0 timeouts, p = 1.0); traffic-on `passed` 38/40 vs 37/40 for rot45 (routed contacts 7 vs 10, the dumb traders). Blocks 6-9 m out never touch the Trader's prestage/departure logic. Open: a block beside a post (only the stress `loop` seed 14 shows the blind hit). Runbook section 4: pick `none` when the layout is not proposal/unknown. New: trader2d `event4_blocks('proposal@in2'|'@rot45')` transforms and `TraderConfig.told_blocks`, realcar `--told/--blind` (defaults unchanged); data in johnny/test_logs/2026-12-09_trader2d_block_risk/. No TASKS row: no loss class. Codex C11 NOT launched by me (peer-relayed approval is not Johnny's; see my message).
+
+## 2026-12-09 19:45 — Trader must_complete + OCCUPIED_WAIT_S 0 / 8 / 25 (trader2d, Claude Code, desktop)
+
+**Setup:**
+- realcar mode `fri` = the Friday Event 4 stack: car_creep 0.10 + blocked_for + PostLocalizer turn guard 0.2.
+- `--traffic` (scripted rival + counter), proposal blocks, seeds 0-39 + 100-139 (80), paired.
+- simq 1209-174216.
+- Bench scripts and per-run JSON: `C:\Users\johnn\Projects\_scratch\t2d_yield\out\must_complete.json`.
+
+| OCCUPIED_WAIT_S | must_complete | 4 trades | passed | timeouts | other | runs with any contact | median time |
+|---|---|---|---|---|---|---|---|
+| 0 | off / on | 51/80 | 13 | 22 | 7 out of bounds | 73 | 276 s |
+| 8 | off / on | 75/80 | 71 | 5 | - | 35 | 264 s |
+| **25 (today)** | off / on | **80/80** | **78** | **0** | - | 35 | **201 s** |
+
+- **Keep 25 s.** Shorter fixed waits lose trades and time out. This is the line-68 effect: skipping ahead puts us at
+  the post the rival goes to next, and the two keep meeting.
+  - At 0 s the Trader reorders on every busy flag: 22 heats time out at 450 s and 7 leave the field.
+  - B (wait_estimate) is the smarter version: give up only when waiting costs more than reordering. Bench running.
+- **must_complete never fired**: identical rows on and off, because no heat ended in ATTEMPTED or a perception
+  skip.
+  - The mode is ready (TRADER_MUST_COMPLETE=1, default off; 4 tests).
+  - Johnny withdrew the rule (planner 19:25), so it stays off. Code lands with B/C/D, default off.
+- Trader time: the scripted rival / E4N counter needs ~12.5 s per trade (staging -> 0.81 m in at 0.12 m/s = 6.7 s,
+  beep 1.5 s, out at 0.25 m/s = 3.2 s, ~1 s pivot). B uses this as OTHER_TRADE_S.
