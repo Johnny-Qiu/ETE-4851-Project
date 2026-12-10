@@ -496,7 +496,7 @@ class CrabDodge:
 
     def __init__(self, boxes, posts, overrides=None, track_range_m=6.0, track_max_age_s=0.5, still_s=1.5,
                  min_length_m=0.45, min_width_m=0.30, min_moving_s=1.0, min_speed_mps=0.15, clutter_filter=True,
-                 fit_s=1.2, min_fit_s=0.8, max_fit_rms_m=0.06, max_wz=0.8):
+                 fit_s=1.2, min_fit_s=0.8, max_fit_rms_m=0.06, max_wz=0.8, box_margin_m=0.15):
         self.pp = PassPlanner(PassConfig(enabled=True, **dict(FRIDAY_V5 if overrides is None else overrides)))
         self.boxes = list(boxes)
         self.posts = [p for p in posts if 'opening' in p and 'outward' in p and 'staging' in p]
@@ -505,6 +505,7 @@ class CrabDodge:
         self.min_length_m, self.min_width_m = min_length_m, min_width_m
         self.min_moving_s, self.min_speed_mps = min_moving_s, min_speed_mps
         self.fit_s, self.min_fit_s, self.max_fit_rms_m, self.max_wz = fit_s, min_fit_s, max_fit_rms_m, max_wz
+        self.box_margin_m = box_margin_m
         self.hist = {}                                       # track id -> [(t, x, y)] over fit_s
         self.fits = {}                                       # track id -> ctrv_fit result of the newest tracks
         self.unpredictable = 0                               # moving tracks refused as not predictable (diagnostics)
@@ -636,7 +637,9 @@ class CrabDodge:
         if not active:
             self.pass_rivals = {}
         rv = self.rivals(t, pose, active)
-        plan = pp.step(match_t, pose, goal, follower_v, rv, self.boxes + self.static_boxes(t, pose), self.posts_xy)
+        m = self.box_margin_m          # pose error: the plan runs on the believed pose (gate seed 2: 0.1-0.4 m off, into a block)
+        boxes = [(b[0], b[1], b[2], b[3] + 2 * m, b[4] + 2 * m) + tuple(b[5:]) for b in self.boxes + self.static_boxes(t, pose)]
+        plan = pp.step(match_t, pose, goal, follower_v, rv, boxes, self.posts_xy)
         if not active and pp.state != 'IDLE':
             self.pass_rivals = {r['id']: r for r in rv}       # a pass started: remember who it is about
         if plan is None:

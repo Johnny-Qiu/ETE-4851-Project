@@ -10,7 +10,7 @@ REPO = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(PKG))
 
 from robot_hardware import protocol  # noqa: E402
-from robot_hardware.drive_model import DriveModel, interp  # noqa: E402
+from robot_hardware.drive_model import DriveModel, interp, ramp_fraction, stage_axles  # noqa: E402
 from robot_hardware.heading_hold import HeadingHold, angle_diff  # noqa: E402
 from robot_hardware.odometry import (HeadingJumpFilter, WheelOdometry, axle_values_from_pulses, compass_to_yaw,  # noqa: E402
                                      steering_from_pulses, wrap16)
@@ -21,6 +21,12 @@ SETUP = json.loads((REPO / 'johnny/config/drive_setup.json').read_text())
 # J2 (2026-11-30) wiring: forward drive = NEGATIVE counts. The synthetic odometry tests below are written in
 # that convention, so they pin it instead of the live drive_setup sign (+1 since the 2026-12-09 encoder rewire).
 J2_FORWARD_SIGN = -1
+# Steering pinned to the pre-J40b config (2026-12-10: travel 400 us, centres 1500/1500, lock 15.84 deg, no rear cap): the
+# geometry / readback numbers below and the J2 log replay (test_real_logs) were written for it. The live values (J40b:
+# travel 440, rear cap 425, trims 1520/1480, lock 17.42 = a linear guess, unmeasured) get their own checks.
+GEOMETRY_PRE_J40B = dict(GEOMETRY, steering_lock_angle_deg=15.84, steering_travel_us_full_lock=400)
+SETUP_PRE_J40B = {k: v for k, v in dict(SETUP, travel_us=400, front_center_us=1500, rear_center_us=1500).items()
+                  if k != 'rear_axle_max_us'}
 MOUNT = dict(x=0.1397, y=0.0, roll=math.pi, yaw=0.0)  # lidar_mount.json: upside down, yaw unset -> 0
 
 
@@ -80,14 +86,20 @@ class Drive(unittest.TestCase):
         self.assertEqual(self.m.ramp(0.5, -0.5, 0.04), 0.0)   # reversal passes through zero
         self.assertEqual(self.m.ramp(0.5, 0.0, 0.04), 0.0)
 
+    def test_live_steering_geometry_is_consistent(self):
+        m = DriveModel(GEOMETRY, SETUP, 'pavement')
+        self.assertAlmostEqual(m.min_radius, GEOMETRY['wheelbase_m'] / (2 * math.tan(math.radians(GEOMETRY['steering_lock_angle_deg']))))
+        self.assertAlmostEqual(m.delta_for(1.0, 1.0 / m.min_radius), m.lock, places=9)
+
     def test_steering_geometry(self):
+        self.m = DriveModel(GEOMETRY_PRE_J40B, SETUP_PRE_J40B, 'pavement')
         self.assertAlmostEqual(self.m.min_radius, 0.3965, delta=0.001)
         v = 1.0
         d = self.m.delta_for(v, v / self.m.min_radius)
         self.assertAlmostEqual(d, self.m.lock, places=9)
         self.assertEqual(self.m.delta_for(v, 10.0), self.m.lock)            # clamped
         self.assertAlmostEqual(self.m.delta_for(-v, v / self.m.min_radius), -self.m.lock)  # reverse
-        self.assertEqual(self.m.steering_for(self.m.lock), SETUP['steer_left_sign'] * 1.0)
+        self.assertEqual(self.m.steering_for(self.m.lock), SETUP_PRE_J40B['steer_left_sign'] * 1.0)
         for s in (-1, -0.3, 0, 0.7, 1):
             self.assertAlmostEqual(self.m.steering_for(self.m.delta_from_steering(s)), s)
         self.assertEqual(self.m.delta_for(0.0, 0.5, previous_delta=0.1), 0.1)  # standstill keeps angle
@@ -203,9 +215,9 @@ class Odometry(unittest.TestCase):
         self.assertGreater(o.wz, 0)  # left lock turns left
 
     def test_steering_readback_and_compass(self):
-        s = steering_from_pulses(1500 + 200, 1500 - 200, SETUP)
+        s = steering_from_pulses(1500 + 200, 1500 - 200, SETUP_PRE_J40B)
         self.assertAlmostEqual(s, 0.5)
-        self.assertIsNone(steering_from_pulses(0, 0, SETUP))
+        self.assertIsNone(steering_from_pulses(0, 0, SETUP_PRE_J40B))
         self.assertAlmostEqual(compass_to_yaw(90.0), -math.pi / 2)  # clockwise heading -> negative yaw
 
 
@@ -483,3 +495,35 @@ class Crab(unittest.TestCase):
         self.assertLess(s.speed_limit(0.05, 1.5, math.radians(15.8)), 1.4)
         self.assertLess(s.clear_distance, 0.5)
         self.assertGreater(s.speed_limit(0.05, 1.5, math.radians(-15.8)), 1.4)  # crab right: clear again
+
+
+class CrabStaging(unittest.TestCase):
+    """J40b 2026-12-10: crab entry staging (front leads, ramped) keeps the yaw correction whole."""
+
+    def test_ramp_fraction(self):
+        self.assertEqual(ramp_fraction(-0.1, 0.5), 0.0)
+        self.assertAlmostEqual(ramp_fraction(0.25, 0.5), 0.5)
+        self.assertEqual(ramp_fraction(2.0, 0.5), 1.0)
+        self.assertEqual(ramp_fraction(0.0, 0.0), 1.0)
+
+    def test_stage_axles(self):
+        c = math.radians(15)
+        f, r = stage_axles(c, c, 1.0, 0.0)                         # front leads, rear not started: rear straight
+        self.assertAlmostEqual(f, c)
+        self.assertAlmostEqual(r, 0.0)
+        f, r = stage_axles(c, c, 1.0, 1.0)
+        self.assertAlmostEqual(f, c)
+        self.assertAlmostEqual(r, c)
+        d = 0.05                                                   # a yaw correction (difference) survives staging
+        f, r = stage_axles(math.atan(math.tan(c) + d), math.atan(math.tan(c) - d), 0.0, 0.0)
+        self.assertAlmostEqual(math.tan(f), d)
+        self.assertAlmostEqual(math.tan(r), -d)
+
+    def test_per_channel_travel_limit(self):
+        c = protocol.Control()
+        c.settings.update(travel=440, front_center=1520, rear_center=1480, front_max=425)
+        c.steering = 1.0
+        self.assertEqual(c.pulses(), [1520 + 425, 1480 - 440])   # 'front' channel capped, 'rear' gets full travel
+        c.steering = -1.0
+        self.assertEqual(c.pulses(), [1520 - 425, 1480 + 440])
+

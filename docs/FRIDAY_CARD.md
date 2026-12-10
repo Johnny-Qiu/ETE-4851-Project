@@ -70,7 +70,7 @@ Camera gate stays off [12].
 ```
 ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10
 ros2 launch robot_bringup game_car.launch.py start_x:=0.0 start_y:=0.0 start_yaw:=0.0 post_localize:=true beeper_dry_run:=false
-TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple
+TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple
 python3 ~/ETE-4851-Project/johnny/event3/game_go.py --check --wait 150
 python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go --max-s 190
 ```
@@ -80,13 +80,15 @@ python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go --max-s 190
 - Waiting 3.0 m off a busy post is already the code default, no argument [14]. Busy-post wait stays 25 s [15].
 - `TRADER_BLOCKED_CLOSE=0.1` on T3 = the stuck-post attempt (Johnny: a robot stuck in a post: go close, beep, move on). It is a
   prefix for that one launch, so step 3 (`env | grep TRADER_` prints nothing) still holds. Dashboard: Stuck-post attempt `on` (default) [30].
+- `TRADER_EXIT_BY=180` on T3 = the heat clock: before each next post, if one more trade + the exit would end after 3:00 (5 s
+  margin), skip the rest and exit. Seconds since GO. Also a one-launch prefix. Dashboard: Exit by 3:00 `on` (default) [31].
 - Add `trader_block_layout:=proposal` to T3 only if the organisers' blocks are exactly the proposal [8] [16].
 - **Crab dodge (Johnny: ON for Friday [17]): in the code, but not ready, see O9.** The lines above are the
   Trader without it. With it, T1 and T3 become the two lines below. **Always both or neither.** The dashboard card has it `off` by default (621de3e).
 
 ```
 ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10 allow_crab:=true
-TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple trader_crab_dodge:=true
+TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple trader_crab_dodge:=true
 ```
 
 ## Kill switches (Ctrl+C everything, change the line, relaunch)
@@ -95,6 +97,7 @@ TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_car.launch.py role:
 |---|---|
 | Crab dodge: bad swerve or heading drift | Drop `trader_crab_dodge:=true` from T3 and `allow_crab:=true` from T1. Without `allow_crab` the base ignores sideways commands [18]. Dashboard: Crab dodge `off` |
 | Trader waits too far from a busy post | `TRADER_WAIT_CLEAR=off` in front of the T3 line [14] |
+| Trader leaves a post out although there was time (or must do all four) | Drop `TRADER_EXIT_BY=180` from T3. Dashboard: Exit by 3:00 `off` [31] |
 | Trader creeps at a robot in a post and should not | Drop `TRADER_BLOCKED_CLOSE=0.1` from T3. Dashboard: Stuck-post attempt `off` [30] |
 | Trader stops ~15 cm short and never beeps | Check step 3 and the T1 log line. Last resort: T1 with `safety:=false` and no creep. **No LiDAR stop: a marshal watches the back wall** [19]. Never creep 0.30 [3] |
 | Trader's map pose jumps | `post_localize:=false` in T2 [19]. Last resort: 0/40 in the simulator [13] |
@@ -129,3 +132,4 @@ N = `docs/SHARED_NOTES.md` section, T = `docs/TASKS.md` row.
 [18] N 12-09 20:15 crab, e213684. [19] T J38. [20] `docs/FRIDAY_RUNBOOK.md`. [21] N 12-09 19:45 J30. [22] T J33.
 [23] N 12-09 22:10, 9bfdd23. [25] N 12-10 crab dodge review and 08:55 re-review (laptop T2). [26] 6f64e6d (on sim/event3), N 12-10 04:20 with its correction. [27] same N section. [28] N 12-10 06:10. [29] N 12-10 06:20.
 [30] N 12-10 stuck-post close-early bench (johnny/test_logs/2026-12-10_stuck_post/summary_early.txt): 40/40 attempt + 3 trades + exit, attempt median 121 s, no new contacts.
+[31] N 12-10 heat clock bench (johnny/test_logs/2026-12-10_heat_budget/summary.txt): Friday line exit by 180 s 0/80 (median 201 s, 4 trades) -> 80/80 with TRADER_EXIT_BY=180 (159 s, 3 trades), same contacts.

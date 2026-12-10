@@ -111,19 +111,14 @@ def straight_poses(pose,length,step=.05):
 # rear_hold_s (2026-12-10, Johnny 04:40; TRADER_REAR_HOLD_S, default 0 = off): reverse moves are blind (front-only LiDAR,
 # base_node caps reverse at 0.4 m/s; the undock yields only to robots the LiDAR tracks predict behind it). With the rear
 # camera detector, a robot closer than REAR_HOLD_M behind holds an open-loop reverse (UNDOCK and any other negative
-# velocity). Planner 2026-12-10 09:00 (06:10 fault rule: backing into a robot is always our fault): after rear_hold_s
-# (TRADER_REAR_HOLD_S, 10 s on the Friday line when on) it creeps back at REAR_CREEP_MPS only while the measured gap
-# behind is above rear_min_gap_m (TRADER_REAR_MIN_GAP_M, 0.15 m); at or below it, it stops and holds again - never a
-# forced reverse into the robot. No fresh detector output (Observation.rear_robot_m None) = today's behaviour.
+# velocity). Planner 2026-12-10 (06:10 fault rule: backing into a robot is always our fault; stuck costs a heat, a touch
+# is a DQ): it holds for as long as a robot is within REAR_HOLD_M behind and never reverses toward it. trader2d A/B: a
+# creep after the hold touched the robot that never leaves in 19/20 heats at a 0.15 m AND a 0.30 m minimum gap (the
+# 0.08 request is floored to 0.216 m/s on grass and the 2 Hz camera reads up to 0.5 s late), so the creep is gone.
+# rear_hold_s (TRADER_REAR_HOLD_S, any value > 0) only switches it on. No fresh detector output
+# (Observation.rear_robot_m None) = today's behaviour; once a hold started it needs REAR_CLEAR_S of clear rear.
 REAR_HOLD_M=.6
-REAR_CREEP_MPS=.08
-REAR_MIN_GAP_M=.15
 REAR_CLEAR_S=1.2   # once a hold started, the rear must read clear (or no detection) this long: one missed frame is not 'gone'
-
-
-def rear_min_gap_setting():
-    value=os.environ.get('TRADER_REAR_MIN_GAP_M','').strip()
-    return REAR_MIN_GAP_M if value=='' else float(value)
 
 
 def rear_hold_setting():
@@ -238,6 +233,35 @@ def blocked_close_setting():
     return None if value in ('','off','0','none','false') else float(value)
 
 
+# exit_by (2026-12-10, Event 4 heat 3:00; default OFF = None): the car's Trader did not know the heat length (event_node
+# passes no time_limit) and kept docking: trader2d fri traffic heats exit at ~201 s median, after the 3:00 limit (not a
+# finish). With exit_by_s set (referee seconds since GO, = Observation.now), before each next post (GO_TO_POST /
+# STAGE_STOP, waits included) the Trader estimates now + drive to that staging + one trade (TRADE_CYCLE_S: staging ->
+# departure complete) + staging -> nearest exit, at EXIT_SPEED_FRACTION of its speed; past exit_by_s - EXIT_BY_MARGIN_S
+# it skips the remaining posts and exits (score = time + unvisited x penalty: an exit with 3 trades scores, no exit
+# does not). A dock already started is finished.
+TRADE_CYCLE_S=18.
+EXIT_SPEED_FRACTION=.7
+EXIT_BY_MARGIN_S=5.
+# ...decided only while farther than this from the next post's opening: near it the car faces into the post, and an
+# EXIT goal behind it drove the forward-only follower into the post walls and the reflex stop for good (trader2d
+# fri_real TRADER_PRESTAGE=1.5 seed 12, 2026-12-10: exit decided at staging of post_1, parked 300 s). Inside it the
+# trade is finished (the estimate is conservative) and the exit follows from the departure, which turns away.
+EXIT_BY_COMMIT_M=2.5
+# ...and the trade time it adds is the car's own: the mean of this heat's measured cycles (first STAGE_STOP of a post ->
+# DEPART_COMPLETE), never below TRADE_CYCLE_S nor above TRADE_CYCLE_MAX_S; before the first cycle ends,
+# TRADE_CYCLE_FIRST_S. CoppeliaSim E4N (James 2026-12-10, 10 heats): cycles 25.5-26 s against the fixed 18 s, so heat 02
+# took its 3rd post and crossed the boundary at 180.4 s (no finish). The grass dock is probably as slow (planner 13:35).
+TRADE_CYCLE_FIRST_S=26.
+TRADE_CYCLE_MAX_S=40.
+
+
+def exit_by_setting():
+    """TRADER_EXIT_BY=<s> sets exit_by_s (e.g. 180 for the 3:00 heat; default off)."""
+    value=os.environ.get('TRADER_EXIT_BY','').strip().lower()
+    return None if value in ('','off','0','none','false') else float(value)
+
+
 def last_post_race_setting():
     """TRADER_LAST_POST_RACE=1 turns last_post_race on (default off)."""
     return os.environ.get('TRADER_LAST_POST_RACE','').strip().lower() in ('1','on','true','yes')
@@ -268,11 +292,13 @@ class TradingPost:
                  prestage_heading_rad=PRESTAGE_HEADING_RAD,min_request_mps='default',rear_hold_s='default',perception_wait_s=PERCEPTION_WAIT_S,
                  must_complete='default',must_complete_until_s=MUST_COMPLETE_UNTIL_S,wait_estimate='default',
                  other_trade_s=OTHER_TRADE_S,last_post_race='default',wait_clear_m='default',
-                 blocked_close='default',cross_yield='default'):
+                 blocked_close='default',cross_yield='default',exit_by_s='default'):
         self.posts={p['id']:p for p in posts};self.estimate,self.order=plan_posts(base,posts,speed)
         self.wheelbase=wheelbase;self.track=track;self.speed=speed
         self.state='GO_TO_POST';self.visited=set();self.attempted=set();self.undock_start=None
         self.blocked_close=blocked_close_setting() if blocked_close=='default' else blocked_close;self.close_since=None
+        self.exit_by_s=exit_by_setting() if exit_by_s=='default' else exit_by_s;self.late_skips=0
+        self.cycle_start=None;self.cycles=[]
         self.blocker=None;self.early_attempts=0;self.early_post=None   # [post, ref xy, since, last seen] of the robot in our next post's opening
         self.time_limit=time_limit;self.missed_penalty=missed_penalty;self.trade_until=None
         self.skipped=set()
@@ -285,7 +311,6 @@ class TradingPost:
         self.prestage_heading_rad=prestage_heading_rad
         self.min_request_mps=min_request_setting() if min_request_mps=='default' else float(min_request_mps or 0.)
         self.rear_hold_s=rear_hold_setting() if rear_hold_s=='default' else float(rear_hold_s or 0.)
-        self.rear_min_gap_m=rear_min_gap_setting()
         self.rear_hold_since=None;self.rear_timed_out=False;self.rear_clear_since=None;self.rear_holds=0;self.rear_hold_timeouts=0
         # Known blocks (cx, cy, yaw, length, width); the footprint is checked as a disk (conservative at any heading).
         self.obstacles=[tuple(float(v) for v in b[:5]) for b in obstacles]
@@ -337,6 +362,18 @@ class TradingPost:
         if d is None:return None
         nx,ny=post['outward'];x,y,yaw=post['staging']
         return (x+nx*d,y+ny*d,yaw)
+
+    def trade_cycle_s(self):
+        """exit_by: one trade's time: max(TRADE_CYCLE_S, this heat's mean measured cycle); TRADE_CYCLE_FIRST_S before one ends."""
+        if not self.cycles:return TRADE_CYCLE_FIRST_S
+        return min(max(TRADE_CYCLE_S,sum(self.cycles)/len(self.cycles)),TRADE_CYCLE_MAX_S)
+
+    def too_late(self,o):
+        """exit_by: one more trade at order[0] and the exit from there would end after exit_by_s - EXIT_BY_MARGIN_S."""
+        staging=self.posts[self.order[0]]['staging'];v=max(self.speed*EXIT_SPEED_FRACTION,.1)
+        finish=(o.now+distance(o.pose,staging)/v+self.trade_cycle_s()
+                +distance(staging,self.exit_goal(tuple(staging)))/v)
+        return finish>self.exit_by_s-EXIT_BY_MARGIN_S
 
     def exit_goal(self,p):
         """nearest_exit, or with known blocks the nearest boundary whose straight run keeps BLOCK_CLEARANCE_M."""
@@ -582,6 +619,9 @@ class TradingPost:
 
     def tick(self,o):
         d=self._tick(o)
+        if d.state=='STAGE_STOP' and self.cycle_start is None:self.cycle_start=o.now
+        elif d.state=='DEPART_COMPLETE' and self.cycle_start is not None:
+            self.cycles.append(o.now-self.cycle_start);self.cycle_start=None
         if d.velocity and d.state in ('UNDOCK','DEPART_TURN','DEPART_PULL','DEPART_ALIGN','WAIT_POST') and self.yield_needed(o,d.velocity):
             return Decision('YIELD',velocity=(0.,0.),result='yield to robot ('+d.state+')')
         d=self.rear_guard(o,d)
@@ -653,8 +693,7 @@ class TradingPost:
         return Decision('CROSS_YIELD',velocity=(0.,0.),geofence=d.geofence,result='robot crossing, holding ('+d.state+')')
 
     def rear_guard(self,o,d):
-        """Hold a reverse for a robot the rear camera sees within REAR_HOLD_M; after rear_hold_s creep back only while the
-        gap stays above rear_min_gap_m (never into it)."""
+        """Hold a reverse while the rear camera sees a robot within REAR_HOLD_M; never reverse toward it."""
         if not self.rear_hold_s:return d
         if not d.velocity or d.velocity[0]>-1e-3:
             self.rear_hold_since=None;self.rear_timed_out=False;self.rear_clear_since=None   # a forward move or a stop ends this reverse
@@ -670,18 +709,17 @@ class TradingPost:
         held=o.now-self.rear_hold_since
         if held<self.rear_hold_s:
             return Decision('REAR_HOLD',velocity=(0.,0.),result=f'robot {gap:.2f} m behind ({d.state})')
-        if not self.rear_timed_out:self.rear_timed_out=True;self.rear_hold_timeouts+=1
-        if gap<=self.rear_min_gap_m:
-            return Decision('REAR_HOLD',velocity=(0.,0.),result=f'robot {gap:.2f} m behind ({d.state}): no reverse into it')
-        v,w=d.velocity
-        if abs(v)>REAR_CREEP_MPS:d=replace(d,velocity=(v*REAR_CREEP_MPS/abs(v),w*REAR_CREEP_MPS/abs(v)))
-        return replace(d,result=(d.result or '')+f' (rear robot {gap:.2f} m: held {self.rear_hold_s:g} s, creeping back)')
+        if not self.rear_timed_out:self.rear_timed_out=True;self.rear_hold_timeouts+=1   # diagnostics: held longer than rear_hold_s
+        return Decision('REAR_HOLD',velocity=(0.,0.),result=f'robot {gap:.2f} m behind ({d.state}): no reverse toward it')
 
     def _tick(self,o):
         if self.time_limit is not None and o.now>=self.time_limit:
             return Decision('DONE',velocity=(0.,0.),result='heat_timeout')
         if self.state!='EXIT' and not inside(o.pose,0):
             return Decision('DONE',velocity=(0.,0.),result='premature_exit')
+        if (self.exit_by_s is not None and self.order and self.state in ('GO_TO_POST','STAGE_STOP')
+                and distance(o.pose,self.posts[self.order[0]]['opening'])>EXIT_BY_COMMIT_M and self.too_late(o)):
+            self.late_skips=len(self.order);self.skipped|=set(self.order);self.order=[]
         if not self.order:self.state='EXIT'
         if self.state=='EXIT':
             # Event rule: one wheel crosses the boundary, not centre of chassis.

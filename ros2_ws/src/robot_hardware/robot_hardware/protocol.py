@@ -281,9 +281,14 @@ class Control(BaseControl):
 
     def pulses(self):
         values = self.channel_steering or dict(front=self.steering, rear=self.steering)
-        return [round(max(1000, min(2000, self.settings[k+'_center'] +
-                                   values[k]*self.axles[k]*self.settings['travel']*self.settings[k])))
-                for k in ('front', 'rear')]
+        out = []
+        for k in ('front', 'rear'):
+            off = values[k]*self.axles[k]*self.settings['travel']*self.settings[k]
+            lim = self.settings.get(k+'_max')   # optional per-channel limit, us (J40b: physical rear rubs past 425)
+            if lim:
+                off = max(-lim, min(lim, off))
+            out.append(round(max(1000, min(2000, self.settings[k+'_center'] + off))))
+        return out
 
     def next_frame(self):
         op = {'disarmed': 0, 'arming': 1, 'armed': 2}[self.state]

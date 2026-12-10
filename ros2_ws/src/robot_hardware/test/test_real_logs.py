@@ -14,14 +14,14 @@ LOGS = T.REPO / 'johnny/test_logs/2026-11-30_outdoor'
 
 
 def replay(name, t0, t1):
-    m = DriveModel(T.GEOMETRY, T.SETUP)
+    m = DriveModel(T.GEOMETRY_PRE_J40B, T.SETUP_PRE_J40B)   # the 2026-11-30 logs: pre-J40b steering config
     # J2 logs were recorded with the 2026-11-30 wiring (forward = negative counts), not today's drive_setup sign.
     o = WheelOdometry(T.GEOMETRY['encoder_counts_per_meter'], -1)
     with gzip.open(LOGS / f'{name}.csv.gz', 'rt') as f:
         for r in csv.DictReader(f):
             t = float(r['t'])
             if t0 <= t <= t1:
-                s = steering_from_pulses(int(r['S1']), int(r['S2']), T.SETUP)
+                s = steering_from_pulses(int(r['S1']), int(r['S2']), T.SETUP_PRE_J40B)
                 o.update(t, int(r['E1']), int(r['E2']), m.delta_from_steering(s) if s is not None else 0.0, m)
     return o
 

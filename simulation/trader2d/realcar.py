@@ -45,10 +45,10 @@ from robot_hardware.safety import SafetyReflex  # noqa: E402
 from robot_bringup.game_core import GameCore  # noqa: E402
 
 def _car_crab_lock_deg():
-    """The car's crab lock: the smallest drive_setup.json crab_locks_deg (2026-12-09 re-tune, base_node's
-    /drive/status crab_lock_deg), else robot_geometry.json steering_lock_angle_deg (15.84: 0.28 m sideways per metre)."""
+    """The car's crab lock: the smaller side of base_node's /drive/status crab_lock_deg (drive_model.crab_locks_deg:
+    drive_setup crab_locks_deg, else the travel direction with the J40b rear scales from the geometry lock)."""
     import json
-    from robot_hardware.drive_model import crab_locks_deg
+    from robot_hardware.drive_model import CRAB_REAR_SCALES, crab_locks_deg
     cfg = ROOT / 'johnny' / 'config'
     try:
         lock = math.radians(float(json.loads((cfg / 'robot_geometry.json').read_text())['steering_lock_angle_deg']))
@@ -58,7 +58,7 @@ def _car_crab_lock_deg():
         setup = json.loads((cfg / 'drive_setup.json').read_text())
     except (OSError, ValueError):
         setup = {}
-    return min(crab_locks_deg(setup, lock))
+    return min(crab_locks_deg(setup, lock, CRAB_REAR_SCALES))   # = base_node's /drive/status crab_lock_deg [right, left]
 
 
 CRAB_LOCK_DEG = _car_crab_lock_deg()

@@ -73,8 +73,8 @@ def one(args):
     own = {k: v for k, v in (s.get('contacts') or {}).items()}
     return dict(seed=seed, scenario=scenario, arm=arm, result=s['result'], trades=s['trades'], passed=s['passed'],
                 exited=s.get('exited'), time_s=s['time_s'], contact_steps=s['contact_steps'], struck_steps=s.get('struck_steps'),
-                routed_contact_steps=s.get('routed_contact_steps'), parked_contact='parked' in own,
-                parked_contact_state=(own.get('parked') or [None, None])[1], rear_holds=run.core.rear_holds,
+                routed_contact_steps=s.get('routed_contact_steps'), parked_contact='parked (own)' in own or 'parked' in own,
+                parked_contact_state=(own.get('parked (own)') or own.get('parked') or [None, None])[1], rear_holds=run.core.rear_holds,
                 rear_hold_timeouts=run.core.rear_hold_timeouts)
 
 

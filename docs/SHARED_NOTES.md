@@ -344,7 +344,7 @@ Environment limit:
 - Live on the Pi (disarmed, indoors): observations 25.0 Hz, 31 tracks in map, seen relative to start, posts loaded.
   Bug found + fixed: the EKF's odom -> base_link lags the scan stamp -> tracker now uses the newest pose if <= 0.15 s.
 - `beeper_node` (robot_hardware): /simulation/beep {"duration_s"} and /beep (Float32) -> `gpioset -c gpiochip0 -t
-  <ms>ms,0 GPIO17=1`; launch default dry_run until the buzzer is wired (J11). User swerve has GPIO access (dialout).
+  <ms>ms,0 GPIO26=1` (GPIO26 = physical pin 37, GND pin 39; was GPIO17/pin 11 until 2026-12-10); launch default dry_run until the buzzer is wired (J11). User swerve has GPIO access (dialout).
 - `johnny/diagnostics/ekf_square.py` (J10): records EKF/wheel/IMU, prints path length, end-point error (m, %), turn.
 - Codex: event_runner still raises without use_sim_time; the TASKS row asks for a wall-clock mode + a real-car
   launch (Nav2 + event_runner, game_control, without CoppeliaSim). Then Events 3/4 can run on the car end to end.
@@ -3965,3 +3965,123 @@ crosses our path without reacting (half straight, a quarter curving, a quarter s
   v2 also needs the robot's mean heading over 1 s to be >= 20 deg off our line. Quick model, 120 cases each: false holds for oncoming robots 93 -> 22, curving crossers that hit us 4 -> 5.
 - Claude (laptop T2) checkpoint 2026-12-10 09:40 (headless run). **Done:** guard landed default off + v1 bench. **Running:** v2 bench, laptop, `_scratch/cross_smoke/run_v2.out` + `results_v2.json`, ends ~10:05.
   **Next:** v2 table and verdict. **Uncommitted:** none from this run.
+
+## 2026-12-10 09:55 - Event 4 heat clock: the car Trader did not know 3:00; TRADER_EXIT_BY landed default off (Claude Code desktop)
+**(1) Heat clock (planner 09:00).**
+- **Today on the car:** event_node builds TradingPost without time_limit, so the Trader has no heat length. It keeps docking until all 4 trades are done, then exits.
+  - Even with time_limit it only stops dead at the limit (`heat_timeout`), it does not leave early.
+  - game_go `--max-s 190` then stops the car.
+- **Scoring** (docs/STRATEGY.md section 2): score = elapsed + unvisited x penalty (penalty pending); finish = a wheel breaks the boundary while exiting; heat 3:00.
+  - So an exit by 3:00 with 3 trades scores. A 4th trade that pushes the exit past 3:00 is no finish.
+- **Fix (johnny/dev 795975b + 0d23d25, default off): `TRADER_EXIT_BY=<s>`, seconds since GO (event_node's clock).**
+  - Before each next post (GO_TO_POST / STAGE_STOP, waits included) it estimates now + drive to staging + one trade (18 s) + staging -> nearest exit, at 0.7 x speed.
+  - If that passes exit_by - 5 s, it skips the remaining posts and exits. A dock already started is finished.
+  - 5 tests; 124 Trader tests pass.
+  - 0d23d25 restores the crossing-guard mean heading gate (8f6833d) that my 795975b dropped in a push race; trader.py = bd9e6d9 + exit_by only.
+- **trader2d** (simq 1210-080914; Friday line fri_pass_v5 + wait_clear 3.0 + close-early, traffic, s0-39 + s100-139; johnny/test_logs/2026-12-10_heat_budget/, sim/event3 3be602c):
+
+| Arm | Exit by 180 s | Trades at exit | Median exit | Routed / struck runs |
+|---|---|---|---|---|
+| Friday line | 0/80 | 4 (all at ~201 s) | 200.9 s | 10 / 17 |
+| + TRADER_EXIT_BY=180 | **80/80** (p < 0.001) | 3 | **159.2 s** | 10 / 17 |
+
+- **Proposal (planner's call):** put `TRADER_EXIT_BY=180` on the Friday Trader line (same prefix pattern as TRADER_BLOCKED_CLOSE).
+  - In this sim the 4th beep comes at ~181 s, so the 4th post can never be finished by 180 s; the choice is 3 trades + exit vs no finish.
+  - If the referee clock starts later than our GO, lower the value.
+
+**(2) Time budget of the Friday-line heat** (same run, mean s per heat; median heat 200.9 s):
+
+| State | Mean s | Share |
+|---|---|---|
+| drive to prestage | 73.4 | 36 % |
+| departure (turn, pull, align, stops) | 37.0 | 18 % |
+| wait_post (rival at our first post at ~14 s, ~21 s wait) | 24.8 | 12 % |
+| stage stop + dock creep | 22.8 | 11 % |
+| prestage -> staging (0.5 m/s cap) | 18.1 | 9 % |
+| undock | 17.1 | 9 % |
+| exit drive | 5.9 | 3 % |
+| beep | 2.1 | 1 % |
+| yield | 0.3 | 0 % |
+
+- The big buckets are already ruled out: speed (R1, 1.5 m/s), slow-move floor (R1: faster departure / creep adds struck runs), shorter wait (12-09 20:15 and 12-10 07:35: loses trades, loops).
+- Follower recovery bench (planner 09:40) is running first (simq 1210-093831); the cut bench follows.
+
+## 2026-12-10 10:50 - J40b crab hardware PASS; open items from it (laptop planner)
+- J40b (Pi b067093, merged a79b134; johnny/test_logs/2026-12-10_j40b_crab/README.md): heading hold works on grass: best runs CR9 right -1.1 deg, CL6 left +2.7 deg (pass < 8 deg). base_node defaults now per-direction (rear scale R 0.82 / L 0.93, staged entry/exit, kp 3 / max 1.2). J40c not needed.
+- **robot_geometry steering lock 15.84 -> 17.42 deg is a LINEAR GUESS (440/400 us), not measured**; it changes the min turn radius every planner/sim uses (0.397 -> 0.359 m). Planner: keep it only if a turning-circle measurement today confirms it (NEXT_TESTS step 1b, 5 min, tape the circle at full lock both ways); otherwise revert to 15.84 for planning.
+- Servo signal moved 3.3 V -> 5 V logic after J40b: re-check servo behaviour (stutter) in the first drive today.
+- The commit says 3 config-coupled unit tests fail until pinned: reginald to pin them.
+- Crab dodge return to path (Johnny 10:45): today it uses LiDAR tracks only (~250 deg view keeps the rival beside/behind us), not the rear camera. The rear camera could confirm "clear to return" once J41 shows the rear detector works; not needed for the gate.
+
+
+## 2026-12-10 11:20 - Rear guard: the creep is dropped, no reverse toward a robot behind (Claude Code desktop, planner rule)
+- TRADER_REAR_MIN_GAP_M 0.30 still touched the robot that never leaves in 19/20 heats (simq 1210-094302), the same as 0.15. Cause: the 0.08 m/s creep is floored to 0.216 m/s on grass, and the 2 Hz camera's gap can be up to 0.5 s old.
+- So, per the planner's rule (stuck costs a heat, a touch is a DQ): the guard holds while a robot is within 0.6 m behind and never reverses toward it. A hold ends only after 1.2 s of clear rear.
+- TRADER_REAR_HOLD_S (any value > 0) switches it on; default off. TRADER_REAR_MIN_GAP_M is gone.
+- Cross case (v2 bench): 0/20 touching vs 20/20 off, +3 s. Traffic: no change. On the Friday line only if J41 shows the rear detector working on the Pi.
+## 2026-12-10 12:50 - Exit-by no-finish fix (5261dd2), follower recoveries stay off, time-budget cuts (Claude Code desktop)
+**Exit by 3:00 is on the Friday Trader line** (planner 10:00; johnny/dev 54ab74b): the card's 'Exit by 3:00' setting is on by default; the runbook, FRIDAY_CARD T3 and the kill switch match it.
+
+**No-finish fix (johnny/dev 5261dd2): the car must run >= 5261dd2 with TRADER_EXIT_BY=180.**
+- Bug: the exit decision could fire at a post's opening while the car faced in. EXIT aims at the boundary behind it, the forward-only follower drove into the post walls, and the reflex held it.
+  - trader2d fri_real + TRADER_PRESTAGE=1.5, seed 12: decided at post_1 staging at 146.6 s, parked 300 s, timeout. blocked_detour frees it at 208 s; backup does not.
+- Fix: decide only while > 2.5 m from the next opening (EXIT_BY_COMMIT_M). Inside that, the trade is finished and the exit follows the departure, which turns away from the post.
+  - Seed 12 now exits at 179.2 s with 3 trades (prestage 1.5), or 148.6 s with 2 trades (prestage 2.0).
+  - New test; 125 Trader tests pass. test_trader_departure steering-bound test fails on cd1f80a without this change.
+
+**Follower recoveries (planner 09:40): keep blocked_detour / blocked_backup OFF.**
+- Setup: simq 1210-093831; fri_real (df6da15 realism) + wait_clear 3.0 + close-early, traffic s0-39 + s100-139, blocks not told to the Trader. Data: johnny/test_logs/2026-12-10_follower_recovery/, sim/event3 3e4e1f3.
+
+| Layout | Arm | 4 trades + exit | Timeouts | Runs with a stall > 15 s (not WAIT_POST) | Routed / struck runs |
+|---|---|---|---|---|---|
+| proposal | line | 80/80 | 0 | 0 | 18 / 40 |
+| proposal | detour 2.0 | 79/80 | 0 | 1 (s129, 47.6 s) | 20 / 40 |
+| proposal | backup 3.0 | 80/80 | 0 | 0 | 18 / 40 |
+| proposal@in2 | line | 79/80 | 1 | 1 (s7, 0 trades, same in every arm) | 15 / 44 |
+| proposal@in2 | detour 2.0 | 77/80 | 3 | 3 | 16 / 43 |
+| proposal@in2 | backup 3.0 | 78/80 | 2 | 1 | 14 / 43 |
+
+- Neither recovery cuts stalls; detour adds them. 4 trades by 180 s: 1/80 in every arm (median heat 214 s with realism).
+
+**Time-budget cuts (planner 09:00 (2); simq 1210-094456, fri_real + exit180, 80 seeds; johnny/test_logs/2026-12-10_heat_budget/summary_cuts.txt):**
+- exit180: 80/80 exit by 180 s, median 164.3 s.
+  - Trades at exit: 53 heats x3, 24 x2, 3 x1.
+  - With realism, waits are longer: wait_post mean 34.5 s, 41.7 s in the 1-2-trade heats.
+- The rest of the budget sits in levers already rejected: speed (R1, 1.5 m/s), slow-move floor (R1), wait length (12-09, 12-10). Driving already averages 0.84-0.96 m/s at the 1.0 cap; the only slow band is the 0.5 m/s run-in from prestage (~4.4 s per leg).
+- Two no-speed cuts tested:
+  - **TRADER_EXIT_DEPART** (patch only, not landed): decide the exit at UNDOCK_STOP so the last departure turns toward the exit. -0.9 s, identical contacts. Too small to add.
+  - **TRADER_PRESTAGE=1.5** (env already in the code): -0.7 s; struck runs 41 -> 23 (24 seeds better / 6 worse, p ~0.001); routed 18 -> 11; 1 timeout = the seed-12 bug above.
+    - Paired rerun on 5261dd2 is running (simq 1210-124532). Planner bar: struck ~40 % down with 0 timeouts -> propose it for the Friday line.
+
+## 2026-12-10 13:30 - TRADER_PRESTAGE=1.5 rerun on the exit_by fix: NOT proposed; the fix itself helps the Friday line (Claude Code desktop)
+simq 1210-124532; johnny/dev 5261dd2; fri_real + wait_clear 3.0 + close-early + TRADER_EXIT_BY=180, traffic, s0-39 + s100-139, paired. Data: johnny/test_logs/2026-12-10_heat_budget/summary_pre15fix.txt.
+
+| Arm | Exit by 180 s | Trades at exit (x3 / x2 / x1) | Latest exit | Median exit | Routed / struck runs |
+|---|---|---|---|---|---|
+| Friday line (prestage 2.0) | 80/80 | 64 / 13 / 3 | 173.7 s | 165.1 s | 9 / 21 |
+| + TRADER_PRESTAGE=1.5 | 79/80 | 66 / 11 / 2 | **183.9 s** (s4) | 164.4 s | 7 / 14 |
+
+- Struck runs -33 % (9 seeds better / 2 worse, p 0.065): below the ~40 % bar and not significant.
+- One heat exits after 3:00 (s4 at 183.9 s), and three more at 179-179.4 s. With the shorter run-in the car reaches the 2.5 m commit zone with less slack.
+- **Keep prestage 2.0 on the Friday line.**
+- The fix 5261dd2 itself helped the Friday line vs the 10:20 run of the same arm (pre-fix): struck runs 41 -> 21, 3-trade exits 53 -> 64.
+  - Most likely because a trade near its post is no longer dropped.
+  - Same seeds and mode; code differs only by the fix plus johnny/dev moving from a91eba7 to cd1f80a.
+
+## 2026-12-10 11:40 - robot_geometry steering lock back to 15.84 (planner option a; Claude Code desktop)
+- `steering_lock_angle_deg` 17.42 -> 15.84; travel stays 440 us. The departure policy derives the undock reverse from the lock: at 17.42 it shortens to 0.75 m, and if the real lock is 15.84 the post-arm margin drops to 1.2 cm (5 cm needed). Back at 15.84: 0.80 m undock and a 5.9 cm worst clearance, and test_trader_departure is green.
+- **17.42 returns only if Johnny's turning-circle measurement today confirms it.**
+- Crab: /drive/status crab_lock_deg is now per side from the lock and the J40b rear scales: 14.5 / 15.3 deg at 15.84 (15.9 / 16.9 at 17.42). The dodge and the event_node cap take the smaller, which is conservative.
+- **Pi: git pull before the 13:00 heats.**
+
+## 2026-12-10 14:20 - exit_by uses the car's own trade time (johnny/dev 10a377e) (Claude Code desktop)
+- **Problem.** James's CoppeliaSim E4N run of the Friday line (james/trader-sim aebadc5, 10 heats) has a trade cycle of 25.5-26 s (STAGE_STOP -> DEPART_COMPLETE). exit_by assumed 18 s.
+  - Heat 02 took its 3rd post and crossed the boundary at 180.4 s: no finish (DONE <= 180 was 8/10).
+  - h01 (stuck in EXIT) was the 5261dd2 bug; his branch did not have that fix yet. His TASKS row now says to merge johnny/dev >= 10a377e.
+- **Fix (planner 13:35).** The Trader times its own cycles this heat and uses max(18 s, their mean), capped at 40 s. Before the first cycle ends it uses 26 s. Unit test updated; 125 Trader tests pass.
+- **trader2d paired check.** simq 1210-133042; johnny/dev 25b7d75 with vs without the fix; fri_real + wait_clear + close-early + EXIT_BY 180; 80 seeds. Output: johnny/test_logs/2026-12-10_heat_budget/*_cyclepair_*, sim/event3 658fb29.
+  - Exit by 180 s: 78/80 -> **80/80**.
+  - Latest exit: 185.3 -> 173.9 s.
+  - Routed / struck runs: 18 / 41 in both arms; 0 timeouts in both.
+  - Cost: 11 seeds do one trade fewer (trades 218 -> 207).
+  - Worst case, s7: after a 75 s wait it exits at 142.8 s with 0 trades; without the fix, 1 trade and exit at 166 s. That is the 26 s prior against trader2d's ~19.5 s cycle.

@@ -41,8 +41,11 @@ class LaneFilter:
     estimate instead of being rejected, and a re-lock can never jump to the next lane (native sim: 4 re-locks
     landed exactly one lane off). The heading measurement is the same for every lane, so it needs no unwrap."""
 
-    def __init__(self, sigma_crab=.03, gyro_drift_rad_s=math.radians(.5) / 60, gate_chi2=11.8, reacquire_n=5,
-                 reacquire_window_s=1., reacquire_spread_m=.10, lane_width_m=LANE_WIDTH_M):
+    # 2026-12-10 J32 daylight (race_20261210_151034): after a 2 s front dropout the filter was so sure (sigma_y
+    # 0.02-0.05 m) that it rejected 110+ frames from BOTH cameras (car really 0.3-0.5 m left) and never re-locked
+    # (spread 0.10 m too tight for real frames). Process noise now matches the FW10 gyro-only IMU and the ramp.
+    def __init__(self, sigma_crab=.08, gyro_drift_rad_s=math.radians(.3), gate_chi2=11.8, reacquire_n=5,
+                 reacquire_window_s=1.5, reacquire_spread_m=.25, lane_width_m=LANE_WIDTH_M):
         self.lane_width = lane_width_m
         self.sigma_crab, self.gyro_drift = sigma_crab, gyro_drift_rad_s
         self.gate, self.reacquire_n = gate_chi2, reacquire_n

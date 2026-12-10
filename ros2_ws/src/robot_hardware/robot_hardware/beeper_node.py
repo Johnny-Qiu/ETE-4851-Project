@@ -3,7 +3,7 @@
 Listens to /simulation/beep (std_msgs/String JSON {"duration_s": d}, published by event_runner) and /beep
 (std_msgs/Float32, seconds) for manual tests:  ros2 topic pub --once /beep std_msgs/msg/Float32 "{data: 0.5}"
 Drives the pin with libgpiod's `gpioset` (installed on the Pi; user swerve may use /dev/gpiochip0 via dialout):
-`gpioset -c gpiochip0 -t <ms>ms,0 GPIO17=1` = on for d, then off and held off. Wiring (J11): Pi GPIO -> transistor or
+`gpioset -c gpiochip0 -t <ms>ms,0 GPIO26=1` = on for d, then off and held off. Wiring (J11): Pi GPIO -> transistor or
 logic-level MOSFET -> buzzer (a Pi pin cannot power most buzzers), 10 k pull-down on the gate/base so the buzzer is
 silent while the Pi boots. Parameters: chip, line, active_high, max_duration_s, dry_run (log only).
 """
@@ -21,7 +21,7 @@ from .beeper import beep_command, idle_command
 class Beeper(Node):
     def __init__(self):
         super().__init__('beeper')
-        for k, v in (('chip', 'gpiochip0'), ('line', 'GPIO17'), ('active_high', True), ('max_duration_s', 5.0),
+        for k, v in (('chip', 'gpiochip0'), ('line', 'GPIO26'), ('active_high', True), ('max_duration_s', 5.0),
                      ('dry_run', False)):
             self.declare_parameter(k, v)
         g = lambda k: self.get_parameter(k).value  # noqa: E731
