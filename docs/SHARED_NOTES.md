@@ -3133,3 +3133,56 @@ Pure evidence, no code change. simq jobs `ev_fresh_s19` / `hu_fresh_s19` (owner 
 - **Levers still open for this loss class, not built:**
   - leave on a steady close-in from 12 m;
   - a hide yaw tangential to the boundary.
+
+## 2026-12-09 18:10 — E4N native traffic failures classified; base_node reflex added to the sim harness (Claude Code, desktop)
+
+**Data:**
+- origin/james/trader-sim 27fc311:
+  - `johnny/test_logs/2026-12-09_e4n_traffic_s20261201_n4` (0/4);
+  - `johnny/test_logs/2026-12-09_e4n_traffic_s20261202_n4` (2/4).
+- The traces (trace.json) are only on James's desktop, so I worked from result.json: our final_pose at the referee's
+  end time against each scripted trader's keyframes. A contact ends the match, so final_pose is ~0.7 s after the
+  first contact.
+- Tool: `who_hit_final.py` on claude/e4n-creep, in the s20261202 folder. For s20261201, James's who_hit.py (with
+  trace) says the same.
+
+| Run | Outcome | Partner at the end (ahead / side, m; its speed) | Class |
+|---|---|---|---|
+| s01 r1 | prestage, 2 steps, 12.9 s | rival, rear-ended on the shared first leg (James: 0.2-0.6 m ahead, same heading, 0.81 vs our ~1.0 m/s) | **(a)** |
+| s01 r2 | prestage, 41 steps, 5.8 s | rival +0.24 ahead / -0.19 side, same heading, 0.81 m/s | **(a)** |
+| s01 r4 | prestage, 33 steps, 11.3 s | rival alongside (+0.01 / +0.27), converging at 0.70 m/s, heading -62° vs ours | (a)/(c): side-by-side; the front corridor (±0.17 m) sees it late or not at all |
+| s01 r3 | YIELD (UNDOCK), 41 steps, 128.6 s | counter 0.33 m BEHIND us, docking at 0.12 m/s; we are stopped, yielding | **(c)**: the scripted counter never reacts |
+| s02 r2 | YIELD (UNDOCK), 7 steps, 131.2 s | counter 0.33 m BEHIND us at 0.12 m/s; same as s01 r3 | **(c)** |
+| s02 r3 | prestage, 1 step, 2.4 s | rival started 1.5 m away ON our first leg (-1.06, 1.06); we overtake it at 1.0 vs 0.59 m/s and clip it (-0.22 / -0.38 at the end) | **(a)**, borderline: a 0.38 m centre offset is at the corridor edge |
+
+- **Main cause: (a)**, the sim has no base_node reflex. 3 clear + 1 partial of 6.
+  - The car's `robot_hardware.safety.SafetyReflex` stops forward motion for anything in a ±0.17 m corridor ahead of
+    the bumper (J7 stopping table + 0.25 s latency + 0.10 m margin; creep 0.10 m/s down to 0.02 m).
+  - It would have braked for a slower robot ahead on the first leg.
+- **(c) twice:** the scripted counter drives into us from behind while we yield beside the post. The reflex is
+  front-only and cannot help.
+  - A real counter robot would have its own sensors.
+  - Possible (b) follow-up, not a fix now: we yield in the post's approach lane, where an incoming docker must pass.
+- **No trader.py change** (b is not the main cause; logic freeze Thu 20:00).
+
+**Done (branch `claude/e4n-creep` off james/trader-sim, c46a971 + 6346644, pushed; NOT run in CoppeliaSim here):**
+- `bridge.py`:
+  - params `safety_reflex` (default false) and `safety_creep_mps`.
+  - Uses the same SafetyReflex class and laser-frame mount as base_node.
+  - Clips vx each tick from the published /scan (reverse cap 0.4, stale scan = no forward motion).
+  - /drive/status gets `safety_stop` / `clear_ahead`, as on the car.
+- Launch and harness options:
+  - `sim.launch.py` launch args;
+  - `event_match.py --base-safety-creep MPS` (omitted = off, unchanged; result.json `base_safety`);
+  - `trader_traffic.py` **on by default at 0.10** (`--no-base-safety` = the old runs);
+  - `event4_trader_job.sh` also builds robot_hardware.
+- Tests: `test_bridge_reflex.py` (4) checks the mount against base_node's rule, creep passes at dock speed, fast
+  requests stop, the reverse cap and stale scans. The build-only dry run of trader_traffic matches.
+- **Gap left:** `sim_game_inputs` still sends `blocked_for = 0`. On the car, game_core turns reflex stops into
+  blocked_for, and the Trader skips a post after 5 s. So sim deadlocks behind a stopped robot can run longer than on
+  the car.
+
+**Next (James, TASKS Open row):**
+- Merge `origin/claude/e4n-creep` into james/trader-sim, rebuild with event4_trader_job.sh, then re-run traffic
+  seeds 20261201 and 20261202 with n=4.
+- Expect the rear-end class to go and the counter-from-behind class to stay.
