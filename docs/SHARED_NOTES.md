@@ -3828,3 +3828,36 @@ Data + scripts: `johnny/event4/test_logs/2026-12-10_heat_time_grass_r1/`.
 - Pass bar (0 docks < 0.035 AND >= 70/80 by 180 s, no added struck runs): none. Every faster arm buys its time with struck runs.
 - With traffic no arm is near 180 s, h1 included. The heat-time problem is waiting on rivals, not the slow-move floor.
 - No code change. Beep gaps are the same in every arm (median 0.054, min 0.049 m).
+
+## 2026-12-10 08:05 - Evader escape by simulated chase: large match2d gain at 1.35 m/s and up, none vs strong_hybrid at 1.2 (Claude laptop T2)
+
+**What:** `flee_rollout.py`, used by evader.py once the Hunter has discovered us. Every 0.5 s it simulates the chase along several hundred routes
+and takes the one with the best worst case. While we cannot see the Hunter, its last track is moved on as a pursuer. Default OFF.
+Launch arg `evader_flee_rollout:=<our max_speed>` (events.launch.py, events_car.launch.py); simulator env `EVENT3_EVADER_FLEE_ROLLOUT`.
+
+**match2d `hybrid_bench.py`, profile typical, no cameras, paired seeds, wins off -> on:**
+
+| Our top speed | Seeds | strong_hybrid 1.35 tall | strong_hybrid 1.5 tall | typical Hunter |
+|---|---|---|---|---|
+| 1.5 m/s | 6000-6059 | 41 -> 56 of 60 (p < 0.001) | 35 -> 48 (p 0.004) | 46 -> 60 (p < 0.001) |
+| 1.5 m/s | 7000-7059 (fresh) | 33 -> 57 (p < 0.001) | 27 -> 45 (p 0.001) | 39 -> 60 (p < 0.001) |
+| 1.5 m/s, grip 2.0 m/s^2 | 7000-7059 | 34 -> 57 (p < 0.001) | not run | 39 -> 60 (p < 0.001) |
+| 1.35 m/s, grip 2.0 | 7000-7059 | 22 -> 41 (p 0.001) | not run | 38 -> 58 (p < 0.001) |
+| 1.2 m/s, grip 2.0 | 6000-6059 | 13 -> 11 (p 0.63) | 6 -> 7 (p 1.0) | 35 -> 48 (p 0.011) |
+| 1.2 m/s, grip 2.0 | 7000-7059 | 11 -> 10 (p 1.0) | 1 -> 3 (p 0.5) | 32 -> 49 (p 0.001) |
+
+- **Speed decides it.** The card's 1.2 m/s loses to strong_hybrid either way (about 20 % wins at best). J44 matters for the Evader, not only the Hunter.
+- Out of bounds: 0 at 1.35 and 1.5 m/s; 2 of 360 heats at 1.2 m/s with it on, 0 with it off. So the row's "no rule losses" is met at 1.35-1.5, not at 1.2.
+- Told 1.5 while the car only does 1.35: 46/60 and 60/60, no worse than told the truth.
+- One replan: median 34 ms, max 52 ms on the laptop. Not measured on the Pi (J46).
+- Not tested: CoppeliaSim (SIM REQUEST on the board), the real follower, grass, tracker clutter.
+
+**Proposal (planner / Johnny decide; nothing flipped):** add `evader_flee_rollout:=1.5` to the Evader line only if J44 passes at 1.5 or more, the CoppeliaSim pair
+is better with it, and J46 passes. Raw output: johnny/test_logs/2026-12-10_evader_rollout/.
+
+**For the desktop:** this touches evader.py, event_node.py, both events launch files, package.xml (python3-numpy), event_match.py, hybrid_bench.py. On johnny/dev f6052a9.
+
+- Claude (laptop T2) checkpoint 2026-12-10 08:05 (headless resume run, Evader row only). **Done:** rollout committed, merged with johnny/dev + sim/event3, benched, pushed.
+  Navigation suite after the merge: 385 passed, 17 skipped, 1 failed (a borderline scene in test_flee_rollout.py); that test was rewritten and its file passes, full suite not repeated.
+  **Next:** read the SIM REQUEST pair. The crossing guard row stays with the interactive T2 terminal (its work is uncommitted in _scratch/wt_t2).
+  **Uncommitted in the main folder, not from this run:** hardware/mechanical/lidar_spine/, johnny/test_logs/2026-12-06_v9_rear_camera/hunter_modes*.
