@@ -1,6 +1,7 @@
 """Optional grass actuation and LiDAR reflex for native Trader matches."""
 import json
 import math
+import os
 from pathlib import Path
 import sys
 
@@ -17,7 +18,11 @@ class Event4Base:
         config = root / 'johnny/config'
         geometry = load_geometry(config / 'robot_geometry.json')
         self.model = DriveModel(geometry, json.loads((config / 'drive_setup.json').read_text()), 'grass')
-        self.floor_mps = self.model.speed_for(self.model.min_throttle) if throttle_floor else None
+        # Floor speed = what the car moves at on its minimum grass throttle. Default: the drive table at min_throttle
+        # (0.30 m/s for min_moving_throttle_grass 0.21; 0.216 m/s at 0.15). E4N_FLOOR_MPS overrides it, e.g. 0.15 =
+        # J35's measured ~0.15 m/s on grass at 20.8 % (2026-12-10 overnight).
+        override = os.environ.get('E4N_FLOOR_MPS', '').strip()
+        self.floor_mps = (float(override) if override else self.model.speed_for(self.model.min_throttle)) if throttle_floor else None
         self.period_s = 1 / geometry['command_rate_hz']
         mount = load_mount(config / 'lidar_mount.json', Path.home() / 'robot_nav_calibration.json')
         self.scan_frame = mount['frame']

@@ -265,7 +265,8 @@ def main():
     result['source_revision']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     sources=['simulation/coppeliasim/runtime/event_match.py','simulation/coppeliasim/lua/opponent.lua','simulation/coppeliasim/lua/trader_opponent.lua']
     if scenario['role'] == 'trader':
-        result['e4n_base'] = dict(throttle_floor=throttle_floor, safety_reflex=safety_reflex)
+        result['e4n_base'] = dict(throttle_floor=throttle_floor, safety_reflex=safety_reflex, floor_mps=event4_base.floor_mps,
+                                  floor_override=os.environ.get('E4N_FLOOR_MPS') or None)
     if event4_base is not None:
         sources += ['simulation/coppeliasim/runtime/event4_base.py', 'simulation/coppeliasim/runtime/event4_bridge.launch.py',
                     'ros2_ws/src/robot_hardware/robot_hardware/drive_model.py',
