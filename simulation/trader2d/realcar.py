@@ -66,6 +66,7 @@ class RealCarConfig:
     crab_drift_deg_per_4m: tuple | None = None   # J40 (James): open-loop crab does not hold heading, 3.5-44 deg drift; each
                                     # crab episode gets a random-sign rate in this range (deg per 4 m of travel); the planner's
                                     # own heading hold (and base_node's coming closed-loop hold) fights it
+    crab_hold: tuple | None = None  # base_node crab_hold (0d6a6ad): IMU P-hold on the heading during a crab, (kp 1/s, cap rad/s) = (2., .6)
     pass_planner: dict | None = None  # robot_navigation.pass_planner.PassConfig overrides; None = off (the car today)
     cmd_delay_steps: int = 2        # 2 x 40 ms command path (event_node -> base node -> MCU)
     odo_scale: float = 1.03         # wheel odometry reads 3 % long (grass slip)
@@ -163,7 +164,7 @@ class FollowerNav:
             elif self._may_pass(pose) or active:
                 rivals = self._rivals(pose, self.run.others)
                 plan = pp.step(t, pose, self.goal, out_v, rivals, self.pass_boxes,
-                               [tuple(p['opening']) for p in POSTS])
+                               [tuple(p['opening'][:2]) for p in POSTS] + [tuple(p['staging'][:2]) for p in POSTS])
                 if plan is not None:
                     pv, pk, pvy, _mode = plan
                     out_v, k = min(pv, speed_limit or pv), pk
@@ -199,7 +200,7 @@ class RealCarRun(TraderRun):
         self.k_act = 0.
         self.max_pose_err = 0.
         self.cmd_vy = self.vy_act = self.lat_step = self.crab_s = 0.
-        self._crabbing, self._drift_rate = False, 0.
+        self._crabbing, self._drift_rate, self._hold_ref = False, 0., 0.
         self.dock_pose_err = []     # |belief - truth| at each BEEP start
         self.fits = 0
         if r.nav == 'follower':
@@ -313,6 +314,11 @@ class RealCarRun(TraderRun):
         on = abs(self.lat_step) > .03 * self.cfg.dt          # a real sidestep, not the residue of the steering lag
         if self.lat_step:
             x, y, th = self.car.pose
+            if on and r.crab_hold:
+                if not self._crabbing:
+                    self._hold_ref = th
+                kp, cap = r.crab_hold
+                th += max(-cap, min(cap, kp * wrap(self._hold_ref - th))) * self.cfg.dt
             if on and r.crab_drift_deg_per_4m:
                 if not self._crabbing:
                     lo, hi = r.crab_drift_deg_per_4m
@@ -415,6 +421,10 @@ MODES['fri'] = MODES['car_creep_turn02']
 for _n, _modes in (('all', ('opp', 'crab', 'front')), ('opp', ('opp',)), ('front', ('front',)), ('crab', ('crab',))):
     MODES['fri_pass_' + _n] = replace(MODES['fri'], pass_planner=dict(modes=_modes))
 MODES['fri_pass_all_drift'] = replace(MODES['fri_pass_all'], crab_drift_deg_per_4m=(5., 20.))
+_V5 = dict(modes=('crab',), strict_trigger=True, min_start_t=20., hold_in_base=True, no_go_post_m=3.5, open_ground_m=.35, end_clear_m=.25)
+MODES['fri_pass_v5'] = replace(MODES['fri'], crab_hold=(2., .6), pass_planner=dict(_V5))
+MODES['fri_pass_v5_drift'] = replace(MODES['fri_pass_v5'], crab_drift_deg_per_4m=(5., 20.))
+MODES['fri_pass_v5_drift_nohold'] = replace(MODES['fri_pass_v5_drift'], crab_hold=None)
 MODES['fri_pass_fixed'] = replace(MODES['fri'], pass_planner=dict(fixed_offset_m=.8))
 MODES['fri_detour'] = replace(MODES['fri'], follower={'blocked_detour_s': 2.0})
 MODES['fri_backup'] = replace(MODES['fri'], follower={'blocked_backup_s': 3.0})

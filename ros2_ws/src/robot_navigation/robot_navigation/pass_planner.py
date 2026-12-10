@@ -58,6 +58,12 @@ class PassConfig:
     return_sweep_s: float = 1.2      # the return crab must be clear of predicted rivals for this long
     veto_hold_s: float = 0.4         # a rollout veto must persist this long before the pass is abandoned (tracker flicker)
     min_start_gap_m: float = 1.2     # never start a pass with a rival this close (start-area scrums)
+    strict_trigger: bool = False     # v5 (Johnny 2026-12-09): ONLY (1) a slower robot ahead going the same way, (2) an oncoming one
+    min_start_t: float = 0.0         # v5: never before this match time (20 s)
+    corridor_half_m: float = 0.8     # v5: 'in the path corridor' = lateral offset from our path line below this
+    closing_margin_mps: float = 0.15 # v5: same-direction case needs our speed > its speed + this
+    ttc_s: float = 4.0               # v5: oncoming case needs time to contact below this
+    hold_in_base: bool = False       # v5: the base_node crab_hold keeps the heading, so the planner sends wz = 0 while crabbing
     latch_s: float = 5.0             # disabled this long after a reflex stop / no progress while passing
     kp_lat: float = 2.0              # lateral offset controller (1/s)
     kp_head: float = 1.5             # heading hold while crabbing (1/s)
@@ -122,6 +128,33 @@ class PassPlanner:
                 px, py = rv['x'] + rv['vx'] * t, rv['y'] + rv['vy'] * t
                 if _seg_dist(px, py, pose[0], pose[1], ex, ey) < cfg.trigger_m * 0.5 + rv['width'] / 2 + cfg.car_width / 2:
                     return True
+        return False
+
+    def _strict_case(self, pose, goal, speed, rivals):
+        """v5 trigger: a rival ahead inside the path corridor that is (1) going the same way and slower than us by more
+        than closing_margin_mps, or (2) oncoming with a time to contact under ttc_s. Stationary robots are neither."""
+        cfg = self.cfg
+        d = math.hypot(goal[0] - pose[0], goal[1] - pose[1])
+        if d < 1e-6:
+            return False
+        u = ((goal[0] - pose[0]) / d, (goal[1] - pose[1]) / d)
+        v = max(speed, 0.3)
+        for rv in rivals:
+            dx, dy = rv['x'] - pose[0], rv['y'] - pose[1]
+            s_r, e_r = dx * u[0] + dy * u[1], -dx * u[1] + dy * u[0]
+            va = rv['vx'] * u[0] + rv['vy'] * u[1]
+            vl = -rv['vx'] * u[1] + rv['vy'] * u[0]
+            gap = s_r - rv['length'] / 2 - cfg.car_length / 2
+            if gap <= 0 or s_r > cfg.path_reach_m + 2.0:
+                continue
+            # lateral position when we reach it, so a crossing robot far to the side does not count
+            t_c = gap / max(0.2, v - va)
+            if abs(e_r + vl * min(t_c, cfg.ttc_s)) > cfg.corridor_half_m:
+                continue
+            if va > 0.05 and v > va + cfg.closing_margin_mps:
+                return True                                  # (1) slower, same direction
+            if va < -0.05 and t_c < cfg.ttc_s:
+                return True                                  # (2) oncoming
         return False
 
     def actions(self):
@@ -215,7 +248,10 @@ class PassPlanner:
         if self.state == 'IDLE':
             if any(math.hypot(px - x, py - y) < cfg.no_go_post_m for px, py in posts_xy):
                 return None
-            if not self.conflict(pose, goal, rivals):
+            if cfg.strict_trigger:
+                if t < cfg.min_start_t or not self._strict_case(pose, goal, speed, rivals):
+                    return None
+            elif not self.conflict(pose, goal, rivals):
                 return None
             if any(math.hypot(rv['x'] - x, rv['y'] - y) < cfg.min_start_gap_m for rv in rivals):
                 return None
@@ -302,6 +338,8 @@ class PassPlanner:
         if self.mode == 'crab':
             vy = max(-lim, min(lim, cfg.kp_lat * err))
             dh = math.atan2(math.sin(th - path_yaw), math.cos(th - path_yaw))
+            if cfg.hold_in_base:
+                return v, 0.0, vy, 'crab'
             return v, max(-1 / cfg.min_radius_m, min(1 / cfg.min_radius_m, -cfg.kp_head * dh / max(v, 0.3))), vy, 'crab'
         # arcs: pure pursuit to a point 1.5 m ahead on the offset line
         la = 1.5
