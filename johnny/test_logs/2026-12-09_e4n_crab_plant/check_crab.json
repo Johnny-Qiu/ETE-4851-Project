@@ -1,0 +1,69 @@
+{
+  "passed": true,
+  "runs": [
+    {
+      "crab": true,
+      "vy_cmd": 0.15,
+      "forward_m": 1.457,
+      "lateral_m": 0.364,
+      "ratio": 0.25,
+      "heading_change_deg": -0.01,
+      "status": "crab 4ws",
+      "steer_deg": {
+        "front_left_steer": 14.04,
+        "front_right_steer": 14.04,
+        "rear_left_steer": 14.04,
+        "rear_right_steer": 14.04
+      },
+      "checks": {
+        "moves": true,
+        "heading_constant": true,
+        "ratio": true,
+        "side": true
+      },
+      "passed": true
+    },
+    {
+      "crab": true,
+      "vy_cmd": -0.15,
+      "forward_m": 1.458,
+      "lateral_m": -0.364,
+      "ratio": -0.25,
+      "heading_change_deg": 0.01,
+      "status": "crab 4ws",
+      "steer_deg": {
+        "front_left_steer": -14.04,
+        "front_right_steer": -14.04,
+        "rear_left_steer": -14.04,
+        "rear_right_steer": -14.04
+      },
+      "checks": {
+        "moves": true,
+        "heading_constant": true,
+        "ratio": true,
+        "side": true
+      },
+      "passed": true
+    },
+    {
+      "crab": false,
+      "vy_cmd": 0.15,
+      "forward_m": -0.0,
+      "lateral_m": 0.0,
+      "ratio": null,
+      "heading_change_deg": 0.0,
+      "status": "crab disabled",
+      "steer_deg": {
+        "front_left_steer": 0.0,
+        "front_right_steer": 0.0,
+        "rear_left_steer": 0.0,
+        "rear_right_steer": -0.0
+      },
+      "checks": {
+        "rejected": true,
+        "status": true
+      },
+      "passed": true
+    }
+  ]
+}
