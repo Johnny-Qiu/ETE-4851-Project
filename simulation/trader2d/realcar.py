@@ -39,10 +39,12 @@ import trader2d  # noqa: E402
 from trader2d import POSTS, SIZE, TraderConfig, TraderRun  # noqa: E402
 from robot_navigation.goal_follower import Follower, FollowerConfig, field_obstacles  # noqa: E402
 from robot_navigation.trader import PRESTAGE_HEADING_SIMPLE_RAD  # noqa: E402
+from robot_navigation.pass_planner import PassConfig, PassPlanner  # noqa: E402
 from robot_perception.post_fit import PostLocalizer, compose, invert, simulate_scan, wrap  # noqa: E402
 from robot_hardware.safety import SafetyReflex  # noqa: E402
 from robot_bringup.game_core import GameCore  # noqa: E402
 
+LOCK_TAN = math.tan(math.radians(15.84))   # robot_geometry.json steering_lock_angle_deg: 0.28 m sideways per metre
 GRASS_MIN_MPS = .216      # drive_model: speed_for(min_moving_throttle 0.15) on grass (0.5 -> 0.72 m/s, linear)
 
 
@@ -60,6 +62,8 @@ class RealCarConfig:
     min_speed: float = GRASS_MIN_MPS   # any request 0.05 .. min_speed becomes min_speed (open-loop 15 % throttle)
     stall_speed: float = 0.         # requests below this do not move the car at all (15 % stalls on grass?)
     steer_lag_s: float = .21        # first-order curvature lag (J6)
+    crab_gain: float = 1.0          # realised sideways travel per commanded vy (J40 will measure; 1 = the kinematic tan(lock))
+    pass_planner: dict | None = None  # robot_navigation.pass_planner.PassConfig overrides; None = off (the car today)
     cmd_delay_steps: int = 2        # 2 x 40 ms command path (event_node -> base node -> MCU)
     odo_scale: float = 1.03         # wheel odometry reads 3 % long (grass slip)
     yaw_scale: float = 1.02         # gyro scale error
@@ -91,6 +95,25 @@ class FollowerNav:
         self.path = []
         self.reverse_left = 0.
         self.ends = collections.Counter()
+        pc = run.real.pass_planner
+        self.pass_planner = PassPlanner(PassConfig(enabled=True, **pc)) if pc is not None else None
+        self.pass_boxes = list(obstacles)
+        self.passing_steps = 0
+
+    def _rivals(self, pose, others):
+        out = []
+        for o in others:
+            t = o[5]
+            if math.hypot(o[0] - pose[0], o[1] - pose[1]) < 6.:
+                out.append(dict(x=o[0], y=o[1], yaw=o[2], length=o[3], width=o[4], vx=t.vx, vy=t.vy))
+        return out
+
+    def _may_pass(self, pose):
+        """Never in a docking lane or within no_go_staging_m of the next staging point."""
+        st = self.run.next_staging()
+        if st is not None and math.hypot(st[0] - pose[0], st[1] - pose[1]) < self.pass_planner.cfg.no_go_staging_m:
+            return False
+        return all(trader2d.lane_gap(pose[:2], p, 1.5) >= .75 for p in POSTS)
 
     def set_goal(self, goal):
         self.goal = goal
@@ -106,6 +129,17 @@ class FollowerNav:
         if getattr(self.run, 'reflex', None) is not None:
             self.f.note_blocked(self.run.t, self.run.reflex.clear_distance if self.run.safety_stop else None)
         out_v, k, state = self.f.command(pose, v, speed_limit, self.run.t)
+        self.run.cmd_vy = 0.
+        pp = self.pass_planner
+        if pp is not None and state == 'DRIVING' and self.goal is not None and self._may_pass(pose):
+            rivals = self._rivals(pose, [o for o in self.run.others])
+            if rivals and pp.conflict(pose, self.goal, rivals):
+                plan = pp.plan(pose, self.goal, rivals, self.pass_boxes)
+                if plan is not None:
+                    pv, pk, pvy, _mode = plan
+                    out_v, k = min(pv, speed_limit or pv), pk
+                    self.run.cmd_vy = pvy * out_v / pv if pv else 0.
+                    self.passing_steps += 1
         if state == 'SUCCEEDED' or state.startswith('ABORTED'):
             if self.f.state != getattr(self, '_last', None):
                 self.ends[state.split(':')[0]] += 1
@@ -135,6 +169,7 @@ class RealCarRun(TraderRun):
         self.cmds = collections.deque([(0., 0.)] * r.cmd_delay_steps)
         self.k_act = 0.
         self.max_pose_err = 0.
+        self.cmd_vy = self.vy_act = self.lat_step = self.crab_s = 0.
         self.dock_pose_err = []     # |belief - truth| at each BEEP start
         self.fits = 0
         if r.nav == 'follower':
@@ -163,7 +198,8 @@ class RealCarRun(TraderRun):
         dyaw = car.w * dt * r.yaw_scale + math.radians(r.gyro_bias_dpm / 60.) * dt
         x, y, yaw = self.odom
         mid = yaw + dyaw / 2
-        self.odom = (x + ds * math.cos(mid), y + ds * math.sin(mid), wrap(yaw + dyaw))
+        lat = self.lat_step * r.odo_scale     # odometry sees the sideways travel (base_node crab path, johnny/dev e213684)
+        self.odom = (x + ds * math.cos(mid) - lat * math.sin(mid), y + ds * math.sin(mid) + lat * math.cos(mid), wrap(yaw + dyaw))
 
     def sense(self, pose):
         r = self.real
@@ -223,7 +259,7 @@ class RealCarRun(TraderRun):
             target_v, k = self.cmds.popleft()
             self.safety_stop = False
             if self.reflex is not None and target_v != 0:
-                limit = self.reflex.speed_limit(self.t, target_v)
+                limit = self.reflex.speed_limit(self.t, target_v, math.atan2(self.cmd_vy, target_v) if self.cmd_vy else 0.)
                 if abs(target_v) > limit:
                     self.safety_stop = target_v > 0 and limit < .05
                     if abs(target_v) >= .05:
@@ -239,7 +275,15 @@ class RealCarRun(TraderRun):
                 target_v = math.copysign(r.min_speed, target_v)
             self.k_act += (k - self.k_act) * min(1., self.cfg.dt / r.steer_lag_s)
             k = self.k_act
+            self.vy_act += (self.cmd_vy - self.vy_act) * min(1., self.cfg.dt / r.steer_lag_s)
         self.car.step(target_v, k, self.cfg.dt)
+        # crab: the car travels vy off its heading (|vy| <= v tan(lock)), heading unchanged by it
+        vy = max(-abs(self.car.v) * LOCK_TAN, min(abs(self.car.v) * LOCK_TAN, self.vy_act)) * r.crab_gain if r.plant else 0.
+        self.lat_step = vy * self.cfg.dt
+        if self.lat_step:
+            x, y, th = self.car.pose
+            self.car.pose = (x - self.lat_step * math.sin(th), y + self.lat_step * math.cos(th), th)
+            self.crab_s += self.cfg.dt
         self._odom_step()
 
     def blocked_for(self):
@@ -258,6 +302,7 @@ class RealCarRun(TraderRun):
 
     def step(self):
         before = self.state
+        self.cmd_vy = 0.
         ok = super().step()
         if (self.state or '').startswith('REORDER') and getattr(self, '_blocked_now', False):
             self.reorders_blocked += 1
@@ -287,7 +332,9 @@ class RealCarRun(TraderRun):
                  longest_stall=worst, safety_stop_s=round(self.safety_clip_s, 1),
                  safety_slow_s=round(self.safety_slow_s, 1), blocked_reorders=self.reorders_blocked,
                  reorders=sum(1 for _, st, _ in self.transitions if st == 'REORDER'),
-                 detours=getattr(getattr(self.nav, 'f', None), 'detours', 0))
+                 detours=getattr(getattr(self.nav, 'f', None), 'detours', 0),
+                 passing_steps=getattr(self.nav, 'passing_steps', 0), crab_s=round(self.crab_s, 1),
+                 pass_modes=dict(self.nav.pass_planner.mode_steps) if getattr(self.nav, 'pass_planner', None) else {})
         return s
 
 
@@ -324,12 +371,15 @@ MODES['car_creep_nav_odom_turn02'] = replace(MODES['car_creep_nav_odom'], loc=di
 # Friday Event 4 stack as launched (2026-12-09): car_creep_blk + the game_car.launch turn guard default 0.2 rad/s.
 # _detour / _backup = the follower's blocked recoveries (both default off on the car) on top of it.
 MODES['fri'] = MODES['car_creep_turn02']
+for _n, _modes in (('all', ('opp', 'crab', 'front')), ('opp', ('opp',)), ('front', ('front',)), ('crab', ('crab',))):
+    MODES['fri_pass_' + _n] = replace(MODES['fri'], pass_planner=dict(modes=_modes))
 MODES['fri_detour'] = replace(MODES['fri'], follower={'blocked_detour_s': 2.0})
 MODES['fri_backup'] = replace(MODES['fri'], follower={'blocked_backup_s': 3.0})
 
 
 def run_one(args):
-    seed, mode, blocks, traffic, told, blind = (*args, False, None, False)[:6]
+    seed, mode, blocks, traffic, told, blind = (*args, *(None, None, None, False, None, False)[len(args):])[:6]
+    traffic = bool(traffic)
     cfg = TraderConfig(seed=seed, blocks=blocks, traffic=traffic, told_blocks=told, tell_trader_blocks=not blind)
     run = TraderRun(cfg) if MODES[mode] is None else RealCarRun(cfg, MODES[mode])
     s = run.run()
