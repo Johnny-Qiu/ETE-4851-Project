@@ -41,6 +41,8 @@ sleep 2
 T1A="surface:=grass safety_creep_mps:=0.15"; [ "${E4_SAFETY:-on}" = off ] && T1A="surface:=grass safety:=false"
 SCAN=/scan_filtered; [ "${E4_FILTER:-on}" = off ] && SCAN=/scan
 CAMSEED=true; [ "${E4_CAMERA:-on}" = off ] && CAMSEED=false
+# Always pass decimals: 12-11 14:45 "0 0 90" -> start_x:=0 (INTEGER) crashed game_adapter (expects DOUBLE) -> no map frame.
+X=$(python3 -c "import sys; print(float(sys.argv[1]))" "$X"); Y=$(python3 -c "import sys; print(float(sys.argv[1]))" "$Y")
 T2A="camera_post_seed:=$CAMSEED start_x:=$X start_y:=$Y start_yaw:=$YAW post_localize:=${E4_LOCALIZE:-true} beeper_dry_run:=false tracker_scan_topic:=$SCAN tracker_post_margin:=0.6"
 T3E=""; [ "${E4_EXIT_BY:-180}" != off ] && T3E="TRADER_EXIT_BY=${E4_EXIT_BY:-180}"
 [ "${E4_STUCK_CLOSE:-0.1}" != off ] && T3E="$T3E TRADER_BLOCKED_CLOSE=${E4_STUCK_CLOSE:-0.1}"
