@@ -38,7 +38,7 @@ class PerceptionTimeout(unittest.TestCase):
         self.assertEqual(core.tick(Observation(now, (wx, wy, wyaw))).goal, at_staging(BY_ID[pid]))
 
     def test_first_timeout_backs_out_to_prestage(self):
-        core = TradingPost((0, 0), [BY_ID['post_4']])
+        core = TradingPost((0, 0), [BY_ID['post_4']], prestage_distance_m=2.0)  # prestage default off since 12-11
         d = self.dock_without_tags(core, 'post_4', 0.)
         self.assertEqual(d.state, 'PERCEPTION_TIMEOUT')
         self.assertEqual(d.velocity, (0., 0.))
@@ -58,7 +58,7 @@ class PerceptionTimeout(unittest.TestCase):
         self.assertIsNone(core.force_prestage)
 
     def test_second_timeout_moves_the_post_to_the_back(self):
-        core = TradingPost((0, 0), [BY_ID['post_1'], BY_ID['post_2']])
+        core = TradingPost((0, 0), [BY_ID['post_1'], BY_ID['post_2']], prestage_distance_m=2.0)
         first = core.order[0]
         self.dock_without_tags(core, first, 0.)
         self.via_prestage(core, first, 15.)
@@ -67,7 +67,7 @@ class PerceptionTimeout(unittest.TestCase):
         self.assertEqual(core.order[-1], first)
 
     def test_last_post_is_skipped_after_two_timeouts(self):
-        core = TradingPost((0, 0), [BY_ID['post_4']])
+        core = TradingPost((0, 0), [BY_ID['post_4']], prestage_distance_m=2.0)  # prestage default off since 12-11
         self.dock_without_tags(core, 'post_4', 0.)
         self.via_prestage(core, 'post_4', 15.)
         d = self.dock_without_tags(core, 'post_4', 20.)
@@ -77,7 +77,7 @@ class PerceptionTimeout(unittest.TestCase):
         self.assertEqual(core.tick(Observation(30., at_staging(BY_ID['post_4']))).state, 'EXIT')
 
     def test_a_fresh_tag_restarts_the_wait(self):
-        core = TradingPost((0, 0), [BY_ID['post_4']])
+        core = TradingPost((0, 0), [BY_ID['post_4']], prestage_distance_m=2.0)  # prestage default off since 12-11
         pose = at_staging(BY_ID['post_4'])
         core.tick(Observation(0., pose))
         core.tick(Observation(W - 1., pose, tags={'post_4': tag(W - 1.)}))     # a fit arrives: docking starts

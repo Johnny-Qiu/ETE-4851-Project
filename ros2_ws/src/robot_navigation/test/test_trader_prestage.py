@@ -87,7 +87,7 @@ class Prestage(unittest.TestCase):
         with mock.patch.dict(os.environ,{'TRADER_PRESTAGE':'1.5'}):
             self.assertEqual(TradingPost((0,0),[POST4]).prestage_distance_m,1.5)
         with mock.patch.dict(os.environ,{},clear=True):
-            self.assertEqual(TradingPost((0,0),[POST4]).prestage_distance_m,trader.PRESTAGE_DISTANCE_M)
+            self.assertIsNone(TradingPost((0,0),[POST4]).prestage_distance_m)  # default off since 12-11 (Johnny)
         for bad in (0,-1.,math.nan,math.inf):
             with self.assertRaises(ValueError):core(bad)
 

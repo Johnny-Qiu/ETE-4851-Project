@@ -292,11 +292,11 @@ def must_complete_setting():
 
 
 def prestage_setting():
-    """TRADER_PRESTAGE=off selects the previous direct-to-staging behaviour (kept until Johnny accepts the change);
-    a number overrides the waypoint distance in metres."""
+    """Default OFF since 2026-12-11 00:35 (Johnny: remove Nisarg's pre-staging strategy, dc0ea24, from the robot):
+    the Trader drives straight to staging. TRADER_PRESTAGE=<metres> (e.g. 2.0) brings the waypoint back."""
     value=os.environ.get('TRADER_PRESTAGE','').strip().lower()
-    if value in ('off','0','none','false'):return None
-    return float(value) if value else PRESTAGE_DISTANCE_M
+    if value in ('','off','0','none','false'):return None
+    return float(value)
 
 
 class TradingPost:
