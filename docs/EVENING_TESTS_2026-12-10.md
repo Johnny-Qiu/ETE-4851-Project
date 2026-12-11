@@ -237,3 +237,16 @@ IMU / servo notes: ...
 - J36(c) + J30: clutter filter on or off for Friday (O5 on FRIDAY_CARD).
 - J44: Hunter 1.6 or 1.2; Evader 1.5 or 1.2 (O1).
 - J29: the Evader line is confirmed at that speed.
+
+## 12. ADDED 21:45: one-post dock drill ("post occupied" on the grass)
+We only have ONE physical post. The Trader's map always has 4 posts in the corners (robot_navigation/config/event_posts.json). post_1: centre (7.76, 7.76), opening (7.91, 7.91), staging (8.47, 8.47), opening facing AWAY from the field centre (outward +45 deg).
+On the car, "post occupied ..." comes from `lane_busy`. It counts any LiDAR track that is NOT flagged known_post (only within 0.75 m of the map's post centre) or a grey block, and lies within 0.9 m of the docking lane (opening to staging + 0.5 m), or is moving toward it. Things that trigger it on the grass:
+1. The physical post is not where the map puts post_1 (relative to the start pose). The post itself then becomes a "robot" in its own lane.
+2. People standing near the post or the lane (watchers!). Stay > 2 m from the lane, behind the car.
+3. Spare cinder blocks or bags near the post. They are not in the block map, so they count as robots: move them > 2 m from the lane.
+4. Grass clutter tracks (J36: 15-20 false tracks; the filter is off).
+
+**Drill setup (matches the map exactly):** put the post's opening facing the car, with the car's nose 3.0 m from the opening on the pocket's centreline (car pointing straight into the pocket). Start the line with this pose in T2:
+`start_x:=10.0 start_y:=10.0 start_yaw:=-2.356`
+(map: car at (10, 10) facing the field centre; post_1 opening 2.97 m dead ahead, staging 2.15 m ahead.) After the first trade it heads for post_2 (19 m away): Ctrl+C T5 there.
+If it still says occupied: `ros2 topic echo /perception/tracks` while it waits. Look for tracks with known_post false near x,y = 7.9, 7.9 and send them.
