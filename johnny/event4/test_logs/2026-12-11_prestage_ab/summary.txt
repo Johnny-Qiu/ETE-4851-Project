@@ -1,0 +1,16 @@
+mode fri_real, env {'TRADER_EXIT_BY': '180', 'TRADER_BLOCKED_CLOSE': '0.1'}, crab off, cross_yield off; HEAD 277304e; off = no TRADER_PRESTAGE (bd57a69 default), 2.0 = TRADER_PRESTAGE=2.0
+
+==== two
+[off] n 40 trades 2.80 (112) dist [1, 2, 1, 36, 0] | exit by 180 40/40 median 165.3 max 172.7 >180 [] timeouts 0 | struck 38 routed 27 own 2 | reverse episodes on approach 112 (1.00/dock, 39 heats, 75.18 m) STAGE_STOP entries/dock 1.02 | dock STAGE_STOP->BEEP n 112 median 5.2 max 9.8 | cycle median 19.2
+[2.0] n 40 trades 2.62 (105) dist [1, 2, 8, 29, 0] | exit by 180 40/40 median 165.5 max 171.5 >180 [] timeouts 0 | struck 24 routed 9 own 0 | reverse episodes on approach 5 (0.05/dock, 3 heats, 3.47 m) STAGE_STOP entries/dock 1.02 | dock STAGE_STOP->BEEP n 105 median 5.7 max 10.5 | cycle median 19.7
+paired off vs 2.0: trades more/fewer 8/1 p 0.039; struck only-off/only-2.0 16/2 p 0.001; routed 22/4 p 0.001; exits earlier/later 25/15 p 0.154
+
+==== one
+[off] n 20 trades 3.00 (60) dist [0, 0, 0, 20, 0] | exit by 180 20/20 median 141.6 max 155.3 >180 [] timeouts 0 | struck 9 routed 6 own 0 | reverse episodes on approach 62 (1.03/dock, 20 heats, 42.72 m) STAGE_STOP entries/dock 1.08 | dock STAGE_STOP->BEEP n 60 median 5.3 max 5.8 | cycle median 19.2
+[2.0] n 20 trades 3.00 (60) dist [0, 0, 0, 20, 0] | exit by 180 20/20 median 142.8 max 155.2 >180 [] timeouts 0 | struck 0 routed 0 own 0 | reverse episodes on approach 0 (0.00/dock, 0 heats, 0.00 m) STAGE_STOP entries/dock 1.00 | dock STAGE_STOP->BEEP n 60 median 5.7 max 6.4 | cycle median 19.7
+paired off vs 2.0: trades more/fewer 0/0 p 1.000; struck only-off/only-2.0 9/0 p 0.004; routed 6/0 p 0.031; exits earlier/later 16/4 p 0.012
+
+==== parked
+[off] n 20 trades 2.25 (45) dist [0, 0, 15, 5, 0] | exit by 180 20/20 median 162.3 max 172.0 >180 [] timeouts 0 | struck 12 routed 7 own 0 | reverse episodes on approach 47 (1.04/dock, 20 heats, 32.36 m) STAGE_STOP entries/dock 1.09 | dock STAGE_STOP->BEEP n 45 median 5.3 max 6.0 | cycle median 19.2
+[2.0] n 20 trades 2.25 (45) dist [0, 0, 15, 5, 0] | exit by 180 20/20 median 164.5 max 170.9 >180 [] timeouts 0 | struck 1 routed 1 own 0 | reverse episodes on approach 0 (0.00/dock, 0 heats, 0.00 m) STAGE_STOP entries/dock 1.00 | dock STAGE_STOP->BEEP n 45 median 5.7 max 6.0 | cycle median 19.7
+paired off vs 2.0: trades more/fewer 0/0 p 1.000; struck only-off/only-2.0 11/0 p 0.001; routed 7/1 p 0.070; exits earlier/later 14/6 p 0.115
