@@ -21,7 +21,7 @@ import time
 from pathlib import Path
 
 import rclpy
-from geometry_msgs.msg import TwistStamped
+from geometry_msgs.msg import TwistStamped, Vector3Stamped
 from nav_msgs.msg import Odometry
 from rcl_interfaces.msg import SetParametersResult
 from rclpy.executors import ExternalShutdownException
@@ -158,6 +158,7 @@ class BaseNode(Node):
 
         self.odom_pub = self.create_publisher(Odometry, 'wheel/odometry', 10)
         self.imu_pub = self.create_publisher(Imu, 'imu/data', 10)
+        self.tilt_pub = self.create_publisher(Vector3Stamped, '/imu/tilt', 10)   # roll/pitch deg for scan_filter_node
         self.status_pub = self.create_publisher(String, 'drive/status', 10)
         self.create_subscription(TwistStamped, 'cmd_vel', self.cmd_cb, 10)
         if self.safety:
@@ -413,6 +414,13 @@ class BaseNode(Node):
                                            throttle_duration_sec=1.0)
             self.yaw = raw
             self.publish_imu(stamp)
+            try:   # car roll/pitch (deg, as the board sends R/P) for the LiDAR ground-ring cut (2026-12-11)
+                t = Vector3Stamped()
+                t.header.stamp, t.header.frame_id = stamp, 'base_link'
+                t.vector.x, t.vector.y = float(f['R']), float(f['P'])
+                self.tilt_pub.publish(t)
+            except (KeyError, ValueError):
+                pass
 
     # --- outputs --------------------------------------------------------------------------------
     def publish_odom(self, stamp):

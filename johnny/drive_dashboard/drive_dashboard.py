@@ -331,6 +331,29 @@ def main():
             node.create_subscription(LaserScan, '/scan', scan_cb, qos_profile_sensor_data),
             node.create_subscription(LaserScan, '/scan_filtered', filtered_cb, qos_profile_sensor_data)]
 
+    # Car roll/pitch for the LiDAR ground-ring cut (scan_filter_node, 2026-12-11): the dashboard owns the serial port
+    # here, so it publishes what base_node publishes in the ROS stack. x = roll R, y = pitch P, degrees as the board sends.
+    from geometry_msgs.msg import Vector3Stamped
+    tilt_pub = node.create_publisher(Vector3Stamped, '/imu/tilt', 10)
+
+    def publish_tilt():
+        try:
+            if drive is not None:
+                snap = drive.snapshot()
+                f, ok = snap['fields'], snap['fresh']
+            else:
+                with lock:
+                    f, ok = dict(shared['fields']), bool(shared['board_at'] and time.monotonic()-shared['board_at'] < 1.)
+            if not ok or f.get('VALID') != '1':
+                return
+            m = Vector3Stamped()
+            m.header.stamp, m.header.frame_id = node.get_clock().now().to_msg(), 'base_link'
+            m.vector.x, m.vector.y = float(f['R']), float(f['P'])
+            tilt_pub.publish(m)
+        except (KeyError, ValueError, TypeError):
+            pass
+    node.create_timer(0.1, publish_tilt)
+
     def receive_board():
         import serial
         while not stop.is_set():
