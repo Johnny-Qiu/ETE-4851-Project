@@ -8,6 +8,9 @@
 # Same overrides as e4_start.sh in front (E4_SAFETY=off, E4_LOCALIZE=false, E4_BLIND_DOCK=off, MATCH_FORCE=1, ...).
 X=${1:?usage: trader.sh X Y HEADING_DEG}; Y=${2:?Y missing}; HDG=${3:?HEADING_DEG missing}; TAG=${4:-trader}
 R=~/ETE-4851-Project
+# One at a time (12-11 14:15: two trader.sh in two terminals killed each other's nodes -> planner never active).
+OTHER=$(pgrep -f "event4/trader.sh" | grep -v "^$$\$")
+[ -n "$OTHER" ] && { echo "STOP: trader.sh is already running (pid $OTHER). Ctrl+C it first (or: kill $OTHER), then run this again."; exit 1; }
 rm -f /tmp/e4_fresh
 bash $R/johnny/stop_all.sh >/dev/null 2>&1
 NO_DASHBOARD=1 NO_CAMERAS=1 bash $R/johnny/start_all.sh | grep -v dashboard
