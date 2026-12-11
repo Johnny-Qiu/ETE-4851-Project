@@ -4426,3 +4426,9 @@ Paired off vs 2.0 (sign test):
 - 15 stacked scans in base_link, the U set ~2.2 m "directly ahead": returns at x 1.6-2.0 m from the car centre, all on the RIGHT (y -0.05 to -0.45 m), only ~half a U (crossbar ~1.85 m + one side edge at y -0.4). Either the car is aimed off, or the upside-down left/right flip is wrong (then the U is at y +0.05..+0.45). A wrong flip would steer DOCK the wrong way.
 - **Open: left/right flip test** (person ~1 m on the car's LEFT, check y > 0 in base_link). Scripts: Pi /tmp/u_check.py, /tmp/u_plot.py.
 - Docking suspects to check with it: (1) beep window is back wall 0.03-0.07 m, J45 safety stop came at clear_ahead 0.10-0.12 m (creep 0.10 should pass DOCK's 0.08 m/s but did not on the car); (2) 9d577ba grass min throttle 0.21 -> 0.35 is untested in a dock: 0.08 m/s requests now go out at 35 % and may overshoot the window / trip the reflex.
+
+## 2026-12-11 04:55 - Johnny: LiDAR shim will not help; front-left blind spot gone (laptop planner, Event 3 grass tests)
+- The grass "ring" ahead comes from bumps in the grass tilting the rigidly mounted LiDAR (no suspension) while driving, not a fixed mount tilt. **No shim.** Fakes are handled in software only (/scan_filtered, tracker rules).
+- After the Event 4 grass tests the LiDAR reads normally all round: **the laser +120..+180 deg (front-left) blind spot is gone** (e3_start.sh check 04:44: 325 valid returns).
+- Event 4 grass tests paused (Johnny: going in circles). Now: Event 3 (NEXT_TESTS 2026-12-11 04:40, scripts johnny/event3/e3_start.sh + e3_go.sh), Event 2 at daylight.
+- 04:44 Hunter stack up disarmed (READY 3 s): 2 standing tracks, one at the car (person), one ~3 m dead ahead (clear_ahead 2.61). Car was not on a set-up field yet; E3-0 re-measures with the field cleared.
