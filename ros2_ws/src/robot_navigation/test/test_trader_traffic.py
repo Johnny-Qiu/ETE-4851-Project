@@ -225,3 +225,18 @@ class DockInsidePocket1211(unittest.TestCase):
         self.assertTrue(core.tag_inside(dict(back_wall_distance_m=.06, lateral_m=.03, yaw_error_rad=.18), post))
         self.assertFalse(core.tag_inside(dict(back_wall_distance_m=.25, lateral_m=.0, yaw_error_rad=.0), post))
         self.assertFalse(core.tag_inside(dict(back_wall_distance_m=.06, lateral_m=.2, yaw_error_rad=.0), post))
+
+
+class BusyDebounce1211(unittest.TestCase):
+    def test_flicker_shorter_than_confirm_does_not_wait(self):
+        post = BY_ID['post_1']
+        nx, ny = post['outward']
+        x, y = post['opening']
+        blob = Track('grass', x + nx * 1.5, y + ny * 1.5, vx=0., vy=0., yaw=0., length=.15, width=.05)
+        core = two_posts()
+        far = (x + nx * 4.5, y + ny * 4.5, post['yaw'])
+        self.assertNotEqual(core.tick(Observation(0., far, tracks=[blob])).state, 'WAIT_POST')
+        self.assertNotEqual(core.tick(Observation(.5, far, tracks=[blob])).state, 'WAIT_POST')
+        self.assertNotEqual(core.tick(Observation(.6, far)).state, 'WAIT_POST')        # gone: debounce resets
+        self.assertNotEqual(core.tick(Observation(1.2, far, tracks=[blob])).state, 'WAIT_POST')
+        self.assertEqual(core.tick(Observation(2.3, far, tracks=[blob])).state, 'WAIT_POST')  # 1.1 s steady

@@ -32,6 +32,9 @@ class LastPostRace(unittest.TestCase):
         patcher = mock.patch.object(trader, 'INCOMING_S', 8.)
         patcher.start()
         self.addCleanup(patcher.stop)
+        debounce = mock.patch.object(trader, 'BUSY_CONFIRM_S', 0.)   # single-tick test: no 1 s debounce
+        debounce.start()
+        self.addCleanup(debounce.stop)
 
     def test_off_by_default(self):
         with mock.patch.dict(os.environ, {'TRADER_LAST_POST_RACE': ''}):

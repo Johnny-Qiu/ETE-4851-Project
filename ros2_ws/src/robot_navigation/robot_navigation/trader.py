@@ -80,6 +80,7 @@ ASIDE_SPEED_MPS=.25          # forward arc, no reversing; Nav2 backed 0.4 m 2.1 
 RESUME_CLEAR_S=1.             # once waiting, the lane must stay free this long before we go (tracks flicker)
 INCOMING_S=3.                # a moving robot predicted (constant velocity) to reach the lane within this time counts too
                              # (8 -> 3 s 12-11, Johnny: be less conservative, few robots dock; grass tracks false-fired it)
+BUSY_CONFIRM_S=1.            # a track must keep the lane busy this long before the Trader waits (grass flicker, 12-11)
 SELF_IGNORE_M=1.3            # tracks this close to OUR car never make a post busy: nose dip under throttle puts the tilted LiDAR
                              # plane into the grass ~1 m ahead (J45 03:25 12-11). The base reflex (raw /scan) still stops for real ones
 MAX_ROBOT_MPS=2.             # tracks faster than any robot (grass clutter swapping blobs: 3.4 m/s on the car 12-11) never block a post
@@ -354,7 +355,7 @@ class TradingPost:
         self.no_reorder=no_reorder_setting();self.log_busy=busy_log_setting();self.busy_why=None
         self.must_complete_until_s=must_complete_until_s;self.requeued=set();self.must_complete_waits=0
         self.wait_estimate=wait_estimate_setting() if wait_estimate=='default' else bool(wait_estimate)
-        self.other_trade_s=other_trade_s;self.lane_robot_since=None;self.wait_gave_up=0
+        self.other_trade_s=other_trade_s;self.lane_robot_since=None;self.busy_since=None;self.wait_gave_up=0
         self.last_post_race=last_post_race_setting() if last_post_race=='default' else bool(last_post_race);self.races=0
         self.wait_clear_m=wait_clear_setting() if wait_clear_m=='default' else wait_clear_m
         self.cross_yield=cross_yield_setting() if cross_yield=='default' else bool(cross_yield);self.cross_heading={}
@@ -797,6 +798,13 @@ class TradingPost:
                 self.lane_robot_since=None
             if self.blocked_close:self.note_blocker(o,pid,post,occupied)
             busy=self.occupied_wait_s and self.lane_busy(o,post,occupied,incoming_only=at_stage<.6)
+            # Debounce (J45 04:25 12-11): grass blobs made the lane 'busy' for 0.1-1.2 s at a time and every flicker
+            # turned the car off its run-in. A robot (not the occupied flag) must keep the lane busy BUSY_CONFIRM_S
+            # before we start waiting; once waiting, the existing RESUME_CLEAR_S rule decides.
+            if busy and not occupied and self.wait_since is None:
+                if self.busy_since is None:self.busy_since=o.now
+                busy=o.now-self.busy_since>=BUSY_CONFIRM_S
+            elif not busy:self.busy_since=None
             if busy and self.last_post_race and len(self.order)==1 and not occupied and self.we_win_the_race(o,post):
                 busy=False;self.races+=1      # go now: we dock before the incoming robot gets there
             if busy:self.lane_free_since=None
