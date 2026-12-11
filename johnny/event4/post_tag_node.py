@@ -51,12 +51,17 @@ class PostTagNode(Node):
         self.n = self.hits = 0
         self.t_log = time.time()
         self.busy_s = 0.
-        self.get_logger().info(f'post tags: {a.topic}, families {a.families}, tag {a.size} m, '
+        self.t_last = 0.
+        self.get_logger().info(f'max {a.max_hz} Hz, {"half" if a.half else "full"} size; post tags: {a.topic}, families {a.families}, tag {a.size} m, '
                                f'focal@640 {self.f640[0]:.0f} px, lens_x {self.lens_x} m, tilt {math.degrees(self.tilt):.1f} deg')
 
     def cb(self, msg):
         t0 = time.time()
-        img = cv2.imdecode(np.frombuffer(msg.data, np.uint8), cv2.IMREAD_GRAYSCALE)
+        if t0 - self.t_last < 1. / self.a.max_hz:      # CPU cap (12-11 08:15: full-rate full-size = 117 % CPU, load 15)
+            return
+        self.t_last = t0
+        flag = cv2.IMREAD_REDUCED_GRAYSCALE_2 if self.a.half else cv2.IMREAD_GRAYSCALE
+        img = cv2.imdecode(np.frombuffer(msg.data, np.uint8), flag)
         if img is None:
             return
         h, w = img.shape[:2]
@@ -103,6 +108,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--size', type=float, default=.1143, help='tag square edge, m: the WHITE square of the inverted practice tag = 4.5 in')
     ap.add_argument('--families', default='aruco4x4')
+    ap.add_argument('--max-hz', type=float, default=5.)
+    ap.add_argument('--full', dest='half', action='store_false', help='decode full 1280x720 (default half: 640x360)')
     ap.add_argument('--topic', default='/camera_wide/front/image_raw/compressed')
     a, _ = ap.parse_known_args()
     rclpy.init()
