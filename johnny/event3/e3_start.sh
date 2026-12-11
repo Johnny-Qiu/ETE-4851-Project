@@ -7,8 +7,9 @@
 ROLE=${1:?hunter or evader}; TAG=${2:-$ROLE}; SPEED=${E3_SPEED:-1.2}; LAYOUT=${E3_LAYOUT:-ccw}
 D=$(cd "$(dirname "$0")" && pwd); R=~/ETE-4851-Project
 source /opt/ros/lyrical/setup.bash; source $R/ros2_ws/install/setup.bash
+. $R/johnny/match_preflight.sh || { echo "ABORT: preflight failed (nothing armed)"; exit 1; }
 P=$(cat ~/logs/dashboard.pid 2>/dev/null); [ -n "$P" ] && kill -INT -- -$P 2>/dev/null
-for t in T1 T2 T3 BAG; do for f in /tmp/e3_$t.pid /tmp/j45_$t.pid; do P=$(cat $f 2>/dev/null); [ -n "$P" ] && kill -INT -- -$P 2>/dev/null; done; done
+for t in T1 T2 T3 BAG; do for f in /tmp/e3_$t.pid /tmp/e4_$t.pid /tmp/j45_$t.pid; do P=$(cat $f 2>/dev/null); [ -n "$P" ] && kill -INT -- -$P 2>/dev/null; done; done
 sleep 2
 pgrep -f "base_node|ekf_node|event_node|game_adapter|event_runner|beeper_node|tracker_node|goal_follower|planner_server|map_server|lifecycle_manager|controller_server|bt_navigator" | while read p; do kill -TERM $p 2>/dev/null; done
 sleep 2
@@ -31,4 +32,5 @@ setsid nohup ros2 bag record -o ~/test_logs/e3_${TAG}_$STAMP --topics /scan /sca
 echo "launched $ROLE (max_speed $SPEED, blocks $LAYOUT, tag $TAG); waiting for READY (car stays disarmed)"
 python3 $R/johnny/event3/game_go.py --check --wait 150 2>&1 | grep -v "^\[INFO" | tail -25
 grep -h "Evader hide" /tmp/e3_T3.log | tail -1
+echo "BUZZER: ros2 topic pub --once /beep std_msgs/msg/Float32 '{data: 0.5}'   (hear it at the car)"
 echo "GO when ready (in your own ssh terminal; Ctrl+C there = stop + disarm): bash $D/e3_go.sh"

@@ -3,6 +3,25 @@
 Typed commands for the Pi, branch `johnny/dev`. Details and logs: `docs/FRIDAY_RUNBOOK.md`. Where the two differ, this card has
 the newer value. `[n]` = source, listed at the end. **`(O1)` etc. = not settled, see Open before using that line.**
 
+## Run files: one command per event (Claude desktop, 2026-12-11 07:10)
+
+Sensors first: `bash ~/ETE-4851-Project/johnny/stop_all.sh; NO_DASHBOARD=1 bash ~/ETE-4851-Project/johnny/start_all.sh`.
+Every Event 3/4 start file runs `johnny/match_preflight.sh` first: battery >= 30 % (else abort; `MATCH_FORCE=1` in front only on a charger/power bank), branch + commit, clears leftover `TRADER_*`, LiDAR + scan filter up.
+Start files leave the car **DISARMED** and wait for READY. GO from your own ssh terminal; Ctrl+C there = reset + disarm.
+
+| Event | Start (car on its mark) | GO |
+|---|---|---|
+| 1 High school (tug of war) | `python3 ~/ETE-4851-Project/johnny/tug_of_war/high_school_demo.py` (how-to: HIGH_SCHOOL_DEMO_HOWTO.txt) | in the program |
+| 2 Speed race | the Event 2 lines below (T3 = `SPEED=0.8 LANE=true bash ~/start_race.sh`) | `python3 ~/ETE-4851-Project/johnny/race/race_go.py` |
+| 3 Hunter | `E3_LAYOUT=ccw bash ~/ETE-4851-Project/johnny/event3/e3_start.sh hunter` | `bash ~/ETE-4851-Project/johnny/event3/e3_go.sh` |
+| 3 Evader | `E3_LAYOUT=ccw bash ~/ETE-4851-Project/johnny/event3/e3_start.sh evader` | `bash ~/ETE-4851-Project/johnny/event3/e3_go.sh` |
+| 4 Trader | `bash ~/ETE-4851-Project/johnny/event4/e4_start.sh X Y HEADING_DEG` | `bash ~/ETE-4851-Project/johnny/event4/e4_go.sh` |
+
+- Event 3: `E3_LAYOUT` = the coin flip (`ccw` or `cw`). Car exactly on the field centre facing +x. Speed 1.2 (`E3_SPEED=1.6` only if J44 passes).
+- Event 4: X Y = the assigned base in metres (field centre 0,0; posts at +-7.76, +-7.76), HEADING_DEG = degrees, 0 = facing +x. Settings and kill switches (`E4_LOCALIZE=false`, `E4_SAFETY=off`, `E4_EXIT_BY=off`, `E4_STUCK_CLOSE=off`, `E4_FILTER=off`) are in the file header.
+  The e4 line differs from the Event 4 section below in two places, both from the 12-11 night grass runs: creep 0.15 (dock creep is 0.14 now) and `tracker_scan_topic:=/scan_filtered tracker_post_margin:=0.6`.
+  **No full Trader heat has run on the car yet** (J45: 11 docks, 0 beeps, last two fixes untested). One dock run with e4_start.sh before 10:00 if at all possible.
+
 ## Step 0, Thursday 10:00, once, BEFORE any `git pull` on the Pi
 
 Wednesday night's crab settings (steering trims, crab angles) and logs exist **only on the Pi** [28]. Commit and push them first. Do not stash, reset or overwrite them.
