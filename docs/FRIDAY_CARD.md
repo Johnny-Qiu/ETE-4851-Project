@@ -48,6 +48,8 @@ NO_DASHBOARD=1 bash ~/ETE-4851-Project/johnny/start_all.sh
 
 ## Event 2: speed race (daylight only [4]) (O3, O11)
 
+**Run files (FINAL, 12-11 perfect run, fc59e5f):** terminal 1 `bash ~/ETE-4851-Project/johnny/race/race_start.sh`, terminal 2 `bash ~/ETE-4851-Project/johnny/race/race_run.sh` (check, Ctrl+C, then the race; run it again for a second heat). They run exactly the lines below. Kill switch: `RACE_LINE=1210 bash .../race_start.sh` (the 12-10 line). Logs: johnny/test_logs/2026-12-11_race_final/.
+
 ```
 bash ~/ETE-4851-Project/johnny/stop_all.sh
 NO_DASHBOARD=1 NO_LIDAR=1 bash ~/ETE-4851-Project/johnny/start_all.sh
