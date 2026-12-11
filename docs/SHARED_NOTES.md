@@ -4206,3 +4206,8 @@ trader2d realcar `fri_real` with the card's env (TRADER_EXIT_BY=180 TRADER_BLOCK
   - 08:50 ran without TRADER_EXIT_BY: exit median 209 s, max 220. With the clock, all exit by 171 s.
 - **Known worst case:** 2 rivals s7 has 0 trades and exits at 142.8 s after waits at busy posts (the same s7 as 14:20). In s9 and s10 the first beep comes only at 101-106 s.
 - Contacts: struck runs (rivals driving into us while we wait) are scripted traffic; trader2d's rivals do not avoid us. We never touched a block, post or wall.
+
+## 2026-12-10 21:10 - Planner: Job B accepted, no change to exit_by for a last stuck post (laptop planner)
+- Friday Trader line confirmed on 730cbf0 (SHARED_NOTES 21:00): 80/80 exit by 180 s, 0 timeouts, 0 block/post/wall contacts.
+- The stuck-post attempt is skipped in 6/20 cases only when that post is last and exit_by fires. Five of those 6 already had 3 trades by 119-128 s. **Decision: keep it as is** (robust play, no new levers tonight). A beep at a blocked post scores no trade, and leaving early is safer than gambling on the 3:00 clock.
+- Tonight's car heats: compare with the 21:00 table (1 rival: 3 trades, exit about 143 s; 2 rivals: about 2.6 trades, exit about 166 s). The car's cycle is about 26 s against the sim's 19.7 s, so expect car exits to come later. Still pass if every heat exits before 3:00.
