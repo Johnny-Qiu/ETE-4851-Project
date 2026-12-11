@@ -29,10 +29,10 @@ def armed_bridge():
 def drive(b, keys, headings, speed=1.0):
     """Hold keys while the heading (deg, clockwise +) follows `headings`; returns the last steering."""
     b.held_keys = list(keys)
-    counts = -speed * b.cpm  # forward = negative counts with drive_setup.json
+    counts = [s * speed * b.cpm for s in b.encoder_signs]  # forward counts per encoder (drive_setup.json signs)
     for h in headings:
         b.fields = dict(H=f'{h:+06.1f}', VALID='1', ERR='000')
-        b.encoder.rates = [counts, counts]
+        b.encoder.rates = list(counts)
         b.advance_steering(time.monotonic())
         time.sleep(0.001)
     return b.control.steering

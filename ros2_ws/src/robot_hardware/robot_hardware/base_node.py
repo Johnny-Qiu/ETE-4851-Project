@@ -122,10 +122,12 @@ class BaseNode(Node):
         self.hold_blend = self.get_parameter('heading_hold_blend').value
         # odom_encoder / odom_encoder_sign: car-only overrides (sims read encoder_forward_sign, never these).
         odom_sign = int(self.setup.get('odom_encoder_sign', self.setup['encoder_forward_sign']))
+        odom_signs = self.setup.get('odom_encoder_signs')   # [E1, E2] when they count opposite ways (car-only)
         self.odom = WheelOdometry(self.geometry['encoder_counts_per_meter'], odom_sign,
-                                  encoder=self.setup.get('odom_encoder', 'both'))
-        if self.odom.encoder != 'both' or odom_sign != self.setup['encoder_forward_sign']:
-            self.get_logger().warning(f'odometry uses {self.odom.encoder.upper()} (drive_setup odom_encoder), sign {odom_sign:+d}'
+                                  encoder=self.setup.get('odom_encoder', 'both'), signs=odom_signs)
+        fs = self.setup['encoder_forward_sign']
+        if self.odom.encoder != 'both' or self.odom.signs != (fs, fs):
+            self.get_logger().warning(f'odometry uses {self.odom.encoder.upper()} (drive_setup odom_encoder), signs E1 {self.odom.signs[0]:+d} E2 {self.odom.signs[1]:+d}'
                                       f'{"" if self.odom.encoder == "both" else ": no slip check"}')
 
         import serial
