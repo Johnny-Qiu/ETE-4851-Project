@@ -4449,3 +4449,9 @@ Paired off vs 2.0 (sign test):
 - Causes to check: a block > 0.3 m off its map spot (or odometry drift after 60 s of driving) is not dropped by hunter.on_block (margin 0.1 m) and becomes a target. Before GO the left block was ~1.6 m off its cw spot (at (-1.0,+5.9)).
 - No bag on any 12-11 run: e3_start.sh lacked `--topics` (fixed 60942fb).
 - Options for Johnny (not done): ignore STATIONARY tracks within ~0.8 m of a mapped block (blocks never move; a moving Evader stays a target); target only tracks confirmed for >= N s; re-run with the left block fixed and the bag recording.
+
+## 2026-12-11 05:55 - Johnny: CODE FREEZE MOVED TO 10:00. Hunter/Evader block margin fix 7e22cf4 (laptop planner)
+- Field now ccw. Block check at the new zero (stack up 05:45, bag ~/test_logs/e3_t3b_hidden_0545 now records): ahead block tracked at (5.95,+0.25) (map 6.10,+0.61), left block at (-1.18,+5.88) (map -0.61,+6.10): **both were targets for the Hunter** (0.1 m margin) = why test 3 shot a block. Right block hidden behind a grass rise ~5 m out on the right (long line of returns y~-5 m, x -4..+5; not cut by the IMU ring, but not tracked either).
+- Scan filter answer (Johnny asked): /scan_filtered IS IMU-aided (ground_cut + imu_tilt on, /imu/tilt 25 Hz moves the predicted ring the same scan; ~215 ground returns/scan cut parked). It cannot cut a rise in the ground itself.
+- Fix 7e22cf4 (event_common.on_block_track): a still track within 0.6 m of a mapped block footprint is the block (Evader 0.45 m, keeps the "Hunter stopped beside a block" test); tracks moving > 0.25 m/s for 1 s keep 0.1 m. Tests: 56 evader/block pass, full hunter/evader/event set 88 passed before the Evader margin change. **Not simulated** (desktop: match2d Hunter league + Evader vs strong, 0.1 vs 0.6, paired, if time).
+- Pi unreachable over ssh at 05:55: 7e22cf4 NOT on the Pi yet (needs pull + colcon build robot_navigation).
