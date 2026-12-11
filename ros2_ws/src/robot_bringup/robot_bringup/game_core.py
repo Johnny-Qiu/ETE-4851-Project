@@ -24,8 +24,15 @@ NO_PROGRESS_S = 10.0     # goal_follower progress_s: an abort for no progress me
 STATUS_MAX_AGE_S = 1.5   # drive/status comes at 2 Hz; older = unknown = not blocked
 
 class GameCore:
-    def __init__(self, posts, occupied_radius=0.45, max_track_age=0.5, localizer=None):
+    def __init__(self, posts, occupied_radius=0.45, max_track_age=0.5, localizer=None, occupied_outward_m=None):
         self.posts = posts
+        # occupied_outward_m (2026-12-10, default None = off): tracking.Tracker flags every track within
+        # 0.5*hypot(width, depth) + post_margin (0.754 m) of a post centre as known_post, and that circle covers the whole
+        # occupied_radius disc around the opening (<= 0.653 m from the centre), so on the car occupied_posts was never
+        # set: a robot docked in a pocket (blob = its rear face, ~0.45 m out from the centre) is a known_post track.
+        # With this set, a known_post track still counts when it lies at least depth/2 + occupied_outward_m out from the
+        # centre along the post's `outward` (no wall of the U reaches beyond depth/2 = the opening line).
+        self.occupied_outward_m = occupied_outward_m
         self.localizer = localizer
         self.odom_pose = None     # (stamp, (x, y, yaw)) newest odom <- base_link, for tags between scans
         self.occupied_radius = occupied_radius
@@ -151,10 +158,19 @@ class GameCore:
         busy = []
         for p in self.posts:
             ox, oy = p.get('opening', p['center'])[:2]
-            if any(not t.get('known_post') and math.hypot(t['x'] - ox, t['y'] - oy) <= self.occupied_radius
-                   for t in tracks):
+            if any(math.hypot(t['x'] - ox, t['y'] - oy) <= self.occupied_radius
+                   and (not t.get('known_post') or self._outside_post(p, t)) for t in tracks):
                 busy.append(p['id'])
         return busy
+
+    def _outside_post(self, p, t):
+        """A known_post track beyond the post's opening line (occupied_outward_m; None = never)."""
+        if self.occupied_outward_m is None or 'outward' not in p:
+            return False
+        cx, cy = p['center'][:2]
+        nx, ny = p['outward'][:2]
+        out = (t['x'] - cx) * nx + (t['y'] - cy) * ny
+        return out >= 0.5 * float(p.get('depth_m', 0.4)) + self.occupied_outward_m
 
     def observation(self, now):
         tracks = self.tracks(now)

@@ -51,7 +51,9 @@ class GameAdapter(Node):
                               ('post_fix_min_inliers', 0), ('post_fix_max_turn_rad_s', 0.), ('post_fix_gate_m', 0.),
                               ('post_fix_gate_deg', 0.),
                               ('camera_gate', False), ('camera_blocks_file', ''), ('camera_block_layout', ''),
-                              ('camera_lidar_range_m', 8.), ('rear_guard', False)):
+                              ('camera_lidar_range_m', 8.), ('rear_guard', False),
+                              # game_core occupied_outward_m (< 0 = off; 0.10 proposed, SHARED_NOTES 2026-12-10 22:00)
+                              ('post_occupied_outward_m', -1.)):
             self.declare_parameter(name, default)
         g = lambda n: self.get_parameter(n).value  # noqa: E731
         localizer = None
@@ -65,7 +67,8 @@ class GameAdapter(Node):
                                       fix_max_turn_rad_s=off(g('post_fix_max_turn_rad_s')),
                                       fix_gate_m=off(g('post_fix_gate_m')),
                                       fix_gate_rad=None if gate_deg is None else math.radians(gate_deg))
-        self.core = GameCore(posts, localizer=localizer)
+        occ = float(g('post_occupied_outward_m'))
+        self.core = GameCore(posts, localizer=localizer, occupied_outward_m=occ if occ >= 0 else None)
         if g('camera_gate'):
             from robot_perception.camera_gate import CameraGate, box_from_post
             bf = g('camera_blocks_file')
