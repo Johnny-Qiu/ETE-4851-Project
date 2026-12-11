@@ -4420,3 +4420,9 @@ Paired off vs 2.0 (sign test):
   - for J45: which tracks made the lane busy;
   - recommend the Event 3 Hunter tracker line and the Event 4 line.
 - **S3: Event 3 with the real LiDAR reach** (~4.5 m ahead, 7-10 m to the sides), Hunter 1.6 vs 1.2 and Evader 1.2 vs 1.5 (sent to the R1 desktop session at 03:00; check it ran).
+
+## 2026-12-11 (morning) - Grass Event 4 handover from James: LiDAR orientation check (Claude laptop, Johnny)
+- Pi `lidar_mount.json` yaw_rad = pi (uncommitted local edit, same as `laser_yaw_rad` in ~/robot_nav_calibration.json), upside_down true: the 90 deg dashboard test is undone. Sensors left running on the Pi (`NO_CAMERAS=1 NO_DASHBOARD=1 start_all.sh`: lidar, lidar_tf, scan_filter).
+- 15 stacked scans in base_link, the U set ~2.2 m "directly ahead": returns at x 1.6-2.0 m from the car centre, all on the RIGHT (y -0.05 to -0.45 m), only ~half a U (crossbar ~1.85 m + one side edge at y -0.4). Either the car is aimed off, or the upside-down left/right flip is wrong (then the U is at y +0.05..+0.45). A wrong flip would steer DOCK the wrong way.
+- **Open: left/right flip test** (person ~1 m on the car's LEFT, check y > 0 in base_link). Scripts: Pi /tmp/u_check.py, /tmp/u_plot.py.
+- Docking suspects to check with it: (1) beep window is back wall 0.03-0.07 m, J45 safety stop came at clear_ahead 0.10-0.12 m (creep 0.10 should pass DOCK's 0.08 m/s but did not on the car); (2) 9d577ba grass min throttle 0.21 -> 0.35 is untested in a dock: 0.08 m/s requests now go out at 35 % and may overshoot the window / trip the reflex.
