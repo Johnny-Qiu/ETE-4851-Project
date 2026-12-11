@@ -80,6 +80,8 @@ ASIDE_SPEED_MPS=.25          # forward arc, no reversing; Nav2 backed 0.4 m 2.1 
 RESUME_CLEAR_S=1.             # once waiting, the lane must stay free this long before we go (tracks flicker)
 INCOMING_S=3.                # a moving robot predicted (constant velocity) to reach the lane within this time counts too
                              # (8 -> 3 s 12-11, Johnny: be less conservative, few robots dock; grass tracks false-fired it)
+SELF_IGNORE_M=1.3            # tracks this close to OUR car never make a post busy: nose dip under throttle puts the tilted LiDAR
+                             # plane into the grass ~1 m ahead (J45 03:25 12-11). The base reflex (raw /scan) still stops for real ones
 MAX_ROBOT_MPS=2.             # tracks faster than any robot (grass clutter swapping blobs: 3.4 m/s on the car 12-11) never block a post
 BEEP_MAX_M=.12               # beep window 0.03-0.12 m nose to back wall (was 0.07): the rule is two wheels inside the 0.203 m
                              # pocket; nose 0.17 m / front axle 0.1125 m ahead of centre -> front wheels inside below ~0.146 m.
@@ -445,7 +447,7 @@ class TradingPost:
             s=max(0.,min(length,(x-ox)*nx+(y-oy)*ny))
             return distance((x,y),(ox+nx*s,oy+ny*s))<LANE_BUSY_M
         for t in o.tracks:
-            if t.known_post or t.grey_block or math.hypot(t.vx,t.vy)>MAX_ROBOT_MPS:continue
+            if t.known_post or t.grey_block or math.hypot(t.vx,t.vy)>MAX_ROBOT_MPS or distance((t.x,t.y),o.pose)<SELF_IGNORE_M:continue
             if near(t.x,t.y):
                 if not incoming_only:return self._busy(o,f'track {t.id} IN the lane at ({t.x:.2f},{t.y:.2f}), {math.hypot(t.vx,t.vy):.2f} m/s, {t.length:.2f}x{t.width:.2f} m')
                 continue
@@ -591,7 +593,8 @@ class TradingPost:
         if post['id'] in o.occupied_posts:return True
         ox,oy=post['opening'];reach=distance(post['opening'],post['staging'])+LANE_BUSY_M
         return any(distance(t.xy,(ox,oy))<reach for t in o.tracks
-                   if not (t.known_post or t.grey_block or math.hypot(t.vx,t.vy)>MAX_ROBOT_MPS))
+                   if not (t.known_post or t.grey_block or math.hypot(t.vx,t.vy)>MAX_ROBOT_MPS
+                           or distance(t.xy,o.pose)<SELF_IGNORE_M))
 
     def wait_off_departure(self,o,post):
         """wait_clear_m: too close to staging while a robot is in the lane: wait at the hold point instead."""
