@@ -23,7 +23,18 @@ Safety off + min_moving_throttle_grass 0.35 (02:32, 9d577ba): no stalls, but a f
 on a wide wait loop; reached staging at 37 s, cut by the 40 s cap. No beep. Not better than 02:22.
 **Rollback for Event 4 = 02:22 settings: min_moving_throttle_grass 0.21, safety on.** (0.35 is committed now.)
 
-## Event 3 Hunter: best = J30, 2026-12-10 23:18, commit e02dcd1 (+ game_go 5 s listen, 2026-12-10)
+## Event 3 Hunter: best = 2026-12-11 06:57 run (Johnny: "flawlessly following me"), code >= 7e22cf4 (block fix)
+Run files (Pi): sensors `NO_DASHBOARD=1 NO_CAMERAS=1 bash ~/ETE-4851-Project/johnny/start_all.sh`, then
+`E3_LAYOUT=ccw bash ~/ETE-4851-Project/johnny/event3/e3_start.sh hunter` (READY, disarmed), GO `bash ~/ETE-4851-Project/johnny/event3/e3_go.sh`.
+= car.launch surface:=grass; game_car start_yaw 0 beeper_dry_run false tracker_max_range 12 tracker_far_min_points 2
+tracker_field_half_m 15.24 tracker_scan_topic:=/scan_filtered; events_car role hunter block_layout ccw controller simple max_speed 1.2.
+Result: still 60 s, dropped the misplaced left block after ~1 s, went right toward the hidden bag, then locked on Johnny
+(a person = a robot to the LiDAR), chased and fired 2 shots at 0.52 / 0.24 m. Logs on the Pi: ~/logs/game_go_20261211_065753.jsonl,
+~/ETE-4851-Project/johnny/test_logs/2026-12-11_event3_t3c_hidden/run_0655/, bag ~/test_logs/e3_t3c_hidden_0655 (mcap 47 MB).
+Earlier 05:21 (before the block fix): parked box 3/3 shots at 0.42/0.33/0.31 m. Needs: Pi battery >= 30 % (the run files refuse below),
+buzzer test heard, real blocks on the typed coin flip, car exactly on the centre facing +x.
+
+## Event 3 Hunter (previous best): J30, 2026-12-10 23:18, commit e02dcd1 (+ game_go 5 s listen, 2026-12-10)
 ```
 T1: ros2 launch robot_bringup car.launch.py surface:=grass
 T2: ros2 launch robot_bringup game_car.launch.py start_yaw:=0.0 beeper_dry_run:=false tracker_max_range:=12.0 tracker_far_min_points:=2 tracker_field_half_m:=15.24
