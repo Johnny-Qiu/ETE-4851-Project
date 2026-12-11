@@ -4278,3 +4278,10 @@ trader2d realcar `fri_real` with the card's env (TRADER_EXIT_BY=180 TRADER_BLOCK
 - robot_perception.scan_filter + scan_filter_node, started by start_all.sh (NO_SCAN_FILTER=1 skips). Keeps clumps (smooth runs of consecutive beams, enough points for the range), drops sparse/jagged dots and small clumps that were not there in the previous scan (shifted by the car's turn from /odometry/filtered). Live params: `ros2 param set /scan_filter <name> <value>`.
 - Nothing consumes it by default: tracker opt-in `game_car.launch.py tracker_scan_topic:=/scan_filtered`. base_node safety stays on raw /scan. Dashboard LiDAR view draws the removed returns red.
 - Bag replays: car still (J36c 12-10/12-11) the grass ring is smooth + steady (2-27 point runs at 4-7 m) and is KEPT (91-97 % of points kept); this filter does not replace the ground cut. J30 driving: ~40 % fewer blobs, all drops 3-12 m out, none within 3 m; at 7-12 m it also drops 2-3 point clumps (where a far Evader would be) while moving.
+
+## 2026-12-11 00:40 - Johnny: Nisarg's Trader pre-staging removed from the robot (bd57a69) (laptop planner)
+- Johnny: remove Nisarg's strategies from the robot ("messing up our tests"); for decisions, use only simulations Johnny or James ran. Nisarg's only robot-code commit is dc0ea24 (12-03, Trader pre-staging waypoint 2.0 m out on the staging axis).
+  It is woven into the Trader (holding points, perception-timeout retry), so it is switched OFF rather than cut out: `prestage_setting()` now defaults to None, and the Trader drives straight to staging as before dc0ea24.
+  `TRADER_PRESTAGE=2.0` in front of T3 brings it back. Pi pulled + built.
+- Consequence: every Trader bench since 12-04 (incl. the 21:00 Friday-line table) ran with prestage 2.0. Those numbers are no longer the Friday line. The car's tonight dock drill is the test now.
+- Friday card: T3 line unchanged (no TRADER_PRESTAGE = off). Kill switch if docking gets worse (shunting at staging): `TRADER_PRESTAGE=2.0 ` prefix.
