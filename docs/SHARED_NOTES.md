@@ -4178,3 +4178,31 @@ Laptop test run on Windows (no ROS), on the merge of origin/sim/event3 + origin/
   - J19-pinned camera tests vs the J33 refit (d66598d / 86ec715): camera_geometry, calibrate_lane_camera j19 tape centres 1.01/2.04 vs 0.993/1.975 m, field_lane, tile_seams.
 - The J33 ones need a decision from the race owner: does the refit change lane output on the J19/J21 frames? I did not fix race code.
 - Details: johnny/test_logs/2026-12-10_freeze_check/README.md.
+
+## 2026-12-10 21:00 - Event 4 Friday line regression, 730cbf0 (planner Job B; Claude Code desktop)
+**Expected on the car tonight** (Friday T3 line, 3:00 heat). The trader2d trade cycle is 19.7 s; the car's measured cycle is 25.5-26 s (James's E4N run). exit_by times the car's own cycles, so on the car expect about the same exit time and occasionally one trade fewer.
+
+| Situation | Trades by 3:00 | Exit time | Cycle (STAGE_STOP -> DEPART_COMPLETE) |
+|---|---|---|---|
+| 1 moving robot | 3 (sim 20/20) | ~2:25 (sim median 143 s, max 155) | car 25-26 s (sim 19.7) |
+| 2 moving robots | 3, sometimes 2 (sim mean 2.6) | ~2:45 (sim median 166 s, max 172) | car 25-26 s (sim 19.7, max 24.6 when shunted) |
+| robot stuck in a post + 1 moving | 2, sometimes 3 (sim mean 2.25) | ~2:45 (sim median 165 s, max 171) | car 25-26 s |
+| any | **never after 3:00**: exit by 180 s in 80/80 sim heats | | |
+
+trader2d realcar `fri_real` with the card's env (TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1, wait_clear 3.0, occupied wait 25 s, crab OFF, cross_yield OFF, 1.0 m/s, grass floor 0.216); simq 1210-204743. Files: johnny/event4/test_logs/2026-12-10_friday_line_regression/.
+
+| Arm | Heats | Trades mean (0/1/2/3/4) | Exit by 180 | Exit median / max | Timeouts | Struck / routed / own runs | Stalls > 20 s | Cycle median (max) | Beep-to-beep median (min-max) |
+|---|---|---|---|---|---|---|---|---|---|
+| 2 moving rivals, s0-39 | 40 | 2.62 (1/2/8/29/0) | 40/40 | 165.5 / 171.5 s | 0 | 24 / 9 / 0 | 9 (all WAIT_POST 21-25 s = the occupied wait) | 19.7 (24.6) s | 47.1 (42.8-56.9) s |
+| 1 rival, s0-19 | 20 | 3.00 (0/0/0/20/0) | 20/20 | 142.8 / 155.2 s | 0 | 0 / 0 / 0 | 0 | 19.7 (20.4) s | 44.8 (40.6-64.5) s |
+| parked in post (4 x s0-4) + 1 moving | 20 | 2.25 (0/0/15/5/0) | 20/20 | 164.5 / 170.9 s | 0 | 1 / 1 / 0 | 10 (the 25 s wait at the stuck post) | 19.7 (19.9) s | 42.7 (40.8-116.8) s |
+
+- **vs 14:20 (80/80 exit by 180, latest 173.9 s, 2.59 trades/heat):** no regression. Exit by 180 is 80/80 again, the latest exit is 171.5 s, and the traffic arm averages 2.62 trades.
+  - The trader2d cycle is 19.7 s, as before. The 25.5-26 s figure is James's CoppeliaSim/car cycle, which exit_by now measures.
+- **vs 08:50 (stuck-post attempt 40/40): the attempt now comes in 14/20 heats. This is the exit clock working, not a regression.**
+  - In all 6 heats without an attempt, the stuck post was last in the plan.
+  - Five of them had already made 3 trades (3rd beep at 119-128 s), and exit_by skipped the last post: exit at 140-149 s with 3 trades.
+  - One (s3, post_4) waited 25 s at the stuck post at 113 s, then was skipped and exited at 149 s with 2 trades.
+  - 08:50 ran without TRADER_EXIT_BY: exit median 209 s, max 220. With the clock, all exit by 171 s.
+- **Known worst case:** 2 rivals s7 has 0 trades and exits at 142.8 s after waits at busy posts (the same s7 as 14:20). In s9 and s10 the first beep comes only at 101-106 s.
+- Contacts: struck runs (rivals driving into us while we wait) are scripted traffic; trader2d's rivals do not avoid us. We never touched a block, post or wall.
