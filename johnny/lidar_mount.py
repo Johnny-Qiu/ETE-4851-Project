@@ -24,6 +24,19 @@ def load():
                 roll=math.pi if m.get('upside_down') else 0., yaw=float(yaw))
 
 
+def save_yaw(yaw_rad, config=None):
+    """Write yaw_rad (radians, about z, + = LiDAR turned left/CCW on the car) into lidar_mount.json, keeping
+    every other key. Atomic (temp file + rename) so a reader never sees half a file. Returns the stored value."""
+    path = Path(config) if config else CONFIG
+    m = json.loads(path.read_text())
+    yaw = math.atan2(math.sin(yaw_rad), math.cos(yaw_rad))    # wrap to (-pi, pi]
+    m['yaw_rad'] = round(yaw, 6)
+    tmp = path.with_suffix('.json.tmp')
+    tmp.write_text(json.dumps(m, indent=2) + '\n')
+    tmp.replace(path)
+    return m['yaw_rad']
+
+
 def to_base(m, r, angle):
     """One scan return (range, angle in the laser frame) -> (x, y) in base_link. Same maths as the TF:
     p_base = t + Rz(yaw) Rx(roll) p_laser."""

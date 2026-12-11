@@ -67,7 +67,7 @@ details{margin-top:4px}summary{cursor:pointer;color:var(--dim);font-weight:600}.
 </details></section>
 <section class="card span2"><div class="cardhead"><h2>Front camera</h2><button class="small" data-rot="front">Rotate</button></div><div class="screen"><img id="front" alt="Front camera" hidden></div><p class="hint" id="frontStatus">Waiting</p></section>
 <section class="card span2"><div class="cardhead"><h2>Rear camera</h2><button class="small" data-rot="rear">Rotate</button></div><div class="screen"><img id="rear" alt="Rear camera" hidden></div><p class="hint" id="rearStatus">Waiting</p></section>
-<section class="card span2"><div class="cardhead"><h2>LiDAR</h2><span><button class="small" id="lidarMirror" title="LiDAR mounted upside down: mirror left/right">Mirror: on</button> <button class="small" id="lidarRotate">Rotate</button> <button class="small" id="lidarZoom" title="View radius">Range</button></span></div><div class="screen"><canvas id="scan" width="600" height="450"></canvas></div><p class="hint"><span id="lidarStatus">Waiting</span> · <span id="frame">Rings every metre · missing returns are unknown space</span></p></section>
+<section class="card span2"><div class="cardhead"><h2>LiDAR</h2><span><button class="small" id="lidarMirror" title="LiDAR mounted upside down: mirror left/right">Mirror: on</button> <button class="small" id="lidarRotate">Rotate</button><span id="lidarYawBox" hidden title="LiDAR mounting yaw on the car (saved to lidar_mount.json; also moves the ROS base_link -&gt; laser TF). ↺ = turn the scan left/CCW">Yaw <b id="lidarYaw">–</b>° <button class="small" data-yaw="-5">↻5</button> <button class="small" data-yaw="-1">↻1</button> <button class="small" data-yaw="1">↺1</button> <button class="small" data-yaw="5">↺5</button> <button class="small" data-yaw="90">↺90</button></span> <button class="small" id="lidarZoom" title="View radius">Range</button></span></div><div class="screen"><canvas id="scan" width="600" height="450"></canvas></div><p class="hint"><span id="lidarStatus">Waiting</span> · <span id="frame">Rings every metre · missing returns are unknown space</span></p></section>
 <section class="card span2"><h2>Pi battery (UPS HAT)</h2><p class="hint" id="piStatus">Waiting</p><div class="kv" id="piBattery"></div><p class="hint">4× 21700 in series: full ≈ 16.8 V (4.2 V/cell), empty ≈ 12 V (3.0 V/cell). Switch the HAT off when the Pi is shut down — it keeps draining.</p></section>
 <section class="card span6" id="tugCard" hidden><h2>Tug of war — heading</h2><p class="hint" id="tugStatus">Waiting</p>
  <div style="display:flex;gap:28px;align-items:center;flex-wrap:wrap"><canvas id="tugDial" width="220" height="220"></canvas>
@@ -209,10 +209,21 @@ $('lidarZoom').onclick=()=>{lidarView=LIDAR_ZOOMS[(LIDAR_ZOOMS.indexOf(lidarView
 $('lidarMirror').onclick=()=>{lidarMirror=!lidarMirror;try{localStorage.setItem('lidar-mirror',lidarMirror?'1':'0');}catch(e){}paintLidarButtons();$('lidarMirror').blur();};
 $('lidarRotate').onclick=()=>{lidarRot=(lidarRot+90)%360;try{localStorage.setItem('lidar-rot',lidarRot);}catch(e){}$('lidarRotate').blur();};
 paintLidarButtons();
+// LiDAR rotation in software (2026-12-11): in the car frame the buttons change the real mounting yaw
+// (POST /lidar -> lidar_mount.json yaw_rad + restart of the base_link -> laser TF), not just this view.
+let lidarYaw=null,lidarYawBusy=false;
+for(const b of document.querySelectorAll('[data-yaw]'))b.onclick=async()=>{
+  b.blur();if(lidarYaw===null||lidarYawBusy)return;lidarYawBusy=true;
+  try{const r=await fetch('/lidar',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({yaw_deg:lidarYaw+(+b.dataset.yaw)}),signal:AbortSignal.timeout(6000)});
+    const v=await r.json();if(!r.ok)throw Error(v.error||r.status);lidarYaw=v.yaw_deg;$('lidarYaw').textContent=v.yaw_deg.toFixed(1);
+    if(v.tf!=='restarted')$('lidarStatus').textContent='Yaw saved; ROS TF '+v.tf;}
+  catch(e){$('lidarStatus').textContent='Yaw not saved: '+e.message;}
+  finally{lidarYawBusy=false;}};
 function draw(scan){const c=$('scan'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.strokeStyle='#2a3e50';const k=225/lidarView,step=lidarView>6?2:1;for(let m=step;m<=lidarView*1.34;m+=step){x.beginPath();x.arc(300,225,m*k,0,Math.PI*2);x.stroke();}
  // Car frame (server applied johnny/config/lidar_mount.json): already mirrored and offset, so Mirror/Rotate are off.
  const car=!!scan.car_frame,mir=car?false:lidarMirror,r=(car?0:lidarRot)*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r);
- $('lidarMirror').hidden=$('lidarRotate').hidden=car;
+ $('lidarMirror').hidden=$('lidarRotate').hidden=car;$('lidarYawBox').hidden=!car;
+ if(car&&scan.lidar_at&&scan.lidar_at.length>2&&!lidarYawBusy){lidarYaw=scan.lidar_at[2];$('lidarYaw').textContent=lidarYaw.toFixed(1);}
  const place=(f,l)=>{if(mir)l=-l;const f2=f*cs-l*sn,l2=f*sn+l*cs;return [300-l2*k,225-f2*k];};  // f=forward, l=left (metres)
  x.fillStyle='#4fa3ff';x.fillRect(296,221,8,8);
  if(car&&scan.lidar_at){const [lx,ly]=place(scan.lidar_at[0],scan.lidar_at[1]);x.strokeStyle='#4fa3ff';x.beginPath();x.arc(lx,ly,4,0,Math.PI*2);x.stroke();}

@@ -15,8 +15,10 @@ writes (johnny/tug_of_war/high_school_demo.py, ~/tug_status.json), plus a Tug ca
 import argparse
 import json
 import math
+import os
 from pathlib import Path
 import secrets
+import signal
 import re
 import subprocess
 import sys
@@ -105,6 +107,46 @@ def read_camera(device):
             values[key.strip()] = int(rest.split()[0])
     return dict(auto=values.get('auto_exposure') != 1, exposure=values.get('exposure_time_absolute'),
                 gain=values.get('gain'), brightness=values.get('brightness'))
+
+
+LIDAR_TF_SCRIPT = Path(__file__).resolve().parents[1] / 'start_lidar_tf.sh'
+
+
+def set_lidar_yaw(data, config=None):
+    """Dashboard LiDAR rotation (2026-12-11): {'yaw_deg': number} = the LiDAR's mounting yaw on the car, absolute,
+    degrees, + = turned left (CCW). Validated, then saved as yaw_rad in johnny/config/lidar_mount.json: the one
+    source for the dashboard car-frame view AND the ROS static TF base_link -> laser (start_lidar_tf.sh).
+    Returns the stored yaw in degrees."""
+    yaw = data.get('yaw_deg') if isinstance(data, dict) else None
+    if isinstance(yaw, bool) or not isinstance(yaw, (int, float)) or not math.isfinite(yaw) or abs(yaw) > 720:
+        raise ValueError('yaw_deg must be a number of degrees (-720..720)')
+    return math.degrees(lidar_mount.save_yaw(math.radians(yaw), config))
+
+
+def restart_lidar_tf(logs=None):
+    """Restart start_all.sh's lidar_tf (static base_link -> laser) so ROS gets the new yaw. Only if it is running:
+    never starts it when the user left the LiDAR off. Returns 'restarted', 'not running' or an error text."""
+    logs = Path(logs) if logs else Path.home() / 'logs'
+    pid_file = logs / 'lidar_tf.pid'
+    try:
+        pid = int(pid_file.read_text().strip())
+        os.kill(pid, 0)
+    except (OSError, ValueError):
+        return 'not running'
+    try:
+        os.killpg(pid, signal.SIGTERM)    # start_all launches it with setsid: pid = process group
+    except OSError:
+        os.kill(pid, signal.SIGTERM)
+    for _ in range(30):
+        try:
+            os.kill(pid, 0); time.sleep(.1)
+        except OSError:
+            break
+    with open(logs / 'lidar_tf.log', 'ab') as log:
+        proc = subprocess.Popen(['bash', str(LIDAR_TF_SCRIPT)], stdout=log, stderr=subprocess.STDOUT,
+                                stdin=subprocess.DEVNULL, start_new_session=True)
+    pid_file.write_text(f'{proc.pid}\n')
+    return 'restarted'
 
 
 def set_camera(data):
@@ -229,15 +271,16 @@ def main():
             node.get_logger().warning('Wide camera conversion: '+str(exc))
 
     try:
-        mount = lidar_mount.load()
+        mount_ref = [lidar_mount.load()]   # a list so the /lidar POST can swap in a new yaw live
     except (OSError, ValueError, KeyError) as exc:
-        mount = None
+        mount_ref = [None]
         print('LiDAR mount config not loaded, showing the raw laser frame:', exc, flush=True)
 
     def scan_cb(msg):
         stamp = msg.header.stamp.sec+msg.header.stamp.nanosec/1e9
         if not -.1 <= node.get_clock().now().nanoseconds/1e9-stamp <= .6:
             return
+        mount = mount_ref[0]
         car = mount is not None and mount['frame'] == msg.header.frame_id
         mounted = not car and cfg.get('laser_frame') == msg.header.frame_id and 'laser_yaw_rad' in cfg
         yaw = float(cfg['laser_yaw_rad']) if mounted else 0.
@@ -250,7 +293,7 @@ def main():
                               [radius*math.cos(angle+yaw), radius*math.sin(angle+yaw)])
         label = ('Car frame · dot = car centre' if car else
                  'Saved mounting yaw · forward up' if mounted else 'Raw laser frame · +X up')
-        lidar_at = [mount['x'], mount['y']] if car else None
+        lidar_at = [mount['x'], mount['y'], round(math.degrees(mount['yaw']), 1)] if car else None
         with lock:
             shared['scan'] = (time.monotonic(), points, label, lidar_at)
 
@@ -350,6 +393,8 @@ def main():
                 return self.camera_post()
             if self.path == '/event':
                 return self.event_post()
+            if self.path == '/lidar':
+                return self.lidar_post()
             if self.path != '/drive' or drive is None or not self.drive_access():
                 code, value = 403, {'error': 'Drive access denied'}
             else:
@@ -399,6 +444,29 @@ def main():
             print(time.strftime('%H:%M:%S'), 'POST /event', code,
                   json.dumps({k: v for k, v in data.items()}) if isinstance(data, dict) else '',
                   value.get('error', ''), flush=True)
+            self.send(code, 'application/json', json.dumps(value).encode())
+
+        def lidar_post(self):
+            data = None
+            if not self.drive_access():   # same host/origin/token check as driving
+                code, value = 403, {'error': 'LiDAR access denied'}
+            else:
+                try:
+                    self.connection.settimeout(1.)
+                    length = int(self.headers.get('Content-Length', '0'))
+                    if not 0 < length <= 256:
+                        raise ValueError('Invalid request size')
+                    data = json.loads(self.rfile.read(length))
+                    yaw_deg = set_lidar_yaw(data)
+                    try:
+                        mount_ref[0] = lidar_mount.load()
+                    except (OSError, ValueError, KeyError):
+                        pass
+                    code, value = 200, {'yaw_deg': round(yaw_deg, 2), 'tf': restart_lidar_tf()}
+                except (ValueError, TypeError, OSError) as exc:
+                    code, value = 400, {'error': str(exc)}
+            print(time.strftime('%H:%M:%S'), 'POST /lidar', code, json.dumps(data) if isinstance(data, dict) else '',
+                  json.dumps(value), flush=True)
             self.send(code, 'application/json', json.dumps(value).encode())
 
         def camera_post(self):

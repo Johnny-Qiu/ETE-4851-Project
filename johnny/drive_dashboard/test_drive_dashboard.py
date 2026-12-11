@@ -14,7 +14,7 @@ sys.path.insert(0, str(HERE))
 from dashboard import Bridge  # noqa: E402
 import json  # noqa: E402
 from drive_dashboard import (DRIVE_ACTIONS, DRIVE_SETUP, apply_drive_command, apply_drive_setup,  # noqa: E402
-                             read_tug_status, set_camera, ups_status)
+                             read_tug_status, set_camera, set_lidar_yaw, ups_status)
 
 
 class CameraControlValidationTests(unittest.TestCase):
@@ -150,6 +150,31 @@ class CombinedDriveTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.send('configure', travel=300)
         self.assertEqual(self.b.control.settings['travel'], 25)
+
+
+class LidarYawTests(unittest.TestCase):
+    """Dashboard LiDAR rotation: writes yaw_rad into a copy of lidar_mount.json, keeps the other keys."""
+    def setUp(self):
+        import tempfile
+        self.dir = tempfile.TemporaryDirectory()
+        self.cfg = Path(self.dir.name) / 'lidar_mount.json'
+        self.cfg.write_text(json.dumps(dict(frame='laser', x_m=.1397, y_m=0., z_m=.1626, upside_down=True,
+                                            yaw_rad=None, _notes='keep me')))
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def test_saves_wrapped_yaw_and_keeps_keys(self):
+        self.assertAlmostEqual(set_lidar_yaw({'yaw_deg': 183.}, self.cfg), -177., places=3)
+        m = json.loads(self.cfg.read_text())
+        self.assertAlmostEqual(m['yaw_rad'], -3.089233, places=5)
+        self.assertEqual((m['x_m'], m['upside_down'], m['_notes']), (.1397, True, 'keep me'))
+
+    def test_rejects_bad_values(self):
+        for bad in ({}, {'yaw_deg': 'x'}, {'yaw_deg': True}, {'yaw_deg': float('nan')}, {'yaw_deg': 1e4}, None):
+            with self.assertRaises(ValueError):
+                set_lidar_yaw(bad, self.cfg)
+        self.assertIsNone(json.loads(self.cfg.read_text())['yaw_rad'])
 
 
 if __name__ == '__main__':
