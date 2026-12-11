@@ -3,8 +3,8 @@
 # Run ON THE PI: bash ~/ETE-4851-Project/johnny/event3/e3_start.sh hunter|evader [tag]
 # Needs start_all.sh sensors (lidar, lidar_tf, scan_filter). Stops the dashboard and any old ROS stack first.
 # Tracker on /scan_filtered (grass-dot filter). Car on the field centre, facing +x (start_yaw 0). Blocks ccw.
-# Speeds: Hunter 1.2 until J44 passes 1.6, Evader 1.2 (Friday card). Override: E3_SPEED=1.6 bash e3_start.sh hunter
-ROLE=${1:?hunter or evader}; TAG=${2:-$ROLE}; SPEED=${E3_SPEED:-1.2}
+# Blocks: E3_LAYOUT=cw for the mirror flip (default ccw). Speeds: Hunter 1.2 until J44 passes 1.6, Evader 1.2 (Friday card). Override: E3_SPEED=1.6 bash e3_start.sh hunter
+ROLE=${1:?hunter or evader}; TAG=${2:-$ROLE}; SPEED=${E3_SPEED:-1.2}; LAYOUT=${E3_LAYOUT:-ccw}
 D=$(cd "$(dirname "$0")" && pwd); R=~/ETE-4851-Project
 source /opt/ros/lyrical/setup.bash; source $R/ros2_ws/install/setup.bash
 P=$(cat ~/logs/dashboard.pid 2>/dev/null); [ -n "$P" ] && kill -INT -- -$P 2>/dev/null
@@ -21,14 +21,14 @@ cd ~
 setsid nohup ros2 launch robot_bringup car.launch.py surface:=grass > /tmp/e3_T1.log 2>&1 < /dev/null & echo $! > /tmp/e3_T1.pid; sleep 4
 if [ "$ROLE" = hunter ]; then
   setsid nohup ros2 launch robot_bringup game_car.launch.py start_yaw:=0.0 beeper_dry_run:=false tracker_max_range:=12.0 tracker_far_min_points:=2 tracker_field_half_m:=15.24 tracker_scan_topic:=/scan_filtered > /tmp/e3_T2.log 2>&1 < /dev/null & echo $! > /tmp/e3_T2.pid; sleep 3
-  setsid nohup ros2 launch robot_navigation events_car.launch.py role:=hunter block_layout:=ccw controller:=simple max_speed:=$SPEED > /tmp/e3_T3.log 2>&1 < /dev/null & echo $! > /tmp/e3_T3.pid
+  setsid nohup ros2 launch robot_navigation events_car.launch.py role:=hunter block_layout:=$LAYOUT controller:=simple max_speed:=$SPEED > /tmp/e3_T3.log 2>&1 < /dev/null & echo $! > /tmp/e3_T3.pid
 else
   setsid nohup ros2 launch robot_bringup game_car.launch.py start_yaw:=0.0 beeper_dry_run:=false tracker_scan_topic:=/scan_filtered > /tmp/e3_T2.log 2>&1 < /dev/null & echo $! > /tmp/e3_T2.pid; sleep 3
-  setsid nohup ros2 launch robot_navigation events_car.launch.py role:=evader block_layout:=ccw controller:=simple max_speed:=$SPEED evader_profile:=typical > /tmp/e3_T3.log 2>&1 < /dev/null & echo $! > /tmp/e3_T3.pid
+  setsid nohup ros2 launch robot_navigation events_car.launch.py role:=evader block_layout:=$LAYOUT controller:=simple max_speed:=$SPEED evader_profile:=typical > /tmp/e3_T3.log 2>&1 < /dev/null & echo $! > /tmp/e3_T3.pid
 fi
 mkdir -p ~/test_logs
 setsid nohup ros2 bag record -o ~/test_logs/e3_${TAG}_$STAMP /scan /scan_filtered /tf /tf_static /odometry/filtered /perception/tracks /cmd_vel /beep > /tmp/e3_BAG.log 2>&1 < /dev/null & echo $! > /tmp/e3_BAG.pid
-echo "launched $ROLE (max_speed $SPEED, tag $TAG); waiting for READY (car stays disarmed)"
+echo "launched $ROLE (max_speed $SPEED, blocks $LAYOUT, tag $TAG); waiting for READY (car stays disarmed)"
 python3 $R/johnny/event3/game_go.py --check --wait 150 2>&1 | grep -v "^\[INFO" | tail -25
 grep -h "Evader hide" /tmp/e3_T3.log | tail -1
 echo "GO when ready (in your own ssh terminal; Ctrl+C there = stop + disarm): bash $D/e3_go.sh"
