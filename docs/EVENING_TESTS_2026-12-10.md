@@ -20,7 +20,7 @@ Competition is Friday 12-11 at 10:00. Daylight tests (race speed, turn tape, cam
 ## 1. Car state (what changed today)
 
 - Hardware is final. Both cameras are upright (ROTATE 0) and recalibrated (J33). Wheels and nuts are back on.
-- E2 encoder repaired (Pi commit 9136cfd). Odometry uses both encoders again.
+- **Both encoders work** (E2 repaired by Johnny + James, J39 DONE; 9136cfd: odom_encoder both, signs [1, -1]). Odometry uses both encoders again.
 - IMU: it stopped once today (all zeros, CAL 0/0/0/0). A full power-cycle fixed it (battery + USB off for 10 s). **Check that the IMU heading moves before every armed test** (section 2, step 6).
 - Steering servos sometimes "snap" (the front one more). Drive battery measured 23.24 V (fine). If a servo twitches hard during a run, note the time. If it repeats, stop.
 - Code: johnny/dev. Everything since this afternoon's Pi build is tests or notes only (no car code), so the Pi does NOT need a rebuild tonight. `git pull` on the Pi is fine. If it complains about local changes, don't force it: the Pi already has everything for tonight.
