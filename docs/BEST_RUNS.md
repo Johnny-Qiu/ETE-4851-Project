@@ -7,6 +7,14 @@ rebuild) if a later change is worse. Update it whenever a run beats the current 
 Pi commit for every 2026-12-10 evening run: **e02dcd1** (johnny/dev). Logs: `johnny/event4/test_logs/2026-12-10_evening`,
 `johnny/test_logs/2026-12-10_evening_event3` (committed on the Pi).
 
+## Event 4 (Trader): 08:14 camera + LiDAR run, 2026-12-11 (team video: car ends in the pocket), commit 5ee9b49
+Full write-up + every setting: **docs/EVENT4_CAMERA_DOCK_0814.md**. Run files:
+`MATCH_FORCE=1 bash johnny/event4/e4_start.sh 8.41 8.38 -135 alice` + `E4_MAX_S=45 bash johnny/event4/e4_go.sh`
+(T2 adds `camera_post_seed:=true`, T1 creep 0.15, tracker on /scan_filtered, post margin 0.6). Start 0.69 m out from post_1.
+Result in the log: no post fit (Pi overloaded, fixed 1ed3781), **no DOCK state, no beep**; it rolled into the pocket on
+GO_TO_POST toward post 2 and the safety stop held it 2-7 cm from the back wall until the 45 s cap. Logs:
+johnny/test_logs/2026-12-11_event4_alice/run_0811.
+
 ## Event 4 (Trader): best = J45 2026-12-11 02:22, commit 8b1d710 + e5bf28f (scan filter, margin 0.18)
 Sensors from start_all.sh (incl. scan_filter_node), dashboard off. Script: Pi /tmp/j45v3.sh.
 ```
