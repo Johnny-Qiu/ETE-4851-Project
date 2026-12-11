@@ -4317,3 +4317,11 @@ Results tonight (J45, one practice post):
 3. Pending tests: J45 beep (safety off), J48 occupancy, stuck post, 3 Trader heats, J30 on /scan_filtered (+ why J30
    never shot), J44 1.6 m/s, J46 timing, J29 evader.
 
+
+## 2026-12-11 03:15 - J45 02:54 crash readout + Event 4 grass changes (3501402) (laptop planner, Johnny on the car)
+- 02:54 run (safety:=false, throttle floor 0.35, prestage off): DOCK at 8.0 s, but the 0.35 floor drove the 0.08 m/s creep at ~0.23 m/s through the 3-7 cm beep window (no beep). Inside the pocket the post fit lost alignment, then REALIGN sent a forward-only goal to staging BEHIND the car, and it drove up the back wall (Johnny caught it).
+  The same run also waited ~60 s on "post occupied": TRADER_LOG_BUSY shows clutter tracks INCOMING at 3.4 m/s.
+- Johnny's decisions: throttle floor 0.30. Be less conservative about busy posts (few robots dock).
+  Beep rule = two wheels inside the pocket (STRATEGY.md), so 3-7 cm was our own tuning, not the rule.
+- Landed (3501402, Pi built): min_moving_throttle_grass 0.30; beep window 0.03-0.12 m (front wheels inside below ~0.146 m; the creep reflex stop at ~0.10 m now beeps); inner dock tolerances 0.08 m / 0.25 rad (no REALIGN into the wall); tracks > 2 m/s never block; INCOMING_S 8 -> 3 s.
+- Next: J45 with safety ON (creep 0.10), one dock. Pass = BEEP, no wall contact.
