@@ -180,6 +180,17 @@ class Odometry(unittest.TestCase):
         self.assertAlmostEqual(o.x, 1.0, delta=0.02)
         self.assertAlmostEqual(o.y, 0.0, places=6)
 
+    def test_per_encoder_signs(self):
+        """E1 counting up and E2 counting down for the same forward motion (2026-12-10 car wiring)."""
+        m = DriveModel(GEOMETRY, SETUP)
+        o = WheelOdometry(1000.0, -1, signs=(1, -1))
+        o.update(0.0, 100, 100, 0.0, m)
+        self.assertTrue(o.update(0.1, 150, 50, 0.0, m))
+        self.assertAlmostEqual(o.v, 0.5)
+        self.assertFalse(o.slipping)
+        with self.assertRaises(ValueError):
+            WheelOdometry(1000.0, -1, signs=(1, 0))
+
     def test_launch_slip_uses_slower_axle(self):
         o = WheelOdometry(self.cpm, 1)
         o.update(0.0, 0, 0, 0.0, self.m)

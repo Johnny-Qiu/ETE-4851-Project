@@ -344,7 +344,7 @@ Environment limit:
 - Live on the Pi (disarmed, indoors): observations 25.0 Hz, 31 tracks in map, seen relative to start, posts loaded.
   Bug found + fixed: the EKF's odom -> base_link lags the scan stamp -> tracker now uses the newest pose if <= 0.15 s.
 - `beeper_node` (robot_hardware): /simulation/beep {"duration_s"} and /beep (Float32) -> `gpioset -c gpiochip0 -t
-  <ms>ms,0 GPIO26=1` (GPIO26 = physical pin 37, GND pin 39; was GPIO17/pin 11 until 2026-12-10); launch default dry_run until the buzzer is wired (J11). User swerve has GPIO access (dialout).
+  <ms>ms,0 GPIO26=1` (GPIO26 = physical pin 37, GND pin 39; was GPIO17/pin 11 until 2026-12-10) via an NPN driver (1 k base, 10 k base-emitter pull-down, buzzer + on 3.3 V pin 1; verified 2026-12-10); launch default dry_run until the buzzer is wired (J11). User swerve has GPIO access (dialout).
 - `johnny/diagnostics/ekf_square.py` (J10): records EKF/wheel/IMU, prints path length, end-point error (m, %), turn.
 - Codex: event_runner still raises without use_sim_time; the TASKS row asks for a wall-clock mode + a real-car
   launch (Nav2 + event_runner, game_control, without CoppeliaSim). Then Events 3/4 can run on the car end to end.
@@ -4341,3 +4341,95 @@ simq 1210-124532; johnny/dev 5261dd2; fri_real + wait_clear 3.0 + close-early + 
 - **Contacts:** 2 heats, both the scripted counter driving into our departure (harness artifact).
 - **Details:** `johnny/test_logs/2026-12-10_e4n_thursday/README.md`.
 - Simulator idle. Step (4) waits for the planner's crab gate.
+## 2026-12-10 15:50 - Trader crossing guard v2 (TRADER_CROSS_YIELD): passes "no trade loss" in normal traffic; still default OFF, planner's call (Claude laptop T2)
+v2 = 8f6833d (mean-heading gate for oncoming robots). Same paired bench as v1 (trader2d `fri`, crab off, wait_clear 3.0, blocked_close 0.1, s0-39 + s100-139, no TRADER_EXIT_BY). johnny/test_logs/2026-12-10_cross_yield/summary_v2.txt.
+
+| v2 | 4 by 180 | trades <= 180 | Struck heats | Side hits | Struck while we moved | Struck by crosser | Median time | Held s (80 heats) |
+|---|---|---|---|---|---|---|---|---|
+| Traffic, off | 30 | 270 | 17 | 0 | 13 | - | 200.8 | 0 |
+| Traffic, on | 28 (5 gained / 7 lost, p 0.77) | 268 | 17 | 0 | 11 (p 0.69) | - | 201.1 | 47 |
+| Crosser, off | 21 | 261 | 53 | 42 | 50 | 41 | 202.3 | 0 |
+| Crosser, on | 9 (1 / 13, p 0.002) | 249 | 24 (p < 0.001) | 3 | 13 | 2 | 203.6 | 165 |
+
+- **Normal traffic: no trade loss now** (v1 lost 19 heats of 4-by-180, v2 2, not significant; mean time -0.02 s). The guard does nothing measurable there either (no side hits in the scripted traffic).
+- **With a robot that crosses without reacting:** side hits 42 -> 3, at-fault contacts 50 -> 13, every crosser kind ~0 (straight 26 -> 2, curve 8 -> 0, stop 7 -> 0). Cost: ~2 s held per heat, and the 4th trade misses 180 s in 12 more heats (it sits right at 180 s in this sim).
+- **Open:** the Friday line now has `TRADER_EXIT_BY=180` (3 trades, ~159 s), so "4 by 180" is no longer the right cost measure. Re-run with TRADER_EXIT_BY=180 is running on the laptop (7 workers, `_scratch/cross_smoke/results_v2_exitby.json`, est. ~60-70 min, ends ~17:00). Then the verdict: trades before the exit + finish time, on vs off.
+- **My recommendation (best estimate, planner decides):** if the exit_by re-run shows no trade loss in traffic, turn it ON Friday (`TRADER_CROSS_YIELD=1` prefix on T3) only after a car check (J47: tracks of a real crossing person drive a hold, no hold for someone walking straight at us). Not tested on the car yet; it uses the tracker's velocity, which J36/J30 showed is noisy on grass (clutter), so the car check is the real gate. Logic freeze 20:00: the code is already in, ON/OFF is a setting.
+- Claude (laptop T2) checkpoint 2026-12-10 15:50 (headless resume run). **Done:** merged origin/sim/event3 (eaccd7c), v2 write-up + results committed. **Running:** exit_by re-run on the laptop (no repo writes). **Next:** exit_by table + verdict, then J47 if the planner wants it ON. **Edited:** no hunter.py / evader.py / event_node.py. **Uncommitted:** none of mine (lidar_spine/ and hunter_modes* are not mine).
+
+## 2026-12-10 16:15 - Crossing guard on the Friday line (with TRADER_EXIT_BY=180): no trade loss, side hits with a crosser 46 -> 5; recommend ON after J47 (Claude laptop T2)
+Same paired bench as 15:50, plus `TRADER_EXIT_BY=180` (the Friday T3 line, crab off). johnny/test_logs/2026-12-10_cross_yield/summary_v2_exitby.txt.
+
+| exit_by 180 | Trades (80 heats) | Exited | Struck heats | Side hits | Struck while we moved | Struck by crosser | Median finish | Paired finish delta |
+|---|---|---|---|---|---|---|---|---|
+| Traffic, off | 240 | 80 | 17 | 0 | 13 | - | 159.2 s | - |
+| Traffic, on | 240 | 80 | 17 | 0 | 11 (p 0.69) | - | 159.4 s | mean +0.21 s, median 0 |
+| Crosser, off | 238 | 80 | 56 | 46 | 52 | 47 | 160.0 s | - |
+| Crosser, on | 240 | 80 | 25 (p < 0.001) | 5 | 14 (p < 0.001) | 5 | 162.1 s | mean +1.98 s, median +1.76 s |
+
+- **With the heat clock on, the guard costs no trades** (all heats do 3 trades + exit either way). The cost is finish time only: +0.2 s in normal traffic, +2 s per heat with a crosser, and that heat avoids a side hit in 41 of 80 seeds.
+- **Recommendation (best estimate, planner decides; a setting, so fine after the 20:00 freeze):** `TRADER_CROSS_YIELD=1` in front of the Friday T3 line **only if J47 passes on grass** (holds for a person crossing, no holds for someone walking straight at us or for grass clutter). Without J47, leave it OFF: the sim tracker noise is a model; on the car, the J30/J36 grass clutter gave 15-20 false tracks, and a false crosser means up to 4 s holds on every leg.
+- Claude (laptop T2) checkpoint 2026-12-10 16:15 (headless resume run). **Done:** v2 + exit_by benches written up and committed; J47 row added. **Next:** planner decides ON/OFF; J47 on grass; if it passes, add the prefix to docs/FRIDAY_CARD.md T3 (the card owner). **Edited:** no hunter.py / evader.py / event_node.py / trader.py. **Uncommitted:** none of mine (lidar_spine/ and hunter_modes* are not mine). Laptop CPU free.
+
+## 2026-12-10 16:50 - J32 daylight lane runs: readout (Claude Code desktop)
+Data: johnny/test_logs/2026-12-10_j32_lane_daylight/ (b876433). README.md has the per-run tables; readout.py recomputes them.
+- **The front-camera dropout in the 3-11 m stretch comes with speed.**
+  - At ~0.7 m/s (14:42, 14:46, 16:02): 16-18 front lane updates/s, f_conf 0 never longer than 0.3 s, max |lane_y| <= 0.15 m.
+  - At ~1.5 m/s (16:14, 16:28, 16:29, all DONE): 3.6-10.8 updates/s (17-18 at 0-3 m), gaps without a front lane of 1.4-2.2 s, max |lane_y| **0.42 / 0.53 / 0.75 m**.
+  - 14:20 (two stacks): a 6.6 s gap, |lane_y| 1.01 m.
+  - 15:10: 95 lane rejections (the filter bug fixed in 9e565b5).
+- **The camera frame rate itself is not in the CSV.** f_off is frozen while f_conf = 0, so we cannot tell missing frames from frames with no lane.
+  - Proposal: log a per-camera frame counter in the race CSV.
+  - Suspects: motion blur at 1.5 m/s, or the slope / light in that stretch.
+- **Turn overshoot.**
+  - At 1.5 m/s: TURN at odom 28.91-28.95, stop at 29.23-29.30, so 0.31-0.35 m by odometry in 0.44 s. Johnny measured **0.61 m** real.
+  - So the wheels slide ~0.3 m in the hard stop that odometry misses (real decel ~1.8 m/s^2).
+  - At 0.7 m/s: 0.11-0.14 m by odometry.
+  - Proposal: trigger TURN ~0.6 m before the mark at 1.5 m/s, or brake earlier and softer.
+
+## 2026-12-10 17:45 - Friday card: crossing guard added as O10 (Claude laptop T2)
+- docs/FRIDAY_CARD.md Event 4: T3 stays OFF; with J47 PASS it starts `TRADER_CROSS_YIELD=1 TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1 ...`. New kill-switch row (false holds -> drop the prefix), Open O10, source [32]. No dashboard switch exists for it (env prefix only). test_trader_cross_yield.py 7/7 pass.
+- Claude (laptop T2) checkpoint 2026-12-10 17:45 (headless resume run). **Done:** merged origin/sim/event3 + origin/johnny/dev (7253264), card O10. **Next:** nothing runnable on the laptop rows: Evader rollout waits on the SIM REQUEST + J44/J46, crossing guard on J47 + planner, card on the desktop crab gate. **Edited:** no hunter.py / evader.py / event_node.py / trader.py. **Uncommitted:** none of mine (lidar_spine/, hunter_modes* are not mine).
+
+## 2026-12-10 18:15 - Car day summary: cameras, Event 2 race, IMU, turn/finish (laptop planner, with Johnny on the car)
+**Logs:** johnny/test_logs/2026-12-10_j32_lane_daylight/ (all race_go csv 14:12-17:00, readout README by hollerith d7f3e10), 2026-12-10_j33_camera_refit/ (calibration + mid-ramp frames). Pi `~/start_race.sh` as used is in johnny/race/start_race_pi_2026-12-10.sh.
+- **Cameras upright on the final mount:** start_cameras_wide ROTATE default 0 (82eb0c9). **J33 refit:** front h 0.237 pitch 6.30 yaw -0.49 (d66598d), rear h 0.235 pitch 8.40 yaw -1.25 (86ec715); strip-end cross-checks 4.3 / 4.8 cm. The car sits ~2 deg nose-up (IMU pitch +2.0) = the front/rear pitch difference.
+- **Race stack rules (cause of the first veers):** exactly ONE race stack; the dashboard (`--enable-drive`) holds the Nucleo port and kills base_node, and `start_all.sh` restarts it -> use `NO_DASHBOARD=1`. Restart the cameras before a race: the front N60 degraded to 13 fps / 1199 bad frames after ~2 h (restart fixed it).
+- **Lane filter fix 9e565b5:** process noise sigma_crab .08, gyro drift .3 deg/s, re-lock 1.5 s / .25 m (it rejected 110+ agreeing frames after a 2 s dropout). With it: 50 % DONE 75 s max |y| 0.15-0.23 m; 100 % DONE 39.2 s.
+- **Speed-dependent dropout (hollerith readout):** at 1.5 m/s the front lane updates collapse to 3.6-10.8/s in the 3-11 m ramp stretch (17-18/s at 0.7 m/s), 1.4-2.2 s gaps, drift up to 0.75 m. Parked there: both cams conf 0.70. Exposure knob is ignored while streaming (camera auto-regulates; road mean 123 at exp 5..400, no clipping). **Friday speed: 80 % unless the morning 100 % run holds the stretch within ~0.3 m.** Tool: johnny/race/exposure_sweep.py (7342be7).
+- **IMU outage 15:16:** BNO055 sent H/R/P 0.0, CAL 0/0/0/0 with VALID=1 after the board was opened/closed repeatedly -> spiral. Full power-cycle (battery + USB) fixed it. race_go now shows the IMU in --check and refuses to arm on NO IMU / STUCK (f82cd84). Raw tool: johnny/diagnostics/imu_raw_check.py (needs the port free).
+- **Turn/finish:** `target_overshoot_m` 0.4 was deliberate; odometry repeats within ~1 cm run to run (real +-~0.2 m). Coast model set to the measured car (uphill 0.31 m @1.50, downhill 0.25 m @1.75; 575d3fe) so it no longer creeps 0.25 m past; Pi start_race.sh: course_length 28.08, target_overshoot 0.0, finish_odom_extension 0.50 (cross the finish at full speed). **Not yet run with the new coast model.** The camera never reported the black turn tape (f_tape None all day): morning check decides `use_confirmed_tape`.
+- **E2 encoder repaired on the Pi (9136cfd, both encoders again, signs [1,-1]):** odometry changed after the turn tuning -> re-check the turn stop distance in the morning run.
+- Servo snap returned once per run (front more), corrected by the loop; servo signal levels differ (one 3.3 V, one 5 V): make them equal before Friday.
+
+
+- Claude (laptop T2) checkpoint 2026-12-10 18:30 (headless resume run). **Done:** merged origin/sim/event3 (5e791ea); docs/FRIDAY_CARD.md Event 2 updated from the 18:15 car-day summary: race line = Pi start_race.sh of 12-10 with LANE=true SPEED=0.8 written out (course_length 28.08, target_overshoot 0.0, finish_odom_extension 0.50, heading_fallback + tile_seams true, use_confirmed_tape false; every arg checked declared in race_car.launch.py), one-stack + camera-restart + IMU STUCK power-cycle notes, morning re-check of the turn stop (coast model 575d3fe, E2 encoder 9136cfd). Open: O3 now 0.8 vs 1.0 (morning run), O4 closed by J33, new O11 use_confirmed_tape, O12 course 28.08 vs 28.96 (card uses 28.08; Johnny confirms). **Next:** crab gate (desktop) and J rows; Evader rollout still waits on the SIM REQUEST + J44/J46. **Edited:** no hunter.py / evader.py / event_node.py / trader.py. **Uncommitted:** none of mine (lidar_spine/, hunter_modes* are not mine).
+
+## 2026-12-10 20:40 - Tonight: robust Friday play, desktop jobs before the Event 3/4 grass session (laptop planner)
+- Johnny: Event 3 + 4 on the car tonight; daylight items (race speed O3, tape O11, exposure, turn stop after E2 repair) Friday morning.
+- **Friday = the robust line only.** Stay OFF unless their gate/car test passes: crab dodge (O9), crossing guard (O10/J47), camera gate (J41), clutter filter (O5: only if J36c + J30 pass tonight). No new levers tonight.
+- Desktop jobs sent (one heavy job at a time, RAM low):
+  - "MPPI advantage" session: A) freeze check of johnny/dev HEAD (colcon tests + headless launch of every FRIDAY_CARD line; last PASS 09:12 predates 10a377e/5261dd2/9e565b5/575d3fe/f82cd84/9136cfd). B) trader2d regression of the exact Friday Trader line (exit_by 180, blocked_close 0.1, wait_clear 3.0, crab/cross OFF): 2 rivals s0-39, 1 rival s0-19, parked rival 4 posts x s0-4 -> "expected on the car" table (trades by 3:00, exit time, cycle s).
+  - "R1" session: match2d Hunter 1.6 vs 1.2 (vs strong_hybrid tall + typical, n>=60), then Evader 1.2 vs 1.5 (O1).
+- Car tonight, in order: J37 post fit -> J45 dock line -> stuck-post box -> 3 full Trader heats (exit before 3:00) -> J36c (clutter, disarmed) -> J30 Hunter -> J44 at 1.6 (fallback 1.2) -> J29 Evader at the J44 speed. Stop the race stack first; one stack only.
+
+## 2026-12-10 20:50 - Evening pre-flight of johnny/dev 730cbf0 (Claude laptop T2)
+Laptop test run on Windows (no ROS), on the merge of origin/sim/event3 + origin/johnny/dev.
+- **robot_hardware 52/52 pass.** **robot_navigation 406 pass, 2 fail**, and the Trader tests are in the passing ones. **robot_perception 76 pass, 9 fail.** **Dashboard 30 pass, 1 fail**: test_event3_every_background_program_gets_the_workspace fails on Windows only (bash + file lock), not a car problem.
+- **All 11 failures are old test expectations, not car bugs.** They are the 2 navigation test_camera_geometry subtests (horizon 85) and the perception tests test_calibrate_lane_camera j19, test_field_lane and test_tile_seams. They pin the old J19 mount (h 0.205, front tilt 10.7, horizon 85) or score old recorded frames with the J33 calibration (d66598d / 86ec715: front horizon 131, h 0.237).
+  - Fix after Friday: pin the J19 calibration inside those tests. The perception ones are lane files, so not Claude's.
+- **Side finding, no Friday effect:** robot_description `load_cameras` reads only the top-level `camera_height_m` (0.205) and `focal_length_px` (499). It ignores the J33 per-camera `camera_height_m` / `focal_x_px` / `focal_y_px`, which lane.py does read. race_node uses only `lens_to_edge_m` from it (an x offset), so the Event 2 braking is unchanged. Only the CoppeliaSim camera render keeps the old height.
+- **Friday card values checked again:** buzzer GPIO26 = the beeper_node / game_car default, `beeper_dry_run:=false` is on all 3 game lines and in the dashboard event_runner, drive_setup.json still has `min_moving_throttle_grass` 0.21 after 9136cfd. Card unchanged.
+- Claude (laptop T2) checkpoint 2026-12-10 20:50 (headless resume run). T1 has no runnable row (J35/J37/J38/J45 are on grass), so this run did T2. **Done:** merged origin/sim/event3 + origin/johnny/dev (730cbf0), evening pre-flight above. **Next:** the crab gate (desktop), the J rows, and the Evader rollout SIM REQUEST + J44/J46. **Edited:** no code. No hunter.py / evader.py / event_node.py / trader.py. **Uncommitted:** none of mine (lidar_spine/ and hunter_modes* are not mine).
+
+## 2026-12-10 20:50 - Freeze check of johnny/dev 730cbf0 (planner Job A; Claude Code desktop)
+- **Launch: PASS.** All 12 FRIDAY_CARD.md lines start headless, including the new race line (course 28.08, speed_fraction 0.8, ...) and the T3 line with TRADER_EXIT_BY=180. Process deaths are the same as at 09:12: no serial port, no gpiod, or the shutdown SIGINT.
+- **Tests (pytest; colcon test ran 0 tests via setup.py):**
+  - robot_hardware 52/52, robot_bringup 14/14.
+  - robot_navigation 6 failed / 419 after 34881e4 (my crab stub fix).
+  - robot_perception 9 failed / 77.
+- **All failures are ROS-only tests the Windows runs skip, none in launch or runtime:**
+  - stale stubs: heading_race `cmd` is a 2-tuple since e213684; simulation_referee has no `.friday` since 0e279fc;
+  - J19-pinned camera tests vs the J33 refit (d66598d / 86ec715): camera_geometry, calibrate_lane_camera j19 tape centres 1.01/2.04 vs 0.993/1.975 m, field_lane, tile_seams.
+- The J33 ones need a decision from the race owner: does the refit change lane output on the J19/J21 frames? I did not fix race code.
+- Details: johnny/test_logs/2026-12-10_freeze_check/README.md.

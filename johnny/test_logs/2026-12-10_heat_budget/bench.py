@@ -45,12 +45,12 @@ def bucket(state, result):
 
 
 def job(a):
-    arm, seed, env = a
-    for k in KNOWN:
-        os.environ.pop(k, None)
+    arm, seed, env, mode = a
+    for k in [k for k in os.environ if k.startswith('TRADER_')]:
+        os.environ.pop(k)
     os.environ.update(BASE_ENV)
     os.environ.update(env)
-    run = realcar.RealCarRun(TraderConfig(seed=seed, blocks='proposal', traffic=True), realcar.MODES['fri_pass_v5'])
+    run = realcar.RealCarRun(TraderConfig(seed=seed, blocks='proposal', traffic=True), realcar.MODES[mode])
     s = run.run()
     tr = run.transitions + [(s['time_s'], 'END', None)]
     budget = collections.Counter()
@@ -60,7 +60,7 @@ def job(a):
         budget['start (before first decision)'] += tr[0][0]
     out = {k: s.get(k) for k in ('seed', 'result', 'exited', 'time_s', 'trades', 'contact_steps', 'routed_contact_steps',
                                  'struck_steps', 'contacts', 'restarts', 'passing_steps', 'crab_s')}
-    out.update(arm=arm, budget={k: round(v, 2) for k, v in budget.items()}, late_skips=getattr(run.core, 'late_skips', None),
+    out.update(arm=arm, mode=mode, early_exits=getattr(run.core, 'early_exits', None), budget={k: round(v, 2) for k, v in budget.items()}, late_skips=getattr(run.core, 'late_skips', None),
                attempts=sum(st == 'ATTEMPTED' for _, st, _ in run.transitions),
                beeps=[round(t, 1) for t, st, _ in run.transitions if st == 'BEEP'])
     return out
@@ -85,18 +85,19 @@ if __name__ == '__main__':
     ap.add_argument('--seeds', default='0-39,100-139')
     ap.add_argument('--arms', default='line,exit180', help="names from ARMS or name=ENV=value[;ENV=value]")
     ap.add_argument('--tag', default='')
+    ap.add_argument('--mode', default='fri_pass_v5', help='realcar mode (fri_real = Friday stack + df6da15 realism)')
     a = ap.parse_args()
     arms = {}
     for spec in a.arms.split(','):
         name, _, rest = spec.partition('=')
         arms[name] = ARMS[name] if not rest else dict(kv.split('=', 1) for kv in rest.split(';'))
-    jobs = [(name, s, env) for s in parse(a.seeds) for name, env in arms.items()]
+    jobs = [(name, s, env, a.mode) for s in parse(a.seeds) for name, env in arms.items()]
     with mp.Pool(a.workers) as pool:
         rows = pool.map(job, jobs, chunksize=1)
     (HERE / f'results{a.tag}.json').write_text(json.dumps(rows, default=list, indent=1))
     by = {n: sorted((r for r in rows if r['arm'] == n), key=lambda r: r['seed']) for n in arms}
     ref = by[next(iter(arms))]
-    L = [f"Friday line {BASE_ENV} + fri_pass_v5 + traffic, seeds {a.seeds}; finish = exit by {HEAT_S:.0f} s; p = sign test vs {next(iter(arms))}",
+    L = [f"Friday line {BASE_ENV} + {a.mode} + traffic, seeds {a.seeds}; finish = exit by {HEAT_S:.0f} s; p = sign test vs {next(iter(arms))}",
          f"{'arm':10s} {'finish<=180':>11s} {'trades at finish':>17s} {'4tr finish':>10s} {'exit<=190':>9s} {'timeout':>8s} "
          f"{'routed':>7s} {'own':>4s} {'struck':>7s} {'exit med':>9s} {'late skips':>10s}  p(finish) p(contact-free)"]
     for n, rs in by.items():

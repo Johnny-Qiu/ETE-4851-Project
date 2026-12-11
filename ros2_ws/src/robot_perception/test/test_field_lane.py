@@ -1,10 +1,10 @@
 """Operator-labelled stationary ramp captures, including retained failures."""
 import pytest
 
-from test_lane import CONFIG, CameraModel, LaneDetector
+from test_lane import CONFIG, REPO_CONFIG, CameraModel, LaneDetector
 from robot_perception.lane import cv2
 
-FRAMES = CONFIG.parent / 'race/frames/20261202'
+FRAMES = REPO_CONFIG.parent / 'race/frames/20261202'
 pytestmark = pytest.mark.skipif(cv2 is None, reason='Requires OpenCV')
 
 

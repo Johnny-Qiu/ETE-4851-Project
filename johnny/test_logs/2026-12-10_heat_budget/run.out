@@ -1,0 +1,30 @@
+Friday line {'TRADER_WAIT_CLEAR': '3.0', 'TRADER_BLOCKED_CLOSE': '0.1'} + fri_pass_v5 + traffic, seeds 0-39,100-139; finish = exit by 180 s; p = sign test vs line
+arm        finish<=180  trades at finish 4tr finish exit<=190  timeout  routed  own  struck  exit med late skips  p(finish) p(contact-free)
+line              0/80                {}          0         0        0      10    0      17     200.9          0  -
+exit180          80/80           {3: 80}          0        80        0      10    0      17     159.2         80  0.000 (80/0)  1.000 (0/0)
+
+time budget, arm line (mean s per heat; median heat 200.9 s; mean 201.4 s)
+  drive (to prestage)              mean   73.4  median   73.6  share  36.4 %
+  depart (turn / pull / align)     mean   37.0  median   37.0  share  18.4 %
+  wait_post                        mean   24.8  median   25.1  share  12.3 %
+  stage stop + dock creep          mean   22.8  median   22.8  share  11.3 %
+  drive (prestage -> staging)      mean   18.1  median   17.4  share   9.0 %
+  undock                           mean   17.1  median   17.1  share   8.5 %
+  exit drive                       mean    5.9  median    5.9  share   2.9 %
+  beep                             mean    2.1  median    2.1  share   1.0 %
+  yield                            mean    0.3  median    0.0  share   0.2 %
+  other (DONE)                     mean    0.0  median    0.0  share   0.0 %
+
+time budget, arm exit180 (mean s per heat; median heat 159.2 s; mean 159.3 s)
+  drive (to prestage)              mean   54.8  median   55.1  share  34.4 %
+  depart (turn / pull / align)     mean   27.7  median   27.7  share  17.4 %
+  wait_post                        mean   24.8  median   25.1  share  15.5 %
+  stage stop + dock creep          mean   17.1  median   17.1  share  10.7 %
+  drive (prestage -> staging)      mean   13.2  median   13.0  share   8.3 %
+  undock                           mean   12.8  median   12.8  share   8.1 %
+  exit drive                       mean    7.0  median    7.0  share   4.4 %
+  beep                             mean    1.6  median    1.6  share   1.0 %
+  yield                            mean    0.3  median    0.0  share   0.2 %
+  other (DONE)                     mean    0.0  median   -0.0  share   0.0 %
+
+

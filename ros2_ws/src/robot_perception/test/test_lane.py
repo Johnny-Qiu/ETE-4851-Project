@@ -11,7 +11,10 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from robot_perception.lane import LANE_WIDTH_M, CameraModel, LaneDetector  # noqa: E402
 
-CONFIG = Path(__file__).resolve().parents[4] / 'johnny' / 'config'
+REPO_CONFIG = Path(__file__).resolve().parents[4] / 'johnny' / 'config'
+# The recorded J19/J21 frames come from the old mount (0.205 m, upside down): replay them with the
+# J19 geometry they were taken with. The car's live geometry (J33 refit, 2026-12-10) is in REPO_CONFIG.
+CONFIG = Path(__file__).resolve().parent / 'data' / 'j19_config'
 
 
 def render(cam, offset_left=0.0, heading_left=0.0, tape_at=None, line_w=0.05, lane_w=LANE_WIDTH_M,

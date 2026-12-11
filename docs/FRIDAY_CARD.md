@@ -24,17 +24,25 @@ NO_DASHBOARD=1 bash ~/ETE-4851-Project/johnny/start_all.sh
 7. Start T1, T2, T3, then T4 `--check`. **Only GO after READY**, and only if its `TF map -> base_link` line shows the real start pose.
 8. One person keeps a hand on Ctrl+C in T4 (= game reset + disarm). After the match, Ctrl+C T3, T2, T1.
 
-## Event 2: speed race (daylight only [4]) (O3, O4)
+## Event 2: speed race (daylight only [4]) (O3, O11)
 
 ```
 bash ~/ETE-4851-Project/johnny/stop_all.sh
 NO_DASHBOARD=1 NO_LIDAR=1 bash ~/ETE-4851-Project/johnny/start_all.sh
-ros2 launch robot_bringup race_car.launch.py course_length_m:=28.96 speed_fraction:=0.5 lane_filter:=true finish_odom_extension_m:=0.10 filter_rear_lane_jumps:=true lane_lookahead_per_mps:=1.4
+ros2 launch robot_bringup race_car.launch.py course_length_m:=28.08 speed_fraction:=0.8 lane_filter:=true heading_fallback:=true tile_seams:=true target_overshoot_m:=0.0 use_confirmed_tape:=false debug:=false finish_odom_extension_m:=0.50 filter_rear_lane_jumps:=true lane_lookahead_per_mps:=1.4
 python3 ~/ETE-4851-Project/johnny/race/race_go.py --check
 python3 ~/ETE-4851-Project/johnny/race/race_go.py
 ```
 
-Values [4] [5], length measured [6]. LiDAR safety is off in this event. `--check`: both cameras at confidence 0.6 or more [7]. The last line is GO.
+The T3 line is the Pi's `~/start_race.sh` of 12-10 with `LANE=true SPEED=0.8` written out (copy in git:
+`johnny/race/start_race_pi_2026-12-10.sh`) [33]. Speed 0.8 unless the morning 1.0 run holds the 3-11 m stretch within ~0.3 m (O3).
+LiDAR safety is off in this event.
+- **Exactly one race stack.** Never `--enable-drive` dashboard next to it (it holds the Nucleo port and kills base_node) [33].
+- `stop_all` + `start_all` right before the race also restarts the cameras: after ~2 h the front N60 dropped to 13 fps [33].
+- `--check`: both cameras at confidence 0.6 or more [7], and the IMU line must move when you turn the car by hand.
+  `NO IMU` / `STUCK` (race_go then refuses to arm): power-cycle the board, battery + USB off 10 s [33].
+- New since the last car run, check in the morning run: the coast model (575d3fe) and the repaired E2 encoder (9136cfd) both
+  change where the turn stops [33]. The last line is GO.
 
 ## Event 3: Evader
 
@@ -65,7 +73,7 @@ python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go
 Simple controller + 12 m tracker [8] [11]. The car must be exactly on the field centre (the 15.24 m gate uses it). It stands still for the first 60 s: correct.
 Camera gate stays off [12].
 
-## Event 4: Trader (O6, O8, O9)
+## Event 4: Trader (O6, O8, O9, O10)
 
 ```
 ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10
@@ -82,6 +90,8 @@ python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go --max-s 190
   prefix for that one launch, so step 3 (`env | grep TRADER_` prints nothing) still holds. Dashboard: Stuck-post attempt `on` (default) [30].
 - `TRADER_EXIT_BY=180` on T3 = the heat clock: before each next post, if one more trade + the exit would end after 3:00 (5 s
   margin), skip the rest and exit. Seconds since GO. Also a one-launch prefix. Dashboard: Exit by 3:00 `on` (default) [31].
+- **Crossing guard: OFF on the line above, see O10.** If J47 passes, T3 starts with `TRADER_CROSS_YIELD=1 ` (in front of
+  `TRADER_EXIT_BY=180`, same one-launch prefix). It holds up to 4 s for a robot predicted to cross into our side [32]. No dashboard switch.
 - Add `trader_block_layout:=proposal` to T3 only if the organisers' blocks are exactly the proposal [8] [16].
 - **Crab dodge (Johnny: ON for Friday [17]): in the code, but not ready, see O9.** The lines above are the
   Trader without it. With it, T1 and T3 become the two lines below. **Always both or neither.** The dashboard card has it `off` by default (621de3e).
@@ -98,6 +108,7 @@ TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_
 | Crab dodge: bad swerve or heading drift | Drop `trader_crab_dodge:=true` from T3 and `allow_crab:=true` from T1. Without `allow_crab` the base ignores sideways commands [18]. Dashboard: Crab dodge `off` |
 | Trader waits too far from a busy post | `TRADER_WAIT_CLEAR=off` in front of the T3 line [14] |
 | Trader leaves a post out although there was time (or must do all four) | Drop `TRADER_EXIT_BY=180` from T3. Dashboard: Exit by 3:00 `off` [31] |
+| Trader holds (CROSS_YIELD) with nobody crossing, or on every leg | Drop `TRADER_CROSS_YIELD=1` from T3 [32] |
 | Trader creeps at a robot in a post and should not | Drop `TRADER_BLOCKED_CLOSE=0.1` from T3. Dashboard: Stuck-post attempt `off` [30] |
 | Trader stops ~15 cm short and never beeps | Check step 3 and the T1 log line. Last resort: T1 with `safety:=false` and no creep. **No LiDAR stop: a marshal watches the back wall** [19]. Never creep 0.30 [3] |
 | Trader's map pose jumps | `post_localize:=false` in T2 [19]. Last resort: 0/40 in the simulator [13] |
@@ -109,18 +120,22 @@ TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_
 | # | Question | What the notes say | Closes it |
 |---|---|---|---|
 | O1 | Evader max speed, 1.2 or 1.5 | Plan of record 1.5 [8], also the dashboard default. Car test: 1.5 failed the turn, "Friday = 1.2" [10] [21]. The card uses 1.2, the only speed that passed | J44 |
-| O3 | Race speed, 0.5 or 1.0 | Dashboard default 0.5 [5]. J32 plans 50 % twice, then 100 % twice [7]. No lane-filter run in daylight is logged | J32 |
-| O4 | Camera calibration for the lane filter | Both cameras are refit and clear again [28], but mounted higher, so the old calibration no longer fits [22]; `camera_geometry.json` is unchanged since 12-02 | J33, then J32 |
+| O3 | Race speed, 0.8 or 1.0 | J32 daylight with the filter fix: 0.5 DONE 75 s (max \|y\| 0.15-0.23 m), 1.0 DONE 39.2 s, but at 1.5 m/s the front lane drops out in the 3-11 m stretch (drift up to 0.75 m). Planner: 0.8 unless the morning 1.0 run holds that stretch within ~0.3 m [33] | Morning run |
+| O11 | `use_confirmed_tape` | The camera never reported the black turn tape on 12-10 (f_tape None all day), so the card keeps `false` (odometry turn) [33] | Morning run |
+| O12 | Course length 28.08 or 28.96 | 28.96 = tape measure 12-02 [6]. 28.08 + finish extension 0.50 = what the Pi ran on 12-10 while tuning the turn/finish [33]. The card uses the newer 28.08 | Johnny |
 | O5 | Hunter `tracker_clutter_filter:=true`? | "Safe to enable" [9]. "Only if J36 (c) and J30 both pass" [23]; neither is logged. Without it the Hunter failed on grass [21]. To enable: add it to T2 | J36 (c), J30 |
 | O6 | Event 4 start pose | 0, 0, 0 is only a placeholder: "confirm the field start with Johnny" [20] | Johnny |
 | O8 | Dock and crab on grass | The dock line has no logged car pass (J38, J45). Crab still needs heading change under 8 deg (J40b) and the dodge check (J42b) [17] | J45, J40b, J42b |
 | O9 | Crab dodge on or off | Johnny wants it on [17]. **OFF unless it passes the gate below.** The first five faults are fixed; the re-review found two more: it steers back across a rival that stops, and on the car it may almost never start [25] | Fixes, gate, J42b, Johnny |
+| O10 | Trader crossing guard `TRADER_CROSS_YIELD=1`? | Sim with the heat clock: no lost trades, +0.2 s in traffic, side hits with a crosser 46 -> 5 of 80 [32]. Recommended ON only if J47 passes; grass clutter (J30/J36: 15-20 false tracks) could cause false holds. Card default OFF | J47, planner |
 
 **Crab dodge gate (planner, 12-10 [27]):** a paired bench on the fixed code with the car's clock, seeds 0-39 + 100-139. With the dodge and grass drift (v5d) against
 off: no more routed contacts on the do-no-harm seeds, no more struck runs, no lost trades, no timeouts.
 
 Settled (O2 and O7 closed by Johnny [29]), in case you find the old text: Hunter 1.0 or 1.2 is now 1.6. `TRADER_MIN_REQUEST=0.25` (runbook) and `0.30` (notes 12-09 19:50) are both replaced by the 0.21 grass throttle floor [3].
 "Pass planner OFF" (12-10 03:45) is replaced by 04:00 [17]. "wait_clear default off" (12-09 21:05) is replaced by [14].
+O4 (camera calibration) closed by J33: front h 0.237 pitch 6.30, rear h 0.235 pitch 8.40, cameras upright (ROTATE 0) [34].
+The old race line (`speed_fraction:=0.5 finish_odom_extension_m:=0.10`, course 28.96) is replaced by [33].
 
 ## Sources
 
@@ -133,3 +148,6 @@ N = `docs/SHARED_NOTES.md` section, T = `docs/TASKS.md` row.
 [23] N 12-09 22:10, 9bfdd23. [25] N 12-10 crab dodge review and 08:55 re-review (laptop T2). [26] 6f64e6d (on sim/event3), N 12-10 04:20 with its correction. [27] same N section. [28] N 12-10 06:10. [29] N 12-10 06:20.
 [30] N 12-10 stuck-post close-early bench (johnny/test_logs/2026-12-10_stuck_post/summary_early.txt): 40/40 attempt + 3 trades + exit, attempt median 121 s, no new contacts.
 [31] N 12-10 heat clock bench (johnny/test_logs/2026-12-10_heat_budget/summary.txt): Friday line exit by 180 s 0/80 (median 201 s, 4 trades) -> 80/80 with TRADER_EXIT_BY=180 (159 s, 3 trades), same contacts.
+[32] N 12-10 16:15 crossing guard on the Friday line (johnny/test_logs/2026-12-10_cross_yield/summary_v2_exitby.txt), c69bcf0, T J47.
+[33] N 12-10 18:15 car day summary (johnny/test_logs/2026-12-10_j32_lane_daylight/, 632874a, 9e565b5, f82cd84, 575d3fe, 9136cfd).
+[34] N 12-10 18:15, d66598d, 86ec715, 82eb0c9.

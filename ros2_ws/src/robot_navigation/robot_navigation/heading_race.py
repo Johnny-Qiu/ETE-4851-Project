@@ -9,8 +9,11 @@ class HeadingRace(Race):
     """Commands use the original blind runner's 4WS heading hold on both legs."""
 
     # Physical references from the 28.96 m field runs, scaled by speed squared.
-    uphill_coast = (.43, 1.53)
-    downhill_coast = (.47, 1.76)
+    # 2026-12-10 car (final build, motors brake when the throttle drops): measured coast at full speed was 0.28-0.33 m
+    # uphill from 1.46-1.52 m/s and ~0.25 m downhill from 1.75 m/s (odometry, race_20261210_1645/1650). The old
+    # 0.43 / 0.47 m made the car stop short of its plane and creep 0.25 m past it every time.
+    uphill_coast = (.31, 1.50)
+    downhill_coast = (.25, 1.75)
     # The blind runner used a 0.50 m/s creep request to clear the uphill tape.
     creep_speed = .50
     finish_clearance = .10

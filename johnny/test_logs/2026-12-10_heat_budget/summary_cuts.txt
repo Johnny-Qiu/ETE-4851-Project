@@ -1,0 +1,45 @@
+Friday line {'TRADER_WAIT_CLEAR': '3.0', 'TRADER_BLOCKED_CLOSE': '0.1'} + fri_real + traffic, seeds 0-39,100-139; finish = exit by 180 s; p = sign test vs exit180
+arm        finish<=180  trades at finish 4tr finish exit<=190  timeout  routed  own  struck  exit med late skips  p(finish) p(contact-free)
+exit180          80/80 {1: 3, 2: 24, 3: 53}          0        80        0      18    0      41     164.3        110  -
+pre15            79/80 {1: 3, 2: 23, 3: 53}          0        79        1      11    0      23     163.6        110  1.000 (0/1)  0.118 (11/4)
+xdep             80/80 {1: 3, 2: 24, 3: 53}          0        80        0      18    0      40     163.4        110  1.000 (0/0)  1.000 (0/0)
+
+time budget, arm exit180 (mean s per heat; median heat 164.3 s; mean 161.1 s)
+  drive (to prestage)              mean   55.0  median   55.7  share  34.2 %
+  wait_post                        mean   34.5  median   32.5  share  21.4 %
+  depart (turn / pull / align)     mean   24.2  median   27.6  share  15.0 %
+  stage stop + dock creep          mean   14.9  median   17.0  share   9.3 %
+  drive (prestage -> staging)      mean   12.7  median   13.0  share   7.9 %
+  undock                           mean   11.2  median   12.8  share   7.0 %
+  exit drive                       mean    7.0  median    7.0  share   4.3 %
+  beep                             mean    1.4  median    1.6  share   0.8 %
+  yield                            mean    0.2  median    0.0  share   0.1 %
+  other (REORDER)                  mean    0.0  median    0.0  share   0.0 %
+  other (DONE)                     mean    0.0  median   -0.0  share   0.0 %
+
+time budget, arm pre15 (mean s per heat; median heat 163.6 s; mean 162.5 s)
+  drive (to prestage)              mean   52.2  median   54.3  share  32.1 %
+  wait_post                        mean   34.7  median   32.8  share  21.4 %
+  depart (turn / pull / align)     mean   24.2  median   27.6  share  14.9 %
+  stage stop + dock creep          mean   14.7  median   16.7  share   9.0 %
+  drive (prestage -> staging)      mean   13.4  median   10.2  share   8.2 %
+  undock                           mean   11.2  median   12.8  share   6.9 %
+  exit drive                       mean   10.6  median    7.0  share   6.6 %
+  beep                             mean    1.4  median    1.6  share   0.8 %
+  yield                            mean    0.1  median    0.0  share   0.1 %
+  other (REORDER)                  mean    0.0  median    0.0  share   0.0 %
+  other (DONE)                     mean    0.0  median   -0.0  share   0.0 %
+
+time budget, arm xdep (mean s per heat; median heat 163.4 s; mean 159.9 s)
+  drive (to prestage)              mean   54.7  median   55.7  share  34.2 %
+  wait_post                        mean   34.5  median   32.5  share  21.6 %
+  depart (turn / pull / align)     mean   24.3  median   27.7  share  15.2 %
+  stage stop + dock creep          mean   14.9  median   17.0  share   9.3 %
+  drive (prestage -> staging)      mean   12.6  median   13.0  share   7.9 %
+  undock                           mean   11.2  median   12.8  share   7.0 %
+  exit drive                       mean    6.1  median    5.9  share   3.8 %
+  beep                             mean    1.4  median    1.6  share   0.9 %
+  yield                            mean    0.1  median    0.0  share   0.1 %
+  other (REORDER)                  mean    0.0  median    0.0  share   0.0 %
+  other (DONE)                     mean    0.0  median   -0.0  share   0.0 %
+

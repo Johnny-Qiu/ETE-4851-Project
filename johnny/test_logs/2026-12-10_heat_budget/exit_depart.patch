@@ -1,0 +1,53 @@
+--- a/ros2_ws/src/robot_navigation/robot_navigation/trader.py
++++ b/ros2_ws/src/robot_navigation/robot_navigation/trader.py
+@@ -250,6 +250,17 @@
+ EXIT_BY_MARGIN_S=5.
+ 
+ 
++# exit_depart (2026-12-10 time budget; default OFF): with exit_by, the skip was decided only at the next GO_TO_POST, so the
++# last departure still turned toward the next post's staging and the exit leg started facing the wrong way. On, the
++# same test runs at UNDOCK_STOP for the next post, with the departure's own time (DEPART_EST_S) added: when it is too
++# late the remaining posts are skipped there and the departure turns toward the exit.
++DEPART_EST_S=10.
++
++
++def exit_depart_setting():
++    return os.environ.get('TRADER_EXIT_DEPART','').strip().lower() in ('1','on','true','yes')
++
++
+ def exit_by_setting():
+     """TRADER_EXIT_BY=<s> sets exit_by_s (e.g. 180 for the 3:00 heat; default off)."""
+     value=os.environ.get('TRADER_EXIT_BY','').strip().lower()
+@@ -292,6 +303,7 @@
+         self.state='GO_TO_POST';self.visited=set();self.attempted=set();self.undock_start=None
+         self.blocked_close=blocked_close_setting() if blocked_close=='default' else blocked_close;self.close_since=None
+         self.exit_by_s=exit_by_setting() if exit_by_s=='default' else exit_by_s;self.late_skips=0
++        self.exit_depart=exit_depart_setting();self.early_exits=0
+         self.blocker=None;self.early_attempts=0;self.early_post=None   # [post, ref xy, since, last seen] of the robot in our next post's opening
+         self.time_limit=time_limit;self.missed_penalty=missed_penalty;self.trade_until=None
+         self.skipped=set()
+@@ -357,10 +369,10 @@
+         nx,ny=post['outward'];x,y,yaw=post['staging']
+         return (x+nx*d,y+ny*d,yaw)
+ 
+-    def too_late(self,o):
+-        """exit_by: one more trade at order[0] and the exit from there would end after exit_by_s - EXIT_BY_MARGIN_S."""
+-        staging=self.posts[self.order[0]]['staging'];v=max(self.speed*EXIT_SPEED_FRACTION,.1)
+-        finish=(o.now+distance(o.pose,staging)/v+TRADE_CYCLE_S
++    def too_late(self,o,index=0,extra_s=0.):
++        """exit_by: one more trade at order[index] and the exit from there would end after exit_by_s - EXIT_BY_MARGIN_S."""
++        staging=self.posts[self.order[index]]['staging'];v=max(self.speed*EXIT_SPEED_FRACTION,.1)
++        finish=(o.now+extra_s+distance(o.pose,staging)/v+TRADE_CYCLE_S
+                 +distance(staging,self.exit_goal(tuple(staging)))/v)
+         return finish>self.exit_by_s-EXIT_BY_MARGIN_S
+ 
+@@ -846,6 +858,9 @@
+             if self.state=='DEPART_STOP':
+                 self.departure_pull_start=o.pose;self.state='DEPART_PULL'
+                 return Decision('DEPART_PULL',velocity=(self.departure_policy['tangent_speed_mps'],0.))
++            if (self.exit_depart and self.exit_by_s is not None and len(self.order)>1
++                    and self.too_late(o,1,DEPART_EST_S)):
++                self.late_skips=len(self.order)-1;self.skipped|=set(self.order[1:]);self.order=self.order[:1];self.early_exits+=1
+             destination=self.posts[self.order[1]]['staging'] if len(self.order)>1 else self.exit_goal(o.pose)
+             self.departure_destination=destination
+             error=wrap(math.atan2(destination[1]-o.pose[1],destination[0]-o.pose[0])-o.pose[2])
