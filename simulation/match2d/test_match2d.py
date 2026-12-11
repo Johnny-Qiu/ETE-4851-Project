@@ -310,3 +310,26 @@ def test_strong_hybrid_camera_sees_over_a_block_lidar_does_not():
     assert not _hybrid_sees((5.5, 0.), (5., 0.), profile='strong')   # old strong (short): blocked for every sensor
     assert isinstance(Match(opponent_config('strong_hybrid', seed=3)).trackers['hunter'], MultiScanTracker)
     assert isinstance(Match(opponent_config('strong', seed=3)).trackers['hunter'], ST)   # existing profiles unchanged
+
+
+def test_camsim_lens_height_over_cover():
+    """lens_h / target_h geometry. Block 6 m out, robot right behind it: a 30 cm robot shows over it, a 17 cm one does
+    not at either lens height. Block 1.1 m from the lens, robot 6 m out: the 0.2355 m lens looks down over the block far
+    enough to see a 17 cm robot, the old 0.205 m lens does not. No block: always seen."""
+    import random
+    from camsim import CameraSim
+
+    def fp(t):
+        return [(t[0] + dx, t[1] + dy) for dx in (-.15, .15) for dy in (-.15, .15)]
+
+    def seen(lens_h, th, block, tgt):
+        cs = CameraSim(random.Random(0), lens_h=lens_h, target_h=th)
+        return cs._over_cover((0.17, 0.), tgt, fp(tgt), [block] if block else [], seg_hits_box)
+    far_block, far_tgt = (6.0, 0.0, math.pi / 2, 0.41, 0.20), (6.35, 0.0)
+    for lens_h in (0.205, 0.2355):
+        assert seen(lens_h, 0.30, far_block, far_tgt)
+        assert not seen(lens_h, 0.17, far_block, far_tgt)
+        assert seen(lens_h, 0.17, None, far_tgt)
+    near_block, tgt = (1.3, 0.0, math.pi / 2, 0.41, 0.20), (6.0, 0.0)
+    assert seen(0.2355, 0.17, near_block, tgt)
+    assert not seen(0.205, 0.17, near_block, tgt)

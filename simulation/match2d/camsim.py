@@ -22,7 +22,12 @@ CAMERAS = (('front', .17, 0.), ('rear', -.11, math.pi))
 
 class CameraSim:
     def __init__(self, rng, hfov_deg=72., rate_hz=5., latency_s=.15, near_m=5., max_m=9., p_near=.95, sigma_b=.01,
-                 k_ground=.009, k_size=.010, target_tall=False, cameras=CAMERAS):
+                 k_ground=.009, k_size=.010, target_tall=False, cameras=CAMERAS,
+                 lens_h=None, target_h=None, block_h=.2032, min_px=4., focal_y=499.):
+        # lens_h + target_h (m): geometric over-the-cover view instead of the tall/short flag. A target is seen over a
+        # block or post (top block_h) if the strip of it above the block's grazing line is >= min_px tall.
+        self.lens_h, self.target_h, self.block_h = lens_h, target_h, block_h
+        self.min_px, self.focal_y = min_px, focal_y
         self.rng = rng
         self.half = math.radians(hfov_deg) / 2
         self.period, self.latency = 1. / rate_hz, latency_s
@@ -37,6 +42,29 @@ class CameraSim:
         if r <= self.near:
             return self.p_near
         return max(0., self.p_near * (self.max - r) / (self.max - self.near))
+
+    def _over_cover(self, lens, target, fp, occluders, seg_hits_box):
+        """True if the target's top shows >= min_px above every occluder on the line from the lens (geometry of
+        overblock.OverBlockCamera.strip, lens_h / target_h from the constructor)."""
+        from overblock import ray_exit
+        dx, dy = target[0] - lens[0], target[1] - lens[1]
+        dist = math.hypot(dx, dy)
+        u = (dx / dist, dy / dist)
+        half = max(math.hypot(c[0] - target[0], c[1] - target[1]) for c in fp)
+        near = max(.3, dist - half)
+        end = (lens[0] + u[0] * near, lens[1] + u[1] * near)
+        mask = None
+        for b in occluders:
+            if not seg_hits_box(lens, end, b):
+                continue
+            t = ray_exit(lens, u, b)
+            if t is None:
+                continue
+            z = self.lens_h - (self.lens_h - self.block_h) * near / max(t, 1e-3)
+            mask = z if mask is None else max(mask, z)
+        if mask is None:
+            return True
+        return self.focal_y * (self.target_h - mask) / near >= self.min_px
 
     def observe(self, now, me, other, occluders, seg_hits_box):
         """Detections (fusion dicts) that arrive at `now`."""
