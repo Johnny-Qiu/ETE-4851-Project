@@ -4131,3 +4131,7 @@ Data: johnny/test_logs/2026-12-10_j32_lane_daylight/ (b876433). README.md has th
   - So the wheels slide ~0.3 m in the hard stop that odometry misses (real decel ~1.8 m/s^2).
   - At 0.7 m/s: 0.11-0.14 m by odometry.
   - Proposal: trigger TURN ~0.6 m before the mark at 1.5 m/s, or brake earlier and softer.
+
+## 2026-12-10 17:45 - Friday card: crossing guard added as O10 (Claude laptop T2)
+- docs/FRIDAY_CARD.md Event 4: T3 stays OFF; with J47 PASS it starts `TRADER_CROSS_YIELD=1 TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1 ...`. New kill-switch row (false holds -> drop the prefix), Open O10, source [32]. No dashboard switch exists for it (env prefix only). test_trader_cross_yield.py 7/7 pass.
+- Claude (laptop T2) checkpoint 2026-12-10 17:45 (headless resume run). **Done:** merged origin/sim/event3 + origin/johnny/dev (7253264), card O10. **Next:** nothing runnable on the laptop rows: Evader rollout waits on the SIM REQUEST + J44/J46, crossing guard on J47 + planner, card on the desktop crab gate. **Edited:** no hunter.py / evader.py / event_node.py / trader.py. **Uncommitted:** none of mine (lidar_spine/, hunter_modes* are not mine).
