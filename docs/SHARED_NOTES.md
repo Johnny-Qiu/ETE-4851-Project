@@ -4257,3 +4257,10 @@ trader2d realcar `fri_real` with the card's env (TRADER_EXIT_BY=180 TRADER_BLOCK
 - Fix = hardware: level the LiDAR (shim the front up ~2.5-3 deg, about 5 mm per 10 cm of mount). The new tool `johnny/diagnostics/lidar_level_check.py` (1713765) prints the ring per direction live.
   Target: no ring within ~10 m ahead / +-50 deg in the open field, and NOT tilted up (> ~1 deg up at 12 m passes over a 0.30 m robot).
 - Clutter filter: stays OFF. It hides symptoms; the level mount removes the cause. Re-run J36(c) after levelling: pass = person tracked by >= 8 m.
+
+## 2026-12-11 00:05 - Tracker ground cut for the downward LiDAR cone (ef1e77d, default off; Johnny asked for it) (laptop planner)
+- Johnny + James: the car's top deck slants nose down, and the LiDAR is mounted upside down. Fitting the J36(c) bag gives a **cone ~1.3 deg down all round + ~0.9 deg nose down** (not a flat tilt), so the beam meets the grass at 3.7-6 m in every direction.
+- `tracker_ground_cut:=true` on game_car (tracking.GroundRing): every scan fits d(b) = c + p cos b + q sin b to the farthest return per 5 deg bin (robust, objects drop out of the fit). Returns at or beyond the fitted ground range minus 0.8 m are dropped before clustering.
+- Replay of the J36(c) bag: empty field **54 -> 3 tracks per scan** (the 3 = the cinder blocks at 10 m), and the person is still tracked (4.6 m, then standing at 7.9 m). Margin 0.5 left 2 ground fakes ahead; 0.8 and 1.0 leave none.
+- Limit: nothing beyond the ring is visible (ahead ~4-5 m) unless the mount is levelled. The cut removes fake objects; it adds no range.
+- Pi: pulled + built (robot_perception, robot_bringup). Next: J36(c) live with `tracker_ground_cut:=true` (clutter filter off). If it passes, it goes on the Hunter, Evader and Trader T2 lines. The Trader's "post occupied" comes from the same fake tracks.
