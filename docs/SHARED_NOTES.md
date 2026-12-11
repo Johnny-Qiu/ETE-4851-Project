@@ -4486,3 +4486,10 @@ Paired off vs 2.0 (sign test):
 - **Front N60 hung twice this morning** (node alive, no frames). e4_start.sh now restarts the cameras FRONT ONLY + `johnny/cameras/front_watchdog.sh` (restarts on 12 s without frames, stops after 15 min / at e4_go end). **Before Event 2: stop_all + start_all** (brings the rear camera back).
 - Not yet run in a dock on the car.
 
+
+## 2026-12-11 08:55 - Event 2 morning runs: battery on the IMU, front camera blank at 1.0, new opt-in race options be564cb (laptop planner)
+- Run 1 (lane filter, speed 1.0): IMU rose 26 deg in 6 m while the front camera saw the car straight (offset ~0, heading +-0.07 rad): a large battery zip-tied on top of the BNO055 bent its compass heading under motor current. Johnny moved it off.
+- Runs 2-3 (speed 1.0 = 1.5 m/s, exposure 100/30): front lane found ~100 % parked but blank from ~6-10 m on at speed; the sun-facing rear camera alone pulled the filter to y -1.1..-1.3 m and the car steered off left at ~75 % of the climb (race_20261211_083141.csv).
+- Exposure sweep with the car centred: front 100 % / conf 0.70 at every setting, rear 33-87 % (into the sun, manhole, glare). **Image brightness identical at every exposure/gain (137-139 / 123-124): the N60s ignore the v4l2 exposure while streaming**, so EXPOSURE/GAIN do nothing.
+- be564cb (opt-in, defaults unchanged, 64 race/lane tests pass on the Pi): `lane_rear_uphill:=false` (rear camera ignored on LAUNCH/UPHILL/TURN), `race_steer_mode:=single` (front axle uphill, rear on the return, Race's original modes). Next: run A (0.8 + lane_rear_uphill false), run B (+ single).
+- Pi battery 16 % at 08:55, discharging, not on the charger.
