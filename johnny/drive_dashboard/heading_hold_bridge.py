@@ -30,6 +30,10 @@ def make_hold_bridge(Bridge):
             self.model = DriveModel(geometry, setup)
             self.cpm = float(geometry['encoder_counts_per_meter'])
             self.forward_sign = int(setup['encoder_forward_sign'])
+            # car-only overrides, same as base_node: per-encoder signs and which encoders to trust
+            fs = int(setup.get('odom_encoder_sign', self.forward_sign))
+            self.encoder_signs = [int(s) for s in setup.get('odom_encoder_signs', [fs, fs])]
+            self.encoder_use = {'both': (0, 1), 'e1': (0,), 'e2': (1,)}[setup.get('odom_encoder', 'both')]
             self.hold = HeadingHold()
             self.hold_enabled = False
             self.hold_active = False
@@ -61,8 +65,9 @@ def make_hold_bridge(Bridge):
             self.hold_active = False
 
         def measured_speed(self):
-            rates = [r for r in self.encoder.rates if r is not None]
-            return self.forward_sign * sum(rates) / len(rates) / self.cpm if rates else None
+            rates = [self.encoder_signs[i] * self.encoder.rates[i] for i in self.encoder_use
+                     if self.encoder.rates[i] is not None]
+            return sum(rates) / len(rates) / self.cpm if rates else None
 
         def heading(self):
             f = self.fields
