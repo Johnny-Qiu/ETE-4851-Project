@@ -4457,3 +4457,8 @@ Paired off vs 2.0 (sign test):
 - Pi unreachable over ssh at 05:55: 7e22cf4 NOT on the Pi yet (needs pull + colcon build robot_navigation).
 
 - Claude (laptop T2) checkpoint 2026-12-11 06:05 (headless resume run). T1 rows all need grass (Event 4 paused), so this run does T2. **Running:** match2d check of the uncommitted still-track block margin (event_common.on_block_track 0.6 m, another terminal's working-tree edit, files untouched by me): a snapshot in `_scratch/still_margin/` with the Hunter given the block map (hunter_bench never passed `blocks=`, so its on_block was always off in match2d), cw field, league x 25 seeds, margin 0.1 vs 0.6, block map exact vs 0.45 m off. Result ~06:30. **Edited:** no hunter.py / evader.py / event_node.py. **Uncommitted:** none of mine.
+
+## 2026-12-11 06:05 - Pi died from an empty UPS battery at ~05:54 (laptop planner)
+- ups_status 06:03: **4 %, 13.75 V, cells 3.41-3.45 V, 164 mAh left**, now fast charging on USB-C (14.7 V, 24.9 W, ~280 min to full). Previous boot's journal ends 05:53:52 with no shutdown = power loss. The ssh timeouts 05:50-06:00 were this.
+- Block fix 7e22cf4 is built on the Pi (06:00). Stack started 05:59 with the car off its mark (charging): that zero is invalid.
+- Before every test/match: `python3 ~/ETE-4851-Project/johnny/diagnostics/ups_status.py` and do not start below ~30 %.
