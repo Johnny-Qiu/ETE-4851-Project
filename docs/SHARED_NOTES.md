@@ -4374,3 +4374,10 @@ Paired off vs 2.0 (sign test):
 - odom_encoder both: the slip rule (> 10 % disagreement -> trust the lower axle) picked E2 every time. J45 runs 3 and 4: the car believed it was 0.7 m short of staging while at the post entrance. The safety stop held it at the right arm, and the post's own arms looked like robots in the lane.
 - Fix: odom_encoder e1 (the encoder of 12-10's race tuning). J39 is NOT fully done: E2 needs FW11 + a clean A/B before "both" can come back.
 - Also tonight: tracks within 1.3 m of our car never block a post (nose dip, cfb8e8e); tracker_post_margin 0.6 for the Event 4 drill (f9e64cc); grass floor 0.26 -> 0.38 at lock (d7544d2); beep 0.03-0.12 m, fast tracks ignored, INCOMING 3 s (3501402); post_localize:=false in the drill (heading jumped 230 deg with it on; root cause not yet proven).
+
+## 2026-12-11 04:05 - Hand-push dock calibration (Johnny's idea): LiDAR post fit is accurate to ~1.5 cm all the way in (laptop planner)
+- Car disarmed and pushed into the practice post 4 times. Logged per scan: post fit, E1 odometry and IMU heading. Logger /tmp/dockpush.py on the Pi; log ~/ETE-4851-Project/johnny/event4/test_logs/2026-12-11_j45/dockpush_0354.csv.
+- Fit vs tape (nose to back wall): straight 5.4-5.7 cm vs 5.1 cm (+0.5); straight 14.7 cm vs 13.3 cm (+1.4); angled 17 deg 6.9-7.9 cm vs 2 cm (the near nose corner is closer than the nose centre the fit reports); one short hold 6.6 cm vs 3 cm.
+  **The fit stays good to ~5 cm from the wall** (1-2 bad scans per push), so pushed slowly the fit does not drop out. Run 5's DOCK_WAIT_PERCEPTION has another cause (open).
+- The fit reads 0.5-1.5 cm long straight, and up to ~5 cm long at the corner when angled > 10 deg. Keep the beep window's lower end >= 0.04 m (fit), so the real gap stays >= ~1 cm when angled.
+- IMU heading follows the fit yaw (push 2: IMU -17.4 deg, fit -15.5 deg). E1 read 7-8 % less than the fit's travel on two pushes (1.034 vs 1.117 m; 0.878 vs 0.957 m), but 0.98 m per 1.00 m on the 03:45 push: probably hand-push skid. Calibration left as is.
