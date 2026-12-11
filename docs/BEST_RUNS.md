@@ -1,0 +1,30 @@
+# Best runs so far: the Friday fallback
+
+No code lock: code keeps changing until the event. This file records, per event, the best run on the real car
+and the exact commit + launch lines that produced it, so we can roll back to it (`git checkout <commit> -- <paths>`,
+rebuild) if a later change is worse. Update it whenever a run beats the current entry.
+
+Pi commit for every 2026-12-10 evening run: **e02dcd1** (johnny/dev). Logs: `johnny/event4/test_logs/2026-12-10_evening`,
+`johnny/test_logs/2026-12-10_evening_event3` (committed on the Pi).
+
+## Event 4 (Trader): best = J45 run A, 2026-12-10 22:23, commit e02dcd1
+```
+T1: ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10
+T2: ros2 launch robot_bringup game_car.launch.py start_x:=9.446 start_y:=9.335 start_yaw:=-2.3752 post_localize:=true beeper_dry_run:=false
+T3: TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple
+```
+(start_x/y/yaw were fitted so the practice post = post_1.) Result: after a 16 s false "post occupied" wait it docked
+centred between the brick arms, no contact, stopped by the LiDAR safety stop at clear_ahead 0.09 m (tape 4 in);
+**no beep** (beep needs 0.03-0.07 m). Runs with `safety:=false` never docked (false "post occupied" all 40 s).
+
+## Event 3 Hunter: best = J30, 2026-12-10 23:18, commit e02dcd1 (+ game_go 5 s listen, 2026-12-10)
+```
+T1: ros2 launch robot_bringup car.launch.py surface:=grass
+T2: ros2 launch robot_bringup game_car.launch.py start_yaw:=0.0 beeper_dry_run:=false tracker_max_range:=12.0 tracker_far_min_points:=2 tracker_field_half_m:=15.24
+T3: ros2 launch robot_navigation events_car.launch.py role:=hunter block_layout:=ccw controller:=simple max_speed:=1.2
+```
+Result: still 60 s, mostly spiral search, headed for the box, 14 m driven at up to 1.1 m/s, **0 beeps**; ended at
+102.7 s with evader_extracted (the box crossed into the opposite quarter seen from the start spot). Clutter filter
+OFF (J36(c) not passed: 3 fixed clutter spots 10-12 m out, walker never tracked; postponed).
+
+## Event 3 Evader: no run yet (J29 pending)

@@ -202,7 +202,10 @@ def main():
                     last = waited
                     print(f'{waited:3.0f} s: waiting for ' + ', '.join(r[0] for r in rows if not r[1]))
         # --go
-        spin(1.5)
+        # 5 s, not 1.5 s (2026-12-10): rate() counts over a 2 s window and a fresh node needs ~1 s to discover the
+        # others, so after 1.5 s /scan read 0-4 Hz and nodes 'missing' while --check said READY (refused 6 of ~8 GOs
+        # on the car on 12-10; 5 s armed first time in J45 runs A-C).
+        spin(5.0)
         rows = checks()
         bad = [r for r in rows if not r[1] and not r[0].startswith('CPU')]
         if bad:
