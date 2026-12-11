@@ -7,15 +7,18 @@ rebuild) if a later change is worse. Update it whenever a run beats the current 
 Pi commit for every 2026-12-10 evening run: **e02dcd1** (johnny/dev). Logs: `johnny/event4/test_logs/2026-12-10_evening`,
 `johnny/test_logs/2026-12-10_evening_event3` (committed on the Pi).
 
-## Event 4 (Trader): best = J45 run A, 2026-12-10 22:23, commit e02dcd1
+## Event 4 (Trader): best = J45 2026-12-11 02:22, commit 8b1d710 + e5bf28f (scan filter, margin 0.18)
+Sensors from start_all.sh (incl. scan_filter_node), dashboard off. Script: Pi /tmp/j45v3.sh.
 ```
 T1: ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10
-T2: ros2 launch robot_bringup game_car.launch.py start_x:=9.446 start_y:=9.335 start_yaw:=-2.3752 post_localize:=true beeper_dry_run:=false
+T2: ros2 launch robot_bringup game_car.launch.py start_x:=9.456 start_y:=9.580 start_yaw:=-2.3593 post_localize:=true beeper_dry_run:=false tracker_scan_topic:=/scan_filtered
 T3: TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple
 ```
-(start_x/y/yaw were fitted so the practice post = post_1.) Result: after a 16 s false "post occupied" wait it docked
-centred between the brick arms, no contact, stopped by the LiDAR safety stop at clear_ahead 0.09 m (tape 4 in);
-**no beep** (beep needs 0.03-0.07 m). Runs with `safety:=false` never docked (false "post occupied" all 40 s).
+(start_x/y/yaw fitted from the LiDAR so the practice post = post_1.) Result: false "post occupied" 6 s (was 16-40 s
+without the filter), STAGE_STOP 7.9 s, docked, brief stall ~0.43 m out, safety stop at clear_ahead 0.10-0.12 m
+(tape ~4 in), no contact, **no beep**. Then REORDER (blocked by the safety stop).
+Previous best: J45 run A 2026-12-10 22:23 (e02dcd1, no filter): 16 s false wait, docked, safety stop 0.09 m, no beep.
+Safety off (02:27, 8b1d710): stalled turning near staging, REORDERED and drove off to the next post: worse.
 
 ## Event 3 Hunter: best = J30, 2026-12-10 23:18, commit e02dcd1 (+ game_go 5 s listen, 2026-12-10)
 ```
