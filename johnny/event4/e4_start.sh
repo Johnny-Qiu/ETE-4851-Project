@@ -31,7 +31,7 @@ source /opt/ros/lyrical/setup.bash; source $R/ros2_ws/install/setup.bash
 
 # stop the dashboard (it holds the Nucleo port) and any old stack
 P=$(cat ~/logs/dashboard.pid 2>/dev/null); [ -n "$P" ] && kill -INT -- -$P 2>/dev/null
-for t in T1 T2 T3 BAG CAM; do for f in /tmp/e4_$t.pid /tmp/e3_$t.pid /tmp/j45_$t.pid; do P=$(cat $f 2>/dev/null); [ -n "$P" ] && kill -INT -- -$P 2>/dev/null; done; done
+for t in T1 T2 T3 BAG CAM WD; do for f in /tmp/e4_$t.pid /tmp/e3_$t.pid /tmp/j45_$t.pid; do P=$(cat $f 2>/dev/null); [ -n "$P" ] && kill -INT -- -$P 2>/dev/null; done; done
 sleep 2
 pgrep -f "base_node|ekf_node|event_node|game_adapter|event_runner|beeper_node|tracker_node|goal_follower|planner_server|map_server|lifecycle_manager|controller_server|bt_navigator|race_node" | while read p; do kill -TERM $p 2>/dev/null; done
 sleep 2
@@ -47,7 +47,9 @@ STAMP=$(date +%H%M); echo "$TAG" > /tmp/e4_tag; echo "$STAMP" > /tmp/e4_stamp
   echo "T3: $T3E ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple"; } | tee /tmp/e4_lines.txt
 cd ~
 if [ $CAMSEED = true ]; then
-  pgrep -f "mjpeg_camera.py.*camera_wide/front" >/dev/null || echo "WARNING: front camera node not running (start_all.sh starts it): no camera seed"
+  # fresh front-only cameras + watchdog (the front node hangs every 5-12 min; rear is fogged and unused here)
+  setsid nohup bash $R/johnny/cameras/front_watchdog.sh now > /tmp/e4_WD.log 2>&1 < /dev/null & echo $! > /tmp/e4_WD.pid
+  sleep 9
   setsid nohup python3 $D/post_tag_node.py > /tmp/e4_CAM.log 2>&1 < /dev/null & echo $! > /tmp/e4_CAM.pid
 fi
 setsid nohup ros2 launch robot_bringup car.launch.py $T1A > /tmp/e4_T1.log 2>&1 < /dev/null & echo $! > /tmp/e4_T1.pid; sleep 4

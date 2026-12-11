@@ -81,7 +81,12 @@ class PostTagNode(Node):
                 tags.append(dict(id=int(i), family=name, x=round(x, 3), y=round(y, 3), dist=round(math.hypot(fwd, left), 3),
                                  bearing_deg=round(math.degrees(math.atan2(left, fwd)), 1), px=round(side)))
         stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
-        self.pub.publish(String(data=json.dumps(dict(stamp=stamp, tags=tags))))
+        if not rclpy.ok():
+            return
+        try:
+            self.pub.publish(String(data=json.dumps(dict(stamp=stamp, tags=tags))))
+        except Exception:   # shutting down (Ctrl+C / SIGINT from e4_go.sh)
+            return
         self.n += 1
         self.hits += bool(tags)
         self.busy_s += time.time() - t0

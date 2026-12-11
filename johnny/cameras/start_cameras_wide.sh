@@ -44,7 +44,7 @@ start_cam() {  # name device
 }
 echo "Wide cameras: MJPEG ${WIDTH}x${HEIGHT} @${FPS}, decode 1/${SCALE}, rotate ${ROTATE}, exposure=$EXPOSURE gain=$GAIN brightness=$BRIGHTNESS"
 start_cam front "$FRONT"
-start_cam rear "$REAR"
+[ -z "$NO_REAR" ] && start_cam rear "$REAR"   # NO_REAR=1: front only (Event 4 camera seed, 12-11)
 [ ${#PIDS[@]} -eq 0 ] && { echo "No cameras found"; exit 1; }
 trap 'kill -INT "${PIDS[@]}" 2>/dev/null; wait' INT TERM
 sleep 3   # let the nodes open the devices, then set controls
