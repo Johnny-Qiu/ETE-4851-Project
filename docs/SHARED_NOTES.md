@@ -4447,3 +4447,13 @@ Laptop test run on Windows (no ROS), on the merge of origin/sim/event3 + origin/
 - Contacts are all the scripted counter driving into our departure (harness artifact).
 - Details: `johnny/test_logs/2026-12-10_e4n_thursday/README.md`.
 - **Also landed (deac354, default off):** `E4N_DRIVE_STATUS=1` publishes base_node-shaped `/drive/status` from the E4N reflex and turns on `car_blocked_for`, so blocked_close's reflex trigger and goal_follower's safety status work in E4N. The parked-robot rerun with it is running now.
+
+## 2026-12-10 22:10 - E4N parked-robot rerun with E4N_DRIVE_STATUS=1 (James desktop; seed 20261204 n=4, harness deac354, Trader 5261dd2 + 10a377e)
+
+- **Result:** 7/16 trades, 4/4 DONE by 180 s (140.6-154.7 s), 0 contacts. This is identical to the run without drive status.
+- **Close-early:** ATTEMPTED `blocked_attempt_not_trade` at 65.0 / 64.8 s, only in the 2 heats where the parked post is visited first. Otherwise exit_by exits first.
+- **blocked_for:** it now reaches the Trader (max 10.0 s in those 2 heats). It comes from goal_follower's no-progress abort only.
+  - The E4N reflex never holds a `safety_stop` at creep 0.10 m/s (0 stop ticks), so it adds nothing.
+- **Reading:** the wiring works, but it is not what triggers close-early here. The gap/wait trigger still fires at about 65 s. The flag stays default off. No Trader change is suggested.
+- Details: `johnny/test_logs/2026-12-10_e4n_thursday/README.md`.
+- Step 4 (crab ON arm) is still waiting for the planner's crab-gate pass.

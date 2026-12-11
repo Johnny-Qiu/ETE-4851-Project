@@ -99,3 +99,22 @@ Friday line: `TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1`, controller simple, c
   - This is one seed, at the 0.15 m/s floor.
   - On the car the margin depends on the real cycle and exit times. exit_by measures the cycle live (10a377e), but not the drive or exit speed.
   - 185 has 1.6 s of slack in sim.
+
+## Step 3 rerun with E4N_DRIVE_STATUS=1 (parked robot in one post, seed 20261204, n=4; Friday line, EXIT_BY 180; harness deac354, Trader 5261dd2 + 10a377e)
+
+Folder: `step3rerun_drivestatus_parked_s20261204_n4/` (`summary.txt` holds the per-heat table).
+
+| Heat (parked post) | Trades | Close-early beep | blocked_for max (s) | Reflex stop ticks | EXIT / DONE (s) |
+|---|---|---|---|---|---|
+| 01 (post_1) | 1 | 65.0 s, ATTEMPTED `blocked_attempt_not_trade` | 10.0 (6 samples) | 0 | 135.2 / 143.1 |
+| 02 (post_2) | 2 | none (WAIT_POST at 114.4 s, exit_by fires first) | 0 | 0 | 133.8 / 140.6 |
+| 03 (post_3) | 3 | none (parked post never reached) | 0 | 0 | 146.8 / 154.7 |
+| 04 (post_4) | 1 | 64.8 s, ATTEMPTED `blocked_attempt_not_trade` | 10.0 (6 samples) | 0 | 135.8 / 144.2 |
+
+- **Totals:** 7/16 trades, 4/4 DONE by 180 s (140.6-154.7 s), 0 contact heats. Valid beep gaps are 0.052-0.061 m.
+- **The outcome is the same as the run without it** (7/16 trades, 4/4, close-early at about 65 s, and only when the parked post is first).
+- **blocked_for does reach the Trader now.** It peaks at 10.0 s in heats 01 and 04.
+  - It comes only from goal_follower's no-progress abort (counted as 10 s).
+  - The reflex never published `safety_stop` (0 ticks). At creep 0.10 m/s the reflex slows the car but never holds it, so there is no held stop to report.
+- **The close-early attempt still comes from the gap/wait-time trigger at about 65 s, not from blocked_for.** The attempt time did not change (65.0/64.8 vs 64.9 before).
+- **Conclusion:** the drive-status wiring is correct but does not change parked-post behaviour in E4N. Keep it off by default. It matters only if the reflex is set to hold (creep 0).
