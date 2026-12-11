@@ -29,7 +29,7 @@ from acceptance import Monitor,ROOT,windows_path
 # johnny/config now carries the unmeasured 17.42 deg guess (b067093), so a run without a rebuilt scene pins
 # simulation/coppeliasim/config/robot_geometry_scene_3d19249.json. Default: johnny/config/robot_geometry.json (unchanged).
 GEOMETRY=Path(os.environ.get('E4N_GEOMETRY_FILE') or ROOT/'johnny/config/robot_geometry.json').resolve()
-from robot_navigation.bridge_math import command_is_fresh, finite_command
+from robot_navigation.bridge_math import command_is_fresh, finite_command, reflex_status
 from robot_navigation.simulation_fixtures import docking_restarts,undock_travel
 
 
@@ -41,9 +41,19 @@ DASHBOARD_MAX_SPEED = {'hunter': 1.0, 'evader': 1.5}
 
 
 class MatchMonitor(Monitor):
-    def __init__(self, controller, record_tracks=False, event4_base=None):
+    def __init__(self, controller, record_tracks=False, event4_base=None, drive_status=False):
         super().__init__()
         self.event4_base = event4_base
+        # E4N_DRIVE_STATUS (2026-12-10): base_node-shaped /drive/status from the Event4Base reflex at base_node's 2 Hz,
+        # so game_core blocked_for (sim_game_inputs car_blocked_for) and goal_follower see the reflex as on the car.
+        self.last_stop=False;self.last_limited_to=None;self.plant_reason='';self.wheel_vx=0.;self.status_rows=[]
+        if event4_base is not None and drive_status:
+            self.status_publisher=self.create_publisher(String,'/drive/status',10)
+            self.create_subscription(String,'/simulation/e4n/plant_status',lambda m:setattr(self,'plant_reason',m.data),10)
+            self.create_timer(.5,self.publish_drive_status,clock=Clock(clock_type=ClockType.STEADY_TIME))
+            # Evidence: the blocked_for the Trader actually receives (sim_game_inputs observations).
+            self.blocked_rows=[]
+            self.create_subscription(String,'/simulation/game_observations',self.observed_blocked,10)
         self.base_request = None
         self.applied_commands = []
         if event4_base is not None:
@@ -69,12 +79,15 @@ class MatchMonitor(Monitor):
 
     def count(self, key, msg):
         super().count(key, msg)
+        if key == 'wheel':
+            self.wheel_vx = msg.twist.twist.linear.x
         if key == 'scan' and self.event4_base is not None:
             self.event4_base.update_scan(time.monotonic(), msg)
 
     def apply_base_request(self):
         now = time.monotonic()
         if self.base_request is None or not command_is_fresh(*self.base_request[:2], self.sim_time, now):
+            self.last_stop=False;self.last_limited_to=None   # base_node: no fresh request = no safety stop
             return  # The bridge's original lease releases the last command.
         msg = self.base_request[2]
         raw = msg.twist
@@ -86,6 +99,18 @@ class MatchMonitor(Monitor):
         applied.twist.angular.z = w
         self.base_publisher.publish(applied)
         self.applied_commands.append(dict(t=self.sim_time, v=v, w=w, safety_limited=limited, safety_stop=stopped))
+        self.last_stop=bool(stopped);self.last_limited_to=abs(v) if limited else None
+
+    def observed_blocked(self,msg):
+        b=float(json.loads(msg.data).get('blocked_for') or 0.)
+        if b>0 and (not self.blocked_rows or self.sim_time-self.blocked_rows[-1]['t']>=.25):self.blocked_rows.append(dict(t=self.sim_time,blocked_for=b))
+
+    def publish_drive_status(self):
+        reflex=self.event4_base.reflex
+        clear=reflex.clear_distance if reflex is not None else math.inf
+        data=reflex_status(self.plant_reason,self.wheel_vx,self.last_limited_to,self.last_stop,clear)
+        self.status_publisher.publish(String(data=data))
+        if self.last_stop:self.status_rows.append(dict(t=self.sim_time,safety_stop=True,clear_ahead=json.loads(data)['clear_ahead']))
 
     def contacts(self,msg):
         super().contacts(msg)
@@ -194,6 +219,7 @@ def main():
     safety_reflex = os.environ.get('E4N_SAFETY_REFLEX') == '1'
     # C12: keep a traffic heat running after contact (trader2d parity: contacts become struck / own steps), default off
     continue_on_contact = os.environ.get('E4N_CONTINUE_ON_CONTACT') == '1'
+    drive_status = os.environ.get('E4N_DRIVE_STATUS') == '1'   # base_node-shaped /drive/status + car_blocked_for (default off)
     traffic = bool(scenario.get('traders'))
     if continue_on_contact and (scenario['role'] != 'trader' or not traffic):
         p.error('E4N_CONTINUE_ON_CONTACT requires a Trader traffic scenario')
@@ -203,6 +229,8 @@ def main():
             p.error('E4N_THROTTLE_FLOOR and E4N_SAFETY_REFLEX require a grass Trader scenario')
         from event4_base import Event4Base
         event4_base = Event4Base(ROOT, throttle_floor=throttle_floor, safety_reflex=safety_reflex)
+    if drive_status and (event4_base is None or not safety_reflex):
+        p.error('E4N_DRIVE_STATUS requires E4N_SAFETY_REFLEX=1')
     if bool(scenario.get('friday')) != a.friday:raise ValueError('A Friday scenario requires --friday')
     if a.friday and (a.perception_mode!='tracker' or scenario['role'] not in ('hunter','evader')):
         raise ValueError('Friday matches require Event 3 with the native LiDAR tracker')
@@ -265,7 +293,7 @@ def main():
     def launch(command,name):
         log=(output/(name+'.log')).open('w');logs.append(log)
         child=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT,start_new_session=True);children.append(child);return child
-    rclpy.init();monitor=MatchMonitor(a.controller,record_tracks=a.friday,event4_base=event4_base);match_end_t=None
+    rclpy.init();monitor=MatchMonitor(a.controller,record_tracks=a.friday,event4_base=event4_base,drive_status=drive_status);match_end_t=None
     result=dict(success=False,scenario=scenario,truth_localization=True,perception_mode=a.perception_mode,forward_only=a.forward_only,align_deployment=a.align_deployment,
                 tag_source='oracle geometry gated by real front scan; not image detection',surface=a.surface,controller=a.controller,
                 base_safety=None if a.base_safety_creep is None else dict(reflex=True,creep_mps=a.base_safety_creep,car_blocked_for=True),drive_model=a.drive_model,allow_crab=a.allow_crab,inject_base_lua=a.allow_crab or a.inject_base_lua,
@@ -277,7 +305,7 @@ def main():
     sources=['simulation/coppeliasim/runtime/event_match.py','simulation/coppeliasim/lua/opponent.lua','simulation/coppeliasim/lua/trader_opponent.lua']
     if scenario['role'] == 'trader':
         result['e4n_base'] = dict(throttle_floor=throttle_floor, safety_reflex=safety_reflex, floor_mps=event4_base.floor_mps,
-                                  floor_override=os.environ.get('E4N_FLOOR_MPS') or None)
+                                  floor_override=os.environ.get('E4N_FLOOR_MPS') or None, drive_status=drive_status)
     if event4_base is not None:
         sources += ['simulation/coppeliasim/runtime/event4_base.py', 'simulation/coppeliasim/runtime/event4_bridge.launch.py',
                     'ros2_ws/src/robot_hardware/robot_hardware/drive_model.py',
@@ -296,14 +324,14 @@ def main():
         if event4_base is not None:   # C10 opt-ins (E4N_THROTTLE_FLOOR / E4N_SAFETY_REFLEX): its own bridge launch; the
             # bridge drive_model / reflex params (james/trader-sim) stay off so nothing is applied twice
             bridge = [str(Path(__file__).with_name('event4_bridge.launch.py'))] if event4_base is not None else ['robot_navigation', 'sim.launch.py']
-            launch(['ros2','launch',*bridge,f'geometry_file:={GEOMETRY}',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json',f'sim_host:={a.sim_host}',f'sim_port:={a.port}','native_pacer:=true','truth_localization:=true',f'surface:={a.surface}'],'bridge')
+            launch(['ros2','launch',*bridge,f'geometry_file:={GEOMETRY}',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json',f'sim_host:={a.sim_host}',f'sim_port:={a.port}','native_pacer:=true','truth_localization:=true',f'surface:={a.surface}',f'isolate_status:={str(drive_status).lower()}'],'bridge')
         else:
             launch(['ros2','launch','robot_navigation','sim.launch.py',f'geometry_file:={GEOMETRY}',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json',f'sim_host:={a.sim_host}',f'sim_port:={a.port}','native_pacer:=true','truth_localization:=true',f'surface:={a.surface}',*([] if a.base_safety_creep is None else ['safety_reflex:=true',f'safety_creep_mps:={a.base_safety_creep}']),*(['drive_model_speed:=true',f'drive_setup_file:={ROOT}/johnny/config/drive_setup.json'] if a.drive_model else []),*(['allow_crab:=true'] if a.allow_crab else [])],'bridge')
         if not monitor.wait(lambda:monitor.pose is not None,25):raise RuntimeError('No fresh truth pose')
         if a.perception_mode=='tracker':
             launch(['ros2','run','robot_perception','tracker_node','--ros-args','-p','use_sim_time:=true','-p','frame:=map','-p',f'posts_file:={ROOT}/ros2_ws/src/robot_navigation/config/event_posts.json',*[x for p in a.tracker_param for x in ('-p',p)]],'tracker')
             result['tracker_params']=list(a.tracker_param)
-        launch([sys.executable,'-m','robot_navigation.sim_game_inputs','--ros-args','-p','use_sim_time:=true','-p',f'scenario_file:={scenario_file}','-p',f'geometry_file:={GEOMETRY}','-p',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json','-p',f'camera_geometry_file:={ROOT}/johnny/config/camera_geometry.json','-p',f'posts_file:={ROOT}/ros2_ws/src/robot_navigation/config/event_posts.json','-p',f'perception_mode:={a.perception_mode}',*([] if a.base_safety_creep is None else ['-p','car_blocked_for:=true'])],'inputs')
+        launch([sys.executable,'-m','robot_navigation.sim_game_inputs','--ros-args','-p','use_sim_time:=true','-p',f'scenario_file:={scenario_file}','-p',f'geometry_file:={GEOMETRY}','-p',f'lidar_mount_file:={ROOT}/johnny/config/lidar_mount.json','-p',f'camera_geometry_file:={ROOT}/johnny/config/camera_geometry.json','-p',f'posts_file:={ROOT}/ros2_ws/src/robot_navigation/config/event_posts.json','-p',f'perception_mode:={a.perception_mode}',*([] if a.base_safety_creep is None and not drive_status else ['-p','car_blocked_for:=true'])],'inputs')
         launched=time.monotonic()
         nav=launch(['ros2','launch','robot_navigation','events.launch.py',f'geometry_file:={GEOMETRY}',f'geofence_map_file:={geofence_map}',f'exit_map_file:={exit_map}',f'role:={scenario["role"]}',f'surface:={a.surface}',f'tuning_file:={Path(a.tuning_file).resolve()}',f'forward_only:={str(a.forward_only).lower()}',f'align_deployment:={str(a.align_deployment).lower()}',f'controller:={a.controller}',*([f'trader_block_layout:={scenario["trader_block_layout"]}'] if scenario.get('trader_block_layout') else []),*nav_options],'events')
         try:
@@ -393,6 +421,9 @@ def main():
             from contact_classes import classify_contacts
             result['continue_on_contact']=continue_on_contact
             result['contact_classes']=classify_contacts(monitor.contact_rows,monitor.samples)
+        if drive_status:
+            result['blocked_for']=dict(max_s=max((r['blocked_for'] for r in monitor.blocked_rows),default=0.),
+                                       samples=len(monitor.blocked_rows),drive_status_stop_ticks=len(monitor.status_rows))
         if role=='trader':
             policy=core.get('departure_policy');result['departure_policy']=policy
             geometry=dict(policy,posts=json.loads((ROOT/'ros2_ws/src/robot_navigation/config/event_posts.json').read_text())) if policy else None
@@ -452,6 +483,7 @@ def main():
                    plans=monitor.plans,referee=monitor.history,contacts=monitor.contact_rows,
                    opponent=monitor.opponent_rows,match_end_t=match_end_t)
         if a.friday:trace['tracker']=monitor.track_rows
+        if drive_status:trace['drive_status_stops']=monitor.status_rows;trace['blocked_for']=monitor.blocked_rows
         if event4_base is not None:
             trace['applied_commands'] = monitor.applied_commands
         (output/'trace.json').write_text(json.dumps(trace))
