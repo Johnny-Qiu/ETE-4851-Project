@@ -217,6 +217,11 @@ def main():
             # 2026-12-11 (Johnny): like the race, ask only once the car can move the instant y is pressed. ROS keeps
             # spinning while we wait, and the checks run again on the fresh data before arming.
             import select
+            if sys.stdin.isatty():
+                # Throw away anything typed during the checks: a 'y' typed early must not start the car the moment
+                # it becomes ready instead of at the referee signal.
+                import termios
+                termios.tcflush(sys.stdin, termios.TCIFLUSH)
             print('READY. Car on its start spot, field clear: start at the referee signal? [y/n] ', end='', flush=True)
             while True:
                 spin(0.05)
