@@ -14,12 +14,13 @@ def model(surface):
                       json.loads((CONFIG / 'drive_setup.json').read_text()), surface)
 
 
-def test_grass_floor_rises_with_steering_lock():
+def test_grass_floor_is_raised_only_near_full_lock():
+    # 12-11 11:15 Johnny: more power only at max steering, never going forward or in a partial turn.
     m = model('grass')
-    straight, half, full = (m.throttle_for(.08, d) for d in (0.0, m.lock / 2, m.lock))
-    assert math.isclose(straight, .26) and math.isclose(full, .38)
-    assert straight < half < full
-    assert math.isclose(m.throttle_for(-.08, m.lock), -.38)
+    straight, half, most, near, full = (m.throttle_for(.08, d) for d in (0.0, m.lock / 2, m.lock * .8, m.lock * .9, m.lock))
+    assert math.isclose(straight, .26) and math.isclose(half, .26) and math.isclose(most, .26)
+    assert math.isclose(near, .50) and math.isclose(full, .50)
+    assert math.isclose(m.throttle_for(-.08, m.lock), -.50)
     assert m.throttle_for(.0, m.lock) == 0.0
 
 

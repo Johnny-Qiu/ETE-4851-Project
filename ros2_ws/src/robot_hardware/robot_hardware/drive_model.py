@@ -48,8 +48,11 @@ class DriveModel:
         # car while base_node's safety reflex still sees 0.08 (<= safety_creep_mps) and lets it reach the back wall.
         self.min_throttle = float(setup.get(f'min_moving_throttle_{surface}', setup['min_moving_throttle']))
         # min_moving_throttle_<surface>_lock (2026-12-11, Johnny, optional; absent = no extra): at full steering lock the
-        # wheels scrub, so the floor rises linearly with |axle angle| / lock from min_throttle (straight) to this value.
+        # wheels scrub, so the floor is this value near full lock. 12-11 11:15 (Johnny): ONLY near max steering, not a
+        # linear ramp: the ramp gave 0.37-0.49 at half to 0.94 lock and drove the blind dock into a post arm at 0.65 m/s.
+        # min_moving_throttle_lock_from (fraction of lock, default 0.85): at or above it the lock floor, below it min_throttle.
         self.min_throttle_lock = float(setup.get(f'min_moving_throttle_{surface}_lock', self.min_throttle))
+        self.min_throttle_lock_from = float(setup.get('min_moving_throttle_lock_from', 0.85))
         self.ramp_s = float(setup['throttle_ramp_s'])
         self.min_speed = 0.05  # m/s; below this a command means stop
         self.mode = '4ws'
@@ -57,12 +60,12 @@ class DriveModel:
     # --- speed ---------------------------------------------------------------------------------
     def throttle_for(self, v, delta=0.0):
         """Feed-forward throttle fraction for a signed speed request (m/s). Same model in reverse (J5).
-        delta: axle angle (rad); the stall floor rises toward min_throttle_lock at full lock (scrub)."""
+        delta: axle angle (rad); near full lock (>= min_throttle_lock_from of it) the stall floor is min_throttle_lock."""
         if not math.isfinite(v) or abs(v) < self.min_speed:
             return 0.0
         t = interp(self.inverse, min(abs(v), self.top_speed))
         k = min(1.0, abs(delta) / self.lock) if self.lock > 0 and math.isfinite(delta) else 0.0
-        floor = self.min_throttle + (self.min_throttle_lock - self.min_throttle) * k
+        floor = self.min_throttle_lock if k >= self.min_throttle_lock_from else self.min_throttle
         return math.copysign(max(t, floor), v)
 
     def speed_for(self, throttle):

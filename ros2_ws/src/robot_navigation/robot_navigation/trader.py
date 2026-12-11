@@ -54,8 +54,8 @@ PERCEPTION_WAIT_S=6.
 # Blind dock (TRADER_BLIND_DOCK=1, 2026-12-11, Johnny; default off). Event 4 08:14 run: no post fit at staging for 12 s,
 # then the car drove ~0.65 m straight into post_1's pocket by itself and the LiDAR safety stop held it 2-7 cm from the
 # back wall = front wheels inside, a perfect physical dock, but no beep (the Trader never knew). With this on, the first
-# PERCEPTION_WAIT_S timeout at a post, if the car is near staging and facing the post, creeps straight in at DOCK_MPS
-# holding the post heading; once base_node's LiDAR reflex has held it for BLIND_DOCK_HOLD_S after at least
+# PERCEPTION_WAIT_S timeout at a post, if the car is near staging and facing the post, creeps dead straight in at
+# DOCK_MPS (no steering; travel from wheel speed, not the map); once base_node's LiDAR reflex has held it for BLIND_DOCK_HOLD_S after at least
 # BLIND_DOCK_MIN_M of travel it beeps (= at the back wall) and undocks as after any trade. Stopped earlier, or no wall
 # within BLIND_DOCK_MAX_M: no beep, back out, then the normal timeout steps. Needs the LiDAR safety stop ON (T1).
 BLIND_DOCK_STAGE_M=.35       # car centre within this of staging...
@@ -63,7 +63,6 @@ BLIND_DOCK_YAW_RAD=.30       # ...and heading within 17 deg of the post's stagin
 BLIND_DOCK_MIN_M=.45         # staging -> opening is 0.80 m (centre): a stop before 0.45 m is not the back wall
 BLIND_DOCK_MAX_M=1.0         # nose reaches the back wall at ~0.80 m; no wall by 1.0 m = no post there
 BLIND_DOCK_HOLD_S=.5         # the reflex must hold the car this long (not a flicker)
-BLIND_DOCK_KP=1.0            # heading hold to the post yaw, rad/s per rad
 
 
 # Known cinder blocks (Event 4 obstacles; docs/RULES_CHANGES.md proposal, config/event4_blocks.json). Nav2 drives
@@ -370,7 +369,7 @@ class TradingPost:
         self.aside_target=None;self.aside_done=False
         self.perception_wait_s=perception_wait_s;self.perception_wait_since=None;self.perception_timeouts={};self.force_prestage=None;self.missed=set()
         self.must_complete=must_complete_setting() if must_complete=='default' else bool(must_complete)
-        self.blind_dock=blind_dock_setting();self.blind_tried=set();self.blind_start=None;self.no_reorder=no_reorder_setting();self.log_busy=busy_log_setting();self.busy_why=None
+        self.blind_dock=blind_dock_setting();self.blind_tried=set();self.blind_start=None;self.blind_t=0.;self.blind_went=self.blind_back=0.;self.no_reorder=no_reorder_setting();self.log_busy=busy_log_setting();self.busy_why=None
         self.must_complete_until_s=must_complete_until_s;self.requeued=set();self.must_complete_waits=0
         self.wait_estimate=wait_estimate_setting() if wait_estimate=='default' else bool(wait_estimate)
         self.other_trade_s=other_trade_s;self.lane_robot_since=None;self.busy_since=None;self.wait_gave_up=0
@@ -659,7 +658,7 @@ class TradingPost:
         post=self.posts[pid]
         if (self.blind_dock and pid not in self.blind_tried and distance(o.pose,post['staging'])<BLIND_DOCK_STAGE_M
                 and abs(wrap(o.pose[2]-post['staging'][2]))<BLIND_DOCK_YAW_RAD):
-            self.blind_tried.add(pid);self.blind_start=o.pose;self.state='BLIND_DOCK'
+            self.blind_tried.add(pid);self.blind_start=o.pose;self.blind_t=o.now;self.blind_went=self.blind_back=0.;self.state='BLIND_DOCK'
             return Decision('BLIND_DOCK',velocity=(DOCK_MPS,0.),result='no post fit at staging: blind straight-in dock')
         n=self.perception_timeouts[pid]=self.perception_timeouts.get(pid,0)+1
         self.state='GO_TO_POST';self.prestage_post=None
@@ -805,25 +804,30 @@ class TradingPost:
                                 result=f'exited; visited={len(self.visited)}; score={score if self.missed_penalty is not None else "pending_penalty"}')
             return Decision('EXIT',goal=self.exit_goal(o.pose),geofence=False,speed_limit=self.speed)
         pid=self.order[0];post=self.posts[pid];nx,ny=post['outward'];ox,oy=post['opening']
+        if self.state in ('BLIND_DOCK','BLIND_ABORT'):
+            # Travel from wheel speed, never the map (11:13 run: a post-fit correction swung the map heading 36 deg in
+            # 0.2 s mid-dock; the old map heading hold then steered the car into the post arm at 0.65 m/s).
+            dt=min(max(o.now-self.blind_t,0.),.5);self.blind_t=o.now
+            if self.state=='BLIND_DOCK':self.blind_went+=max(o.linear_speed_mps,0.)*dt
+            else:self.blind_back+=max(-o.linear_speed_mps,0.)*dt
         if self.state=='BLIND_DOCK':
-            went=-((o.pose[0]-self.blind_start[0])*nx+(o.pose[1]-self.blind_start[1])*ny)   # inward travel
+            went=self.blind_went
             held=o.blocked_for>=BLIND_DOCK_HOLD_S
             if held and went>=BLIND_DOCK_MIN_M:
                 self.trade_until=o.now+.5;self.state='BLIND_BEEP'
                 return Decision('BEEP',velocity=(0.,0.),beep_s=.5,result='blind dock: held at the back wall')
             if held or went>=BLIND_DOCK_MAX_M:
-                # not the back wall: back out (normal undock), then the usual no-fit steps for this post
+                # not the back wall: back out the way it came in, then the usual no-fit steps for this post
                 self.perception_timeouts[pid]=self.perception_timeouts.get(pid,0)+1
-                self.undock_start=o.pose;self.state='BLIND_ABORT'
+                self.blind_back=0.;self.state='BLIND_ABORT'
                 return Decision('BLIND_ABORT',velocity=(0.,0.),result=f'blind dock: no back wall ({went:.2f} m)')
-            wz=BLIND_DOCK_KP*wrap(post['staging'][2]-o.pose[2])
-            return Decision('BLIND_DOCK',velocity=(DOCK_MPS,max(-DOCK_MAX_WZ,min(DOCK_MAX_WZ,wz))))
+            # Dead straight (Johnny 12-11 11:15): no steering command at all, so nothing from the map can turn it.
+            return Decision('BLIND_DOCK',velocity=(DOCK_MPS,0.))
         if self.state=='BLIND_BEEP':
             if o.now<self.trade_until:return Decision('BEEP',velocity=(0.,0.))
             self.visited.add(pid);self.undock_start=o.pose;self.state='UNDOCK'
         if self.state=='BLIND_ABORT':
-            reversed_m=(o.pose[0]-self.undock_start[0])*nx+(o.pose[1]-self.undock_start[1])*ny
-            if reversed_m<(self.blind_start[0]-self.undock_start[0])*nx+(self.blind_start[1]-self.undock_start[1])*ny-.05:
+            if self.blind_back<self.blind_went-.05:
                 return Decision('BLIND_ABORT',velocity=(-.08,0.))
             self.state='GO_TO_POST'
         occupied=pid in o.occupied_posts
