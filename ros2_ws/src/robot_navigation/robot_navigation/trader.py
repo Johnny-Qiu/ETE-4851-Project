@@ -309,6 +309,15 @@ def blind_dock_setting():
     return os.environ.get('TRADER_BLIND_DOCK','').strip().lower() in ('1','on','true','yes')
 
 
+def near_beep_setting():
+    """TRADER_NEAR_BEEP_M=1.5: beep + count a post once within this of its opening, no dock (Johnny 12-11). Unset = off."""
+    try:
+        v = float(os.environ.get('TRADER_NEAR_BEEP_M', '') or 0)
+    except ValueError:
+        v = 0.
+    return v if v > 0 else None
+
+
 def no_reorder_setting():
     """TRADER_NO_REORDER=1 (2026-12-11, Johnny; default off): never move the current post to the back of the order
     (one-post drills: a REORDER drove the car off to posts that are not there). Waits still give up after
@@ -369,7 +378,7 @@ class TradingPost:
         self.aside_target=None;self.aside_done=False
         self.perception_wait_s=perception_wait_s;self.perception_wait_since=None;self.perception_timeouts={};self.force_prestage=None;self.missed=set()
         self.must_complete=must_complete_setting() if must_complete=='default' else bool(must_complete)
-        self.blind_dock=blind_dock_setting();self.blind_tried=set();self.blind_start=None;self.blind_t=0.;self.blind_went=self.blind_back=0.;self.no_reorder=no_reorder_setting();self.log_busy=busy_log_setting();self.busy_why=None
+        self.near_beep_m=near_beep_setting();self.blind_dock=blind_dock_setting();self.blind_tried=set();self.blind_start=None;self.blind_t=0.;self.blind_went=self.blind_back=0.;self.no_reorder=no_reorder_setting();self.log_busy=busy_log_setting();self.busy_why=None
         self.must_complete_until_s=must_complete_until_s;self.requeued=set();self.must_complete_waits=0
         self.wait_estimate=wait_estimate_setting() if wait_estimate=='default' else bool(wait_estimate)
         self.other_trade_s=other_trade_s;self.lane_robot_since=None;self.busy_since=None;self.wait_gave_up=0
@@ -794,6 +803,16 @@ class TradingPost:
         if (self.exit_by_s is not None and self.order and self.state in ('GO_TO_POST','STAGE_STOP')
                 and distance(o.pose,self.posts[self.order[0]]['opening'])>EXIT_BY_COMMIT_M and self.too_late(o)):
             self.late_skips=len(self.order);self.skipped|=set(self.order);self.order=[]
+        # Near beep (TRADER_NEAR_BEEP_M, Johnny 12-11 14:40): within this of any unvisited post's opening, stop, beep 0.5 s,
+        # count it visited and go on to the next post (no dock). Outside UNDOCK/DEPART so a real dock's exit is untouched.
+        if self.state=='NEAR_BEEP':
+            if o.now<self.trade_until:return Decision('BEEP',velocity=(0.,0.))
+            self.state='GO_TO_POST'
+        elif self.near_beep_m and self.state in ('GO_TO_POST','STAGE_STOP','DOCK','BLIND_DOCK','BLIND_ABORT','REALIGN','WAIT_POST'):
+            for q in list(self.order):
+                if distance(o.pose,self.posts[q]['opening'])<=self.near_beep_m:
+                    self.order.remove(q);self.visited.add(q);self.state='NEAR_BEEP';self.trade_until=o.now+.5
+                    return Decision('BEEP',velocity=(0.,0.),beep_s=.5,result=f'near beep {q}')
         if not self.order:self.state='EXIT'
         if self.state=='EXIT':
             # Event rule: one wheel crosses the boundary, not centre of chassis.

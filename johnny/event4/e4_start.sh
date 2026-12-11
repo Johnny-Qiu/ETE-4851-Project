@@ -45,6 +45,8 @@ T2A="camera_post_seed:=$CAMSEED start_x:=$X start_y:=$Y start_yaw:=$YAW post_loc
 T3E=""; [ "${E4_EXIT_BY:-180}" != off ] && T3E="TRADER_EXIT_BY=${E4_EXIT_BY:-180}"
 [ "${E4_STUCK_CLOSE:-0.1}" != off ] && T3E="$T3E TRADER_BLOCKED_CLOSE=${E4_STUCK_CLOSE:-0.1}"
 [ "${E4_BLIND_DOCK:-on}" != off ] && T3E="$T3E TRADER_BLIND_DOCK=1"
+# Near beep (Johnny 12-11 14:40): beep + count a post within 1.5 m of its opening, no dock. E4_NEAR_BEEP=off / =2.0
+[ "${E4_NEAR_BEEP:-1.5}" != off ] && T3E="$T3E TRADER_NEAR_BEEP_M=${E4_NEAR_BEEP:-1.5}"
 STAMP=$(date +%H%M); echo "$TAG" > /tmp/e4_tag; echo "$STAMP" > /tmp/e4_stamp
 { echo "T1: ros2 launch robot_bringup car.launch.py $T1A"; echo "T2: ros2 launch robot_bringup game_car.launch.py $T2A"
   echo "T3: $T3E ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple"; } | tee /tmp/e4_lines.txt
