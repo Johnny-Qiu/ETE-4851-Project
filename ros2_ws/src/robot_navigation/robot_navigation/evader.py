@@ -47,7 +47,8 @@ from .event_common import BOUND, Decision, distance, inside, on_block_track, wra
 # MPPI typical s3-s6: all 8 hides at 11-12 m discovered at 63-64 s, 7 tagged by 77 s; match2d 84.1 vs 82.5 % (p = 0.71).
 # leave_mode 'timeline' (profile 'johnny', 2026-12-11): see Evader._timeline_hide.
 TIMELINE_GO_S = 120.           # game time to run for the diagonal zone
-TIMELINE_DODGE_M = 4.          # a robot this close (or coming at us inside 2x) makes us dodge within our zone
+TIMELINE_SENSE_S = .5          # a Hunter track held this long (5 scans; one-scan grass blips do not count) = sensed
+TIMELINE_DODGE_M = 4.          # (dodge, unused since 13:05: sensed = run)
 TIMELINE_DODGE_STEP_M = 3.     # dodge distance
 TIMELINE_ZONE_MARGIN_M = 1.    # dodge points stay this far inside our zone from both centre lines (whole car in zone)
 TIMELINE_BORDER_MARGIN_M = 1.  # ... and this far inside the 100 x 100 ft border
@@ -56,9 +57,9 @@ _V8 = dict(wide_routes=True, stealth=True, stall=True, stall_hold_undiscovered=T
 EVADER_PROFILES = {
     'typical': dict(leave_mode='early', hunter_range=12., hunter_speed=1.25, **_V8, cover_hides=False,
                     open_hide_r=(12.5, 13.), max_escape=15., discover_cap_m=-.5, discover_s=.6, hide_pick='random'),
-    # Johnny 2026-12-11 12:55 (match day): drive to a random open hide (12.5-13 m) at once (no start scan: open hides
-    # do not use blocks, so GO = moving), stay still the full stationary minute, then until 2:00 stay in the start
-    # quadrant and only dodge robots coming close, at 2:00 run for the diagonal zone. leave_mode 'timeline'.
+    # Johnny 2026-12-11 (match day): drive to a random open hide (12.5-13 m) at once (no start scan: open hides do not
+    # use blocks, so GO = moving), stay still the stationary minute (leave it only if discovered after 1:00, rules),
+    # then before 2:00 run for the diagonal zone the moment the Hunter is sensed anywhere, at 2:00 run anyway.
     'johnny': dict(leave_mode='timeline', hunter_range=12., hunter_speed=1.25, **_V8, cover_hides=False,
                    open_hide_r=(12.5, 13.), max_escape=15., discover_cap_m=-.5, discover_s=.6, hide_pick='random',
                    scan_s=0., scan_turn_rad=0.),
@@ -178,6 +179,7 @@ class Evader:
         if leave_mode not in ('early', 'patient', 'timeline'):
             raise ValueError(leave_mode)
         self.leave_mode = leave_mode
+        self.sensed_since = None   # timeline: when the Hunter track was first seen in a row
         # v6: the opponent's sensor field of view (360 = sees all round). With a forward-only Hunter we leave when
         # it drives away from us (we are in its blind spot) and the escape planner does not count route points
         # outside its view as exposed. Its heading comes from its track velocity.
@@ -1168,25 +1170,25 @@ class Evader:
 
     def _timeline_hide(self, o, hunter):
         """leave_mode 'timeline' (profile 'johnny'): HIDE decision, or None when it is time to run for the safe zone.
-        Stationary minute from arrival: never move. Then until TIMELINE_GO_S (2:00 game time): stay in the start
-        quadrant; only when a robot is within TIMELINE_DODGE_M (or coming at us inside 2x that) drive to a point
-        TIMELINE_DODGE_STEP_M away from it, clamped inside our own zone (TIMELINE_ZONE_MARGIN_M off both centre lines,
-        TIMELINE_BORDER_MARGIN_M off the 100 ft border). From 2:00 (and always early enough for 3:00): FLEE."""
+        Stationary minute from arrival: still, unless DISCOVERED after the Hunter's 1:00 release (rules: heading at us
+        or within close_radius, _flee_reason). After the minute and before TIMELINE_GO_S (2:00): the Hunter sensed
+        ANYWHERE (a non-block, non-post track held TIMELINE_SENSE_S, after 1:00) -> run for the diagonal zone at once
+        (Johnny 12-11 13:05). From 2:00 (and always early enough for 3:00): run."""
+        sensed = hunter is not None and o.now >= 60
+        self.sensed_since = (self.sensed_since if self.sensed_since is not None else o.now) if sensed else None
         if o.now - self.arrive < 60:
+            reason = self._flee_reason(o, hunter) if o.now >= 60 else None
+            if reason:
+                self.flee_reason = reason
+                return None
             return Decision('HIDE', velocity=(0., 0.))
         escape = abs(o.pose[0]) + abs(o.pose[1]) + .6
         if o.now >= min(TIMELINE_GO_S, 180 - escape / self.speed - self.leave_margin_s):
             self.flee_reason = 'timeline: 2:00, run to the diagonal zone'
             return None
-        if hunter is not None:
-            dx, dy = o.pose[0] - hunter.x, o.pose[1] - hunter.y
-            d = math.hypot(dx, dy); v = math.hypot(hunter.vx, hunter.vy)
-            coming = d < 2 * TIMELINE_DODGE_M and v > .2 and hunter.vx * dx + hunter.vy * dy > math.cos(math.pi / 6) * v * d
-            if d < TIMELINE_DODGE_M or coming:
-                target = self._dodge_point(o.pose, (hunter.x, hunter.y))
-                self.flee_reason = 'timeline: dodging a robot %.1f m away' % d
-                return Decision('DODGE', goal=(*target, math.atan2(target[1] - o.pose[1], target[0] - o.pose[0])),
-                                speed_limit=self.deploy_speed_limit)
+        if self.sensed_since is not None and o.now - self.sensed_since >= TIMELINE_SENSE_S:
+            self.flee_reason = 'timeline: Hunter sensed %.1f m away, run to the diagonal zone' % distance(hunter.xy, o.pose)
+            return None
         return Decision('HIDE', velocity=(0., 0.))
 
     def _dodge_point(self, pose, threat):

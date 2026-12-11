@@ -1,5 +1,5 @@
 """Evader profile 'johnny' (leave_mode 'timeline', Johnny 2026-12-11 12:55): random open hide at once, stationary for the
-full minute, dodge only within the start quadrant until 2:00, then run for the diagonal zone; never past the border."""
+minute (unless discovered after 1:00), after it run the moment the Hunter is sensed, at 2:00 run anyway; never past the border."""
 import math
 import unittest
 
@@ -31,37 +31,47 @@ class Timeline(unittest.TestCase):
             self.assertTrue(12. <= math.hypot(*pose[:2]) <= 13.5)
             self.assertLess(max(abs(pose[0]), abs(pose[1])), BOUND - .5)
 
-    def test_stationary_minute_even_with_a_robot_right_there(self):
+    def test_before_1_00_nothing_is_the_hunter(self):
         e, pose = hidden()
-        for t in (30., 60., 75.):           # arrived at 20 s: still until 80 s
+        for t in (25., 40., 59.):            # a person walking right beside us
             d = e.tick(Observation(t, pose, tracks=[robot_at((pose[0] + 1., pose[1]), t, vx=-.5)]))
             self.assertEqual((d.state, d.velocity), ('HIDE', (0., 0.)))
 
-    def test_after_the_minute_holds_still_when_nobody_is_near(self):
+    def test_stationary_minute_ignores_a_hunter_far_away(self):
+        e, pose = hidden()                   # arrived at 20 s: still until 80 s
+        far = (pose[0] * .2, pose[1] * .2)
+        for t in (62., 66., 70., 75.):
+            d = e.tick(Observation(t, pose, tracks=[robot_at(far, t)]))
+            self.assertEqual((d.state, d.velocity), ('HIDE', (0., 0.)))
+
+    def test_stationary_minute_leaves_if_discovered_after_1_00(self):
+        e, pose = hidden()
+        e.tick(Observation(70., pose, tracks=[robot_at((pose[0] + 1., pose[1]), 70.)]))   # within 2 m
+        self.assertEqual(e.state, 'FLEE')
+        self.assertIn('discovered', e.flee_reason)
+
+    def test_after_the_minute_holds_still_when_no_hunter(self):
         e, pose = hidden()
         d = e.tick(Observation(90., pose))
         self.assertEqual((d.state, d.velocity), ('HIDE', (0., 0.)))
 
-    def test_dodges_inside_its_own_quadrant_before_2_00(self):
+    def test_after_the_minute_a_hunter_anywhere_means_run_now(self):
         e, pose = hidden()
-        home = zone(pose)
-        r = (pose[0] * .9, pose[1] * .9)    # a robot 1.3 m toward the centre
-        d = e.tick(Observation(95., pose, tracks=[robot_at(r, 95.)]))
-        self.assertEqual(d.state, 'DODGE')
-        gx, gy = d.goal[:2]
-        self.assertEqual(zone((gx, gy)), home)
-        self.assertGreaterEqual(min(abs(gx), abs(gy)), 1. - 1e-9)
-        self.assertLessEqual(max(abs(gx), abs(gy)), BOUND - 1. + 1e-9)
-        self.assertGreater(math.dist((gx, gy), r), math.dist(pose[:2], r))
+        far = (-pose[0] * .5, -pose[1] * .5)  # across the field, standing still
+        d = e.tick(Observation(90., pose, tracks=[robot_at(far, 90.)]))
+        self.assertEqual(d.state, 'HIDE')      # first sighting: held 0 s
+        e.tick(Observation(90.3, pose, tracks=[robot_at(far, 90.3)]))
+        e.tick(Observation(90.6, pose, tracks=[robot_at(far, 90.6)]))
+        self.assertEqual(e.state, 'FLEE')
+        self.assertIn('Hunter sensed', e.flee_reason)
 
-    def test_cornered_at_the_border_still_dodges_inside(self):
+    def test_one_scan_blip_does_not_count(self):
         e, pose = hidden()
-        sx, sy = zone(pose)
-        corner = (sx * (BOUND - 1.2), sy * (BOUND - 1.2), 0.)
-        r = (sx * (BOUND - 3.), sy * (BOUND - 3.))
-        d = e.tick(Observation(95., corner, tracks=[robot_at(r, 95.)]))
-        self.assertEqual(d.state, 'DODGE')
-        self.assertLessEqual(max(abs(d.goal[0]), abs(d.goal[1])), BOUND - 1. + 1e-9)
+        far = (-pose[0] * .5, -pose[1] * .5)
+        e.tick(Observation(90., pose, tracks=[robot_at(far, 90.)]))
+        e.tick(Observation(90.3, pose))       # gone
+        e.tick(Observation(90.6, pose, tracks=[robot_at(far, 90.6)]))
+        self.assertEqual(e.state, 'HIDE')
 
     def test_runs_for_the_diagonal_zone_at_2_00(self):
         e, pose = hidden()
