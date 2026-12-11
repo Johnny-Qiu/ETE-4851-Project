@@ -4,6 +4,6 @@
   "y_m": 0.0,
   "z_m": 0.1626,
   "upside_down": true,
-  "yaw_rad": null,
+  "yaw_rad": 3.141593,
   "_notes": "LiDAR pose relative to the car's geometric centre (base_link): x forward, y left, metres. x = 5.5 in ahead of centre, z = scan plane ~6.4 in (lowered 1 in on 2026-12-08 so it hits even the shortest robot; was 0.188 m). upside_down = roll 180 deg (mirrors left/right). yaw_rad null = use laser_yaw_rad from ~/robot_nav_calibration.json if present, else 0."
 }

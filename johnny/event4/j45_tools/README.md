@@ -14,3 +14,13 @@ All run **on the Pi** (`ssh swerve@<pi>`), sensors up from `johnny/start_all.sh`
 Drill launch line used (T3 env): `TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1 TRADER_NO_REORDER=1 TRADER_LOG_BUSY=1`,
 T2 `tracker_scan_topic:=/scan_filtered beeper_dry_run:=false post_localize:=true`, T1 `surface:=grass safety_creep_mps:=0.10`.
 `TRADER_NO_REORDER` / `TRADER_LOG_BUSY` are drill-only switches (default off, match behaviour unchanged).
+
+## Added 2026-12-11 night (laptop planner, Johnny on the car)
+| File | What |
+|---|---|
+| `j45_dock_e1.sh` | The drill as last run: no blind-slice check, post_localize:=false, tracker_post_margin:=0.6, safety_creep_mps:=0.15, --max-s 45, bag record, wherepost4 (finds the post out to 4.4 m). |
+| `run_assist.sh` | Post find + assist logger (dockpush_ros.py, 240 s) + j45_dock_e1.sh. Push the car in when it stops; tape the gap. |
+| `dockpush_ros.py` / `dockpush.py` | Per-scan LiDAR post fit vs odometry vs IMU yaw (ROS topics / raw Nucleo serial: car stack must be off). |
+| `encpush.py` / `push1m.py` | Raw E1/E2/X2 counts / /wheel/odometry distance while pushing the car by hand (found E2 = half rate). |
+| `yawcmp.py` | IMU vs EKF vs wheel yaw while turning the car by hand (not run yet). |
+| `wherepost4.py` | wherepost_q with the search out to 4.4 m. |
