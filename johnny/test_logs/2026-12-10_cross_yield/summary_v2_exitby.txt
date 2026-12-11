@@ -1,0 +1,21 @@
+p = two-sided sign test on the seeds that differ from off (fixed / new)
+
+=== traffic: 80 seeds
+arm    4tr+exit 4 by 180 tr<=180 timeout  hit  side  fault crosser median s  holds  held s gave up
+off           0        0     240       0   17     0     13       0    159.2      0     0.0       0
+cross         0        0     240       0   17     0     11       0    159.4     58    47.1       0
+       hit p 1.000 (3/3)  side p 1.000 (0/0)  fault p 0.688 (4/2)  crosser p 1.000 (0/0)
+       pairing check: 38 seeds without a hold, 0 of them differ from off []
+
+=== crosser: 80 seeds
+arm    4tr+exit 4 by 180 tr<=180 timeout  hit  side  fault crosser median s  holds  held s gave up
+off           0        0     238       0   56    46     52      47    160.0      0     0.0       0
+       crosser hit (while we moved) by kind: straight 27 (26) of 40, curve 10 (10) of 20, stop 10 (10) of 20
+cross         0        0     240       0   25     5     14       5    162.1    144   177.9       0
+       crosser hit (while we moved) by kind: straight 3 (0) of 40, curve 0 (0) of 20, stop 2 (2) of 20
+       hit p 0.000 (38/7)  side p 0.000 (41/0)  fault p 0.000 (41/3)  crosser p 0.000 (42/0)
+       pairing check: 4 seeds without a hold, 0 of them differ from off []
+
+traffic paired finish delta: mean +0.21 s, median +0.00 s, max +8.2 s, exited off/on 80/80
+crosser paired finish delta: mean +1.98 s, median +1.76 s, max +19.5 s, exited off/on 80/80
+Code: johnny/dev eaccd7c + TRADER_EXIT_BY=180 (Friday T3 line, crab off). Laptop 15:45-16:12 Thu, 7 workers.

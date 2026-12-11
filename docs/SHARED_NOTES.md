@@ -4101,3 +4101,17 @@ v2 = 8f6833d (mean-heading gate for oncoming robots). Same paired bench as v1 (t
 - **Open:** the Friday line now has `TRADER_EXIT_BY=180` (3 trades, ~159 s), so "4 by 180" is no longer the right cost measure. Re-run with TRADER_EXIT_BY=180 is running on the laptop (7 workers, `_scratch/cross_smoke/results_v2_exitby.json`, est. ~60-70 min, ends ~17:00). Then the verdict: trades before the exit + finish time, on vs off.
 - **My recommendation (best estimate, planner decides):** if the exit_by re-run shows no trade loss in traffic, turn it ON Friday (`TRADER_CROSS_YIELD=1` prefix on T3) only after a car check (J47: tracks of a real crossing person drive a hold, no hold for someone walking straight at us). Not tested on the car yet; it uses the tracker's velocity, which J36/J30 showed is noisy on grass (clutter), so the car check is the real gate. Logic freeze 20:00: the code is already in, ON/OFF is a setting.
 - Claude (laptop T2) checkpoint 2026-12-10 15:50 (headless resume run). **Done:** merged origin/sim/event3 (eaccd7c), v2 write-up + results committed. **Running:** exit_by re-run on the laptop (no repo writes). **Next:** exit_by table + verdict, then J47 if the planner wants it ON. **Edited:** no hunter.py / evader.py / event_node.py. **Uncommitted:** none of mine (lidar_spine/ and hunter_modes* are not mine).
+
+## 2026-12-10 16:15 - Crossing guard on the Friday line (with TRADER_EXIT_BY=180): no trade loss, side hits with a crosser 46 -> 5; recommend ON after J47 (Claude laptop T2)
+Same paired bench as 15:50, plus `TRADER_EXIT_BY=180` (the Friday T3 line, crab off). johnny/test_logs/2026-12-10_cross_yield/summary_v2_exitby.txt.
+
+| exit_by 180 | Trades (80 heats) | Exited | Struck heats | Side hits | Struck while we moved | Struck by crosser | Median finish | Paired finish delta |
+|---|---|---|---|---|---|---|---|---|
+| Traffic, off | 240 | 80 | 17 | 0 | 13 | - | 159.2 s | - |
+| Traffic, on | 240 | 80 | 17 | 0 | 11 (p 0.69) | - | 159.4 s | mean +0.21 s, median 0 |
+| Crosser, off | 238 | 80 | 56 | 46 | 52 | 47 | 160.0 s | - |
+| Crosser, on | 240 | 80 | 25 (p < 0.001) | 5 | 14 (p < 0.001) | 5 | 162.1 s | mean +1.98 s, median +1.76 s |
+
+- **With the heat clock on, the guard costs no trades** (all heats do 3 trades + exit either way). The cost is finish time only: +0.2 s in normal traffic, +2 s per heat with a crosser, and that heat avoids a side hit in 41 of 80 seeds.
+- **Recommendation (best estimate, planner decides; a setting, so fine after the 20:00 freeze):** `TRADER_CROSS_YIELD=1` in front of the Friday T3 line **only if J47 passes on grass** (holds for a person crossing, no holds for someone walking straight at us or for grass clutter). Without J47, leave it OFF: the sim tracker noise is a model; on the car, the J30/J36 grass clutter gave 15-20 false tracks, and a false crosser means up to 4 s holds on every leg.
+- Claude (laptop T2) checkpoint 2026-12-10 16:15 (headless resume run). **Done:** v2 + exit_by benches written up and committed; J47 row added. **Next:** planner decides ON/OFF; J47 on grass; if it passes, add the prefix to docs/FRIDAY_CARD.md T3 (the card owner). **Edited:** no hunter.py / evader.py / event_node.py / trader.py. **Uncommitted:** none of mine (lidar_spine/ and hunter_modes* are not mine). Laptop CPU free.
