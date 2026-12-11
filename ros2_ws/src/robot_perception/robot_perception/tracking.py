@@ -105,6 +105,87 @@ class Track:
         return math.hypot(self.s[2], self.s[3])
 
 
+def _lstsq3(rows, ys):
+    """Least squares for 3 unknowns (normal equations, Cramer's rule); None if singular."""
+    a = [[sum(r[i] * r[j] for r in rows) for j in range(3)] for i in range(3)]
+    v = [sum(r[i] * y for r, y in zip(rows, ys)) for i in range(3)]
+    def det(m):
+        return (m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+                + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]))
+    d = det(a)
+    if abs(d) < 1e-12:
+        return None
+    out = []
+    for k in range(3):
+        m = [row[:] for row in a]
+        for i in range(3):
+            m[i][k] = v[i]
+        out.append(det(m) / d)
+    return tuple(out)
+
+
+class GroundRing:
+    """Drop LiDAR returns from the grass when the scan plane is tilted down (J36(c) 2026-12-10: the plane meets the
+    ground in a ring ~3-5 m out; the car body and mount lean ~2 deg nose down, the side lean follows the terrain).
+
+    Each scan: per bearing bin, the farthest return (nothing is seen beyond the ground) gives a down-angle
+    atan(h / r); a downward cone (the laser's own elevation, flipped by the upside-down mount) plus a tilted plane give
+    d(b) = c + p cos b + q sin b. A robust least-squares
+    fit (bins off the sinusoid = objects, dropped) gives c, p, q, smoothed over scans. Where d(b) > min_tilt the ground is
+    at R(b) = h / tan d(b), and returns at or beyond R(b) - margin are ground (or hidden behind it): dropped. Objects
+    clearly nearer than the ring are kept; bearings where the plane points up keep everything.
+    Bearings in radians in base_link (0 = ahead, + = left). Pure Python.
+    """
+
+    def __init__(self, height_m=0.163, margin_m=0.8, bin_deg=5.0, min_bins=8, min_span_deg=60.0, min_tilt_deg=0.4,
+                 fit_range=(1.2, 12.0), outlier_deg=0.6, smooth=0.3):
+        self.h, self.margin = height_m, margin_m
+        self.bin = math.radians(bin_deg)
+        self.min_bins, self.min_span = min_bins, math.radians(min_span_deg)
+        self.min_tilt = math.radians(min_tilt_deg)
+        self.fit_range, self.outlier = fit_range, math.radians(outlier_deg)
+        self.smooth = smooth
+        self.pq = None        # smoothed (c, p, q), rad
+
+    def fit(self, bearings, ranges):
+        far = {}
+        for b, r in zip(bearings, ranges):
+            if self.fit_range[0] <= r <= self.fit_range[1]:
+                k = int(math.floor(b / self.bin))
+                far.setdefault(k, []).append(r)
+        bins = [((k + .5) * self.bin, math.atan2(self.h, max(v))) for k, v in far.items() if len(v) >= 3]
+        use, sol = bins, None
+        for _ in range(3):
+            if len(use) < self.min_bins:
+                return None
+            sol = _lstsq3([(1.0, math.cos(b), math.sin(b)) for b, _ in use], [d for _, d in use])
+            if sol is None:
+                return None
+            c, p, q = sol
+            use = [(b, d) for b, d in bins if abs(d - (c + p * math.cos(b) + q * math.sin(b))) <= self.outlier]
+        if len(use) < self.min_bins or max(b for b, _ in use) - min(b for b, _ in use) < self.min_span:
+            return None
+        return sol
+
+    def keep(self, bearings, ranges):
+        """List of bools, one per return: False = ground (drop)."""
+        pq = self.fit(bearings, ranges)
+        if pq is not None:
+            self.pq = pq if self.pq is None else tuple(a + self.smooth * (b - a) for a, b in zip(self.pq, pq))
+        if self.pq is None:
+            return [True] * len(ranges)
+        c, p, q = self.pq
+        out = []
+        for b, r in zip(bearings, ranges):
+            d = c + p * math.cos(b) + q * math.sin(b)
+            out.append(d <= self.min_tilt or r < self.h / math.tan(d) - self.margin)
+        return out
+
+    def tilt_deg(self):
+        """(cone down, nose down, left side down) in degrees, or None."""
+        return None if self.pq is None else tuple(math.degrees(v) for v in self.pq)
+
+
 class ClutterFilter:
     """Hide tracks that are ground clutter (scan plane meeting uneven grass, J30 / J36 2026-12-09).
 

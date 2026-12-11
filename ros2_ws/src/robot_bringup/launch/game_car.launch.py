@@ -42,6 +42,8 @@ def generate_launch_description():
              ('tracker_field_half_m', '0.0'),
              # Hide ground-clutter tracks (J30 / J36 on grass; tracking.ClutterFilter). Off until J36 / J30 pass with it
              ('tracker_clutter_filter', 'false'),
+             # Drop the grass ring of the tilted LiDAR plane (tracking.GroundRing, J36(c) 2026-12-10). Default off
+             ('tracker_ground_cut', 'false'),
              # PostLocalizer map-correction guards (0 = off; robot_perception/post_fit.py PostLocalizer, 2026-12-09)
              ('post_fix_min_inliers', '0'), ('post_fix_max_turn_rad_s', '0.2'), ('post_fix_gate_m', '0.0'),
              ('post_fix_gate_deg', '0.0'),
@@ -65,7 +67,8 @@ def generate_launch_description():
                           'far_min_points': ParameterValue(L('tracker_far_min_points'), value_type=int),
                           'far_range': ParameterValue(L('tracker_far_range'), value_type=float),
                           'field_half_m': ParameterValue(L('tracker_field_half_m'), value_type=float),
-                          'clutter_filter': ParameterValue(L('tracker_clutter_filter'), value_type=bool)}]),
+                          'clutter_filter': ParameterValue(L('tracker_clutter_filter'), value_type=bool),
+                          'ground_cut': ParameterValue(L('tracker_ground_cut'), value_type=bool)}]),
         Node(package='robot_bringup', executable='game_adapter', output='screen',
              parameters=[{'posts_file': L('posts_file'), 'post_tags': L('post_tags'),
                           'publish_map_odom': L('post_localize'), 'start_x': L('start_x'), 'start_y': L('start_y'),

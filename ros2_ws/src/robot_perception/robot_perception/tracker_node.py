@@ -8,6 +8,7 @@ seconds since the referee start.
 """
 import json
 import math
+import time
 from pathlib import Path
 
 import rclpy
@@ -20,7 +21,7 @@ from sensor_msgs_py import point_cloud2
 from std_msgs.msg import String
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from .tracking import ClutterFilter, Tracker, cluster
+from .tracking import ClutterFilter, GroundRing, Tracker, cluster
 
 
 def rotate(q, v):
@@ -47,6 +48,10 @@ class TrackerNode(Node):
         self.declare_parameter('field_margin_m', 0.3)
         # Hide ground clutter from /perception/tracks (tracking.ClutterFilter; predicted_obstacles is not filtered).
         self.declare_parameter('clutter_filter', False)
+        # Drop grass returns of the tilted scan plane (tracking.GroundRing, J36(c) 2026-12-10; default off).
+        self.declare_parameter('ground_cut', False)
+        self.declare_parameter('ground_cut_margin_m', 0.8)
+        self.declare_parameter('lidar_height_m', 0.163)
         # Points inside the car's own outline (base_link, m: x_min, x_max, y_min, y_max) are the robot itself:
         # the 2026-12-01 Pi run showed self-hits at (0.07, 0.0) and (-0.07, -0.27).
         self.declare_parameter('self_box', [-0.30, 0.22, -0.20, 0.20])
@@ -62,6 +67,10 @@ class TrackerNode(Node):
         self.tracker = Tracker(posts=posts, field_half_m=field_half,
                                field_margin_m=float(self.get_parameter('field_margin_m').value))
         self.clutter = ClutterFilter() if self.get_parameter('clutter_filter').value else None
+        self.ground = (GroundRing(height_m=float(self.get_parameter('lidar_height_m').value),
+                                  margin_m=float(self.get_parameter('ground_cut_margin_m').value))
+                       if self.get_parameter('ground_cut').value else None)
+        self.ground_log = 0.0
         self.tf = Buffer()
         self.listener = TransformListener(self.tf, self)
         self.pub = self.create_publisher(String, 'perception/tracks', 10)
@@ -70,7 +79,7 @@ class TrackerNode(Node):
         self.get_logger().info(f'tracking in {self.frame}, {len(posts)} known posts, max_range '
                                f'{self.get_parameter("max_range").value} m, field gate '
                                f'{f"+-{field_half:g} m" if field_half > 0 else "off"}, clutter filter '
-                               f'{"on" if self.clutter else "off"}')
+                               f'{"on" if self.clutter else "off"}, ground cut {"on" if self.ground else "off"}')
 
     def scan_cb(self, msg):
         try:
@@ -95,7 +104,7 @@ class TrackerNode(Node):
         mq, pq = (mq.x, mq.y, mq.z, mq.w), (pq.x, pq.y, pq.z, pq.w)
         x0, x1, y0, y1 = self.get_parameter('self_box').value
         max_r = min(self.get_parameter('max_range').value, msg.range_max)
-        pts, rs = [], []
+        pts, rs, bear = [], [], []
         for i, r in enumerate(msg.ranges):
             if not math.isfinite(r) or r < msg.range_min or r > max_r:
                 continue
@@ -107,6 +116,17 @@ class TrackerNode(Node):
             p = rotate(pq, (bx, by, 0.0))
             pts.append((p[0] + pt.x, p[1] + pt.y))
             rs.append(r)
+            bear.append(math.atan2(b[1], b[0]))
+        if self.ground is not None:
+            keep = self.ground.keep(bear, rs)
+            pts = [p for p, k in zip(pts, keep) if k]
+            rs = [r for r, k in zip(rs, keep) if k]
+            tilt = self.ground.tilt_deg()
+            now = time.monotonic()
+            if tilt and now - self.ground_log > 10.0:
+                self.ground_log = now
+                self.get_logger().info(f'ground cut: cone {tilt[0]:+.1f} deg down, {tilt[1]:+.1f} nose down, {tilt[2]:+.1f} left down; '
+                                       f'dropped {len(keep) - sum(keep)}/{len(keep)} returns')
         t = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
         tracks = self.tracker.update(t, cluster(
             pts, rs, msg.angle_increment, min_points=self.get_parameter('min_points').value,
