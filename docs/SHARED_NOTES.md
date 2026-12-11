@@ -4166,3 +4166,15 @@ Laptop test run on Windows (no ROS), on the merge of origin/sim/event3 + origin/
 - **Side finding, no Friday effect:** robot_description `load_cameras` reads only the top-level `camera_height_m` (0.205) and `focal_length_px` (499). It ignores the J33 per-camera `camera_height_m` / `focal_x_px` / `focal_y_px`, which lane.py does read. race_node uses only `lens_to_edge_m` from it (an x offset), so the Event 2 braking is unchanged. Only the CoppeliaSim camera render keeps the old height.
 - **Friday card values checked again:** buzzer GPIO26 = the beeper_node / game_car default, `beeper_dry_run:=false` is on all 3 game lines and in the dashboard event_runner, drive_setup.json still has `min_moving_throttle_grass` 0.21 after 9136cfd. Card unchanged.
 - Claude (laptop T2) checkpoint 2026-12-10 20:50 (headless resume run). T1 has no runnable row (J35/J37/J38/J45 are on grass), so this run did T2. **Done:** merged origin/sim/event3 + origin/johnny/dev (730cbf0), evening pre-flight above. **Next:** the crab gate (desktop), the J rows, and the Evader rollout SIM REQUEST + J44/J46. **Edited:** no code. No hunter.py / evader.py / event_node.py / trader.py. **Uncommitted:** none of mine (lidar_spine/ and hunter_modes* are not mine).
+
+## 2026-12-10 20:50 - Freeze check of johnny/dev 730cbf0 (planner Job A; Claude Code desktop)
+- **Launch: PASS.** All 12 FRIDAY_CARD.md lines start headless, including the new race line (course 28.08, speed_fraction 0.8, ...) and the T3 line with TRADER_EXIT_BY=180. Process deaths are the same as at 09:12: no serial port, no gpiod, or the shutdown SIGINT.
+- **Tests (pytest; colcon test ran 0 tests via setup.py):**
+  - robot_hardware 52/52, robot_bringup 14/14.
+  - robot_navigation 6 failed / 419 after 34881e4 (my crab stub fix).
+  - robot_perception 9 failed / 77.
+- **All failures are ROS-only tests the Windows runs skip, none in launch or runtime:**
+  - stale stubs: heading_race `cmd` is a 2-tuple since e213684; simulation_referee has no `.friday` since 0e279fc;
+  - J19-pinned camera tests vs the J33 refit (d66598d / 86ec715): camera_geometry, calibrate_lane_camera j19 tape centres 1.01/2.04 vs 0.993/1.975 m, field_lane, tile_seams.
+- The J33 ones need a decision from the race owner: does the refit change lane output on the J19/J21 frames? I did not fix race code.
+- Details: johnny/test_logs/2026-12-10_freeze_check/README.md.
