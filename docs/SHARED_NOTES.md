@@ -4188,6 +4188,7 @@ Laptop test run on Windows (no ROS), on the merge of origin/sim/event3 + origin/
   - camera_geometry passes now.
   - 3 x simulation_referee (sim-only, left as is).
   - test_heading_race: the stub lacks `reason`, which base_node.py:332 reads on every drive() (the 12-09 sticky-reason fix). Traceback sent to the planner; base_node not patched.
+- **f7fcf65:** test_heading_race 12/12 pass (on the clean 0c5fdfb build; f7fcf65 changes only that test). **Freeze green** apart from the 3 sim-only simulation_referee failures.
 
 ## 2026-12-10 21:00 - Event 4 Friday line regression, 730cbf0 (planner Job B; Claude Code desktop)
 **Expected on the car tonight** (Friday T3 line, 3:00 heat). The trader2d trade cycle is 19.7 s; the car's measured cycle is 25.5-26 s (James's E4N run). exit_by times the car's own cycles, so on the car expect about the same exit time and occasionally one trade fewer.
