@@ -4,6 +4,7 @@ import json
 import math
 from pathlib import Path
 import unittest
+from unittest import mock
 
 from robot_navigation import trader
 from robot_navigation.event_common import Observation, Track, distance
@@ -40,6 +41,12 @@ def two_posts():
 
 
 class OccupiedPost(unittest.TestCase):
+    def setUp(self):
+        # Written for the 8 s incoming horizon (robot default 3 s since 12-11): keep testing that logic.
+        patcher = mock.patch.object(trader, 'INCOMING_S', 8.)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     far = (3., 3., math.pi / 4)                 # in the inner square, well off post_1's docking lane
 
     def test_waits_before_reordering_then_reorders(self):
@@ -190,3 +197,20 @@ class DestinationBehind(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class CarNight1211(unittest.TestCase):
+    """J45 on grass, 2026-12-11: fake fast tracks never block a post; the beep window reaches the reflex stop."""
+
+    def test_track_faster_than_any_robot_does_not_block(self):
+        post = BY_ID['post_1']
+        x, y = post['opening']
+        fast = Track('clutter', x + .3, y + .3, vx=3.15, vy=-1.31, yaw=0., length=.45, width=.09)
+        core = two_posts()
+        self.assertFalse(core.lane_busy(Observation(0., (0., 0., 0.), tracks=[fast]), post, False))
+        slow = Track('robot', x + .3, y + .3, vx=.2, vy=0., yaw=0., length=.34, width=.28)
+        self.assertTrue(core.lane_busy(Observation(0., (0., 0., 0.), tracks=[slow]), post, False))
+
+    def test_beep_window_reaches_the_reflex_stop(self):
+        self.assertGreaterEqual(trader.BEEP_MAX_M, .10)
+        self.assertLess(trader.BEEP_MAX_M, .2032 - (.17 - .225 / 2))  # front wheels still inside the pocket

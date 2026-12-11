@@ -78,7 +78,14 @@ RUN_IN_M=2.5                 # the run-in other robots use: opening to staging +
 ASIDE_NEAR_M=3.5             # within this of staging, leave the run-in with a pivot + forward drive (open loop, no
 ASIDE_SPEED_MPS=.25          # forward arc, no reversing; Nav2 backed 0.4 m 2.1 m from staging there) instead of a Nav2 hold goal
 RESUME_CLEAR_S=1.             # once waiting, the lane must stay free this long before we go (tracks flicker)
-INCOMING_S=8.                # a moving robot predicted (constant velocity) to reach the lane within this time counts too
+INCOMING_S=3.                # a moving robot predicted (constant velocity) to reach the lane within this time counts too
+                             # (8 -> 3 s 12-11, Johnny: be less conservative, few robots dock; grass tracks false-fired it)
+MAX_ROBOT_MPS=2.             # tracks faster than any robot (grass clutter swapping blobs: 3.4 m/s on the car 12-11) never block a post
+BEEP_MAX_M=.12               # beep window 0.03-0.12 m nose to back wall (was 0.07): the rule is two wheels inside the 0.203 m
+                             # pocket; nose 0.17 m / front axle 0.1125 m ahead of centre -> front wheels inside below ~0.146 m.
+                             # The base reflex (creep) stops ~0.10 m out, which now beeps (J45 12-11)
+DOCK_INNER_LATERAL_M=.08     # inside 0.35 m: keep creeping (steer) up to this lateral error / yaw instead of REALIGN, which
+DOCK_INNER_YAW_RAD=.25       # sent a forward-only Nav2 goal BEHIND the car and drove it up the back wall (J45 12-11); was .04 / .12
 HOLD_OUT_M=3.2               # holding point: this far out along the post axis from staging (past the 2 m prestage)...
 HOLD_SIDE_M=.9               # ...this far to the side we came from, already facing the post, so the run-in that
                              # follows is forward (a side hold facing staging cost 2.6-3.4 m of Nav2 reversing in 2D)
@@ -438,7 +445,7 @@ class TradingPost:
             s=max(0.,min(length,(x-ox)*nx+(y-oy)*ny))
             return distance((x,y),(ox+nx*s,oy+ny*s))<LANE_BUSY_M
         for t in o.tracks:
-            if t.known_post or t.grey_block:continue
+            if t.known_post or t.grey_block or math.hypot(t.vx,t.vy)>MAX_ROBOT_MPS:continue
             if near(t.x,t.y):
                 if not incoming_only:return self._busy(o,f'track {t.id} IN the lane at ({t.x:.2f},{t.y:.2f}), {math.hypot(t.vx,t.vy):.2f} m/s, {t.length:.2f}x{t.width:.2f} m')
                 continue
@@ -583,7 +590,8 @@ class TradingPost:
         """A robot in the post's pocket or docking lane (it will come out past staging), or the occupied flag."""
         if post['id'] in o.occupied_posts:return True
         ox,oy=post['opening'];reach=distance(post['opening'],post['staging'])+LANE_BUSY_M
-        return any(distance(t.xy,(ox,oy))<reach for t in o.tracks if not (t.known_post or t.grey_block))
+        return any(distance(t.xy,(ox,oy))<reach for t in o.tracks
+                   if not (t.known_post or t.grey_block or math.hypot(t.vx,t.vy)>MAX_ROBOT_MPS))
 
     def wait_off_departure(self,o,post):
         """wait_clear_m: too close to staging while a robot is in the lane: wait at the hold point instead."""
@@ -833,11 +841,11 @@ class TradingPost:
             if not tag_ready:
                 return self.perception_timeout(o,pid,tag_ready) or Decision('DOCK_WAIT_PERCEPTION',velocity=(0.,0.))
             self.perception_wait_since=None
-            if self.wheels_inside(o.pose,post) and .03<=tag['back_wall_distance_m']<=.07:
+            if self.wheels_inside(o.pose,post) and .03<=tag['back_wall_distance_m']<=BEEP_MAX_M:
                 self.trade_until=o.now+.5;self.state='BEEP'
                 return Decision('BEEP',velocity=(0.,0.),beep_s=.5)
             outer=tag['back_wall_distance_m']>.35
-            if abs(tag['lateral_m'])>(.17 if outer else .04) or abs(tag['yaw_error_rad'])>(.60 if outer else .12):
+            if abs(tag['lateral_m'])>(.17 if outer else DOCK_INNER_LATERAL_M) or abs(tag['yaw_error_rad'])>(.60 if outer else DOCK_INNER_YAW_RAD):
                 # Re-stage via Nav2 instead of trying an impossible stationary turn.
                 self.state='GO_TO_POST';return Decision('REALIGN',goal=tuple(post['staging']),goal_checker='staging_goal_checker')
             if tag['back_wall_distance_m']<=.03:return Decision('DOCK_TOO_CLOSE',velocity=(0.,0.))

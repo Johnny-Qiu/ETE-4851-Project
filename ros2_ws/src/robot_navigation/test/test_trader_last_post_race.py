@@ -27,6 +27,12 @@ def near_staging():
 
 
 class LastPostRace(unittest.TestCase):
+    def setUp(self):
+        # Written for the 8 s incoming horizon (robot default 3 s since 12-11): keep testing that logic.
+        patcher = mock.patch.object(trader, 'INCOMING_S', 8.)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_off_by_default(self):
         with mock.patch.dict(os.environ, {'TRADER_LAST_POST_RACE': ''}):
             self.assertFalse(TradingPost((0, 0), [POST4]).last_post_race)
