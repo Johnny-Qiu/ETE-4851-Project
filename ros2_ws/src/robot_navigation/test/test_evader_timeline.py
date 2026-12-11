@@ -79,8 +79,21 @@ class Timeline(unittest.TestCase):
         self.assertEqual(e.state, 'FLEE')
         self.assertIn('2:00', e.flee_reason)
         sx, sy = zone(pose)
-        far = (-sx * 1.0, -sy * 1.0, 0.)
-        self.assertEqual(e.tick(Observation(140., far)).result, 'extracted')
+        # 13:35 Evader round: stopped 7-13 cm past the corner = short for the referee. Now 2 m in on both axes.
+        self.assertNotEqual(e.tick(Observation(140., (-sx * .15, -sy * .15, 0.))).result, 'extracted')
+        self.assertNotEqual(e.tick(Observation(141., (-sx * 1.5, -sy * 1.5, 0.))).result, 'extracted')
+        self.assertEqual(e.tick(Observation(142., (-sx * 2.1, -sy * 2.1, 0.))).result, 'extracted')
+
+    def test_escape_plan_ends_2_m_inside_the_diagonal_zone(self):
+        e, pose = hidden()
+        e.tick(Observation(120., pose))
+        sx, sy = zone(pose)
+        cost, route = e.plan_escape(pose[:3], None)
+        self.assertTrue(route)
+        gx, gy = route[-1][:2]
+        self.assertLess(gx * sx, -2.)
+        self.assertLess(gy * sy, -2.)
+        self.assertLess(max(abs(gx), abs(gy)), BOUND - .5)
 
     def test_typical_profile_unchanged(self):
         self.assertEqual(EVADER_PROFILES['typical']['leave_mode'], 'early')

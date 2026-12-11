@@ -62,7 +62,7 @@ EVADER_PROFILES = {
     # then before 2:00 run for the diagonal zone the moment the Hunter is sensed anywhere, at 2:00 run anyway.
     'johnny': dict(leave_mode='timeline', hunter_range=12., hunter_speed=1.25, **_V8, cover_hides=False,
                    open_hide_r=(12.5, 13.), max_escape=15., discover_cap_m=-.5, discover_s=.6, hide_pick='random',
-                   scan_s=0., scan_turn_rad=0.),
+                   scan_s=0., scan_turn_rad=0., extract_margin_m=2.),
     'strong_short': dict(leave_mode='early', hunter_fov_deg=180., hunter_speed=1.6875, discover_cap_m=-.5,
                          hide_pick='random'),
     'strong_tall': dict(leave_mode='early', hunter_fov_deg=180., hunter_speed=1.6875, discover_cap_m=-.5,
@@ -131,7 +131,7 @@ class Evader:
                  hunter_cam_range_m=0., hunter_cam_fov_deg=90.,
                  chase_range=8., chase_memory_s=2., stall_min_cover_m=0., stall_cluster_m=.8, stall_retreat=True,
                  block_fit=True, block_size=(.4064, .2032), block_long_min=.28, block_short_max=.22,
-                 scan_turn_rad=math.pi, scan_turn_speed=.4, scan_turn_max_s=8.,
+                 scan_turn_rad=math.pi, scan_turn_speed=.4, scan_turn_max_s=8., extract_margin_m=0.,
                  hide_pick='best', hide_pick_margin=.15, hide_seed=None,
                  cover_hides=True, discover_cap_m=None, open_hide_r=(), open_hide_step_deg=7.5, open_hide_clear_m=1.,
                  blocks=(), block_margin_m=.1, discover_min_speed=.25, discover_close_m=.25, deploy_speed=None,
@@ -179,6 +179,10 @@ class Evader:
         if leave_mode not in ('early', 'patient', 'timeline'):
             raise ValueError(leave_mode)
         self.leave_mode = leave_mode
+        # extract_margin_m (2026-12-11 Evader round, Johnny): plan to and stop only this far inside the diagonal zone on
+        # BOTH axes. 13:35 the car stopped 7-13 cm past the corner by its own odometry and was short of the zone for
+        # the referee (~2.5 % odometry error over ~30 m). 0 = the old rule (centre just past both centre lines).
+        self.extract_margin_m = float(extract_margin_m)
         self.sensed_since = None   # timeline: when the Hunter track was first seen in a row
         # v6: the opponent's sensor field of view (360 = sees all round). With a forward-only Hunter we leave when
         # it drives away from us (we are in its blind spot) and the escape planner does not count route points
@@ -617,7 +621,8 @@ class Evader:
     # ------------------------------------------------------------------ escape routes
     def _routes(self, pose):
         sx, sy = self.home
-        goals = [(-sx * a, -sy * b) for a in (.6, 1.5, 3., 5.) for b in (.6, 1.5, 3., 5.)]
+        m = self.extract_margin_m
+        goals = [(-sx * (a + m), -sy * (b + m)) for a in (.6, 1.5, 3., 5.) for b in (.6, 1.5, 3., 5.)]
         vias = [(-sx * a, sy * b) for a in (1., 3.) for b in (1.5, 4.)] + [(sx * a, -sy * b) for a in (1.5, 4.) for b in (1., 3.)]
         routes = [[g] for g in goals]
         for v in vias:
@@ -694,8 +699,8 @@ class Evader:
         sx, sy = self.home
         g = self.grid_m
         lim = 15.24 - .6
-        xs = sorted((pose[0], -sx * 5.))
-        ys = sorted((pose[1], -sy * 5.))
+        xs = sorted((pose[0], -sx * (5. + self.extract_margin_m)))
+        ys = sorted((pose[1], -sy * (5. + self.extract_margin_m)))
         x0, x1 = max(-lim, xs[0] - 2.5), min(lim, xs[1] + 2.5)
         y0, y1 = max(-lim, ys[0] - 2.5), min(lim, ys[1] + 2.5)
         if self.wide_routes:
@@ -724,7 +729,7 @@ class Evader:
             if c > best.get((i, j), math.inf) + 1e-9:
                 continue
             q = cell(i, j)
-            if q[0] * sx < -.3 and q[1] * sy < -.3:
+            if q[0] * sx < -.3 - self.extract_margin_m and q[1] * sy < -.3 - self.extract_margin_m:
                 goal = (i, j)
                 break
             for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
@@ -1050,7 +1055,8 @@ class Evader:
                 return Decision('HIDE', velocity=(0., 0.))
         if self.state == 'FLEE':
             sx, sy = self.home
-            if o.pose[0] * sx < 0 and o.pose[1] * sy < 0:
+            m = self.extract_margin_m
+            if o.pose[0] * sx < -m and o.pose[1] * sy < -m:
                 return Decision('DONE', velocity=(0., 0.), result='extracted')
             hunter_xy = self._hunter_estimate(o.now)
             if self.pocket_exit_from is not None:
@@ -1182,7 +1188,7 @@ class Evader:
                 self.flee_reason = reason
                 return None
             return Decision('HIDE', velocity=(0., 0.))
-        escape = abs(o.pose[0]) + abs(o.pose[1]) + .6
+        escape = abs(o.pose[0]) + abs(o.pose[1]) + .6 + 2 * self.extract_margin_m
         if o.now >= min(TIMELINE_GO_S, 180 - escape / self.speed - self.leave_margin_s):
             self.flee_reason = 'timeline: 2:00, run to the diagonal zone'
             return None
@@ -1262,7 +1268,7 @@ class Evader:
             return 'discovered: Hunter within %.0f m' % self.close_radius
         if elapsed < 60:
             return None  # stationary minute
-        escape = abs(o.pose[0]) + abs(o.pose[1]) + .6
+        escape = abs(o.pose[0]) + abs(o.pose[1]) + .6 + 2 * self.extract_margin_m
         deadline = min(self.arrive + 120 - self.leave_margin_s, 180 - escape / self.speed - self.leave_margin_s)
         if o.now >= deadline:
             return 'leave deadline'
