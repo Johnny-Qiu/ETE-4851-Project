@@ -4432,3 +4432,9 @@ Paired off vs 2.0 (sign test):
 - After the Event 4 grass tests the LiDAR reads normally all round: **the laser +120..+180 deg (front-left) blind spot is gone** (e3_start.sh check 04:44: 325 valid returns).
 - Event 4 grass tests paused (Johnny: going in circles). Now: Event 3 (NEXT_TESTS 2026-12-11 04:40, scripts johnny/event3/e3_start.sh + e3_go.sh), Event 2 at daylight.
 - 04:44 Hunter stack up disarmed (READY 3 s): 2 standing tracks, one at the car (person), one ~3 m dead ahead (clear_ahead 2.61). Car was not on a set-up field yet; E3-0 re-measures with the field cleared.
+
+## 2026-12-11 05:10 - Event 3 test field (cw) + measured LiDAR coverage (laptop planner)
+- Johnny's practice field = 4 single blocks, laid out as the **cw** flip (scan 05:00: blocks at (+6.35,-0.90), (+0.57,+5.99), (-0.77,-5.87); none at ccw spots). Stack runs with E3_LAYOUT=cw.
+- **LiDAR sees front, both sides and part of the rear sides, NOT straight behind:** 30 scans, 0 returns from map bearing ~135 to 225 deg (car still at the origin, yaw 0). The block 6.1 m behind is invisible. (STRATEGY.md says "front sector only"; 12-10 06:10 note says 230-270 deg: measured ~270.)
+- Empty field, car still, 60 s, cw: no grass fakes; left block tracked 0.11 m from its map spot (Hunter ignores it); the ahead-right block tracked at (5.75,-1.4), 0.8 m off its map spot, flickering ~20 % of the time -> the Hunter would see it as a robot (on_block margin 0.1 m). Johnny re-measuring that block.
+- match2d 12-10_speed: Hunter 1.6 vs 1.2 = no significant difference in any opponent cell (gained/lost within noise) -> J44 not critical; Hunter stays 1.2 unless J44 is run.
