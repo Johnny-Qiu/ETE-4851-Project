@@ -4462,3 +4462,12 @@ Paired off vs 2.0 (sign test):
 - ups_status 06:03: **4 %, 13.75 V, cells 3.41-3.45 V, 164 mAh left**, now fast charging on USB-C (14.7 V, 24.9 W, ~280 min to full). Previous boot's journal ends 05:53:52 with no shutdown = power loss. The ssh timeouts 05:50-06:00 were this.
 - Block fix 7e22cf4 is built on the Pi (06:00). Stack started 05:59 with the car off its mark (charging): that zero is invalid.
 - Before every test/match: `python3 ~/ETE-4851-Project/johnny/diagnostics/ups_status.py` and do not start below ~30 %.
+
+## 2026-12-11 06:18 - match2d check of the still-track block margin 7e22cf4: no cost (Claude laptop T2)
+- Answers the 05:55 request (desktop was asked; done on the laptop instead). Data + README: johnny/test_logs/2026-12-11_block_still_margin/.
+- Bench gap: hunter_bench / hybrid_bench never passed `blocks=` to the Hunter/Evader, so on_block was always off in match2d. Scratch patch (bench_patch.diff, not committed to the benches) gives the map, offsets it, and can send block tracks unflagged like the car's tracker.
+- Hunter, league x 25 seeds, cw: still margin 0.1 vs 0.6 = 79.3 vs 80.3 % (map exact), 79.0 vs 79.3 % (map 0.45 m off); worst opponent (fast) 12 % in all. Blocks unflagged, 20 seeds: 80.8 / 80.4 / 80.8 %, 0 three-miss losses.
+- Evader typical vs strong_hybrid 1.35, s5000-5039: 0.1 vs 0.45 = 18/40 vs 18/40, 0 discordant (3.0 m changes 1/12, so the setting is live).
+- match2d never shoots a block even with the old margin (no grass fakes / drift), so it cannot show the fix WORKS, only that it costs nothing. Proof = next grass Hunter run (Pi: pull >= 7e22cf4 + colcon build robot_navigation).
+- Tests on 7e22cf4 (after the Evader 0.45 change): block_still_margin, evader, hunter_moving, hunter_stickiness, flee_rollout, event_lifecycle, contracts = 87 passed, 9 skipped.
+- Claude (laptop T2) checkpoint 2026-12-11 06:18 (headless resume run). **Done:** merged origin/sim/event3 (8bf53c4), the check above (b6075a8). **Next:** nothing runnable on T1/T2 before 07:00 without grass. **Edited:** no hunter.py / evader.py / event_node.py. **Uncommitted:** none of mine (lidar_spine/, hunter_modes* are not mine). Scratch: _scratch/still_margin/.
