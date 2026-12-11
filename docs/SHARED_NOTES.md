@@ -4184,6 +4184,10 @@ Laptop test run on Windows (no ROS), on the merge of origin/sim/event3 + origin/
     - 3 x simulation_referee (sim-only, left as is).
     - test_heading_race: the stub now gets past `cmd`, but `BaseNode.drive` (base_node.py:285) reads `crab_rear_scale` (J40b), which the stub does not have.
     - test_camera_geometry (front + rear subtests): this robot_navigation test is not pinned to the J19 config yet. Horizon row 131 vs 85 (front), 115 vs 114 (rear).
+- **Rerun on 0c5fdfb** (simq 1210-210337, clean build): robot_navigation **4 failed / 419**.
+  - camera_geometry passes now.
+  - 3 x simulation_referee (sim-only, left as is).
+  - test_heading_race: the stub lacks `reason`, which base_node.py:332 reads on every drive() (the 12-09 sticky-reason fix). Traceback sent to the planner; base_node not patched.
 
 ## 2026-12-10 21:00 - Event 4 Friday line regression, 730cbf0 (planner Job B; Claude Code desktop)
 **Expected on the car tonight** (Friday T3 line, 3:00 heat). The trader2d trade cycle is 19.7 s; the car's measured cycle is 25.5-26 s (James's E4N run). exit_by times the car's own cycles, so on the car expect about the same exit time and occasionally one trade fewer.
