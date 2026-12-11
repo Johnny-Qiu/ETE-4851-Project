@@ -273,6 +273,19 @@ def wait_estimate_setting():
 MUST_COMPLETE_EXIT_MARGIN_S=10.
 
 
+def no_reorder_setting():
+    """TRADER_NO_REORDER=1 (2026-12-11, Johnny; default off): never move the current post to the back of the order
+    (one-post drills: a REORDER drove the car off to posts that are not there). Waits still give up after
+    occupied_wait_s, then the Trader goes on with the same post."""
+    return os.environ.get('TRADER_NO_REORDER','').strip().lower() in ('1','on','true','yes')
+
+
+def busy_log_setting():
+    """TRADER_LOG_BUSY=1 (2026-12-11; default off): print why the lane counts as busy (which track, where, how fast)
+    each time that reason changes. Car debugging of false 'post occupied' waits."""
+    return os.environ.get('TRADER_LOG_BUSY','').strip().lower() in ('1','on','true','yes')
+
+
 def must_complete_setting():
     """TRADER_MUST_COMPLETE=1 turns must_complete on (default off)."""
     return os.environ.get('TRADER_MUST_COMPLETE','').strip().lower() in ('1','on','true','yes')
@@ -320,6 +333,7 @@ class TradingPost:
         self.aside_target=None;self.aside_done=False
         self.perception_wait_s=perception_wait_s;self.perception_wait_since=None;self.perception_timeouts={};self.force_prestage=None;self.missed=set()
         self.must_complete=must_complete_setting() if must_complete=='default' else bool(must_complete)
+        self.no_reorder=no_reorder_setting();self.log_busy=busy_log_setting();self.busy_why=None
         self.must_complete_until_s=must_complete_until_s;self.requeued=set();self.must_complete_waits=0
         self.wait_estimate=wait_estimate_setting() if wait_estimate=='default' else bool(wait_estimate)
         self.other_trade_s=other_trade_s;self.lane_robot_since=None;self.wait_gave_up=0
@@ -418,7 +432,7 @@ class TradingPost:
         """Our next post's pocket or docking lane is taken by another robot, or one is about to drive into it
         (grey blocks and posts are not robots). incoming_only: only robots predicted to arrive, not ones already in
         the lane end we stand in (at staging the lane's outer end is ours)."""
-        if occupied:return True
+        if occupied:return self._busy(o,'occupied flag from the game adapter (track in the pocket)')
         ox,oy=post['opening'];nx,ny=post['outward'];length=distance(post['opening'],post['staging'])+.5
         def near(x,y):
             s=max(0.,min(length,(x-ox)*nx+(y-oy)*ny))
@@ -426,11 +440,21 @@ class TradingPost:
         for t in o.tracks:
             if t.known_post or t.grey_block:continue
             if near(t.x,t.y):
-                if not incoming_only:return True
+                if not incoming_only:return self._busy(o,f'track {t.id} IN the lane at ({t.x:.2f},{t.y:.2f}), {math.hypot(t.vx,t.vy):.2f} m/s, {t.length:.2f}x{t.width:.2f} m')
                 continue
             if math.hypot(t.vx,t.vy)>.1 and any(near(t.x+t.vx*k*.5,t.y+t.vy*k*.5) for k in range(1,int(INCOMING_S/.5)+1)):
-                return True
+                return self._busy(o,f'track {t.id} INCOMING from ({t.x:.2f},{t.y:.2f}) at ({t.vx:+.2f},{t.vy:+.2f}) m/s, {t.length:.2f}x{t.width:.2f} m')
+        if self.log_busy and self.busy_why is not None:
+            print(f'[trader busy] t={o.now:.1f} lane clear again', flush=True);self.busy_why=None
         return False
+
+    def _busy(self,o,why):
+        """lane_busy's True, printed (TRADER_LOG_BUSY) when the reason changes."""
+        if self.log_busy:
+            key=why.split(' at ')[0].split(' from ')[0]
+            if key!=self.busy_why:
+                print(f'[trader busy] t={o.now:.1f} us ({o.pose[0]:.2f},{o.pose[1]:.2f}): {why}',flush=True);self.busy_why=key
+        return True
 
     def run_in_gap(self,xy,post):
         """Distance from xy to the run-in segment (opening to staging + RUN_IN_M)."""
@@ -600,7 +624,7 @@ class TradingPost:
             if self.prestage_distance_m is not None and self.prestage_pose(self.posts[pid]) is not None:
                 self.force_prestage=pid
             return Decision('PERCEPTION_TIMEOUT',velocity=(0.,0.),result='no post fit at staging: back to prestage')
-        if n==2 and len(self.order)>1:
+        if n==2 and len(self.order)>1 and not self.no_reorder:
             self.order.append(self.order.pop(0))
             return Decision('REORDER',velocity=(0.,0.),result='no post fit at staging: post moved to the back')
         if self.must_complete and pid not in self.requeued and self.keep_trying(o):
@@ -773,7 +797,7 @@ class TradingPost:
             early=bool(self.blocked_close and self.departure_policy and occupied and len(self.order)>1
                        and (self.close_since is not None or self.robot_stuck(o,pid)))
             if early and self.wait_post==pid and self.early_post!=pid:self.early_post=pid;self.early_attempts+=1
-            if (occupied or o.blocked_for>5) and len(self.order)>1 and not early:
+            if (occupied or o.blocked_for>5) and len(self.order)>1 and not early and not self.no_reorder:
                 self.state='GO_TO_POST';self.order.append(self.order.pop(0));return Decision('REORDER',velocity=(0.,0.))
             if occupied and self.keep_trying(o):
                 # must_complete, last post: never ATTEMPTED + exit; start another wait beside the lane.
