@@ -6,7 +6,7 @@ source /opt/ros/lyrical/setup.bash; source $R/ros2_ws/install/setup.bash
 TAG=$(cat /tmp/e4_tag 2>/dev/null || echo run); STAMP=$(cat /tmp/e4_stamp 2>/dev/null || date +%H%M)
 python3 $R/johnny/event3/game_go.py --go --max-s ${E4_MAX_S:-190}
 LOGD=$R/johnny/test_logs/$(date +%Y-%m-%d)_event4_$TAG/run_$STAMP; mkdir -p $LOGD
-cp /tmp/e4_lines.txt /tmp/e4_T1.log /tmp/e4_T2.log /tmp/e4_T3.log $(ls -t ~/logs/game_go_*.jsonl | head -1) $(ls -t ~/test_logs/goal_follower_*.csv 2>/dev/null | head -1) $LOGD/ 2>/dev/null
+cp /tmp/e4_lines.txt /tmp/e4_CAM.log /tmp/e4_T1.log /tmp/e4_T2.log /tmp/e4_T3.log $(ls -t ~/logs/game_go_*.jsonl | head -1) $(ls -t ~/test_logs/goal_follower_*.csv 2>/dev/null | head -1) $LOGD/ 2>/dev/null
 echo "bag: ~/test_logs/e4_${TAG}_$STAMP" > $LOGD/BAG_PATH.txt
 python3 $R/johnny/event4/j45_tools/runlog.py $(ls -t ~/logs/game_go_*.jsonl | head -1) 2>/dev/null | tail -n +4 | cut -c1-160 | tail -40
 echo "logs in $LOGD (tell Claude: done)"

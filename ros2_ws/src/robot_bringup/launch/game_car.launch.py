@@ -54,6 +54,8 @@ def generate_launch_description():
              # Event 4 occupied posts (2026-12-10): a robot docked in a pocket is a known_post track, so without this
              # occupied_posts is never set on the car. -1 = off (old); 0.10 = count tracks >= 0.10 m past the opening line
              ('post_occupied_outward_m', '-1.0'),
+             # Event 4 camera seed (2026-12-11, default off): needs johnny/event4/post_tag_node.py running (e4_start.sh)
+             ('camera_post_seed', 'false'),
              # Event 3 camera gate (default off): detector weights on the Pi, coin-flip layout, assumed robot height
              # (range from the box top when its base is hidden behind a block)
              ('camera_gate', 'false'), ('camera_weights', ''), ('camera_block_layout', ''),
@@ -87,7 +89,8 @@ def generate_launch_description():
                           'camera_block_layout': L('camera_block_layout'),
                           'camera_lidar_range_m': ParameterValue(L('tracker_max_range'), value_type=float),
                           'rear_guard': ParameterValue(L('rear_guard'), value_type=bool),
-                          'post_occupied_outward_m': ParameterValue(L('post_occupied_outward_m'), value_type=float)}]),
+                          'post_occupied_outward_m': ParameterValue(L('post_occupied_outward_m'), value_type=float),
+                          'camera_post_seed': ParameterValue(L('camera_post_seed'), value_type=bool)}]),
         Node(package='robot_perception', executable='opponent_detector_node', output='screen',
              condition=IfCondition(L('camera_gate')),
              parameters=[{'weights': L('camera_weights'),

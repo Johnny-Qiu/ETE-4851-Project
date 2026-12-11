@@ -53,7 +53,10 @@ class GameAdapter(Node):
                               ('camera_gate', False), ('camera_blocks_file', ''), ('camera_block_layout', ''),
                               ('camera_lidar_range_m', 8.), ('rear_guard', False),
                               # game_core occupied_outward_m (< 0 = off; 0.10 proposed, SHARED_NOTES 2026-12-10 22:00)
-                              ('post_occupied_outward_m', -1.)):
+                              ('post_occupied_outward_m', -1.),
+                              # Event 4 camera seed (2026-12-11, default off): front-camera post tags from
+                              # johnny/event4/post_tag_node.py retry a failed LiDAR post fit (post_fit.PostLocalizer)
+                              ('camera_post_seed', False)):
             self.declare_parameter(name, default)
         g = lambda n: self.get_parameter(n).value  # noqa: E731
         localizer = None
@@ -96,6 +99,11 @@ class GameAdapter(Node):
         if localizer is not None:
             self.create_subscription(LaserScan, 'scan', self.on_scan, qos_profile_sensor_data)
             threading.Thread(target=self.fit_loop, daemon=True).start()
+        self.camera_seed = bool(g('camera_post_seed')) and localizer is not None
+        self.seed_log = 0.
+        if self.camera_seed:
+            self.create_subscription(String, '/perception/post_tags_camera', self.on_post_tags_camera, 10)
+            self.get_logger().info('camera post seed ON (/perception/post_tags_camera)')
         self.pub = self.create_publisher(String, '/simulation/game_observations', 10)
         self.create_subscription(String, 'perception/tracks', self.on_tracks, 10)
         # rear guard (2026-12-10, default off): rear-camera robot ranges -> observation rear_robot_m (Trader TRADER_REAR_HOLD_S)
@@ -141,6 +149,14 @@ class GameAdapter(Node):
                 self.core.set_rear(self.now(), data.get('detections', []))
         except (ValueError, AttributeError) as exc:
             self.get_logger().error(f'bad camera detections JSON: {exc}', throttle_duration_sec=5)
+
+    def on_post_tags_camera(self, msg):
+        try:
+            data = json.loads(msg.data)
+            self.core.localizer.camera_tags = (float(data['stamp']),
+                                               [(float(t['x']), float(t['y'])) for t in data.get('tags', [])])
+        except (ValueError, KeyError, TypeError) as exc:
+            self.get_logger().error(f'bad post_tags_camera JSON: {exc}', throttle_duration_sec=5)
 
     def _odom_at(self, stamp):
         try:
@@ -224,6 +240,11 @@ class GameAdapter(Node):
             if self.now() - self.camera_log >= 5.:
                 self.camera_log = self.now()
                 self.get_logger().info(f'camera gate counts {json.dumps(self.core.camera_gate.counts)}')
+        if self.camera_seed and self.now() - self.seed_log >= 5.:
+            self.seed_log = self.now()
+            ct = self.core.localizer.camera_tags
+            self.get_logger().info(f'camera seed {dict(self.core.localizer.camera_seeded)}, '
+                                   f'last tags {len(ct[1]) if ct else 0}')
         obs = self.core.observation(self.now())
         for w in self.core.warnings:
             if w not in self.warned:

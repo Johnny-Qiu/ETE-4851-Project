@@ -319,6 +319,15 @@ class PostLocalizer:
         self.last = {}            # post id -> (stamp, FitResult, odom pose at stamp)
         self.track_s = .5         # a fit this recent: small coarse search (+-0.1 m, +-3 deg), ~40x cheaper
         self.rejected = 0
+        # Camera seed (2026-12-11, default off = None): (stamp, [(x, y), ...]) = post tags the front camera sees, as the
+        # tag centre (pocket back wall) in base_link (johnny/event4/post_tag_node.py -> game_adapter). Used only when
+        # the normal fit of a post fails: the fit is retried around the camera's tag position (+-camera_search_m,
+        # +-camera_search_rad), and it must still pass fit.good() and a jump gate. The camera never moves the map or the
+        # tags by itself, so a wrong camera tag can only cost the retry.
+        self.camera_tags = None
+        self.camera_max_age_s, self.camera_assoc_m = .35, 1.
+        self.camera_search_m, self.camera_search_rad = .3, math.radians(20)
+        self.camera_seeded = collections.Counter()   # 'tried' / 'fit' / 'rejected'
 
     def map_pose(self, odom_pose):
         return compose(self.correction, odom_pose)
@@ -353,11 +362,16 @@ class PostLocalizer:
                 prior = compose(invert(odom_pose), compose(last_odom, last_fit.pose))
             fit = fit_post(angles, ranges, prior, post, self.lidar,
                            *((.1, math.radians(3)) if tracking else (win_m, win_rad)))
+            jm, jr = jump_m, jump_rad
             if fit is None or not fit.good():
-                continue
+                fit = self._camera_fit(stamp, angles, ranges, compose(invert(pose), pp), post)
+                if fit is None:
+                    continue
+                jm, jr = max(jump_m, self.camera_assoc_m + self.camera_search_m), \
+                    max(jump_rad, self.camera_search_rad + math.radians(5))
             true_pose = compose(pp, invert(fit.pose))  # car in the map, from this post
-            if math.hypot(true_pose[0] - pose[0], true_pose[1] - pose[1]) > jump_m or \
-                    abs(wrap(true_pose[2] - pose[2])) > jump_rad:
+            if math.hypot(true_pose[0] - pose[0], true_pose[1] - pose[1]) > jm or \
+                    abs(wrap(true_pose[2] - pose[2])) > jr:
                 self.rejected += 1
                 continue
             self.last[pid] = (stamp, fit, tuple(odom_pose))
@@ -389,6 +403,29 @@ class PostLocalizer:
             self.correction = (c[0] + g * (want[0] - c[0]), c[1] + g * (want[1] - c[1]), wrap(c[2] + g * wrap(want[2] - c[2])))
             pose = self.map_pose(odom_pose)
         return self.tags(stamp, odom_pose)
+
+    def _camera_fit(self, stamp, angles, ranges, prior, post):
+        """Retry a failed fit around the camera's tag. prior = the post in the car frame from the map pose. The tag
+        nearest the predicted back-wall centre (within camera_assoc_m) moves the prior's position; its heading stays
+        the map's (the wider camera_search_rad covers a crooked car). None = no fresh tag nearby or no good fit."""
+        if self.camera_tags is None:
+            return None
+        cam_stamp, cam = self.camera_tags
+        if not cam or abs(stamp - cam_stamp) > self.camera_max_age_s:
+            return None
+        pd = post['pocket_depth_m']
+        wx, wy, _ = compose(prior, (pd, 0., 0.))       # predicted back-wall centre in the car frame
+        tx, ty = min(cam, key=lambda t: math.hypot(t[0] - wx, t[1] - wy))
+        if math.hypot(tx - wx, ty - wy) > self.camera_assoc_m:
+            return None
+        yaw = prior[2]
+        seed = (tx - math.cos(yaw) * pd, ty - math.sin(yaw) * pd, yaw)
+        self.camera_seeded['tried'] += 1
+        fit = fit_post(angles, ranges, seed, post, self.lidar, self.camera_search_m, self.camera_search_rad)
+        if fit is None or not fit.good():
+            return None
+        self.camera_seeded['fit'] += 1
+        return fit
 
     def tags(self, now, odom_pose, max_age_s=.25):
         """Tags for the Trader at time `now` from the current odometry pose (moved on since the last scan by
