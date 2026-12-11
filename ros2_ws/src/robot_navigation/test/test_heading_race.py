@@ -229,20 +229,20 @@ def test_real_base_blends_trim_then_retains_its_imu_reference():
     control = SimpleNamespace(drive=lambda value: output.update(throttle=value),
                               steer=lambda value: output.update(steering=value))
     hold = HeadingHold()
-    base = SimpleNamespace(cmd=(.835, 0.), cmd_time=1., safety=None, model=model, hold=hold,
+    base = SimpleNamespace(cmd=(.835, 0., 0.), cmd_time=1., safety=None, model=model, hold=hold,
                            hold_blend=True, delta=0., yaw=.1, throttle=0., control=control)
     BaseNode.drive(base, 1., .04)
     assert hold.target == .1
-    base.cmd, base.yaw = (.835, -.20), .12
+    base.cmd, base.yaw = (.835, 0., -.20), .12
     BaseNode.drive(base, 1.04, .04)
     blended_delta = base.delta
     assert hold.target == .1
     assert blended_delta < model.delta_for(.835, -.20)
-    base.cmd = (.835, 0.)
+    base.cmd = (.835, 0., 0.)
     BaseNode.drive(base, 1.08, .04)
     assert hold.target == .1 and blended_delta < base.delta < 0.
     assert output['throttle'] > 0.
     base.hold_blend = False
-    base.cmd = (.835, -.20)
+    base.cmd = (.835, 0., -.20)
     BaseNode.drive(base, 1.12, .04)
     assert hold.target is None  # Legacy turns release heading hold.
