@@ -23,7 +23,7 @@ def logger():return SimpleNamespace(error=Mock(),warning=Mock())
 class EventLifecycle(unittest.TestCase):
     def test_forward_candidate_final_authority_blocks_reverse_crab_and_nan(self):
         from geometry_msgs.msg import TwistStamped
-        stub=SimpleNamespace(forward_only=True);msg=TwistStamped();msg.twist.linear.x=.5
+        stub=SimpleNamespace(forward_only=True,allow_crab_nav=False,crab_lock=None);msg=TwistStamped();msg.twist.linear.x=.5
         self.assertTrue(EventNode.nav_allowed(stub,msg))
         msg.twist.linear.x=-.5;self.assertFalse(EventNode.nav_allowed(stub,msg))
         stub.forward_only=False;self.assertTrue(EventNode.nav_allowed(stub,msg))

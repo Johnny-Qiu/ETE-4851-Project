@@ -1,0 +1,32 @@
+mode fri_real, env {'TRADER_EXIT_BY': '180', 'TRADER_BLOCKED_CLOSE': '0.1'}, crab off, cross_yield off; HEAD 730cbf0
+
+== two: 40 heats
+trades mean 2.62  dist {0: 1, 1: 2, 2: 8, 3: 29, 4: 0}  trades by 180 s mean 2.62
+exit: 40/40 exited  by 180 s 40/40  median 165.5  max 171.5  > 180: []
+heat time median 165.5  max 171.5
+timeouts (not exited) []
+contacts (C12): struck runs 24  routed (we drove) runs 9  own runs 0
+longest stall max 24.6 s  stalls > 20 s: [(0, None, (16.92, 22.52, 'WAIT_POST')), (7, None, (55.8, 24.56, 'WAIT_POST')), (10, None, (65.76, 24.28, 'WAIT_POST')), (11, None, (16.72, 22.04, 'WAIT_POST')), (13, None, (16.76, 21.32, 'WAIT_POST')), (16, None, (17.36, 22.4, 'WAIT_POST')), (26, None, (16.92, 22.16, 'WAIT_POST')), (36, None, (58.64, 21.24, 'WAIT_POST')), (39, None, (17.04, 21.6, 'WAIT_POST'))]
+trade cycle (STAGE_STOP->DEPART_COMPLETE) n 105 median 19.7 p10 19.5 p90 20.0 max 24.6
+beep-to-beep gap median 47.1 min 42.8 max 56.9
+
+== one: 20 heats
+trades mean 3.00  dist {0: 0, 1: 0, 2: 0, 3: 20, 4: 0}  trades by 180 s mean 3.00
+exit: 20/20 exited  by 180 s 20/20  median 142.8  max 155.2  > 180: []
+heat time median 142.8  max 155.2
+timeouts (not exited) []
+contacts (C12): struck runs 0  routed (we drove) runs 0  own runs 0
+longest stall max 15.0 s  stalls > 20 s: []
+trade cycle (STAGE_STOP->DEPART_COMPLETE) n 60 median 19.7 p10 19.6 p90 20.0 max 20.4
+beep-to-beep gap median 44.8 min 40.6 max 64.5
+
+== parked: 20 heats
+trades mean 2.25  dist {0: 0, 1: 0, 2: 15, 3: 5, 4: 0}  trades by 180 s mean 2.25
+exit: 20/20 exited  by 180 s 20/20  median 164.5  max 170.9  > 180: []
+heat time median 164.5  max 170.9
+timeouts (not exited) []
+contacts (C12): struck runs 1  routed (we drove) runs 1  own runs 0
+longest stall max 24.5 s  stalls > 20 s: [(0, 'post_1', (55.12, 24.52, 'WAIT_POST')), (1, 'post_1', (54.24, 24.52, 'WAIT_POST')), (2, 'post_1', (55.08, 24.52, 'WAIT_POST')), (4, 'post_1', (107.04, 24.52, 'WAIT_POST')), (0, 'post_2', (105.72, 24.52, 'WAIT_POST')), (1, 'post_2', (104.4, 24.52, 'WAIT_POST')), (3, 'post_2', (54.64, 24.52, 'WAIT_POST')), (4, 'post_2', (54.2, 24.52, 'WAIT_POST')), (2, 'post_3', (106.36, 24.52, 'WAIT_POST')), (3, 'post_4', (112.6, 24.52, 'WAIT_POST'))]
+trade cycle (STAGE_STOP->DEPART_COMPLETE) n 45 median 19.7 p10 19.6 p90 19.8 max 19.9
+beep-to-beep gap median 42.7 min 40.8 max 116.8
+attempts 14/20  attempt time median 97.9  per post: post_1 2.0 tr, post_2 2.0 tr, post_3 2.4 tr, post_4 2.6 tr

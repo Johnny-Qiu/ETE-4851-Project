@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from robot_perception.calibrate_lane_camera import FrameMarkers, assess, fit_model, main  # noqa: E402
 from robot_perception.lane import CameraModel  # noqa: E402
 
-CONFIG = Path(__file__).resolve().parents[4] / 'johnny' / 'config'
+CONFIG = Path(__file__).resolve().parent / 'data' / 'j19_config'  # J19 geometry (pre-J33 mount)
 
 
 @pytest.mark.parametrize(
@@ -23,7 +23,7 @@ CONFIG = Path(__file__).resolve().parents[4] / 'johnny' / 'config'
     ],
 )
 def test_j19_recorded_tape_centres(camera, columns, rows, expected_forward_m):
-    # johnny/config/camera_geometry.json preserves J19's two measured rows.
+    # test/data/j19_config/camera_geometry.json preserves J19's two measured rows.
     # The rear horizontal marks weren't recorded. Use the optical centre for
     # this range-only check; raw J19 images aren't available in the repo.
     model = CameraModel.from_config(CONFIG, camera)

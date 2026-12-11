@@ -9,13 +9,15 @@ from robot_description.frames import rotation
 from robot_navigation.race_braking import tape_braking_decision, brake_trigger_distance_m
 
 ROOT = Path(__file__).resolve().parents[4]
-GEOMETRY = ROOT / 'johnny/config/camera_geometry.json'
+# J19 geometry the projection checks were written for (pre-J33 mount); the live J33 file is johnny/config.
+GEOMETRY = ROOT / 'ros2_ws/src/robot_perception/test/data/j19_config/camera_geometry.json'
+ROBOT = ROOT / 'johnny/config/robot_geometry.json'
 MOUNTS = ROOT / 'simulation/coppeliasim/config/camera_mounts.json'
 
 
 class CameraGeometryTests(unittest.TestCase):
     def test_shared_projection_uses_j19_height_and_vertical_intrinsics(self):
-        cameras = load_cameras(GEOMETRY, MOUNTS)
+        cameras = load_cameras(GEOMETRY, MOUNTS, ROBOT)
         for name, horizon, tilt_deg in [('front', 85, 10.7), ('rear', 114, 7.5)]:
             with self.subTest(camera=name):
                 cam = cameras[name]
@@ -32,7 +34,7 @@ class CameraGeometryTests(unittest.TestCase):
 
     def test_native_square_pixel_image_resamples_to_measured_horizontal_and_vertical_projection(self):
         from PIL import Image, ImageDraw
-        cam = load_cameras(GEOMETRY, MOUNTS)['front']
+        cam = load_cameras(GEOMETRY, MOUNTS, ROBOT)['front']
         image = Image.new('RGB', (640, 360)); draw = ImageDraw.Draw(image)
         # Independent ray (x/z=.2, y/z=.2), square-pixel native f=440.
         draw.ellipse((406, 266, 410, 270), fill='white')
@@ -45,7 +47,7 @@ class CameraGeometryTests(unittest.TestCase):
         self.assertEqual(output.size, (640, 360))
 
     def test_optical_frame_and_rendering_pose_agree(self):
-        for cam in load_cameras(GEOMETRY, MOUNTS).values():
+        for cam in load_cameras(GEOMETRY, MOUNTS, ROBOT).values():
             m = simulator_camera_matrix(cam)
             r = rotation(optical_rpy(cam))
             for i in range(3):
@@ -54,7 +56,7 @@ class CameraGeometryTests(unittest.TestCase):
             self.assertLess(m[10], 0.)  # both cameras look down
 
     def test_confirmed_rear_gap_comes_from_shared_tire_geometry(self):
-        cam = load_cameras(GEOMETRY, MOUNTS)['rear']
+        cam = load_cameras(GEOMETRY, MOUNTS, ROBOT)['rear']
         self.assertTrue(cam['braking_geometry_ready'])
         self.assertAlmostEqual(cam['tire_edge_x_m'], -.1665)
         self.assertAlmostEqual(cam['lens_to_edge_m'], .0565)
@@ -67,12 +69,12 @@ class CameraGeometryTests(unittest.TestCase):
         g['front']['horizon_row_px'] = 130
         with tempfile.TemporaryDirectory() as d:
             p = Path(d)/'camera.json';p.write_text(json.dumps(g))
-            cam = load_cameras(p, MOUNTS, GEOMETRY.with_name('robot_geometry.json'))['front']
+            cam = load_cameras(p, MOUNTS, ROOT / 'johnny/config/robot_geometry.json')['front']
         self.assertAlmostEqual(cam['down_pitch_rad'], math.atan2(50, 900))
         self.assertAlmostEqual(cam['horizontal_fov_rad'], 2*math.atan(320/900))
 
     def test_front_lens_at_tire_edge_has_no_offset(self):
-        cam = load_cameras(GEOMETRY, MOUNTS)['front']
+        cam = load_cameras(GEOMETRY, MOUNTS, ROBOT)['front']
         self.assertEqual(tape_braking_decision(.3, .2, cam)['edge_to_tape_m'], .3)
         self.assertFalse(tape_braking_decision(.3, .2, cam)['should_brake'])
         self.assertTrue(tape_braking_decision(.2, .2, cam)['should_brake'])

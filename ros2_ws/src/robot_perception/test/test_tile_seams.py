@@ -6,10 +6,10 @@ import unittest
 
 import numpy as np
 
-from test_lane import CONFIG, CameraModel, LaneDetector, render
+from test_lane import CONFIG, REPO_CONFIG, CameraModel, LaneDetector, render
 from robot_perception.lane import cv2
 
-FRAMES = Path(os.environ.get('J21_FRAMES', CONFIG.parent / 'race' / 'frames'))
+FRAMES = Path(os.environ.get('J21_FRAMES', REPO_CONFIG.parent / 'race' / 'frames'))
 
 
 @unittest.skipIf(cv2 is None, 'Tile seam detection requires OpenCV')
