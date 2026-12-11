@@ -4478,3 +4478,11 @@ Paired off vs 2.0 (sign test):
 - Johnny was recording behind-right of the right block: the Hunter chased him and fired 2 shots at (-5.12,-8.8) (0.52 / 0.24 m). Correct behaviour: a still person = a parked robot to the LiDAR. DONE at 180 s timeout.
 - Driving clutter (bag): 327 track ids born after 63 s, 220 live >= 1 s, 124 >= 1.5 s; a track-age gate cuts candidates 4.9 -> 3.1 per msg (1.0 s) only -> NOT added.
 - Practice field: the left block sits 0.6-0.8 m behind its ccw spot on every run; move it ~0.8 m toward +x. Re-run with nobody within 13 m once the car moves.
+
+## 2026-12-11 08:10 - Event 4 camera seed ON in e4_start.sh (8c22212, aefff1d; Johnny asked) (Claude desktop)
+- Practice post tag = **ArUco 4x4 id 10, printed inverted** (white border), white square 4.5 in. Not an AprilTag. Pi OpenCV 4.10 aruco detects it (detectInvertedMarker).
+- `johnny/event4/post_tag_node.py`: front JPEG -> `/perception/post_tags_camera` (tag centre in base_link, J33 focal 454 px @640). Live 08:08: 12 fps, id 10 every frame, 0.72 m from the lens.
+- `PostLocalizer._camera_fit`: only when the normal LiDAR fit FAILS, retry around the camera's back-wall tag (+-0.3 m, +-20 deg); must pass fit.good() + jump gate. Camera never sets tags/map itself. Test: the J45 04:06 case (17 deg crooked vs map) never fits without it, recovers to 5 cm / 2 deg with it (+-10 % camera range). game_car.launch `camera_post_seed:=false` default; e4_start.sh passes true. Kill switch `E4_CAMERA=off`.
+- **Front N60 hung twice this morning** (node alive, no frames). e4_start.sh now restarts the cameras FRONT ONLY + `johnny/cameras/front_watchdog.sh` (restarts on 12 s without frames, stops after 15 min / at e4_go end). **Before Event 2: stop_all + start_all** (brings the rear camera back).
+- Not yet run in a dock on the car.
+

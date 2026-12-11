@@ -20,6 +20,7 @@ Start files leave the car **DISARMED** and wait for READY. GO from your own ssh 
 - Event 3: `E3_LAYOUT` = the coin flip (`ccw` or `cw`). Car exactly on the field centre facing +x. Speed 1.2 (`E3_SPEED=1.6` only if J44 passes).
 - Event 4: X Y = the assigned base in metres (field centre 0,0; posts at +-7.76, +-7.76), HEADING_DEG = degrees, 0 = facing +x. Settings and kill switches (`E4_LOCALIZE=false`, `E4_SAFETY=off`, `E4_EXIT_BY=off`, `E4_STUCK_CLOSE=off`, `E4_FILTER=off`) are in the file header.
   The e4 line differs from the Event 4 section below in two places, both from the 12-11 night grass runs: creep 0.15 (dock creep is 0.14 now) and `tracker_scan_topic:=/scan_filtered tracker_post_margin:=0.6`.
+  Camera seed ON by default (8c22212): front camera post tag helps a failed LiDAR post fit; `E4_CAMERA=off` = LiDAR only. e4_start leaves the cameras FRONT ONLY: stop_all + start_all before Event 2.
   **No full Trader heat has run on the car yet** (J45: 11 docks, 0 beeps, last two fixes untested). One dock run with e4_start.sh before 10:00 if at all possible.
 
 ## Step 0, Thursday 10:00, once, BEFORE any `git pull` on the Pi
