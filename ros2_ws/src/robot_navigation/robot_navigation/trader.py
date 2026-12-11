@@ -83,9 +83,14 @@ INCOMING_S=3.                # a moving robot predicted (constant velocity) to r
 SELF_IGNORE_M=1.3            # tracks this close to OUR car never make a post busy: nose dip under throttle puts the tilted LiDAR
                              # plane into the grass ~1 m ahead (J45 03:25 12-11). The base reflex (raw /scan) still stops for real ones
 MAX_ROBOT_MPS=2.             # tracks faster than any robot (grass clutter swapping blobs: 3.4 m/s on the car 12-11) never block a post
+DOCK_MPS=.14                 # dock creep (was .08; Johnny 12-11: the grass throttle floor moves the car at ~0.13 anyway).
+                             # base_node safety_creep_mps must be >= this (Friday T1: 0.15) or the reflex stops ~0.10 m out
+DOCK_MAX_WZ=.33              # same max curvature as before (0.19 rad/s at 0.08 m/s = 2.4 /m)
 DOCK_START_M=.20             # start DOCK within this of staging (was .12) and...
 DOCK_START_YAW_RAD=.20       # ...this heading error (was .06 = 3.4 deg; Johnny 12-11: 15.8 deg lock steers the rest out in the
                              # dock creep; at .06 the car shunted at staging for 17 s, J45 03:45)
+BEEP_MIN_M=.04               # hand-push calibration 12-11: the fit reads 0.5-1.5 cm long straight, ~5 cm at the nose corner
+                             # when angled 17 deg -> 0.04 keeps the real corner gap >= ~0
 BEEP_MAX_M=.12               # beep window 0.03-0.12 m nose to back wall (was 0.07): the rule is two wheels inside the 0.203 m
                              # pocket; nose 0.17 m / front axle 0.1125 m ahead of centre -> front wheels inside below ~0.146 m.
                              # The base reflex (creep) stops ~0.10 m out, which now beeps (J45 12-11)
@@ -847,7 +852,7 @@ class TradingPost:
             if not tag_ready:
                 return self.perception_timeout(o,pid,tag_ready) or Decision('DOCK_WAIT_PERCEPTION',velocity=(0.,0.))
             self.perception_wait_since=None
-            if self.wheels_inside(o.pose,post) and .03<=tag['back_wall_distance_m']<=BEEP_MAX_M:
+            if self.wheels_inside(o.pose,post) and BEEP_MIN_M<=tag['back_wall_distance_m']<=BEEP_MAX_M:
                 self.trade_until=o.now+.5;self.state='BEEP'
                 return Decision('BEEP',velocity=(0.,0.),beep_s=.5)
             outer=tag['back_wall_distance_m']>.35
@@ -859,7 +864,7 @@ class TradingPost:
             # The lookahead floor keeps steering finite near the back wall.
             lookahead=max(.16,tag['back_wall_distance_m']-.30)
             curvature=6*tag['lateral_m']/lookahead**2+4*math.sin(tag['yaw_error_rad'])/lookahead
-            return Decision('DOCK',velocity=(.08,max(-.19,min(.19,.08*curvature))))
+            return Decision('DOCK',velocity=(DOCK_MPS,max(-DOCK_MAX_WZ,min(DOCK_MAX_WZ,DOCK_MPS*curvature))))
         if self.state=='BEEP':
             if not self.wheels_inside(o.pose,post):
                 self.state='DOCK';return Decision('TRADE_INVALID',velocity=(0.,0.))
