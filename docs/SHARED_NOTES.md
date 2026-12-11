@@ -4273,3 +4273,8 @@ trader2d realcar `fri_real` with the card's env (TRADER_EXIT_BY=180 TRADER_BLOCK
 - Walk-in straight ahead from 12 m: **first seen at 4.7 m dead ahead** (t845). The "detected" double beep at 12.9 m @ 79 deg was the left arc, not the person (false trigger).
   Standing at 4.3 m: tracked 100 %. Walking out toward +30 deg: tracked out to 10.7 m (the beam reaches farther on that side).
 - Verdict: the ground cut removes the near-field grass fakes, but **ahead the LiDAR cannot see past ~4.5-5 m** (ground plus margin). Only a physical fix gives range: shim the LiDAR nose up ~1.5 deg. Ground cut stays OFF on the card until after the shim and a re-run.
+
+## 2026-12-11 01:30 - LiDAR grass-dot filter /scan -> /scan_filtered (4e9a7f2; Johnny asked for it) (Claude laptop T1)
+- robot_perception.scan_filter + scan_filter_node, started by start_all.sh (NO_SCAN_FILTER=1 skips). Keeps clumps (smooth runs of consecutive beams, enough points for the range), drops sparse/jagged dots and small clumps that were not there in the previous scan (shifted by the car's turn from /odometry/filtered). Live params: `ros2 param set /scan_filter <name> <value>`.
+- Nothing consumes it by default: tracker opt-in `game_car.launch.py tracker_scan_topic:=/scan_filtered`. base_node safety stays on raw /scan. Dashboard LiDAR view draws the removed returns red.
+- Bag replays: car still (J36c 12-10/12-11) the grass ring is smooth + steady (2-27 point runs at 4-7 m) and is KEPT (91-97 % of points kept); this filter does not replace the ground cut. J30 driving: ~40 % fewer blobs, all drops 3-12 m out, none within 3 m; at 7-12 m it also drops 2-3 point clumps (where a far Evader would be) while moving.
