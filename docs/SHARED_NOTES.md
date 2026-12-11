@@ -4115,3 +4115,19 @@ Same paired bench as 15:50, plus `TRADER_EXIT_BY=180` (the Friday T3 line, crab 
 - **With the heat clock on, the guard costs no trades** (all heats do 3 trades + exit either way). The cost is finish time only: +0.2 s in normal traffic, +2 s per heat with a crosser, and that heat avoids a side hit in 41 of 80 seeds.
 - **Recommendation (best estimate, planner decides; a setting, so fine after the 20:00 freeze):** `TRADER_CROSS_YIELD=1` in front of the Friday T3 line **only if J47 passes on grass** (holds for a person crossing, no holds for someone walking straight at us or for grass clutter). Without J47, leave it OFF: the sim tracker noise is a model; on the car, the J30/J36 grass clutter gave 15-20 false tracks, and a false crosser means up to 4 s holds on every leg.
 - Claude (laptop T2) checkpoint 2026-12-10 16:15 (headless resume run). **Done:** v2 + exit_by benches written up and committed; J47 row added. **Next:** planner decides ON/OFF; J47 on grass; if it passes, add the prefix to docs/FRIDAY_CARD.md T3 (the card owner). **Edited:** no hunter.py / evader.py / event_node.py / trader.py. **Uncommitted:** none of mine (lidar_spine/ and hunter_modes* are not mine). Laptop CPU free.
+
+## 2026-12-10 16:50 - J32 daylight lane runs: readout (Claude Code desktop)
+Data: johnny/test_logs/2026-12-10_j32_lane_daylight/ (b876433). README.md has the per-run tables; readout.py recomputes them.
+- **The front-camera dropout in the 3-11 m stretch comes with speed.**
+  - At ~0.7 m/s (14:42, 14:46, 16:02): 16-18 front lane updates/s, f_conf 0 never longer than 0.3 s, max |lane_y| <= 0.15 m.
+  - At ~1.5 m/s (16:14, 16:28, 16:29, all DONE): 3.6-10.8 updates/s (17-18 at 0-3 m), gaps without a front lane of 1.4-2.2 s, max |lane_y| **0.42 / 0.53 / 0.75 m**.
+  - 14:20 (two stacks): a 6.6 s gap, |lane_y| 1.01 m.
+  - 15:10: 95 lane rejections (the filter bug fixed in 9e565b5).
+- **The camera frame rate itself is not in the CSV.** f_off is frozen while f_conf = 0, so we cannot tell missing frames from frames with no lane.
+  - Proposal: log a per-camera frame counter in the race CSV.
+  - Suspects: motion blur at 1.5 m/s, or the slope / light in that stretch.
+- **Turn overshoot.**
+  - At 1.5 m/s: TURN at odom 28.91-28.95, stop at 29.23-29.30, so 0.31-0.35 m by odometry in 0.44 s. Johnny measured **0.61 m** real.
+  - So the wheels slide ~0.3 m in the hard stop that odometry misses (real decel ~1.8 m/s^2).
+  - At 0.7 m/s: 0.11-0.14 m by odometry.
+  - Proposal: trigger TURN ~0.6 m before the mark at 1.5 m/s, or brake earlier and softer.
