@@ -3,6 +3,31 @@
 Order matters: each step makes the next one safe. Results go in `docs/SHARED_NOTES.md` (Claude can write them up
 if you paste the output). Pi address over Tailscale: see the start command in your notes.
 
+## 2026-12-11 04:40 Friday: Event 3 grass tests, dark (laptop planner; Event 4 paused, Event 2 at daylight)
+
+Why this order: J29 Evader passed 12-09 (only needs a re-check after tonight's E1 odometry + IMU-only heading).
+**The Hunter has never shot on grass** (J30 12-09: 336 goal changes on ground clutter, 0 shots; 12-10 run no shot), so
+it is the most important. Shots need a gap < 0.40 / 0.30 / 0.20 m to the target with the car closing (hunter.py).
+Stack each time: `bash johnny/start_all.sh` (starts LiDAR + /scan_filtered), then T1-T3 below. One stack only.
+
+| # | Test | Time | Pass | Decides |
+|---|---|---|---|---|
+| E3-0 | DISARMED: Hunter stack up, tracker on `/scan_filtered`, empty field 60 s, `ros2 topic echo /perception/tracks`; dashboard LiDAR view: front-left sector has returns (03:00 blind +120..+180 deg) | 5 min | <= 1 false track after 5 s; a person walking in is tracked by >= 5 m | tracker input for J30 |
+| E3-1 | J30a Hunter vs a PARKED box (Friday Evaders park): box ~4 m ahead, 1 m off the centreline, placed before GO | 5 min | after 60 s it drives to the box, beeps 1-3 times, no wall contact | Hunter line works at all |
+| E3-2 | J30b Hunter vs a MOVED box: nothing in view, after 60 s it spirals; a person slides the box into view 3-5 m ahead | 5 min | turns to it, chases, beeps; no zig-zag on nothing | search + chase |
+| E3-3 | J29 Evader re-check, Friday line (max_speed 1.2) | 8 min | READY, scan turn, drives 11-13 m to "Evader hide", parks still | Evader line confirmed |
+| E3-4 | J44 Hunter 1.6 straight x2 + turn x2 (goal_test.py), only with 10 m clear grass you can SEE; else first light | 15 min | stop err < 0.3 m, no overshoot, no weave | Hunter 1.6 vs 1.2 |
+
+Hunter line for E3-0..E3-2 (= Friday card Hunter line + filtered scan; max_speed 1.2 until J44 passes):
+T1 `ros2 launch robot_bringup car.launch.py surface:=grass`
+T2 `ros2 launch robot_bringup game_car.launch.py start_yaw:=0.0 beeper_dry_run:=false tracker_max_range:=12.0 tracker_far_min_points:=2 tracker_field_half_m:=15.24 tracker_scan_topic:=/scan_filtered`
+T3 `ros2 launch robot_navigation events_car.launch.py role:=hunter block_layout:=ccw controller:=simple max_speed:=1.2`
+T4 `ros2 bag record /scan /scan_filtered /tf /tf_static /odometry/filtered /perception/tracks /cmd_vel`
+then `game_go.py --check --wait 150`, `game_go.py --go`. Car on the field centre. If E3-0 is worse on /scan_filtered
+than on /scan, drop the `tracker_scan_topic` arg. Fallbacks if J30 still never shoots: send the bag +
+~/logs/event_event3.log + goal_follower csv to Claude right away (code freeze 07:00).
+Logs: johnny/test_logs/2026-12-11_event3_<test>/.
+
 ## 2026-12-10 Thursday: order of the day (Johnny on campus 10:00 - sundown ~16:45; laptop planner 05:10)
 
 Rules: nobody walks in the field during a run except to place a stand-in robot/box; every test as Friday (grass,
