@@ -54,8 +54,12 @@ DEFAULTS = dict(
     ring_smooth=0.3,        # smoothing of the mount+terrain part of the fit per scan (IMU part is instant)
     min_tilt_deg=0.4,       # bearings whose beam points down less than this never meet the grass: untouched
     imu_tilt=True,          # use /imu/tilt (roll/pitch) for the fast part
-    imu_pitch_sign=1.0,     # nose down = imu_pitch_sign * P (deg); set by the lift test
-    imu_roll_sign=1.0,      # left side down = imu_roll_sign * R (deg)
+    # Lift test 2026-12-11 (concrete, 2.5 cm under both wheels of a side): the BNO055 sits turned 90 deg on the car.
+    # Left wheels up: P 3.9 -> 11.8, R unchanged, LiDAR fit left-down 0.99 -> -2.46. Front wheels up: R 0.3 -> 7.1,
+    # P unchanged, LiDAR fit nose-down -0.25 -> -3.07. So nose down = -R, left side down = -P.
+    imu_swap=True,          # True: nose down from R, left down from P (this car); False: nose from P, left from R
+    imu_pitch_sign=-1.0,    # nose down = imu_pitch_sign * (R if imu_swap else P), deg
+    imu_roll_sign=-1.0,     # left side down = imu_roll_sign * (P if imu_swap else R), deg
 )
 
 
@@ -108,6 +112,8 @@ class ScanFilter:
         if tilt is None or not self.p['imu_tilt']:
             return (0., 0., 0.)
         roll, pitch = tilt
+        if self.p['imu_swap']:
+            roll, pitch = pitch, roll
         return (0., math.radians(self.p['imu_pitch_sign'] * pitch), math.radians(self.p['imu_roll_sign'] * roll))
 
     def ground_keep(self, bearings, ranges, tilt):

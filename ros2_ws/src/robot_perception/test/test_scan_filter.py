@@ -105,7 +105,7 @@ def test_imu_pitch_moves_the_ring_at_once():
     """Fit the ring level, then the car pitches 1 deg nose down: the ring ahead comes to ~4.2 m in the same scan,
     so a grass return 4.5 m ahead goes even though this scan has too little ring to fit."""
     for use_imu, expect_kept in ((True, 0), (False, 6)):
-        f = ScanFilter(persist=False, near_keep_m=0., imu_tilt=use_imu)
+        f = ScanFilter(persist=False, near_keep_m=0., imu_tilt=use_imu, imu_swap=False, imu_pitch_sign=1.0)
         r, _ = ring_scan(1.2)
         f.filter(r, INC, 0.05, 16., bearings=BEAR, tilt=(0., 0.))
         ahead = N // 2                                   # bearing 0
@@ -123,3 +123,18 @@ def test_near_field_never_filtered_posts_stay():
     f.filter(r, INC, 0.05, 16., bearings=BEAR, tilt=(0., 0.))
     out, _ = f.filter(r, INC, 0.05, 16., bearings=BEAR, tilt=(0., 8.0))    # huge pitch: ring ahead at ~1 m
     assert kept(out, 300, 2) == 2 and kept(out, 340, 1) == 1 and kept(out, 400, 8) == 8
+
+
+def test_imu_swap_this_car_nose_down_comes_from_R():
+    """Lift test: on this car R is the nose axis and lifting the front raises R, so R = -1 deg = nose down 1 deg
+    must pull the ring ahead in."""
+    f = ScanFilter(persist=False, near_keep_m=0.)          # defaults: imu_swap True
+    r, _ = ring_scan(1.2)
+    f.filter(r, INC, 0.05, 16., bearings=BEAR, tilt=(0., 0.))
+    ahead = N // 2
+    r2 = [INF] * N
+    for k in range(-3, 3):
+        r2[ahead + k] = 4.5
+    out, _ = f.filter(r2, INC, 0.05, 16., bearings=BEAR, tilt=(-1.0, 0.))   # (R, P)
+    assert kept(out, ahead - 3, 6) == 0
+    assert abs(f.ring_deg()[1] - (0.0 + 1.0)) < 0.1
