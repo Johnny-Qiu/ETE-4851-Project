@@ -65,7 +65,7 @@ python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go
 Simple controller + 12 m tracker [8] [11]. The car must be exactly on the field centre (the 15.24 m gate uses it). It stands still for the first 60 s: correct.
 Camera gate stays off [12].
 
-## Event 4: Trader (O6, O8, O9)
+## Event 4: Trader (O6, O8, O9, O10)
 
 ```
 ros2 launch robot_bringup car.launch.py surface:=grass safety_creep_mps:=0.10
@@ -82,6 +82,8 @@ python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go --max-s 190
   prefix for that one launch, so step 3 (`env | grep TRADER_` prints nothing) still holds. Dashboard: Stuck-post attempt `on` (default) [30].
 - `TRADER_EXIT_BY=180` on T3 = the heat clock: before each next post, if one more trade + the exit would end after 3:00 (5 s
   margin), skip the rest and exit. Seconds since GO. Also a one-launch prefix. Dashboard: Exit by 3:00 `on` (default) [31].
+- **Crossing guard: OFF on the line above, see O10.** If J47 passes, T3 starts with `TRADER_CROSS_YIELD=1 ` (in front of
+  `TRADER_EXIT_BY=180`, same one-launch prefix). It holds up to 4 s for a robot predicted to cross into our side [32]. No dashboard switch.
 - Add `trader_block_layout:=proposal` to T3 only if the organisers' blocks are exactly the proposal [8] [16].
 - **Crab dodge (Johnny: ON for Friday [17]): in the code, but not ready, see O9.** The lines above are the
   Trader without it. With it, T1 and T3 become the two lines below. **Always both or neither.** The dashboard card has it `off` by default (621de3e).
@@ -98,6 +100,7 @@ TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_
 | Crab dodge: bad swerve or heading drift | Drop `trader_crab_dodge:=true` from T3 and `allow_crab:=true` from T1. Without `allow_crab` the base ignores sideways commands [18]. Dashboard: Crab dodge `off` |
 | Trader waits too far from a busy post | `TRADER_WAIT_CLEAR=off` in front of the T3 line [14] |
 | Trader leaves a post out although there was time (or must do all four) | Drop `TRADER_EXIT_BY=180` from T3. Dashboard: Exit by 3:00 `off` [31] |
+| Trader holds (CROSS_YIELD) with nobody crossing, or on every leg | Drop `TRADER_CROSS_YIELD=1` from T3 [32] |
 | Trader creeps at a robot in a post and should not | Drop `TRADER_BLOCKED_CLOSE=0.1` from T3. Dashboard: Stuck-post attempt `off` [30] |
 | Trader stops ~15 cm short and never beeps | Check step 3 and the T1 log line. Last resort: T1 with `safety:=false` and no creep. **No LiDAR stop: a marshal watches the back wall** [19]. Never creep 0.30 [3] |
 | Trader's map pose jumps | `post_localize:=false` in T2 [19]. Last resort: 0/40 in the simulator [13] |
@@ -115,6 +118,7 @@ TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1 ros2 launch robot_navigation events_
 | O6 | Event 4 start pose | 0, 0, 0 is only a placeholder: "confirm the field start with Johnny" [20] | Johnny |
 | O8 | Dock and crab on grass | The dock line has no logged car pass (J38, J45). Crab still needs heading change under 8 deg (J40b) and the dodge check (J42b) [17] | J45, J40b, J42b |
 | O9 | Crab dodge on or off | Johnny wants it on [17]. **OFF unless it passes the gate below.** The first five faults are fixed; the re-review found two more: it steers back across a rival that stops, and on the car it may almost never start [25] | Fixes, gate, J42b, Johnny |
+| O10 | Trader crossing guard `TRADER_CROSS_YIELD=1`? | Sim with the heat clock: no lost trades, +0.2 s in traffic, side hits with a crosser 46 -> 5 of 80 [32]. Recommended ON only if J47 passes; grass clutter (J30/J36: 15-20 false tracks) could cause false holds. Card default OFF | J47, planner |
 
 **Crab dodge gate (planner, 12-10 [27]):** a paired bench on the fixed code with the car's clock, seeds 0-39 + 100-139. With the dodge and grass drift (v5d) against
 off: no more routed contacts on the do-no-harm seeds, no more struck runs, no lost trades, no timeouts.
@@ -133,3 +137,4 @@ N = `docs/SHARED_NOTES.md` section, T = `docs/TASKS.md` row.
 [23] N 12-09 22:10, 9bfdd23. [25] N 12-10 crab dodge review and 08:55 re-review (laptop T2). [26] 6f64e6d (on sim/event3), N 12-10 04:20 with its correction. [27] same N section. [28] N 12-10 06:10. [29] N 12-10 06:20.
 [30] N 12-10 stuck-post close-early bench (johnny/test_logs/2026-12-10_stuck_post/summary_early.txt): 40/40 attempt + 3 trades + exit, attempt median 121 s, no new contacts.
 [31] N 12-10 heat clock bench (johnny/test_logs/2026-12-10_heat_budget/summary.txt): Friday line exit by 180 s 0/80 (median 201 s, 4 trades) -> 80/80 with TRADER_EXIT_BY=180 (159 s, 3 trades), same contacts.
+[32] N 12-10 16:15 crossing guard on the Friday line (johnny/test_logs/2026-12-10_cross_yield/summary_v2_exitby.txt), c69bcf0, T J47.

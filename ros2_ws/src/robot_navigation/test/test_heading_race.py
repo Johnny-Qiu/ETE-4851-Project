@@ -187,7 +187,7 @@ def test_finish_extension_uses_creep_for_wheel_only_and_respects_confirmed_tape(
     tire = race.cameras['rear']['tire_edge_x_m']
     if confirmed:
         race.planes['rear'] = plane
-    race.s = plane + .22 - tire
+    race.s = plane + .0 - tire   # release point for the measured 0.25 m downhill coast (2026-12-10; was +.22 for 0.47 m)
     assert advance(race, 1, 1, -1.76).state == 'FINISH'
     assert race.endpoint == pytest.approx(plane if confirmed else plane - .10)
 
