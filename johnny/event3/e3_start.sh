@@ -32,6 +32,7 @@ fi
 mkdir -p ~/test_logs
 setsid nohup ros2 bag record -o ~/test_logs/e3_${TAG}_$STAMP --topics /scan /scan_filtered /tf /tf_static /odometry/filtered /perception/tracks /cmd_vel /beep > /tmp/e3_BAG.log 2>&1 < /dev/null & echo $! > /tmp/e3_BAG.pid
 echo "launched $ROLE (max_speed $SPEED, blocks $LAYOUT, tag $TAG); waiting for READY (car stays disarmed)"
+bash $R/johnny/nav_lifecycle_fix.sh   # 12-11: brings up a stuck map_server/planner_server itself (no "costmap none yet" wait)
 python3 $R/johnny/event3/game_go.py --check --wait 150 2>&1 | grep -v "^\[INFO" | tail -25
 grep -h "Evader hide" /tmp/e3_T3.log | tail -1
 echo "BUZZER: ros2 topic pub --once /beep std_msgs/msg/Float32 '{data: 0.5}'   (hear it at the car)"

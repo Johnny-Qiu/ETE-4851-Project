@@ -61,6 +61,7 @@ env $T3E setsid nohup ros2 launch robot_navigation events_car.launch.py role:=tr
 mkdir -p ~/test_logs
 setsid nohup ros2 bag record -o ~/test_logs/e4_${TAG}_$STAMP --topics /scan /scan_filtered /tf /tf_static /odom /odometry/filtered /perception/tracks /cmd_vel /beep > /tmp/e4_BAG.log 2>&1 < /dev/null & echo $! > /tmp/e4_BAG.pid
 echo "launched Trader from ($X, $Y) heading $HDG deg ($YAW rad), tag $TAG; waiting for READY (car stays disarmed)"
+bash $R/johnny/nav_lifecycle_fix.sh   # 12-11: brings up a stuck map_server/planner_server itself (no "costmap none yet" wait)
 python3 $R/johnny/event3/game_go.py --check --wait 150 2>&1 | grep -v "^\[INFO" | tail -25
 grep -h "min throttle\|creep" /tmp/e4_T1.log | tail -1 | sed 's/^/T1: /'
 [ $CAMSEED = true ] && { grep -h "fps" /tmp/e4_CAM.log | tail -1 | sed 's/.*post_tag_camera\]: /CAMERA: /'; grep -h "camera seed" /tmp/e4_T2.log | tail -1 | sed 's/.*game_adapter\]: /T2: /'; } || echo "CAMERA: off"
