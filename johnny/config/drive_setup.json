@@ -19,7 +19,7 @@
   "steer_left_sign": -1,
   "_steer_notes": "VERIFIED 2026-12-01 (J16, wheels in the air): ROS +angular.z -> front wheels left, rear right. D = steering +1 = right turn (also seen in the J1 data).",
   "min_moving_throttle": 0.15,
-  "min_moving_throttle_grass": 0.21,
+  "min_moving_throttle_grass": 0.35,
   "_min_throttle_notes": "Encoder stall monitor uses 15 % as its minimum duty; 20-30 % stalled at full lock on grass (J1 needed 35 %).",
   "throttle_ramp_s": 0.3,
   "_ramp_notes": "0 -> 100 % takes this long (rising only). Avoids the 0.15 s front-axle launch slip at 75-100 % (J5). Releasing is immediate."
