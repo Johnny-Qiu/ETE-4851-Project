@@ -14,11 +14,11 @@ from .lane_filter import LaneFilter, LaneSteer, to_lane_frame
 from .race import finite
 
 
-def drive_ready(state, lane_filter):
+def drive_ready(state, lane_filter, modes=('4ws',)):
     """Base /drive/status allows a heading-fallback race: armed FW9 in 4WS, with the base heading hold blended ON
     for the default mode, or fully OFF in lane-filter mode (any base hold would fight the lane steering)."""
     state = state or {}
-    if state.get('state') != 'armed' or state.get('fw') != '9' or state.get('steer_mode') != '4ws':
+    if state.get('state') != 'armed' or state.get('fw') != '9' or state.get('steer_mode') not in modes:
         return False
     if lane_filter:
         return state.get('heading_hold') is False and state.get('heading_hold_blend') is False
@@ -26,6 +26,11 @@ def drive_ready(state, lane_filter):
 
 
 class LaneRace(HeadingRace):
+    # lane_rear_uphill False (race_car.launch lane_rear_uphill:=false, 2026-12-11): the rear camera does not correct
+    # the lane estimate on LAUNCH/UPHILL/TURN. Race 08:31: with the front blank from 9.7 m, the sun-facing rear
+    # alone pulled the estimate to y -1.1..-1.3 m and the car steered off left. Without it the estimate coasts on
+    # wheels + IMU until the front sees the lane again. The start seed still uses both cameras.
+    lane_rear_uphill = True
     yaw_history_s = 2.
     coasting_after_s = .5
 
@@ -88,6 +93,8 @@ class LaneRace(HeadingRace):
             return False
         if self.filter.started:
             camera = value['camera']
+            if camera == 'rear' and not self.lane_rear_uphill and self.state in ('LAUNCH', 'UPHILL', 'TURN'):
+                return True
             result = self.filter.update(camera, value['lateral_offset_m'], value['heading_err_rad'],
                                         value['confidence'], self.cameras[camera]['xyz'][0],
                                         self.yaw_at(value['stamp']), value['stamp'])

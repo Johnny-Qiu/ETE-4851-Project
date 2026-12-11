@@ -51,8 +51,15 @@ class HeadingRace(Race):
         self.progress_at = None
         self.started_wall = None
 
+    # single_axle (race_car.launch race_steer_mode:=single, Johnny 2026-12-11): Race's original modes, front axle on
+    # LAUNCH/UPHILL/TURN and rear axle on RETURN/FINISH, the other axle centred. Half the yaw authority of 4WS (min
+    # radius ~0.8 m), one servo's trim instead of two. Default False = 4WS on both legs (every race so far).
+    single_axle = False
+
     @property
     def mode(self):
+        if self.single_axle:
+            return super().mode
         return '4ws'
 
     def course_velocity(self, vx, wz):

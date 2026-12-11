@@ -32,6 +32,7 @@ class RaceNode(Node):
                             ('race_timeout_s', 120.), ('heading_fallback', False),
                             ('use_confirmed_tape', False), ('finish_odom_extension_m', 0.),
                             ('filter_rear_lane_jumps', False), ('lane_filter', False),
+                            ('race_steer_mode', '4ws'), ('lane_rear_uphill', True),
                             ('lane_lookahead_per_mps', lane_filter_module.LOOKAHEAD_PER_MPS)]:
             self.declare_parameter(name, value)
         p = lambda name: self.get_parameter(name).value
@@ -53,6 +54,12 @@ class RaceNode(Node):
             p('course_length_m'), p('surface'), p('start_edge_gap_m'), p('speed_fraction'),
             p('target_overshoot_m'), p('tape_width_m'), p('tape_distance_bias_m'), p('race_timeout_s'),
             **options)
+        # race_steer_mode single = front axle uphill, rear axle on the return (HeadingRace.single_axle).
+        if p('race_steer_mode') not in ('4ws', 'single'):
+            raise ValueError("race_steer_mode must be '4ws' or 'single'")
+        self.core.single_axle = p('race_steer_mode') == 'single'
+        self.drive_modes = ('4ws', 'front', 'rear') if self.core.single_axle else ('4ws',)
+        self.core.lane_rear_uphill = bool(p('lane_rear_uphill'))
         self.drive_state = None
         self.drive_seen = -math.inf
         if self.heading_fallback:
@@ -103,7 +110,7 @@ class RaceNode(Node):
             self.drive_seen = time.monotonic()
 
     def heading_drive_ready(self, wall):
-        return wall - self.drive_seen <= 1.0 and drive_ready(self.drive_state, self.lane_filter)
+        return wall - self.drive_seen <= 1.0 and drive_ready(self.drive_state, self.lane_filter, self.drive_modes)
 
     def start(self, request, response):
         if self.heading_fallback and not self.heading_drive_ready(time.monotonic()):

@@ -37,6 +37,7 @@ def generate_launch_description():
         ('heading_fallback', 'false'), ('lane_filter', 'false'), ('tile_seams', 'false'), ('use_confirmed_tape', 'false'),
         ('target_overshoot_m', '0.20'), ('race_timeout_s', '120.0'), ('lane_lookahead_per_mps', '1.4'),
         ('finish_odom_extension_m', '0.0'), ('filter_rear_lane_jumps', 'false'),
+        ('race_steer_mode', '4ws'), ('lane_rear_uphill', 'true'),
         ('debug', 'true'), ('config_dir', os.path.join(REPO, 'johnny/config')),
         ('camera_mounts_file', os.path.join(REPO, 'simulation/coppeliasim/config/camera_mounts.json')))]
     base = IncludeLaunchDescription(
@@ -64,6 +65,9 @@ def generate_launch_description():
             # race_runner (it ran with 0.0 / false). Defaults unchanged.
             'finish_odom_extension_m': LaunchConfiguration('finish_odom_extension_m'),
             'filter_rear_lane_jumps': LaunchConfiguration('filter_rear_lane_jumps'),
+            # 2026-12-11: single = front axle uphill / rear on the return; false = rear camera ignored uphill.
+            'race_steer_mode': LaunchConfiguration('race_steer_mode'),
+            'lane_rear_uphill': LaunchConfiguration('lane_rear_uphill'),
             'target_overshoot_m': LaunchConfiguration('target_overshoot_m'),
             'race_timeout_s': LaunchConfiguration('race_timeout_s'),
             'use_confirmed_tape': LaunchConfiguration('use_confirmed_tape'),
