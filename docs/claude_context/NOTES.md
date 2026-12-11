@@ -776,4 +776,12 @@ Caveats / follow-ups:
 - 17:00: turn overshoot runs 16:45 (heading, 80 cm) and 16:50 (lane, 102 cm): odom repeatable (stop 28.90/28.89 after creep), real line ~27.99 odom; model plane ~28.87 -> course_length 28.81 -> 28.08 (0.15 m margin). Expect stop ~0.15 m past +-0.2.
 - 17:10: coast model -> measured (uphill .31@1.50, downhill .25@1.75), pushed + built on Pi; course_length 28.08 stays. Expect turn stop ~0.15 m past with no creep.
 - 17:15: coast fix pushed as 575d3fe (after T2's 6f97383). Pi unreachable over SSH (timeout) -> Johnny pulls + builds himself.
-- 2026-12-10 19:10: Buzzer is now on GPIO26 = physical pin 37 (not GPIO17/pin 11; the 12-01 entry above is old). Driver (wired and verified 2026-12-10, clear tone; direct from the pin it was weak/slow): pin 37 -> 1 k -> NPN base (2N2222/2N3904), 10 k base->emitter, emitter -> pin 39 GND, collector -> buzzer -, buzzer + -> 3.3 V pin 1. Active high, no code change. game_car.launch beeper_dry_run is still true.
+
+## 2026-12-11 night (laptop planner, Johnny + James on grass) - decisions
+- Nisarg's Trader pre-staging (dc0ea24) OFF by default (Johnny). Desktop paired sim says 2.0 is better (struck 38->24); Johnny kept it off for the drills.
+- Odometry E1 only (E2 counts half, bad encoder or cable; board label FW=9 is the old label). EKF heading from the IMU only (Johnny: trust the IMU).
+- Grass throttle floor 0.26 straight, 0.38 at lock (Johnny). Dock creep 0.14 m/s; Friday T1 safety_creep_mps 0.15.
+- Docking: +-10 deg in the pocket counts (Johnny). Beep window to 0.12 m; never REALIGN inside the pocket.
+- Be less conservative about busy posts (few robots dock): 2 m/s / 1.3 m self / 1 s debounce / INCOMING 3 s.
+- J45 0/11 beeps tonight; Johnny paused docking to do Event 3 next. Close-out + desktop sims S1-S3: SHARED_NOTES 04:45 (962b197).
+- Never pkill -f over ssh: twice tonight a pattern matched my own ssh command. Use PID files and scripts.
