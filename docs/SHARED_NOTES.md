@@ -4178,6 +4178,12 @@ Laptop test run on Windows (no ROS), on the merge of origin/sim/event3 + origin/
   - J19-pinned camera tests vs the J33 refit (d66598d / 86ec715): camera_geometry, calibrate_lane_camera j19 tape centres 1.01/2.04 vs 0.993/1.975 m, field_lane, tile_seams.
 - The J33 ones need a decision from the race owner: does the refit change lane output on the J19/J21 frames? I did not fix race code.
 - Details: johnny/test_logs/2026-12-10_freeze_check/README.md.
+- **Rerun on 741635f** (planner's J19-config pins; its own clean colcon build, simq 1210-205916):
+  - robot_perception **84 passed, 0 failed** (+ 1 xfail, 74 subtests).
+  - robot_navigation **6 failed / 419**, not the expected 3:
+    - 3 x simulation_referee (sim-only, left as is).
+    - test_heading_race: the stub now gets past `cmd`, but `BaseNode.drive` (base_node.py:285) reads `crab_rear_scale` (J40b), which the stub does not have.
+    - test_camera_geometry (front + rear subtests): this robot_navigation test is not pinned to the J19 config yet. Horizon row 131 vs 85 (front), 115 vs 114 (rear).
 
 ## 2026-12-10 21:00 - Event 4 Friday line regression, 730cbf0 (planner Job B; Claude Code desktop)
 **Expected on the car tonight** (Friday T3 line, 3:00 heat). The trader2d trade cycle is 19.7 s; the car's measured cycle is 25.5-26 s (James's E4N run). exit_by times the car's own cycles, so on the car expect about the same exit time and occasionally one trade fewer.
