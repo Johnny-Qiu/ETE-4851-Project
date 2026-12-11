@@ -67,3 +67,5 @@ grep -h "min throttle\|creep" /tmp/e4_T1.log | tail -1 | sed 's/^/T1: /'
 echo "CHECK: 'TF map -> base_link' above = the real start pose, and T1 shows safety True (creep 0.15) unless E4_SAFETY=off."
 echo "BUZZER: ros2 topic pub --once /beep std_msgs/msg/Float32 '{data: 0.5}'   (hear it at the car)"
 echo "GO when ready (own ssh terminal; Ctrl+C there = stop + disarm): bash $D/e4_go.sh"
+# GO guard (johnny/go_guard.sh): this start pose + "fresh stack" marker; e4_go.sh refuses without them
+echo "$X $Y $YAW" > /tmp/e4_pose; touch /tmp/e4_fresh

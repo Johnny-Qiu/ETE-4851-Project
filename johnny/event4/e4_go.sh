@@ -4,6 +4,7 @@
 R=~/ETE-4851-Project
 source /opt/ros/lyrical/setup.bash; source $R/ros2_ws/install/setup.bash
 TAG=$(cat /tmp/e4_tag 2>/dev/null || echo run); STAMP=$(cat /tmp/e4_stamp 2>/dev/null || date +%H%M)
+. $R/johnny/go_guard.sh e4 || { echo 'ABORT: not armed'; exit 1; }
 python3 $R/johnny/event3/game_go.py --go --max-s ${E4_MAX_S:-190}
 for t in WD CAM; do P=$(cat /tmp/e4_$t.pid 2>/dev/null); [ -n "$P" ] && kill -INT -- -$P 2>/dev/null; done   # camera watchdog + tag node
 LOGD=$R/johnny/test_logs/$(date +%Y-%m-%d)_event4_$TAG/run_$STAMP; mkdir -p $LOGD

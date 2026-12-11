@@ -34,3 +34,5 @@ python3 $R/johnny/event3/game_go.py --check --wait 150 2>&1 | grep -v "^\[INFO" 
 grep -h "Evader hide" /tmp/e3_T3.log | tail -1
 echo "BUZZER: ros2 topic pub --once /beep std_msgs/msg/Float32 '{data: 0.5}'   (hear it at the car)"
 echo "GO when ready (in your own ssh terminal; Ctrl+C there = stop + disarm): bash $D/e3_go.sh"
+# GO guard (johnny/go_guard.sh): start pose (field centre, facing +x) + "fresh stack" marker; e3_go.sh refuses without them
+echo "0 0 0" > /tmp/e3_pose; touch /tmp/e3_fresh
