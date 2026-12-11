@@ -51,6 +51,19 @@ FINAL_APPROACH_SPEED_MPS=.5  # run-in speed cap after the waypoint; S1 seed 1 re
 # of the order (other posts' fits may correct the pose); after that skip it. Tags flicker for < 1 s in normal docking.
 # TradingPost(perception_wait_s=None) = wait forever (the behaviour before).
 PERCEPTION_WAIT_S=6.
+# Blind dock (TRADER_BLIND_DOCK=1, 2026-12-11, Johnny; default off). Event 4 08:14 run: no post fit at staging for 12 s,
+# then the car drove ~0.65 m straight into post_1's pocket by itself and the LiDAR safety stop held it 2-7 cm from the
+# back wall = front wheels inside, a perfect physical dock, but no beep (the Trader never knew). With this on, the first
+# PERCEPTION_WAIT_S timeout at a post, if the car is near staging and facing the post, creeps straight in at DOCK_MPS
+# holding the post heading; once base_node's LiDAR reflex has held it for BLIND_DOCK_HOLD_S after at least
+# BLIND_DOCK_MIN_M of travel it beeps (= at the back wall) and undocks as after any trade. Stopped earlier, or no wall
+# within BLIND_DOCK_MAX_M: no beep, back out, then the normal timeout steps. Needs the LiDAR safety stop ON (T1).
+BLIND_DOCK_STAGE_M=.35       # car centre within this of staging...
+BLIND_DOCK_YAW_RAD=.30       # ...and heading within 17 deg of the post's staging yaw
+BLIND_DOCK_MIN_M=.45         # staging -> opening is 0.80 m (centre): a stop before 0.45 m is not the back wall
+BLIND_DOCK_MAX_M=1.0         # nose reaches the back wall at ~0.80 m; no wall by 1.0 m = no post there
+BLIND_DOCK_HOLD_S=.5         # the reflex must hold the car this long (not a flicker)
+BLIND_DOCK_KP=1.0            # heading hold to the post yaw, rad/s per rad
 
 
 # Known cinder blocks (Event 4 obstacles; docs/RULES_CHANGES.md proposal, config/event4_blocks.json). Nav2 drives
@@ -292,6 +305,11 @@ def wait_estimate_setting():
 MUST_COMPLETE_EXIT_MARGIN_S=10.
 
 
+def blind_dock_setting():
+    """TRADER_BLIND_DOCK=1: straight-in dock + beep at the LiDAR stop when no post fit comes at staging (see above)."""
+    return os.environ.get('TRADER_BLIND_DOCK','').strip().lower() in ('1','on','true','yes')
+
+
 def no_reorder_setting():
     """TRADER_NO_REORDER=1 (2026-12-11, Johnny; default off): never move the current post to the back of the order
     (one-post drills: a REORDER drove the car off to posts that are not there). Waits still give up after
@@ -352,7 +370,7 @@ class TradingPost:
         self.aside_target=None;self.aside_done=False
         self.perception_wait_s=perception_wait_s;self.perception_wait_since=None;self.perception_timeouts={};self.force_prestage=None;self.missed=set()
         self.must_complete=must_complete_setting() if must_complete=='default' else bool(must_complete)
-        self.no_reorder=no_reorder_setting();self.log_busy=busy_log_setting();self.busy_why=None
+        self.blind_dock=blind_dock_setting();self.blind_tried=set();self.blind_start=None;self.no_reorder=no_reorder_setting();self.log_busy=busy_log_setting();self.busy_why=None
         self.must_complete_until_s=must_complete_until_s;self.requeued=set();self.must_complete_waits=0
         self.wait_estimate=wait_estimate_setting() if wait_estimate=='default' else bool(wait_estimate)
         self.other_trade_s=other_trade_s;self.lane_robot_since=None;self.busy_since=None;self.wait_gave_up=0
@@ -638,6 +656,11 @@ class TradingPost:
         if self.perception_wait_since is None:self.perception_wait_since=o.now
         if o.now-self.perception_wait_since<self.perception_wait_s:return None
         self.perception_wait_since=None
+        post=self.posts[pid]
+        if (self.blind_dock and pid not in self.blind_tried and distance(o.pose,post['staging'])<BLIND_DOCK_STAGE_M
+                and abs(wrap(o.pose[2]-post['staging'][2]))<BLIND_DOCK_YAW_RAD):
+            self.blind_tried.add(pid);self.blind_start=o.pose;self.state='BLIND_DOCK'
+            return Decision('BLIND_DOCK',velocity=(DOCK_MPS,0.),result='no post fit at staging: blind straight-in dock')
         n=self.perception_timeouts[pid]=self.perception_timeouts.get(pid,0)+1
         self.state='GO_TO_POST';self.prestage_post=None
         if n==1:
@@ -782,6 +805,27 @@ class TradingPost:
                                 result=f'exited; visited={len(self.visited)}; score={score if self.missed_penalty is not None else "pending_penalty"}')
             return Decision('EXIT',goal=self.exit_goal(o.pose),geofence=False,speed_limit=self.speed)
         pid=self.order[0];post=self.posts[pid];nx,ny=post['outward'];ox,oy=post['opening']
+        if self.state=='BLIND_DOCK':
+            went=-((o.pose[0]-self.blind_start[0])*nx+(o.pose[1]-self.blind_start[1])*ny)   # inward travel
+            held=o.blocked_for>=BLIND_DOCK_HOLD_S
+            if held and went>=BLIND_DOCK_MIN_M:
+                self.trade_until=o.now+.5;self.state='BLIND_BEEP'
+                return Decision('BEEP',velocity=(0.,0.),beep_s=.5,result='blind dock: held at the back wall')
+            if held or went>=BLIND_DOCK_MAX_M:
+                # not the back wall: back out (normal undock), then the usual no-fit steps for this post
+                self.perception_timeouts[pid]=self.perception_timeouts.get(pid,0)+1
+                self.undock_start=o.pose;self.state='BLIND_ABORT'
+                return Decision('BLIND_ABORT',velocity=(0.,0.),result=f'blind dock: no back wall ({went:.2f} m)')
+            wz=BLIND_DOCK_KP*wrap(post['staging'][2]-o.pose[2])
+            return Decision('BLIND_DOCK',velocity=(DOCK_MPS,max(-DOCK_MAX_WZ,min(DOCK_MAX_WZ,wz))))
+        if self.state=='BLIND_BEEP':
+            if o.now<self.trade_until:return Decision('BEEP',velocity=(0.,0.))
+            self.visited.add(pid);self.undock_start=o.pose;self.state='UNDOCK'
+        if self.state=='BLIND_ABORT':
+            reversed_m=(o.pose[0]-self.undock_start[0])*nx+(o.pose[1]-self.undock_start[1])*ny
+            if reversed_m<(self.blind_start[0]-self.undock_start[0])*nx+(self.blind_start[1]-self.undock_start[1])*ny-.05:
+                return Decision('BLIND_ABORT',velocity=(-.08,0.))
+            self.state='GO_TO_POST'
         occupied=pid in o.occupied_posts
         tag=o.tags.get(pid)
         tag_ready=bool(tag and 0<=o.now-tag['seen']<.3 and tag.get('lidar_clear',False))

@@ -21,6 +21,8 @@
 #   E4_FILTER=off       tracker on raw /scan
 #   E4_CAMERA=off       no front-camera post tags (camera seed: a failed LiDAR post fit is retried around the tag the
 #                       camera sees; docking stays on the LiDAR. On by default since 12-11 08:30, Johnny)
+#   E4_BLIND_DOCK=off   no blind dock (on by default since 12-11 10:30, Johnny: when no post fit comes at staging, creep
+#                       straight in and beep when the LiDAR stop holds the car at the back wall; trader.py BLIND_DOCK_*)
 #   MATCH_FORCE=1       start under 30 % battery (only on a charger/power bank)
 X=${1:?usage: e4_start.sh X Y HEADING_DEG [tag]}; Y=${2:?Y missing}; HDG=${3:?HEADING_DEG missing}; TAG=${4:-trader}
 R=~/ETE-4851-Project; D=$R/johnny/event4
@@ -42,6 +44,7 @@ CAMSEED=true; [ "${E4_CAMERA:-on}" = off ] && CAMSEED=false
 T2A="camera_post_seed:=$CAMSEED start_x:=$X start_y:=$Y start_yaw:=$YAW post_localize:=${E4_LOCALIZE:-true} beeper_dry_run:=false tracker_scan_topic:=$SCAN tracker_post_margin:=0.6"
 T3E=""; [ "${E4_EXIT_BY:-180}" != off ] && T3E="TRADER_EXIT_BY=${E4_EXIT_BY:-180}"
 [ "${E4_STUCK_CLOSE:-0.1}" != off ] && T3E="$T3E TRADER_BLOCKED_CLOSE=${E4_STUCK_CLOSE:-0.1}"
+[ "${E4_BLIND_DOCK:-on}" != off ] && T3E="$T3E TRADER_BLIND_DOCK=1"
 STAMP=$(date +%H%M); echo "$TAG" > /tmp/e4_tag; echo "$STAMP" > /tmp/e4_stamp
 { echo "T1: ros2 launch robot_bringup car.launch.py $T1A"; echo "T2: ros2 launch robot_bringup game_car.launch.py $T2A"
   echo "T3: $T3E ros2 launch robot_navigation events_car.launch.py role:=trader controller:=simple"; } | tee /tmp/e4_lines.txt
