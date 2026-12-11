@@ -352,7 +352,7 @@ class BaseNode(Node):
             # same straight heading reference. A camera dropout removes trim.
             delta += self.hold.correction(v, 0.0 if self.hold_blend else wz, self.yaw, dt, self.model)
         self.delta = max(-self.model.lock, min(self.model.lock, delta))
-        self.throttle = self.model.ramp(self.throttle, self.model.throttle_for(v), dt)
+        self.throttle = self.model.ramp(self.throttle, self.model.throttle_for(v, self.delta), dt)
         self.control.drive(round(self.throttle * 100, 1))
         self.control.steer(self.model.steering_for(self.delta))
 

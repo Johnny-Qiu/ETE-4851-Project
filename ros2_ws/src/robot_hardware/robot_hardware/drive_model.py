@@ -47,17 +47,23 @@ class DriveModel:
         # away on grass only at ~17-21 % duty, so a grass-only floor lets the Trader's 0.08 m/s dock request move the
         # car while base_node's safety reflex still sees 0.08 (<= safety_creep_mps) and lets it reach the back wall.
         self.min_throttle = float(setup.get(f'min_moving_throttle_{surface}', setup['min_moving_throttle']))
+        # min_moving_throttle_<surface>_lock (2026-12-11, Johnny, optional; absent = no extra): at full steering lock the
+        # wheels scrub, so the floor rises linearly with |axle angle| / lock from min_throttle (straight) to this value.
+        self.min_throttle_lock = float(setup.get(f'min_moving_throttle_{surface}_lock', self.min_throttle))
         self.ramp_s = float(setup['throttle_ramp_s'])
         self.min_speed = 0.05  # m/s; below this a command means stop
         self.mode = '4ws'
 
     # --- speed ---------------------------------------------------------------------------------
-    def throttle_for(self, v):
-        """Feed-forward throttle fraction for a signed speed request (m/s). Same model in reverse (J5)."""
+    def throttle_for(self, v, delta=0.0):
+        """Feed-forward throttle fraction for a signed speed request (m/s). Same model in reverse (J5).
+        delta: axle angle (rad); the stall floor rises toward min_throttle_lock at full lock (scrub)."""
         if not math.isfinite(v) or abs(v) < self.min_speed:
             return 0.0
         t = interp(self.inverse, min(abs(v), self.top_speed))
-        return math.copysign(max(t, self.min_throttle), v)
+        k = min(1.0, abs(delta) / self.lock) if self.lock > 0 and math.isfinite(delta) else 0.0
+        floor = self.min_throttle + (self.min_throttle_lock - self.min_throttle) * k
+        return math.copysign(max(t, floor), v)
 
     def speed_for(self, throttle):
         return math.copysign(interp(self.table, min(abs(throttle), 1.0)), throttle)
