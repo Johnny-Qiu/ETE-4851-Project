@@ -4150,6 +4150,14 @@ Data: johnny/test_logs/2026-12-10_j32_lane_daylight/ (b876433). README.md has th
 
 - Claude (laptop T2) checkpoint 2026-12-10 18:30 (headless resume run). **Done:** merged origin/sim/event3 (5e791ea); docs/FRIDAY_CARD.md Event 2 updated from the 18:15 car-day summary: race line = Pi start_race.sh of 12-10 with LANE=true SPEED=0.8 written out (course_length 28.08, target_overshoot 0.0, finish_odom_extension 0.50, heading_fallback + tile_seams true, use_confirmed_tape false; every arg checked declared in race_car.launch.py), one-stack + camera-restart + IMU STUCK power-cycle notes, morning re-check of the turn stop (coast model 575d3fe, E2 encoder 9136cfd). Open: O3 now 0.8 vs 1.0 (morning run), O4 closed by J33, new O11 use_confirmed_tape, O12 course 28.08 vs 28.96 (card uses 28.08; Johnny confirms). **Next:** crab gate (desktop) and J rows; Evader rollout still waits on the SIM REQUEST + J44/J46. **Edited:** no hunter.py / evader.py / event_node.py / trader.py. **Uncommitted:** none of mine (lidar_spine/, hunter_modes* are not mine).
 
+## 2026-12-10 20:40 - Tonight: robust Friday play, desktop jobs before the Event 3/4 grass session (laptop planner)
+- Johnny: Event 3 + 4 on the car tonight; daylight items (race speed O3, tape O11, exposure, turn stop after E2 repair) Friday morning.
+- **Friday = the robust line only.** Stay OFF unless their gate/car test passes: crab dodge (O9), crossing guard (O10/J47), camera gate (J41), clutter filter (O5: only if J36c + J30 pass tonight). No new levers tonight.
+- Desktop jobs sent (one heavy job at a time, RAM low):
+  - "MPPI advantage" session: A) freeze check of johnny/dev HEAD (colcon tests + headless launch of every FRIDAY_CARD line; last PASS 09:12 predates 10a377e/5261dd2/9e565b5/575d3fe/f82cd84/9136cfd). B) trader2d regression of the exact Friday Trader line (exit_by 180, blocked_close 0.1, wait_clear 3.0, crab/cross OFF): 2 rivals s0-39, 1 rival s0-19, parked rival 4 posts x s0-4 -> "expected on the car" table (trades by 3:00, exit time, cycle s).
+  - "R1" session: match2d Hunter 1.6 vs 1.2 (vs strong_hybrid tall + typical, n>=60), then Evader 1.2 vs 1.5 (O1).
+- Car tonight, in order: J37 post fit -> J45 dock line -> stuck-post box -> 3 full Trader heats (exit before 3:00) -> J36c (clutter, disarmed) -> J30 Hunter -> J44 at 1.6 (fallback 1.2) -> J29 Evader at the J44 speed. Stop the race stack first; one stack only.
+
 ## 2026-12-10 20:50 - Evening pre-flight of johnny/dev 730cbf0 (Claude laptop T2)
 Laptop test run on Windows (no ROS), on the merge of origin/sim/event3 + origin/johnny/dev.
 - **robot_hardware 52/52 pass.** **robot_navigation 406 pass, 2 fail**, and the Trader tests are in the passing ones. **robot_perception 76 pass, 9 fail.** **Dashboard 30 pass, 1 fail**: test_event3_every_background_program_gets_the_workspace fails on Windows only (bash + file lock), not a car problem.
