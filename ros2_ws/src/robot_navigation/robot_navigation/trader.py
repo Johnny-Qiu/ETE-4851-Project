@@ -89,6 +89,7 @@ DOCK_MAX_WZ=.33              # same max curvature as before (0.19 rad/s at 0.08 
 DOCK_START_M=.20             # start DOCK within this of staging (was .12) and...
 DOCK_START_YAW_RAD=.20       # ...this heading error (was .06 = 3.4 deg; Johnny 12-11: 15.8 deg lock steers the rest out in the
                              # dock creep; at .06 the car shunted at staging for 17 s, J45 03:45)
+TAG_NOSE_M=.17               # post_fit nose_offset: car centre -> nose (the tags' back_wall_distance is from here)
 BEEP_MIN_M=.04               # hand-push calibration 12-11: the fit reads 0.5-1.5 cm long straight, ~5 cm at the nose corner
                              # when angled 17 deg -> 0.04 keeps the real corner gap >= ~0
 BEEP_MAX_M=.12               # beep window 0.03-0.12 m nose to back wall (was 0.07): the rule is two wheels inside the 0.203 m
@@ -652,6 +653,13 @@ class TradingPost:
         self.order.pop(0);self.missed.add(pid)
         return Decision('PERCEPTION_TIMEOUT',velocity=(0.,0.),result='no post fit at staging: post skipped')
 
+    def tag_inside(self,tag,post):
+        """Front wheels inside the pocket by the LiDAR post fit alone (accurate to ~1.5 cm, hand-push 12-11), for when
+        the map pose is off near the post: nose -> back wall + nose-to-front-axle < pocket depth, centre within reach."""
+        nose_to_axle=TAG_NOSE_M-self.wheelbase/2
+        return (tag['back_wall_distance_m']+nose_to_axle<post['pocket_depth_m']-.01
+                and abs(tag['lateral_m'])<(post['pocket_width_m']-self.track)/2+.02)
+
     def wheels_inside(self,pose,post):
         wheels=corners(pose,self.wheelbase,self.track);nx,ny=post['outward'];ox,oy=post['opening']
         count=0
@@ -852,11 +860,14 @@ class TradingPost:
             if not tag_ready:
                 return self.perception_timeout(o,pid,tag_ready) or Decision('DOCK_WAIT_PERCEPTION',velocity=(0.,0.))
             self.perception_wait_since=None
-            if self.wheels_inside(o.pose,post) and BEEP_MIN_M<=tag['back_wall_distance_m']<=BEEP_MAX_M:
+            # Inside the pocket a beep always beats none: no lower bound (BEEP_MIN_M only documents the calibration).
+            if (self.wheels_inside(o.pose,post) or self.tag_inside(tag,post)) and tag['back_wall_distance_m']<=BEEP_MAX_M:
                 self.trade_until=o.now+.5;self.state='BEEP'
                 return Decision('BEEP',velocity=(0.,0.),beep_s=.5)
             outer=tag['back_wall_distance_m']>.35
-            if abs(tag['lateral_m'])>(.17 if outer else DOCK_INNER_LATERAL_M) or abs(tag['yaw_error_rad'])>(.60 if outer else DOCK_INNER_YAW_RAD):
+            # Inside 0.35 m never REALIGN (J45 04:18 12-11: it left DOCK at the pocket entrance and the forward-only goal
+            # behind it jammed the car on the arm); +-10 deg in the pocket still counts as docked (Johnny). Keep creeping.
+            if outer and (abs(tag['lateral_m'])>.17 or abs(tag['yaw_error_rad'])>.60):
                 # Re-stage via Nav2 instead of trying an impossible stationary turn.
                 self.state='GO_TO_POST';return Decision('REALIGN',goal=tuple(post['staging']),goal_checker='staging_goal_checker')
             if tag['back_wall_distance_m']<=.03:return Decision('DOCK_TOO_CLOSE',velocity=(0.,0.))

@@ -214,3 +214,14 @@ class CarNight1211(unittest.TestCase):
     def test_beep_window_reaches_the_reflex_stop(self):
         self.assertGreaterEqual(trader.BEEP_MAX_M, .10)
         self.assertLess(trader.BEEP_MAX_M, .2032 - (.17 - .225 / 2))  # front wheels still inside the pocket
+
+
+class DockInsidePocket1211(unittest.TestCase):
+    """J45 04:18 12-11: inside the pocket the Trader keeps creeping (no REALIGN) and beeps on the LiDAR fit alone."""
+
+    def test_tag_inside_by_fit_alone(self):
+        core = two_posts()
+        post = BY_ID['post_1']
+        self.assertTrue(core.tag_inside(dict(back_wall_distance_m=.06, lateral_m=.03, yaw_error_rad=.18), post))
+        self.assertFalse(core.tag_inside(dict(back_wall_distance_m=.25, lateral_m=.0, yaw_error_rad=.0), post))
+        self.assertFalse(core.tag_inside(dict(back_wall_distance_m=.06, lateral_m=.2, yaw_error_rad=.0), post))
