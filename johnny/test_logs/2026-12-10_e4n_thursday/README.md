@@ -80,3 +80,22 @@ Friday line: `TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1`, controller simple, c
   - The before-fix run shows what a 3rd trade actually costs on the same seed. In the 7 heats that took it, DONE came at 174.9-180.4 s (median 177.2): 6/7 inside 180 s, and 1 at 180.4 s.
   - So the fixed estimate is right about the risk, and the 5 s margin turns a mostly-on-time 3rd trade into a sure 2-trade exit.
 - **Contacts.** Both episodes are the scripted counter-trader (T1) driving into us at +0.24 to +0.50 m/s during our departure, while our motion is 0 or away. That is the harness artifact. In heat 07 it shoves us for 7 s (246 steps). See `step1rerun_episodes.txt`.
+
+## TRADER_EXIT_BY sweep: 180 vs 185 vs 190 (Friday line otherwise; 2 rivals, seed 20261204, n=10 each; Trader = 5261dd2 + 10a377e)
+
+| TRADER_EXIT_BY | Trades (3-trade heats) | DONE by 180 s | DONE min / median / max (s) | Contact heats |
+|---|---|---|---|---|
+| 180 (step 1 rerun, f280c0b) | 20/40 (0) | 10/10 | 125.4 / 129.4 / 135.7 | 2 |
+| **185** (eb17449) | **27/40 (7)** | **10/10** | 129.8 / 176.5 / **178.4** | 1 |
+| 190 (eb17449) | 29/40 (9) | 9/10 (heat 06 at 182.5; heat 08 at 180.0) | 134.0 / 177.1 / 182.5 | 2 |
+
+- **TRADER_EXIT_BY=185 recovers the 3rd trade in 7/10 heats, and every heat is still done by 178.4 s (1.6 s spare).**
+  - The 3 two-trade heats exit at 121-141 s.
+  - exit_by's 5 s margin then targets 180 s.
+- **190 adds 2 more 3-trade heats but finishes late in 1 heat and exactly at 180.0 s in another.**
+  - Heat 06 lost time to a scripted shove at about 121 s, then took the 3rd trade anyway and crossed at 182.5 s.
+- **Contacts.** All are the scripted counter-trader driving into our departure at +0.25 to +0.54 m/s; our motion is 0 or away. That is the harness artifact. See `exitby_episodes.txt`.
+- **Caveats:**
+  - This is one seed, at the 0.15 m/s floor.
+  - On the car the margin depends on the real cycle and exit times. exit_by measures the cycle live (10a377e), but not the drive or exit speed.
+  - 185 has 1.6 s of slack in sim.

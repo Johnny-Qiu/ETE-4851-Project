@@ -4433,3 +4433,17 @@ Laptop test run on Windows (no ROS), on the merge of origin/sim/event3 + origin/
   - J19-pinned camera tests vs the J33 refit (d66598d / 86ec715): camera_geometry, calibrate_lane_camera j19 tape centres 1.01/2.04 vs 0.993/1.975 m, field_lane, tile_seams.
 - The J33 ones need a decision from the race owner: does the refit change lane output on the J19/J21 frames? I did not fix race code.
 - Details: johnny/test_logs/2026-12-10_freeze_check/README.md.
+
+## 2026-12-10 21:55 - E4N TRADER_EXIT_BY sweep 180/185/190 (James desktop; 2 rivals s20261204 n=10 each, Trader 5261dd2 + 10a377e)
+
+| EXIT_BY | Trades | DONE by 180 s | DONE max |
+|---|---|---|---|
+| 180 | 20/40 (all 2-trade) | 10/10 | 135.7 s |
+| **185** | **27/40 (7 heats with 3)** | **10/10** | **178.4 s** |
+| 190 | 29/40 | 9/10 | 182.5 s (heat 08 at 180.0) |
+
+- **Reading:** with the measured-cycle exit_by, `TRADER_EXIT_BY=185` gets the 3rd trade back in 7/10 heats and still finishes every heat by 178.4 s in sim (1.6 s slack). 190 is over the line.
+- **Planner decision:** this is a car-card value, so I did not change any default. Caveats: one seed, 0.15 m/s floor. On the car, the exit drive time is not measured live.
+- Contacts are all the scripted counter driving into our departure (harness artifact).
+- Details: `johnny/test_logs/2026-12-10_e4n_thursday/README.md`.
+- **Also landed (deac354, default off):** `E4N_DRIVE_STATUS=1` publishes base_node-shaped `/drive/status` from the E4N reflex and turns on `car_blocked_for`, so blocked_close's reflex trigger and goal_follower's safety status work in E4N. The parked-robot rerun with it is running now.

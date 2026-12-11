@@ -1,0 +1,17 @@
+=== thu_eb185_s20261204
+trader_07
+   own_traffic t_ref= 120.2- 121.0 steps= 40 us=(-9.15,6.49,yaw -156) v=-0.12 state~GO_TO_POST/DEPART_ALIGN we-toward-it -0.12 | T1 toward-us +0.25 dist 0.37
+
+=== thu_eb190_s20261204
+trader_01
+   struck   
+   t_ref= 120.9- 121.1 steps= 12 us=(7.15,9.21,yaw 175) v=-0.39 state~YIELD/DEPART_PULL we-toward-it -0.33 | T1 toward-us +0.48 dist 0.40
+   struck   
+   t_ref= 121.8- 123.7 steps= 98 us=(7.66,9.29,yaw 180) v=-0.42 state~DEPART_CLEAR_STOP/DEPART_ALIGN we-toward-it -0.40 | T1 toward-us +0.54 dist 0.36
+   own_traffic t_ref= 124.3- 126.2 steps= 81 us=(8.94,9.34,yaw -75) v=+0.13 state~DEPART_CLEAR_STOP/YIELD we-toward-it +0.01 | T1 toward-us +0.49 dist 0.30
+   struck   
+   t_ref= 126.7- 126.7 steps=  1 us=(9.45,9.36,yaw -52) v=+0.00 state~EXIT/DEPART_CLEAR_STOP we-toward-it -0.00 | T1 toward-us -0.39 dist 0.32
+trader_06
+   struck   
+   t_ref= 121.5- 122.2 steps= 33 us=(9.07,7.30,yaw -55) v=+0.00 state~YIELD/DEPART_PULL we-toward-it +0.00 | T1 toward-us +0.30 dist 0.39
+
