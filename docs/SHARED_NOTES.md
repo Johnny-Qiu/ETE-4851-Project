@@ -4325,3 +4325,46 @@ Results tonight (J45, one practice post):
   Beep rule = two wheels inside the pocket (STRATEGY.md), so 3-7 cm was our own tuning, not the rule.
 - Landed (3501402, Pi built): min_moving_throttle_grass 0.30; beep window 0.03-0.12 m (front wheels inside below ~0.146 m; the creep reflex stop at ~0.10 m now beeps); inner dock tolerances 0.08 m / 0.25 rad (no REALIGN into the wall); tracks > 2 m/s never block; INCOMING_S 8 -> 3 s.
 - Next: J45 with safety ON (creep 0.10), one dock. Pass = BEEP, no wall contact.
+
+## 2026-12-11 03:10 - Pre-staging OFF vs TRADER_PRESTAGE=2.0, paired (planner Job C; Claude Code on Johnny's desktop)
+**Recommendation: put `TRADER_PRESTAGE=2.0` back on the Friday line.**
+- **Contacts:** OFF backs up about once per dock (0.6-0.7 m, blind) right before staging. With 2 robots on the field, heats where a rival hit us while we stood still go from 24 to 38 of 40 (paired p 0.001), and contacts while we drove from 9 to 27 (p 0.001). With 1 robot, OFF has 9 struck heats where 2.0 has 0 (p 0.004).
+- **Trades:** OFF gains only in the 2-robot arm, 105 -> 112 trades (8 heats more / 1 fewer, p 0.04). The other arms are the same.
+- **Exit:** 80/80 heats exit by 180 s with either setting.
+
+**Expected on the car, prestage-OFF line (as now on the robot, bd57a69).** The car's cycle is 25-26 s, not trader2d's 19.2 s, and exit_by times the car's own cycles.
+
+| Situation | Trades by 3:00 | Exit time | Backing up before staging |
+|---|---|---|---|
+| 1 moving robot | 3 | ~2:22 (sim median 141.6 s, max 155) | ~1 per post, ~0.7 m, ~2 s |
+| 2 moving robots | 3, rarely 2 (sim 2.80) | ~2:45 (sim median 165 s, max 173) | ~1 per post |
+| robot stuck in a post + 1 moving | 2, sometimes 3 (sim 2.25) | ~2:42 (sim median 162 s, max 172) | ~1 per post |
+| any | never after 3:00 (80/80 in sim) | | |
+
+trader2d realcar `fri_real`, Job B line (TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1, wait_clear 3.0, occupied wait 25 s, crab and cross_yield off). Paired seeds, johnny/dev 277304e, simq 1211-024932. Files: johnny/event4/test_logs/2026-12-11_prestage_ab/.
+
+| Arm | Prestage | Trades (dist 0/1/2/3/4) | Exit by 180 | Exit median / max | Timeouts | Struck / routed / own heats | Reverses before staging (per dock; heats; metres) | STAGE_STOP entries per dock | Dock STAGE_STOP->BEEP median (max) | Cycle median |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2 rivals s0-39 | **off** | 2.80 (1/2/1/36/0) | 40/40 | 165.3 / 172.7 s | 0 | **38 / 27 / 2** | **1.00; 39; 75.2 m** | 1.02 | 5.2 (9.8) s | 19.2 s |
+| | 2.0 | 2.62 (1/2/8/29/0) | 40/40 | 165.5 / 171.5 s | 0 | 24 / 9 / 0 | 0.05; 3; 3.5 m | 1.02 | 5.7 (10.5) s | 19.7 s |
+| 1 rival s0-19 | **off** | 3.00 (20 x 3) | 20/20 | 141.6 / 155.3 s | 0 | **9 / 6 / 0** | **1.03; 20; 42.7 m** | 1.08 | 5.3 (5.8) s | 19.2 s |
+| | 2.0 | 3.00 (20 x 3) | 20/20 | 142.8 / 155.2 s | 0 | 0 / 0 / 0 | 0; 0; 0 | 1.00 | 5.7 (6.4) s | 19.7 s |
+| parked 4 posts x s0-4 + 1 moving | **off** | 2.25 (15 x 2, 5 x 3) | 20/20 | 162.3 / 172.0 s | 0 | **12 / 7 / 0** | **1.04; 20; 32.4 m** | 1.09 | 5.3 (6.0) s | 19.2 s |
+| | 2.0 | 2.25 (same) | 20/20 | 164.5 / 170.9 s | 0 | 1 / 1 / 0 | 0; 0; 0 | 1.00 | 5.7 (6.0) s | 19.7 s |
+
+Paired off vs 2.0 (sign test):
+
+| Arm | Trades more / fewer | Struck only-off / only-2.0 | Routed | Exits earlier / later |
+|---|---|---|---|---|
+| 2 rivals | 8 / 1 (p 0.039) | 16 / 2 (p 0.001) | 22 / 4 (p 0.001) | 25 / 15 (p 0.15) |
+| 1 rival | 0 / 0 | 9 / 0 (p 0.004) | 6 / 0 (p 0.031) | 16 / 4 (p 0.012) |
+| parked | 0 / 0 | 11 / 0 (p 0.001) | 7 / 1 (p 0.07) | 14 / 6 (p 0.12) |
+
+- **Why (1-rival s0 trace):** without the waypoint, the follower arrives near staging 15-20 deg off the staging heading (e.g. 117 deg vs 135 deg at post 1). It then reverses about 0.65 m, for about 2 s in GO_TO_POST, and comes back in on the heading.
+  - That is the S1 "MPPI shunting near staging" which the pre-staging waypoint was added for (trader.py comment at PRESTAGE).
+  - The reverse is blind (front-only LiDAR) and happens right at the post opening, where rivals arrive and leave.
+  - With 2.0, the car lines up on the post axis 2 m out and drives straight in: 0 reverses in 1 rival and parked, 5 in 210 docks overall.
+- **What OFF gains:** about 0.5 s per dock (5.2-5.3 vs 5.7 s STAGE_STOP->BEEP), a 0.5 s shorter cycle, and about 1 s earlier exits. In 2 rivals that adds 7 trades over 40 heats.
+- **Caveats:**
+  - trader2d's rivals do not avoid us, so struck counts are pessimistic in absolute terms. The paired difference still comes from the reversing.
+  - Whether the real car also arrives 15-20 deg off without the waypoint depends on goal_follower on grass. Tonight's prestage-OFF car heats answer that: watch for a back-up right before each staging stop.
