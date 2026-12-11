@@ -189,7 +189,8 @@ def main():
             while True:
                 spin(0.5)
                 rows = checks()
-                ok = all(r[1] for r in rows)
+                # The 1-min CPU average never blocks READY (--go ignores it too): 12-11 the Trader sat 150 s on it.
+                ok = all(r[1] or r[0].startswith('CPU') for r in rows)
                 waited = time.monotonic() - t_launch
                 if ok:
                     show(rows)
