@@ -33,7 +33,7 @@ Decisions, all tunable in the constructor:
 import math
 import random
 
-from .event_common import Decision, distance, inside, on_block_track, wrap, zone
+from .event_common import BOUND, Decision, distance, inside, on_block_track, wrap, zone
 
 # Match-day Evader settings per opponent (EVADER_TUNING_LOG.md v10, held-out 5000-5125 with camera fusion: typical
 # 93 / 92 % short / tall, strong 39 / 48 %). Exactly the keyword arguments match2d/evader_bench.py --v10 tests
@@ -45,11 +45,23 @@ from .event_common import Decision, distance, inside, on_block_track, wrap, zone
 # johnny/test_logs/2026-12-08_event3_lidar12_evader/.
 # 2026-12-08 19:40 typical open hides 11-13 -> 12.5-13 m (outside a 12 m LiDAR at its spawn): CoppeliaSim 12 m opponent
 # MPPI typical s3-s6: all 8 hides at 11-12 m discovered at 63-64 s, 7 tagged by 77 s; match2d 84.1 vs 82.5 % (p = 0.71).
+# leave_mode 'timeline' (profile 'johnny', 2026-12-11): see Evader._timeline_hide.
+TIMELINE_GO_S = 120.           # game time to run for the diagonal zone
+TIMELINE_DODGE_M = 4.          # a robot this close (or coming at us inside 2x) makes us dodge within our zone
+TIMELINE_DODGE_STEP_M = 3.     # dodge distance
+TIMELINE_ZONE_MARGIN_M = 1.    # dodge points stay this far inside our zone from both centre lines (whole car in zone)
+TIMELINE_BORDER_MARGIN_M = 1.  # ... and this far inside the 100 x 100 ft border
 _V8 = dict(wide_routes=True, stealth=True, stall=True, stall_hold_undiscovered=True, stall_min_cover_m=.7,
            stall_retreat=False)
 EVADER_PROFILES = {
     'typical': dict(leave_mode='early', hunter_range=12., hunter_speed=1.25, **_V8, cover_hides=False,
                     open_hide_r=(12.5, 13.), max_escape=15., discover_cap_m=-.5, discover_s=.6, hide_pick='random'),
+    # Johnny 2026-12-11 12:55 (match day): drive to a random open hide (12.5-13 m) at once (no start scan: open hides
+    # do not use blocks, so GO = moving), stay still the full stationary minute, then until 2:00 stay in the start
+    # quadrant and only dodge robots coming close, at 2:00 run for the diagonal zone. leave_mode 'timeline'.
+    'johnny': dict(leave_mode='timeline', hunter_range=12., hunter_speed=1.25, **_V8, cover_hides=False,
+                   open_hide_r=(12.5, 13.), max_escape=15., discover_cap_m=-.5, discover_s=.6, hide_pick='random',
+                   scan_s=0., scan_turn_rad=0.),
     'strong_short': dict(leave_mode='early', hunter_fov_deg=180., hunter_speed=1.6875, discover_cap_m=-.5,
                          hide_pick='random'),
     'strong_tall': dict(leave_mode='early', hunter_fov_deg=180., hunter_speed=1.6875, discover_cap_m=-.5,
@@ -163,7 +175,7 @@ class Evader:
         # v6: 'early' (v4: after the stationary minute leave when a route is open / the Hunter is not in view /
         # within threat_radius) or 'patient' (stay until discovered or the leave deadline; for opponents with
         # weaker sensing). Chosen per opponent before the match.
-        if leave_mode not in ('early', 'patient'):
+        if leave_mode not in ('early', 'patient', 'timeline'):
             raise ValueError(leave_mode)
         self.leave_mode = leave_mode
         # v6: the opponent's sensor field of view (360 = sees all round). With a forward-only Hunter we leave when
@@ -1019,7 +1031,14 @@ class Evader:
                     return Decision('DEPLOY_APPROACH', goal=approach, speed_limit=.6)
                 return Decision(self.state, goal=goal, speed_limit=self.deploy_speed_limit)
         if self.state == 'HIDE':
-            if self._should_flee(o, hunter):
+            if self.leave_mode == 'timeline':
+                d = self._timeline_hide(o, hunter)
+                if d is not None:
+                    return d
+                go = True
+            else:
+                go = self._should_flee(o, hunter)
+            if go:
                 self.state = 'FLEE'
                 self.backout_from = o.pose if self.nose_blocked(o.pose) and not self.pocket_hide else None
                 self.backout_t = o.now
@@ -1146,6 +1165,45 @@ class Evader:
         """event_node replaces our Nav2 goal in place (no cancel + stop) while fleeing. CoppeliaSim C2 2026-12-08: with
         cancel + zero per goal change the MPPI car stopped every 1-2 s of the flee (0.1-0.5 m/s average)."""
         return self.state == 'FLEE'
+
+    def _timeline_hide(self, o, hunter):
+        """leave_mode 'timeline' (profile 'johnny'): HIDE decision, or None when it is time to run for the safe zone.
+        Stationary minute from arrival: never move. Then until TIMELINE_GO_S (2:00 game time): stay in the start
+        quadrant; only when a robot is within TIMELINE_DODGE_M (or coming at us inside 2x that) drive to a point
+        TIMELINE_DODGE_STEP_M away from it, clamped inside our own zone (TIMELINE_ZONE_MARGIN_M off both centre lines,
+        TIMELINE_BORDER_MARGIN_M off the 100 ft border). From 2:00 (and always early enough for 3:00): FLEE."""
+        if o.now - self.arrive < 60:
+            return Decision('HIDE', velocity=(0., 0.))
+        escape = abs(o.pose[0]) + abs(o.pose[1]) + .6
+        if o.now >= min(TIMELINE_GO_S, 180 - escape / self.speed - self.leave_margin_s):
+            self.flee_reason = 'timeline: 2:00, run to the diagonal zone'
+            return None
+        if hunter is not None:
+            dx, dy = o.pose[0] - hunter.x, o.pose[1] - hunter.y
+            d = math.hypot(dx, dy); v = math.hypot(hunter.vx, hunter.vy)
+            coming = d < 2 * TIMELINE_DODGE_M and v > .2 and hunter.vx * dx + hunter.vy * dy > math.cos(math.pi / 6) * v * d
+            if d < TIMELINE_DODGE_M or coming:
+                target = self._dodge_point(o.pose, (hunter.x, hunter.y))
+                self.flee_reason = 'timeline: dodging a robot %.1f m away' % d
+                return Decision('DODGE', goal=(*target, math.atan2(target[1] - o.pose[1], target[0] - o.pose[0])),
+                                speed_limit=self.deploy_speed_limit)
+        return Decision('HIDE', velocity=(0., 0.))
+
+    def _dodge_point(self, pose, threat):
+        """A point TIMELINE_DODGE_STEP_M from pose, away from the threat, kept inside our own zone; if the zone corner
+        boxes us in, the side direction (+-90 deg) that ends farthest from the threat."""
+        sx, sy = self.home
+        lo, hi = TIMELINE_ZONE_MARGIN_M, BOUND - TIMELINE_BORDER_MARGIN_M
+        def clamp(p):
+            return (sx * min(max(sx * p[0], lo), hi), sy * min(max(sy * p[1], lo), hi))
+        away = math.atan2(pose[1] - threat[1], pose[0] - threat[0])
+        best = None
+        for a in (away, away + math.pi / 2, away - math.pi / 2):
+            q = clamp((pose[0] + TIMELINE_DODGE_STEP_M * math.cos(a), pose[1] + TIMELINE_DODGE_STEP_M * math.sin(a)))
+            score = math.hypot(q[0] - threat[0], q[1] - threat[1])
+            if best is None or score > best[0] + .3:
+                best = (score, q)
+        return best[1]
 
     @property
     def chased(self):

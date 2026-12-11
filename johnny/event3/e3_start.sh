@@ -4,6 +4,8 @@
 # Needs start_all.sh sensors (lidar, lidar_tf, scan_filter). Stops the dashboard and any old ROS stack first.
 # Tracker on /scan_filtered (grass-dot filter). Car on the field centre, facing +x (start_yaw 0). Blocks ccw.
 # Blocks: E3_LAYOUT=cw for the mirror flip (default ccw). Speeds: Hunter 1.2 until J44 passes 1.6, Evader 1.2 (Friday card). Override: E3_SPEED=1.6 bash e3_start.sh hunter
+# Evader profile: johnny (default since 12-11 13:00: hide at once, still 1 min, dodge in the start quadrant, 2:00 -> diagonal zone);
+#   E3_EVADER_PROFILE=typical = the simulated v10 Evader (leaves at the first good chance).
 ROLE=${1:?hunter or evader}; TAG=${2:-$ROLE}; SPEED=${E3_SPEED:-1.2}; LAYOUT=${E3_LAYOUT:-ccw}
 D=$(cd "$(dirname "$0")" && pwd); R=~/ETE-4851-Project
 source /opt/ros/lyrical/setup.bash; source $R/ros2_ws/install/setup.bash
@@ -25,7 +27,7 @@ if [ "$ROLE" = hunter ]; then
   setsid nohup ros2 launch robot_navigation events_car.launch.py role:=hunter block_layout:=$LAYOUT controller:=simple max_speed:=$SPEED > /tmp/e3_T3.log 2>&1 < /dev/null & echo $! > /tmp/e3_T3.pid
 else
   setsid nohup ros2 launch robot_bringup game_car.launch.py start_yaw:=0.0 beeper_dry_run:=false tracker_scan_topic:=/scan_filtered > /tmp/e3_T2.log 2>&1 < /dev/null & echo $! > /tmp/e3_T2.pid; sleep 3
-  setsid nohup ros2 launch robot_navigation events_car.launch.py role:=evader block_layout:=$LAYOUT controller:=simple max_speed:=$SPEED evader_profile:=typical > /tmp/e3_T3.log 2>&1 < /dev/null & echo $! > /tmp/e3_T3.pid
+  setsid nohup ros2 launch robot_navigation events_car.launch.py role:=evader block_layout:=$LAYOUT controller:=simple max_speed:=$SPEED evader_profile:=${E3_EVADER_PROFILE:-johnny} > /tmp/e3_T3.log 2>&1 < /dev/null & echo $! > /tmp/e3_T3.pid
 fi
 mkdir -p ~/test_logs
 setsid nohup ros2 bag record -o ~/test_logs/e3_${TAG}_$STAMP --topics /scan /scan_filtered /tf /tf_static /odometry/filtered /perception/tracks /cmd_vel /beep > /tmp/e3_BAG.log 2>&1 < /dev/null & echo $! > /tmp/e3_BAG.pid

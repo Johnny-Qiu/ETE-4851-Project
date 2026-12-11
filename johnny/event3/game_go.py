@@ -65,6 +65,7 @@ def main():
     ap.add_argument('--go', action='store_true', help='arm and start the game')
     ap.add_argument('--wait', type=float, default=0., help='keep checking up to this many s until READY')
     ap.add_argument('--max-s', type=float, default=200.)
+    ap.add_argument('--ask', action='store_true', help='--go: when everything is ready, ask y/n; y arms and starts at once')
     ap.add_argument('--log-dir', default='~/logs', help="--go run log folder ('' = no run log)")
     a = ap.parse_args()
     if a.check == a.go:
@@ -212,6 +213,25 @@ def main():
             show(rows)
             print('NOT READY - not arming.')
             return 1
+        if a.ask:
+            # 2026-12-11 (Johnny): like the race, ask only once the car can move the instant y is pressed. ROS keeps
+            # spinning while we wait, and the checks run again on the fresh data before arming.
+            import select
+            print('READY. Car on its start spot, field clear: start at the referee signal? [y/n] ', end='', flush=True)
+            while True:
+                spin(0.05)
+                if select.select([sys.stdin], [], [], 0)[0]:
+                    answer = sys.stdin.readline().strip().lower()
+                    break
+            if answer not in ('y', 'yes'):
+                print('not started (nothing armed).')
+                return 1
+            rows = checks()
+            bad = [r for r in rows if not r[1] and not r[0].startswith('CPU')]
+            if bad:
+                show(rows)
+                print('NOT READY any more - not arming.')
+                return 1
         r = call(enable, SetBool.Request(data=True), 'arm')
         if not r or not r.success:
             return 1
