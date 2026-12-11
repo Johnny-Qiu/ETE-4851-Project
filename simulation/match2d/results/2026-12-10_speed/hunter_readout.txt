@@ -1,0 +1,26 @@
+opp           arm     n  tags  wins  t_first_shot(med)  t_end(med, wins)  hunter contacts/match  oob  other results
+friday17     h12      60   60    60      83.8      83.9    0.00  0  {}
+friday17     h16      60   60    60      83.3      83.3    0.00  0  {}
+friday17     h16g21   60   60    60      83.3      83.3    0.00  0  {}
+   h16 vs h12: gained 0 lost 0 p=1.000; mean time change on both-won -0.7 s
+   h16g21 vs h12: gained 0 lost 0 p=1.000; mean time change on both-won -0.6 s
+friday30     h12      60   60    60      74.0      74.1    0.02  0  {}
+friday30     h16      60   60    60      73.1      73.2    0.00  0  {}
+friday30     h16g21   60   60    60      73.2      73.2    0.00  0  {}
+   h16 vs h12: gained 0 lost 0 p=1.000; mean time change on both-won -0.9 s
+   h16g21 vs h12: gained 0 lost 0 p=1.000; mean time change on both-won -0.8 s
+typical      h12      60   59    59      81.2      82.3    0.00  0  {'evader_wins_extracted': 1}
+typical      h16      60   60    60      78.0      78.0    0.00  0  {}
+typical      h16g21   60   60    60      78.3      78.4    0.00  0  {}
+   h16 vs h12: gained 1 lost 0 p=1.000; mean time change on both-won -5.1 s
+   h16g21 vs h12: gained 1 lost 0 p=1.000; mean time change on both-won -4.8 s
+strong_short h12      60   38    39      77.3      77.0    0.00  0  {'evader_wins_extracted': 21, 'hunter_wins_rule_evader_moved_in_stationary_minute': 1}
+strong_short h16      60   38    39      75.8      75.7    0.00  0  {'evader_wins_extracted': 21, 'hunter_wins_rule_evader_moved_in_stationary_minute': 1}
+strong_short h16g21   60   40    41      75.6      75.7    0.00  0  {'evader_wins_extracted': 19, 'hunter_wins_rule_evader_moved_in_stationary_minute': 1}
+   h16 vs h12: gained 7 lost 7 p=1.000; mean time change on both-won -1.1 s
+   h16g21 vs h12: gained 7 lost 5 p=0.774; mean time change on both-won -1.0 s
+strong_tall  h12      60   60    60      69.0      69.0    0.00  0  {}
+strong_tall  h16      60   58    58      68.8      68.8    0.00  0  {'evader_wins_extracted': 2}
+strong_tall  h16g21   60   58    58      68.9      69.0    0.00  0  {'evader_wins_extracted': 2}
+   h16 vs h12: gained 0 lost 2 p=0.500; mean time change on both-won -0.4 s
+   h16g21 vs h12: gained 0 lost 2 p=0.500; mean time change on both-won -0.3 s
