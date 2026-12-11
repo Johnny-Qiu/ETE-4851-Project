@@ -51,11 +51,12 @@ NO_DASHBOARD=1 bash ~/ETE-4851-Project/johnny/start_all.sh
 ```
 bash ~/ETE-4851-Project/johnny/stop_all.sh
 NO_DASHBOARD=1 NO_LIDAR=1 bash ~/ETE-4851-Project/johnny/start_all.sh
-ros2 launch robot_bringup race_car.launch.py course_length_m:=28.08 speed_fraction:=0.8 lane_filter:=true heading_fallback:=true tile_seams:=true target_overshoot_m:=0.0 use_confirmed_tape:=false debug:=false finish_odom_extension_m:=0.50 filter_rear_lane_jumps:=true lane_lookahead_per_mps:=1.4
+ros2 launch robot_bringup race_car.launch.py course_length_m:=28.08 speed_fraction:=0.8 lane_filter:=true heading_fallback:=true tile_seams:=true target_overshoot_m:=0.0 use_confirmed_tape:=false debug:=false finish_odom_extension_m:=0.50 filter_rear_lane_jumps:=true lane_lookahead_per_mps:=1.4 lane_rear_uphill:=false race_steer_mode:=single
 python3 ~/ETE-4851-Project/johnny/race/race_go.py --check
 python3 ~/ETE-4851-Project/johnny/race/race_go.py
 ```
 
+**12-11 morning (Run B 08:47, the only full run today): DONE 45.4 s at 0.8**, front axle uphill / rear on the return (`race_steer_mode:=single`) and the rear camera ignored uphill (`lane_rear_uphill:=false`, be564cb). Same line with 4WS (Run A) faulted 1.75 m before the finish. Kill switch: drop the two new arguments (= the 12-10 line). **Exactly one race stack: Ctrl+C the old launch before a new one** (12-11: two stacks ran at once, start refused). EXPOSURE/GAIN do nothing (the N60s ignore them). Battery off the IMU (it bent the heading 26 deg in 6 m). Pi battery charged.
 The T3 line is the Pi's `~/start_race.sh` of 12-10 with `LANE=true SPEED=0.8` written out (copy in git:
 `johnny/race/start_race_pi_2026-12-10.sh`) [33]. Speed 0.8 unless the morning 1.0 run holds the 3-11 m stretch within ~0.3 m (O3).
 LiDAR safety is off in this event.

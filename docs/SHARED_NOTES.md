@@ -4493,3 +4493,8 @@ Paired off vs 2.0 (sign test):
 - Exposure sweep with the car centred: front 100 % / conf 0.70 at every setting, rear 33-87 % (into the sun, manhole, glare). **Image brightness identical at every exposure/gain (137-139 / 123-124): the N60s ignore the v4l2 exposure while streaming**, so EXPOSURE/GAIN do nothing.
 - be564cb (opt-in, defaults unchanged, 64 race/lane tests pass on the Pi): `lane_rear_uphill:=false` (rear camera ignored on LAUNCH/UPHILL/TURN), `race_steer_mode:=single` (front axle uphill, rear on the return, Race's original modes). Next: run A (0.8 + lane_rear_uphill false), run B (+ single).
 - Pi battery 16 % at 08:55, discharging, not on the charger.
+
+## 2026-12-11 09:00 - Event 2 Run A / Run B (laptop planner)
+- Two race stacks had run at once (08:23 speed 1.0 with base_node + 08:37 0.8 without): the 08:31 run was the 1.0 stack; start refused ("reset required"). Killed both, one stack since.
+- Run A 08:42 (0.8, lane_rear_uphill false, 4WS): turn crossed at 28.12 m odom, return rear lane 0 %, FAULT "wheel or IMU feedback lost" at 1.75 m from the finish (Pi battery ~14 %).
+- **Run B 08:47 (+ race_steer_mode single): DONE 45.4 s**, turn 28.13 m odom, return rear lane 63 %, stopped 0.37 m past the start by odom; Johnny: smoother, overshot 30 in (which line: asked). FRIDAY_CARD Event 2 line = Run B.
