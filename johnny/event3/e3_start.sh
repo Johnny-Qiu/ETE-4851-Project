@@ -27,7 +27,7 @@ else
   setsid nohup ros2 launch robot_navigation events_car.launch.py role:=evader block_layout:=$LAYOUT controller:=simple max_speed:=$SPEED evader_profile:=typical > /tmp/e3_T3.log 2>&1 < /dev/null & echo $! > /tmp/e3_T3.pid
 fi
 mkdir -p ~/test_logs
-setsid nohup ros2 bag record -o ~/test_logs/e3_${TAG}_$STAMP /scan /scan_filtered /tf /tf_static /odometry/filtered /perception/tracks /cmd_vel /beep > /tmp/e3_BAG.log 2>&1 < /dev/null & echo $! > /tmp/e3_BAG.pid
+setsid nohup ros2 bag record -o ~/test_logs/e3_${TAG}_$STAMP --topics /scan /scan_filtered /tf /tf_static /odometry/filtered /perception/tracks /cmd_vel /beep > /tmp/e3_BAG.log 2>&1 < /dev/null & echo $! > /tmp/e3_BAG.pid
 echo "launched $ROLE (max_speed $SPEED, blocks $LAYOUT, tag $TAG); waiting for READY (car stays disarmed)"
 python3 $R/johnny/event3/game_go.py --check --wait 150 2>&1 | grep -v "^\[INFO" | tail -25
 grep -h "Evader hide" /tmp/e3_T3.log | tail -1
