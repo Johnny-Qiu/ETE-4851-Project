@@ -50,6 +50,9 @@ class TrackerNode(Node):
         self.declare_parameter('clutter_filter', False)
         # Drop grass returns of the tilted scan plane (tracking.GroundRing, J36(c) 2026-12-10; default off).
         self.declare_parameter('ground_cut', False)
+        # Extra radius around each known post's outline circle inside which a blob is the post itself (default 0.3).
+        # Event 4 drill 12-11: the real post sat ~0.35 m off its map spot, its arms became 'robots in the lane'.
+        self.declare_parameter('post_margin', 0.3)
         self.declare_parameter('ground_cut_margin_m', 0.8)
         self.declare_parameter('lidar_height_m', 0.163)
         # Points inside the car's own outline (base_link, m: x_min, x_max, y_min, y_max) are the robot itself:
@@ -65,6 +68,7 @@ class TrackerNode(Node):
             self.get_logger().warning(f'field_half_m needs the field-centred map frame, not {self.frame}: field gate off')
             field_half = 0.0
         self.tracker = Tracker(posts=posts, field_half_m=field_half,
+                               post_margin=float(self.get_parameter('post_margin').value),
                                field_margin_m=float(self.get_parameter('field_margin_m').value))
         self.clutter = ClutterFilter() if self.get_parameter('clutter_filter').value else None
         self.ground = (GroundRing(height_m=float(self.get_parameter('lidar_height_m').value),
