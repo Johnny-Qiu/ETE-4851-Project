@@ -4264,3 +4264,12 @@ trader2d realcar `fri_real` with the card's env (TRADER_EXIT_BY=180 TRADER_BLOCK
 - Replay of the J36(c) bag: empty field **54 -> 3 tracks per scan** (the 3 = the cinder blocks at 10 m), and the person is still tracked (4.6 m, then standing at 7.9 m). Margin 0.5 left 2 ground fakes ahead; 0.8 and 1.0 leave none.
 - Limit: nothing beyond the ring is visible (ahead ~4-5 m) unless the mount is levelled. The cut removes fake objects; it adds no range.
 - Pi: pulled + built (robot_perception, robot_bringup). Next: J36(c) live with `tracker_ground_cut:=true` (clutter filter off). If it passes, it goes on the Hunter, Evader and Trader T2 lines. The Trader's "post occupied" comes from the same fake tracks.
+
+## 2026-12-11 00:20 - J36(c) live with tracker_ground_cut:=true: near field clean, straight ahead still blind past ~4.7 m (laptop planner)
+- Bag: Pi ~/test_logs/j36c_groundcut_live (with /beep). Live script /tmp/j36_live.py, beeps 1/2/3; log ~/logs/j36g_live.log. Car disarmed.
+- Empty minute: 11 tracks/scan. All but 2 are a dense arc **10.3-12 m out at +52..+88 deg (left)**, static the whole run. The fit says the plane is nearly level there, so this is either something real or rising ground on the left (Johnny to say what is there).
+  Front-right: one fixed spot 4.4 m @ -34 deg (a bump; a range-scaled margin of 0.18*R removes it).
+- Fitted here: cone 1.0 deg down, 0.3 nose down, 0.9 left UP (not the J36 spot's numbers: the terrain under the wheels changes it).
+- Walk-in straight ahead from 12 m: **first seen at 4.7 m dead ahead** (t845). The "detected" double beep at 12.9 m @ 79 deg was the left arc, not the person (false trigger).
+  Standing at 4.3 m: tracked 100 %. Walking out toward +30 deg: tracked out to 10.7 m (the beam reaches farther on that side).
+- Verdict: the ground cut removes the near-field grass fakes, but **ahead the LiDAR cannot see past ~4.5-5 m** (ground plus margin). Only a physical fix gives range: shim the LiDAR nose up ~1.5 deg. Ground cut stays OFF on the card until after the shim and a re-run.
