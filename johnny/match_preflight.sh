@@ -18,6 +18,8 @@ fi
 echo "PREFLIGHT code: $(cd $R && git rev-parse --abbrev-ref HEAD) $(cd $R && git log -1 --format='%h %s' | cut -c1-70)"
 [ -n "$(cd $R && git status --porcelain --untracked-files=no ros2_ws/src)" ] && echo "PREFLIGHT WARNING: uncommitted changes in ros2_ws/src (fine if on purpose)"
 for v in $(env | grep -o "^TRADER_[A-Z_]*"); do unset "$v"; echo "PREFLIGHT: cleared leftover $v from this shell"; done
+# start_all.sh starts the LiDAR driver a few seconds late: wait up to 20 s before failing (12-11 11:15, lines pasted together)
+for _pf_i in $(seq 20); do pgrep -f "sllidar_node|rplidar_c1_node" >/dev/null && pgrep -f scan_filter_node >/dev/null && break; [ $_pf_i = 1 ] && echo "PREFLIGHT: waiting for the LiDAR driver + scan filter (up to 20 s)"; sleep 1; done
 pgrep -f scan_filter_node >/dev/null || { echo "PREFLIGHT FAIL: scan_filter not running: bash $R/johnny/stop_all.sh; NO_DASHBOARD=1 bash $R/johnny/start_all.sh"; _pf_fail=1; }
 pgrep -f "sllidar_node|rplidar_c1_node" >/dev/null || { echo "PREFLIGHT FAIL: LiDAR driver not running (start_all.sh)"; _pf_fail=1; }
 [ $_pf_fail = 0 ]
