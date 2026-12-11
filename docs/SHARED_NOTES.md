@@ -4246,3 +4246,14 @@ trader2d realcar `fri_real` with the card's env (TRADER_EXIT_BY=180 TRADER_BLOCK
   - **Edited:** game_core.py / game_adapter.py / game_car.launch.py (robot_bringup, not hunter/evader/event_node/trader), so no cherry-pick is needed for sim/event3 unless the planner wants it.
   - **Uncommitted:** none of mine.
 
+
+## 2026-12-10 23:10 - J36(c) readout: the LiDAR plane hits the grass ~3.7 m ahead (laptop planner)
+- Bag: Pi ~/test_logs/j36c_20261210_225435 (/scan, /perception/tracks, /tf). The car stood still and nobody was in the field. Share of rays that return, by direction (car frame):
+  ahead (-20..20 deg) 88 %, median 3.75-4.1 m; right -90: 4.8 m; front-left +50: 7 m; left +90: ~10 m (the cinder blocks). There is a continuous ring
+  at the same range across 100+ deg, which is ground, not objects. That means the scan plane tilts ~2.5 deg down (atan(0.163/3.75)), tilted more to the right.
+- Effect: **the LiDAR is blind beyond ~4 m straight ahead on this grass.** The person walking in from 12 m was not seen until ~4.7 m (tracks 123 s).
+  The ground ring is the "clutter" (12-09 J30 phantom Hunter at 2.7 m, J34 15-19 % valid), and it can also make the Trader's lane_busy say "post occupied".
+- Live check at 23:05 at the car's current spot: ahead 3.2 m (~2.9 deg down), left 4.1 m, right clear. The ring depends on where the car stands (terrain) and on the mount.
+- Fix = hardware: level the LiDAR (shim the front up ~2.5-3 deg, about 5 mm per 10 cm of mount). The new tool `johnny/diagnostics/lidar_level_check.py` (1713765) prints the ring per direction live.
+  Target: no ring within ~10 m ahead / +-50 deg in the open field, and NOT tilted up (> ~1 deg up at 12 m passes over a 0.30 m robot).
+- Clutter filter: stays OFF. It hides symptoms; the level mount removes the cause. Re-run J36(c) after levelling: pass = person tracked by >= 8 m.
