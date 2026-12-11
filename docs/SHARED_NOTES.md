@@ -4285,3 +4285,35 @@ trader2d realcar `fri_real` with the card's env (TRADER_EXIT_BY=180 TRADER_BLOCK
   `TRADER_PRESTAGE=2.0` in front of T3 brings it back. Pi pulled + built.
 - Consequence: every Trader bench since 12-04 (incl. the 21:00 Friday-line table) ran with prestage 2.0. Those numbers are no longer the Friday line. The car's tonight dock drill is the test now.
 - Friday card: T3 line unchanged (no TRADER_PRESTAGE = off). Kill switch if docking gets worse (shunting at staging): `TRADER_PRESTAGE=2.0 ` prefix.
+
+## 2026-12-11 03:00 — Handoff to Johnny's laptop: LiDAR filter + J45 dock night (Claude Code)
+
+What is on johnny/dev now (all pushed; the Pi is on the same commit):
+- **Scan filter** (`robot_perception scan_filter_node`, started by `start_all.sh`, off with `NO_SCAN_FILTER=1`):
+  `/scan` -> `/scan_filtered`, drops grass speckle and the slanted ground ring (IMU-aided, margin 0.18), keeps all
+  points within 3 m. Status JSON on `/scan_filter/status`. Tracker uses it only with
+  `game_car.launch.py tracker_scan_topic:=/scan_filtered`; base_node's safety stop still uses raw `/scan`.
+- IMU lift test (12-11): nose down = -R, left side down = -P (chip turned 90 deg) -> filter imu_swap=True, signs -1.
+- Dashboard: LiDAR software yaw buttons, filter view (removed points red). `/imu/tilt` from base_node and dashboard.
+- `game_go --go` listens 5 s. `min_moving_throttle_grass` 0.21 -> **0.35** (Johnny; 3 stalls at 0.21 on grass).
+- Trader drill switches (default off, match unchanged): `TRADER_NO_REORDER=1`, `TRADER_LOG_BUSY=1` (prints which
+  track made the lane "busy").
+- J45 drill script + tools: `johnny/event4/j45_tools/` (README). Logs: `johnny/event4/test_logs/2026-12-10_evening/`,
+  `2026-12-11_filter/`, `johnny/test_logs/2026-12-10_evening_event3/` (bags stay on the Pi, `~/test_logs/`).
+- Best runs / rollback: `docs/BEST_RUNS.md` (Event 4 best = J45 02:22 with the filter).
+
+Results tonight (J45, one practice post):
+- Filter cut the false "post occupied" wait from 16-40 s to 2-6 s, but it still fires at ~1 s on most runs.
+  Cause not found yet: next run with `TRADER_LOG_BUSY=1` will print it.
+- Never beeped: safety on stops at ~10 cm (beep needs 3-7 cm); safety off runs were spoiled by stalls / the false wait.
+- With prestage ON (all J45 runs tonight, before bd57a69), starting ~2.2 m out put the prestage point (2.8 m from the
+  opening) behind the car -> left loop. Prestage is OFF by default since bd57a69 (00:40 entry above), so that loop is gone.
+
+**OPEN / blocking (03:00):**
+1. **LiDAR blind over laser-frame +120..+180 deg (car front-left)**: 0 returns in 2380 beams, driver restart did not
+   help, health OK. Physical: something within ~5 cm of the window, or dirt. j45_dock.sh aborts on it.
+2. `johnny/config/lidar_mount.json` on the Pi has `yaw_rad 3.141593` (180 deg), **uncommitted**; earlier tonight it
+   was 90 deg from the dashboard. Confirm which is right (was the LiDAR rotated?) before committing.
+3. Pending tests: J45 beep (safety off), J48 occupancy, stuck post, 3 Trader heats, J30 on /scan_filtered (+ why J30
+   never shot), J44 1.6 m/s, J46 timing, J29 evader.
+

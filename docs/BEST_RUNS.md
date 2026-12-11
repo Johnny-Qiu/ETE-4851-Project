@@ -19,6 +19,9 @@ without the filter), STAGE_STOP 7.9 s, docked, brief stall ~0.43 m out, safety s
 (tape ~4 in), no contact, **no beep**. Then REORDER (blocked by the safety stop).
 Previous best: J45 run A 2026-12-10 22:23 (e02dcd1, no filter): 16 s false wait, docked, safety stop 0.09 m, no beep.
 Safety off (02:27, 8b1d710): stalled turning near staging, REORDERED and drove off to the next post: worse.
+Safety off + min_moving_throttle_grass 0.35 (02:32, 9d577ba): no stalls, but a false "post occupied" at 0.9 s sent it
+on a wide wait loop; reached staging at 37 s, cut by the 40 s cap. No beep. Not better than 02:22.
+**Rollback for Event 4 = 02:22 settings: min_moving_throttle_grass 0.21, safety on.** (0.35 is committed now.)
 
 ## Event 3 Hunter: best = J30, 2026-12-10 23:18, commit e02dcd1 (+ game_go 5 s listen, 2026-12-10)
 ```
