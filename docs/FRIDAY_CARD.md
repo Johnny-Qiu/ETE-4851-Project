@@ -1,4 +1,4 @@
-# Friday launch card (Fri 2026-12-11, 10:00; code freeze 07:00)
+# Friday launch card (Fri 2026-12-11, 10:00; code freeze 10:00, moved from 07:00 by Johnny 05:55)
 
 Typed commands for the Pi, branch `johnny/dev`. Details and logs: `docs/FRIDAY_RUNBOOK.md`. Where the two differ, this card has
 the newer value. `[n]` = source, listed at the end. **`(O1)` etc. = not settled, see Open before using that line.**
@@ -9,7 +9,9 @@ Wednesday night's crab settings (steering trims, crab angles) and logs exist **o
 
 ## Before every match (2 minutes, DISARMED)
 
-1. Wheel nuts tight [1], wheels straightened by hand [2], battery: `python3 ~/ETE-4851-Project/johnny/diagnostics/ups_status.py`.
+1. Wheel nuts tight [1], wheels straightened by hand [2].
+   **Pi battery:** `python3 ~/ETE-4851-Project/johnny/diagnostics/ups_status.py`. **Do not start below 30 %** (the Pi died at 4 % on 12-11 05:54: a dead Pi mid-run can leave the motors in their last state).
+   **Buzzer:** `ros2 topic pub --once /beep std_msgs/msg/Float32 "{data: 1.0}"` and hear it at the car (the pin 37 wire came off on 12-11; shots and trades only count if heard).
 2. `cd ~/ETE-4851-Project && git status -sb && git log -1 --oneline`: `johnny/dev`, the frozen hash: `________` (fill in at 07:00).
 3. `env | grep TRADER_` prints nothing. A leftover `TRADER_MIN_REQUEST` stops every dock short [3].
 4. Dashboard off, sensors on (Event 2 uses its own line below):
@@ -50,28 +52,33 @@ LiDAR safety is off in this event.
 
 ```
 ros2 launch robot_bringup car.launch.py surface:=grass
-ros2 launch robot_bringup game_car.launch.py start_yaw:=0.0 beeper_dry_run:=false
+ros2 launch robot_bringup game_car.launch.py start_yaw:=0.0 beeper_dry_run:=false tracker_scan_topic:=/scan_filtered
 ros2 launch robot_navigation events_car.launch.py role:=evader block_layout:=ccw controller:=simple max_speed:=1.2 evader_profile:=typical
 python3 ~/ETE-4851-Project/johnny/event3/game_go.py --check --wait 150
 python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go
 ```
 
 `typical` against every team, the strong stereo robot included [8] [9]. Max speed 1.2 [10] (O1). On the dashboard, type 1.2: its default 0 sends 1.5.
+`tracker_scan_topic:=/scan_filtered` (IMU-aided grass filter, needs start_all.sh) is new on 12-11: the Evader has not run with it on grass yet (Evader re-check pending). Kill switch: drop that argument.
+Same lines as a script, car on the mark, disarmed: `E3_LAYOUT=ccw bash ~/ETE-4851-Project/johnny/event3/e3_start.sh evader`, then GO `bash ~/ETE-4851-Project/johnny/event3/e3_go.sh`.
 
 ## Event 3: Hunter (O5)
 
-Max speed 1.6 [29]. **If J44 fails at 1.6 (turn misses by more than 0.3 m, or it weaves): type 1.2**, also on the dashboard.
+**Max speed 1.2** (12-11: J44 at 1.6 was never run, and match2d 12-10_speed shows no gain for 1.6 over 1.2 against any opponent). 1.6 only if J44 passes.
 
 ```
 ros2 launch robot_bringup car.launch.py surface:=grass
-ros2 launch robot_bringup game_car.launch.py start_yaw:=0.0 beeper_dry_run:=false tracker_max_range:=12.0 tracker_far_min_points:=2 tracker_field_half_m:=15.24
-ros2 launch robot_navigation events_car.launch.py role:=hunter block_layout:=ccw controller:=simple max_speed:=1.6
+ros2 launch robot_bringup game_car.launch.py start_yaw:=0.0 beeper_dry_run:=false tracker_max_range:=12.0 tracker_far_min_points:=2 tracker_field_half_m:=15.24 tracker_scan_topic:=/scan_filtered
+ros2 launch robot_navigation events_car.launch.py role:=hunter block_layout:=ccw controller:=simple max_speed:=1.2
 python3 ~/ETE-4851-Project/johnny/event3/game_go.py --check --wait 150
 python3 ~/ETE-4851-Project/johnny/event3/game_go.py --go
 ```
 
 Simple controller + 12 m tracker [8] [11]. The car must be exactly on the field centre (the 15.24 m gate uses it). It stands still for the first 60 s: correct.
 Camera gate stays off [12].
+Grass 12-11: this line (filtered scan) shot a parked box 3/3 within 0.42 m (test 2). Test 3 shot a cinder block: fixed in 7e22cf4 (a still track within 0.6 m of a mapped block = the block); re-run pending.
+**The real blocks must match the coin flip you type**, and the car must start exactly on the centre facing +x: tracks more than ~0.6 m off a mapped block are targets.
+Same lines as a script: `E3_LAYOUT=ccw bash ~/ETE-4851-Project/johnny/event3/e3_start.sh hunter`, then GO `bash ~/ETE-4851-Project/johnny/event3/e3_go.sh`.
 
 ## Event 4: Trader (O6, O8, O9, O10)
 
