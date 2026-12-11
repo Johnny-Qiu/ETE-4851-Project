@@ -1196,7 +1196,9 @@ class Evader:
         dist = distance(hunter.xy, o.pose) if hunter else math.inf
         if approaching:
             return 'discovered: Hunter heading at us (%.1f s)' % self.approach_s
-        if dist < self.close_radius:
+        # The Hunter is released at 1:00 (rules): before that nothing can have discovered us. Grass 12-11 12:34: a person
+        # walking beside the car read as a 'Hunter within 2 m' and the Evader fled 1 s after parking, at 31 s.
+        if dist < self.close_radius and o.now >= 60:
             return 'discovered: Hunter within %.0f m' % self.close_radius
         if elapsed < 60:
             return None  # stationary minute
