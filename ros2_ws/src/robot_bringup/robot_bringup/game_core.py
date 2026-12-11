@@ -19,6 +19,7 @@ Builds the /simulation/game_observations JSON from what the real car has:
   several positions cross at a still point behind a block. Camera-only boxes in the open are dropped.
 """
 import math
+import os
 
 NO_PROGRESS_S = 10.0     # goal_follower progress_s: an abort for no progress means at least this long stuck
 STATUS_MAX_AGE_S = 1.5   # drive/status comes at 2 Hz; older = unknown = not blocked
@@ -71,7 +72,11 @@ class GameCore:
 
     def start(self, now):
         if self.start_time is None:
-            self.start_time = now
+            # GAME_START_OFFSET_S (env, 2026-12-11 Hunter, Johnny): the referee time at our GO. The Hunter is released at
+            # 1:00, so its GO is pressed at 1:00: offset 60 makes the game clock read 60 s at GO, the Hunter starts its
+            # search 3 s later (hunter.start_s 63) and its guard / 3:00 timings match the match. Default 0 (GO = 0:00).
+            offset = float(os.environ.get('GAME_START_OFFSET_S', '0') or 0)
+            self.start_time = now - max(0., min(offset, now))
         return self.start_time
 
     def reset(self):

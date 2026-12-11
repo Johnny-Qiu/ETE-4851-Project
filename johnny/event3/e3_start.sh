@@ -23,7 +23,8 @@ STAMP=$(date +%H%M); echo "$TAG" > /tmp/e3_tag; echo "$STAMP" > /tmp/e3_stamp
 cd ~
 setsid nohup ros2 launch robot_bringup car.launch.py surface:=grass > /tmp/e3_T1.log 2>&1 < /dev/null & echo $! > /tmp/e3_T1.pid; sleep 4
 if [ "$ROLE" = hunter ]; then
-  setsid nohup ros2 launch robot_bringup game_car.launch.py start_yaw:=0.0 beeper_dry_run:=false tracker_max_range:=12.0 tracker_far_min_points:=2 tracker_field_half_m:=15.24 tracker_scan_topic:=/scan_filtered > /tmp/e3_T2.log 2>&1 < /dev/null & echo $! > /tmp/e3_T2.pid; sleep 3
+  # Hunter GO = the 1:00 release (E3_HUNTER_GO_AT_S=0: GO at 0:00, then it holds still 63 s first)
+  GAME_START_OFFSET_S=${E3_HUNTER_GO_AT_S:-60} setsid nohup ros2 launch robot_bringup game_car.launch.py start_yaw:=0.0 beeper_dry_run:=false tracker_max_range:=12.0 tracker_far_min_points:=2 tracker_field_half_m:=15.24 tracker_scan_topic:=/scan_filtered > /tmp/e3_T2.log 2>&1 < /dev/null & echo $! > /tmp/e3_T2.pid; sleep 3
   setsid nohup ros2 launch robot_navigation events_car.launch.py role:=hunter block_layout:=$LAYOUT controller:=simple max_speed:=$SPEED > /tmp/e3_T3.log 2>&1 < /dev/null & echo $! > /tmp/e3_T3.pid
 else
   setsid nohup ros2 launch robot_bringup game_car.launch.py start_yaw:=0.0 beeper_dry_run:=false tracker_scan_topic:=/scan_filtered > /tmp/e3_T2.log 2>&1 < /dev/null & echo $! > /tmp/e3_T2.pid; sleep 3
