@@ -235,7 +235,7 @@ def test_real_base_blends_trim_then_retains_its_imu_reference():
                            crab_t0=None, crab_yaw=None, crab_int=0., crab_rear_scale=1., crab_rear_scale_left=0.,
                            crab_rear_lag_s=0., crab_rear_lag_left_s=0., crab_ramp_s=0., crab_exit_lag_s=0.,
                            crab_exit_lag_left_s=0., crab_exit_ramp_s=0., crab_left=False, crab_last=None,
-                           crab_exit_t0=None, beta=0., safety_stop=False)
+                           crab_exit_t0=None, beta=0., safety_stop=False, reason='Armed')
     BaseNode.drive(base, 1., .04)
     assert hold.target == .1
     base.cmd, base.yaw = (.835, 0., -.20), .12
