@@ -4498,3 +4498,4 @@ Paired off vs 2.0 (sign test):
 - Two race stacks had run at once (08:23 speed 1.0 with base_node + 08:37 0.8 without): the 08:31 run was the 1.0 stack; start refused ("reset required"). Killed both, one stack since.
 - Run A 08:42 (0.8, lane_rear_uphill false, 4WS): turn crossed at 28.12 m odom, return rear lane 0 %, FAULT "wheel or IMU feedback lost" at 1.75 m from the finish (Pi battery ~14 %).
 - **Run B 08:47 (+ race_steer_mode single): DONE 45.4 s**, turn 28.13 m odom, return rear lane 63 %, stopped 0.37 m past the start by odom; Johnny: smoother, overshot 30 in (which line: asked). FRIDAY_CARD Event 2 line = Run B.
+- 09:10: course_length 27.6 stopped short of the top tape, **27.9 = "the most perfect run" (Johnny) -> FINAL Event 2 line** on FRIDAY_CARD (Run B line with course_length_m:=27.9). 28.08 had overshot 30 in: E1 odometry ~2.5 % short since odom_encoder e1.
