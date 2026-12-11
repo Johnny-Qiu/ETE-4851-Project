@@ -26,5 +26,6 @@ stop_one() {  # name pattern
 
 stop_one dashboard drive_dashboard.py
 stop_one lidar_tf  'static_transform_publisher.*child-frame-id laser'
+stop_one scan_filter scan_filter_node
 stop_one lidar     sllidar_node
 stop_one cameras   'mjpeg_camera\.py|usb_cam_node_exe'

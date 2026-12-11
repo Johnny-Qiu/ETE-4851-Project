@@ -6,7 +6,7 @@
 #   bash ~/ETE-4851-Project/johnny/start_all.sh --tug       tug demo heading view; Nucleo port left free
 # Extra options go to the dashboard, e.g. --http-port 8010.
 # Cameras: wide 1280x720 MJPEG (start_cameras_wide.sh); OLD_CAMERAS=1 for the old 640x480 usb_cam script.
-# Skip parts with NO_CAMERAS=1 or NO_LIDAR=1. NO_DASHBOARD=1 leaves the Nucleo serial port free for the ROS
+# Skip parts with NO_CAMERAS=1, NO_LIDAR=1 or NO_SCAN_FILTER=1 (grass-dot filter /scan -> /scan_filtered). NO_DASHBOARD=1 leaves the Nucleo serial port free for the ROS
 # base node (ros2 launch robot_bringup car.launch.py). Logs and PIDs: ~/logs. Stop with stop_all.sh.
 # Connect from Windows first: ssh -L 8006:127.0.0.1:8006 swerve@PI_ADDRESS
 R="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -37,6 +37,7 @@ CAMERA_SCRIPT=start_cameras_wide.sh; [ -n "$OLD_CAMERAS" ] && CAMERA_SCRIPT=star
 [ -z "$NO_CAMERAS" ] && launch cameras 'mjpeg_camera\.py|usb_cam_node_exe' "$R/johnny/cameras/$CAMERA_SCRIPT"
 [ -z "$NO_LIDAR" ]   && launch lidar   sllidar_node     "$R/Updated Files/start_lidar.sh"
 [ -z "$NO_LIDAR" ]   && launch lidar_tf 'static_transform_publisher.*child-frame-id laser' "$R/johnny/start_lidar_tf.sh"
+[ -z "$NO_LIDAR" ] && [ -z "$NO_SCAN_FILTER" ] && launch scan_filter scan_filter_node "$R/johnny/start_scan_filter.sh"
 if [ -n "$NO_DASHBOARD" ]; then
   echo "dashboard: skipped (NO_DASHBOARD=1) - Nucleo serial port left free for the ROS base node"
 else

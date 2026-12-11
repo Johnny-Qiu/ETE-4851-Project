@@ -229,8 +229,9 @@ function draw(scan){const c=$('scan'),x=c.getContext('2d');x.clearRect(0,0,c.wid
  if(car&&scan.lidar_at){const [lx,ly]=place(scan.lidar_at[0],scan.lidar_at[1]);x.strokeStyle='#4fa3ff';x.beginPath();x.arc(lx,ly,4,0,Math.PI*2);x.stroke();}
  const [tx,ty]=place(30/k,0);  // fixed 30 px ahead of the car at every Range
  x.fillStyle='#9db0c1';x.font='13px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('▲ front',tx,ty);
+ if(scan.fresh&&scan.removed){x.fillStyle='#ff5a5a';for(const [a,b] of scan.removed){const [px,py]=place(a,b);x.fillRect(px,py,2,2);}}  // grass filter: removed
  if(scan.fresh){x.fillStyle='#5fd9b0';for(const [a,b] of scan.points){const [px,py]=place(a,b);x.fillRect(px,py,2,2);}}
- $('lidarStatus').textContent=scan.fresh?'Live · '+scan.points.length+' returns':'No fresh scan';$('frame').textContent=scan.frame_label+(car?' · ring = LiDAR':(lidarMirror?' · mirrored':'')+(lidarRot?` · rotated ${lidarRot}°`:''))+` · rings every ${step===1?'metre':step+' m'}`;}
+ $('lidarStatus').textContent=scan.fresh?'Live · '+scan.points.length+' returns'+(scan.removed?` · filter removed ${scan.removed.length} (red)`:''):'No fresh scan';$('frame').textContent=scan.frame_label+(car?' · ring = LiDAR':(lidarMirror?' · mirrored':'')+(lidarRot?` · rotated ${lidarRot}°`:''))+` · rings every ${step===1?'metre':step+' m'}`;}
 for(const b of document.querySelectorAll('[data-rot]')){const n=b.dataset.rot;let a=n==='front'?180:0;try{const s=localStorage.getItem('sensor-view-angle-'+n);if(s!==null&&[0,90,180,270].includes(+s))a=+s;}catch(e){}const ap=()=>{$(n).style.transform='rotate('+a+'deg)';};b.onclick=()=>{a=(a+90)%360;ap();b.blur();try{localStorage.setItem('sensor-view-angle-'+n,a);}catch(e){}};ap();}
 // Camera controls: applied live with v4l2-ctl on the Pi. Exposure is capped at 330 (33 ms) so
 // manual exposure never drops below 30 fps. Auto exposure is not capped and can.

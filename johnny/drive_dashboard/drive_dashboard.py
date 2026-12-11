@@ -276,26 +276,51 @@ def main():
         mount_ref = [None]
         print('LiDAR mount config not loaded, showing the raw laser frame:', exc, flush=True)
 
+    # Grass-dot filter view (2026-12-11): while scan_filter_node publishes /scan_filtered, each raw scan is drawn
+    # once its filtered copy (same stamp) is here, with the returns the filter removed sent separately (red).
+    filt = dict(at=-9., raw={}, out={})
+
     def scan_cb(msg):
         stamp = msg.header.stamp.sec+msg.header.stamp.nanosec/1e9
         if not -.1 <= node.get_clock().now().nanoseconds/1e9-stamp <= .6:
             return
+        if time.monotonic()-filt['at'] < 1.:
+            key = (msg.header.stamp.sec, msg.header.stamp.nanosec)
+            out = filt['out'].pop(key, None)
+            if out is None:
+                filt['raw'] = {key: msg}
+                return
+            return draw_scan(msg, out)
+        draw_scan(msg, None)
+
+    def filtered_cb(msg):
+        filt['at'] = time.monotonic()
+        key = (msg.header.stamp.sec, msg.header.stamp.nanosec)
+        raw = filt['raw'].pop(key, None)
+        if raw is None:
+            filt['out'] = {key: msg.ranges}
+            return
+        draw_scan(raw, msg.ranges)
+
+    def draw_scan(msg, kept_ranges):
         mount = mount_ref[0]
         car = mount is not None and mount['frame'] == msg.header.frame_id
         mounted = not car and cfg.get('laser_frame') == msg.header.frame_id and 'laser_yaw_rad' in cfg
         yaw = float(cfg['laser_yaw_rad']) if mounted else 0.
-        points = []
+        points, removed = [], ([] if kept_ranges is not None else None)
+        filtered = kept_ranges is not None and len(kept_ranges) == len(msg.ranges)
         for i in range(0, len(msg.ranges), max(1, math.ceil(len(msg.ranges)/720))):
             radius = msg.ranges[i]
             if math.isfinite(radius) and msg.range_min < radius < min(msg.range_max, LIDAR_DRAW_MAX_M or msg.range_max):
                 angle = msg.angle_min+i*msg.angle_increment
-                points.append([round(v, 3) for v in lidar_mount.to_base(mount, radius, angle)] if car else
-                              [radius*math.cos(angle+yaw), radius*math.sin(angle+yaw)])
+                xy = ([round(v, 3) for v in lidar_mount.to_base(mount, radius, angle)] if car else
+                      [radius*math.cos(angle+yaw), radius*math.sin(angle+yaw)])
+                (removed if filtered and not math.isfinite(kept_ranges[i]) else points).append(xy)
         label = ('Car frame · dot = car centre' if car else
                  'Saved mounting yaw · forward up' if mounted else 'Raw laser frame · +X up')
         lidar_at = [mount['x'], mount['y'], round(math.degrees(mount['yaw']), 1)] if car else None
         with lock:
-            shared['scan'] = (time.monotonic(), points, label, lidar_at)
+            shared['scan'] = (time.monotonic(), points, label, lidar_at, removed)
 
     subs = [node.create_subscription(Image, '/camera/image_raw', lambda m: image_cb(m, 'front'), qos_profile_sensor_data),
             node.create_subscription(Image, '/camera/rear/image_raw', lambda m: image_cb(m, 'rear'), qos_profile_sensor_data),
@@ -303,7 +328,8 @@ def main():
                                      lambda m: wide_cb(m, 'front'), qos_profile_sensor_data),
             node.create_subscription(CompressedImage, '/camera_wide/rear/image_raw/compressed',
                                      lambda m: wide_cb(m, 'rear'), qos_profile_sensor_data),
-            node.create_subscription(LaserScan, '/scan', scan_cb, qos_profile_sensor_data)]
+            node.create_subscription(LaserScan, '/scan', scan_cb, qos_profile_sensor_data),
+            node.create_subscription(LaserScan, '/scan_filtered', filtered_cb, qos_profile_sensor_data)]
 
     def receive_board():
         import serial
@@ -535,7 +561,8 @@ def main():
                     scan_fresh = bool(scan and now-scan[0] < .8)
                     payload = json.dumps(dict(fresh=scan_fresh, points=scan[1] if scan_fresh else [],
                                               frame_label=scan[2] if scan else 'Waiting for scan',
-                                              car_frame=bool(scan and scan[3]), lidar_at=scan[3] if scan else None)).encode()
+                                              car_frame=bool(scan and scan[3]), lidar_at=scan[3] if scan else None,
+                                              removed=scan[4] if scan_fresh else None)).encode()
                     code, mime = 200, 'application/json'
                 else:
                     frame = shared['cameras'].get(path[1:-4]) if path in ('/front.jpg', '/rear.jpg') else None
