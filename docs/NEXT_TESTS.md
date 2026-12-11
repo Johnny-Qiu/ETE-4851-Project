@@ -12,7 +12,7 @@ Stack each time: `bash johnny/start_all.sh` (starts LiDAR + /scan_filtered), the
 
 | # | Test | Time | Pass | Decides |
 |---|---|---|---|---|
-| E3-0 | DISARMED: Hunter stack up, tracker on `/scan_filtered`, empty field 60 s, `ros2 topic echo /perception/tracks`; dashboard LiDAR view: front-left sector has returns (03:00 blind +120..+180 deg) | 5 min | <= 1 false track after 5 s; a person walking in is tracked by >= 5 m | tracker input for J30 |
+| E3-0 | DISARMED: Hunter stack up, tracker on `/scan_filtered`, empty field 60 s, `ros2 topic echo /perception/tracks`; dashboard LiDAR view: front-left sector has returns (03:00 blind +120..+180 deg) | 5 min | <= 1 false track after 5 s; a person walking in straight ahead is tracked by >= 4.5 m (blind past ~4.7 m until the LiDAR shim; 7-10 m to the sides) | tracker input for J30 |
 | E3-1 | J30a Hunter vs a PARKED box (Friday Evaders park): box ~4 m ahead, 1 m off the centreline, placed before GO | 5 min | after 60 s it drives to the box, beeps 1-3 times, no wall contact | Hunter line works at all |
 | E3-2 | J30b Hunter vs a MOVED box: nothing in view, after 60 s it spirals; a person slides the box into view 3-5 m ahead | 5 min | turns to it, chases, beeps; no zig-zag on nothing | search + chase |
 | E3-3 | J29 Evader re-check, Friday line (max_speed 1.2) | 8 min | READY, scan turn, drives 11-13 m to "Evader hide", parks still | Evader line confirmed |
