@@ -4368,3 +4368,9 @@ Paired off vs 2.0 (sign test):
 - **Caveats:**
   - trader2d's rivals do not avoid us, so struck counts are pessimistic in absolute terms. The paired difference still comes from the reversing.
   - Whether the real car also arrives 15-20 deg off without the waypoint depends on goal_follower on grass. Tonight's prestage-OFF car heats answer that: watch for a back-up right before each staging stop.
+
+## 2026-12-11 03:50 - Root cause of tonight's J45 failures: odometry read half (E2), back to E1 (f9ab768) (laptop planner, Johnny on the car)
+- Grass push test (car disarmed, /wheel/odometry): 1.00 m pushed -> 0.47 m. Raw Nucleo telemetry for the same ~1 m move: **E1 5665 counts = 0.98 m, E2 2802 = 0.49 m (half) with 1418 invalid edges (X2)**. The board reports **FW 9** (the E2 repair notes need FW11).
+- odom_encoder both: the slip rule (> 10 % disagreement -> trust the lower axle) picked E2 every time. J45 runs 3 and 4: the car believed it was 0.7 m short of staging while at the post entrance. The safety stop held it at the right arm, and the post's own arms looked like robots in the lane.
+- Fix: odom_encoder e1 (the encoder of 12-10's race tuning). J39 is NOT fully done: E2 needs FW11 + a clean A/B before "both" can come back.
+- Also tonight: tracks within 1.3 m of our car never block a post (nose dip, cfb8e8e); tracker_post_margin 0.6 for the Event 4 drill (f9e64cc); grass floor 0.26 -> 0.38 at lock (d7544d2); beep 0.03-0.12 m, fast tracks ignored, INCOMING 3 s (3501402); post_localize:=false in the drill (heading jumped 230 deg with it on; root cause not yet proven).
