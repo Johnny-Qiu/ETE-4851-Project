@@ -13,16 +13,20 @@ def wrap16(delta):
 
 
 class WheelOdometry:
-    def __init__(self, counts_per_m, forward_sign, slip_ratio=0.10, max_dt=0.5, encoder='both'):
+    def __init__(self, counts_per_m, forward_sign, slip_ratio=0.10, max_dt=0.5, encoder='both', signs=None):
         """encoder: 'both' (default: slip rule over E1/E2), or 'e1' / 'e2' to trust one axle only
-        (drive_setup odom_encoder; used while the other encoder is broken, 2026-12-09: E2 A/B shorted)."""
-        if counts_per_m <= 0 or forward_sign not in (-1, 1):
+        (drive_setup odom_encoder; used while the other encoder is broken, 2026-12-09: E2 A/B shorted).
+        signs: optional (E1, E2) forward signs when the two encoders count opposite ways (car-only
+        drive_setup odom_encoder_signs; 2026-12-10: the E1 pair is rewired reversed and glued in); else both = forward_sign."""
+        signs = (forward_sign, forward_sign) if signs is None else tuple(int(s) for s in signs)
+        if counts_per_m <= 0 or forward_sign not in (-1, 1) or len(signs) != 2 or any(s not in (-1, 1) for s in signs):
             raise ValueError('bad encoder scale or sign')
         if encoder not in ('both', 'e1', 'e2'):
             raise ValueError(f'bad odom encoder {encoder!r}: use both, e1 or e2')
         self.encoder = encoder
         self.cpm = float(counts_per_m)
         self.sign = forward_sign
+        self.signs = signs
         self.slip_ratio = slip_ratio
         self.max_dt = max_dt
         self.prev = None  # (t, e1, e2)
@@ -45,8 +49,8 @@ class WheelOdometry:
             self.v = self.wz = 0.0
             return False
         dt = t - self.prev[0]
-        v1 = self.sign * wrap16(e1 - self.prev[1]) / self.cpm / dt
-        v2 = self.sign * wrap16(e2 - self.prev[2]) / self.cpm / dt
+        v1 = self.signs[0] * wrap16(e1 - self.prev[1]) / self.cpm / dt
+        v2 = self.signs[1] * wrap16(e2 - self.prev[2]) / self.cpm / dt
         self.prev = (t, e1, e2)
         self.axle_speeds = (v1, v2)
         if self.encoder == 'both':
