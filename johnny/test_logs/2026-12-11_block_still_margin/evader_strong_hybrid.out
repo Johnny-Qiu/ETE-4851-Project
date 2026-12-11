@@ -1,0 +1,7 @@
+Evader wins vs ['strong_hybrid:1.35'], seeds 5000..5039, cameras True, our car {'max_speed': 1.5, 'min_turn_radius': 0.55, 'grip_accel': None}
+  strong_hybrid:1.35   m010                         split   18/40 ( 45.0 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 22}  HIDE ended {'discovered': 27, 'minute over, Hunter not in view': 13}
+  strong_hybrid:1.35   m045                         split   18/40 ( 45.0 %)  hide r median 12.5 m  losses {'hunter_wins_hit': 22}  HIDE ended {'discovered': 27, 'minute over, Hunter not in view': 13}
+
+Paired (same cell, same seeds): A vs B  only-A / only-B  sign test p
+  strong_hybrid:1.35   m010/split                     vs m045/split                       0 /   0  p = 1.000
+  105 s wall

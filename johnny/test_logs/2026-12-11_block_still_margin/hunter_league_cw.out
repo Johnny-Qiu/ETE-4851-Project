@@ -1,0 +1,16 @@
+default@map_blocks=1,block_still_margin_m=0.1 Hunter mean  79.3 %  worst  12.0 % (fast)  discovered 298/300 median  77.8 s
+    ours  88  diff 100  diff_post 100  blind  96  bolter  96  edge  76  freezer 100  juker  84  reverser  92  fast  12  v10  28  v10diff  80
+    hunter_wins_hit 238, evader_wins_extracted 62
+default@map_blocks=1,block_still_margin_m=0.6 Hunter mean  80.3 %  worst  12.0 % (fast)  discovered 284/300 median  80.2 s
+    ours  88  diff  96  diff_post 100  blind 100  bolter 100  edge  76  freezer 100  juker  92  reverser  92  fast  12  v10  28  v10diff  80
+    hunter_wins_hit 227, evader_wins_extracted 59, hunter_wins_rule_evader_moved_in_stationary_minute 14
+    other results by opponent: diff hunter_wins_rule_evader_moved_in_stationary_minute 14
+default@map_blocks=1,block_err=0.45,block_still_margin_m=0.1 Hunter mean  79.0 %  worst  12.0 % (fast)  discovered 297/300 median  78.6 s
+    ours  88  diff  96  diff_post 100  blind  96  bolter  96  edge  76  freezer 100  juker  84  reverser  92  fast  12  v10  28  v10diff  80
+    hunter_wins_hit 236, evader_wins_extracted 63, hunter_wins_rule_evader_moved_in_stationary_minute 1
+    other results by opponent: diff hunter_wins_rule_evader_moved_in_stationary_minute 1
+default@map_blocks=1,block_err=0.45,block_still_margin_m=0.6 Hunter mean  79.3 %  worst  12.0 % (fast)  discovered 292/300 median  80.1 s
+    ours  88  diff 100  diff_post 100  blind  92  bolter  96  edge  76  freezer 100  juker  88  reverser  92  fast  12  v10  28  v10diff  80
+    hunter_wins_hit 233, evader_wins_extracted 62, hunter_wins_rule_evader_moved_in_stationary_minute 5
+    other results by opponent: diff hunter_wins_rule_evader_moved_in_stationary_minute 5
+765 s wall, 1200 matches
