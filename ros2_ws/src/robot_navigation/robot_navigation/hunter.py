@@ -2,7 +2,7 @@
 import math
 from dataclasses import replace
 
-from .event_common import BOUND, Decision, corners, distance, exterior_gap, inside, wrap, zone
+from .event_common import BLOCK_STILL_MARGIN_M, BOUND, Decision, corners, distance, exterior_gap, inside, on_block_track, wrap, zone
 from .search_map import SearchMap, as_box
 
 
@@ -96,6 +96,8 @@ class Hunter:
         # 11/12 Hunter losses = all three shots at a block ~0.4 m away. A track
         # inside a block footprint grown by block_margin_m is never a target.
         self.blocks=[tuple(b) for b in blocks];self.block_margin_m=.1
+        # Still tracks: block_still_margin_m (event_common.on_block_track, grass 12-11: the Hunter shot a block 0.3-0.6 m off its map spot).
+        self.block_still_margin_m=BLOCK_STILL_MARGIN_M
         # Our LiDAR as the map assumes it (event_node / match2d set these):
         # range, field of view (front half on our car), mount ahead of centre.
         # A cell counts as seen only inside range minus search_margin_m.
@@ -244,10 +246,7 @@ class Hunter:
 
     def on_block(self,t):
         """True if a track sits on a known block footprint (+ block_margin_m)."""
-        for bx,by,byaw,bl,bw in self.blocks:
-            dx,dy=t.x-bx,t.y-by;c,s=math.cos(byaw),math.sin(byaw)
-            if abs(c*dx+s*dy)<=bl/2+self.block_margin_m and abs(-s*dx+c*dy)<=bw/2+self.block_margin_m:return True
-        return False
+        return on_block_track(t,self.blocks,self.block_margin_m,self.block_still_margin_m)
 
     def update_map(self,o):
         """Clear what our LiDAR sees now (5 Hz); cinder block tracks become covers."""

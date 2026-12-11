@@ -33,7 +33,7 @@ Decisions, all tunable in the constructor:
 import math
 import random
 
-from .event_common import Decision, distance, inside, wrap, zone
+from .event_common import Decision, distance, inside, on_block_track, wrap, zone
 
 # Match-day Evader settings per opponent (EVADER_TUNING_LOG.md v10, held-out 5000-5125 with camera fusion: typical
 # 93 / 92 % short / tall, strong 39 / 48 %). Exactly the keyword arguments match2d/evader_bench.py --v10 tests
@@ -249,6 +249,9 @@ class Evader:
         # drawn layout, or both coin-flip layouts; plus every cover we know) grown by block_margin_m is never the
         # Hunter (hunter.py c7e46d4 does the same for its targets).
         self.blocks, self.block_margin_m = [tuple(float(v) for v in b[:5]) for b in blocks], block_margin_m
+        # Still tracks (event_common.on_block_track, grass 12-11): 0.45 m, not the Hunter's 0.6, so a Hunter stopped
+        # ~0.5 m beside a block stays the Hunter (test_a_hunter_beside_a_block_is_still_the_hunter).
+        self.block_still_margin_m = .45
         self._edges = {}
         self.hide, self.hide_yaw = self._choose_hide(hide_mode, hide_gap, hide_offset)
         self.hidden = self.hidden_fraction(*self.hide, self.hide_yaw)
@@ -1136,13 +1139,7 @@ class Evader:
     def on_block(self, t):
         """True if a track sits on a known block or cover footprint grown by block_margin_m (a block face, not the
         Hunter: see __init__)."""
-        m = self.block_margin_m
-        for bx, by, byaw, bl, bw in self.blocks + self.boxes:
-            dx, dy = t.x - bx, t.y - by
-            c, s = math.cos(byaw), math.sin(byaw)
-            if abs(c * dx + s * dy) <= bl / 2 + m and abs(-s * dx + c * dy) <= bw / 2 + m:
-                return True
-        return False
+        return on_block_track(t, self.blocks + self.boxes, self.block_margin_m, self.block_still_margin_m)
 
     @property
     def preempt_goals(self):

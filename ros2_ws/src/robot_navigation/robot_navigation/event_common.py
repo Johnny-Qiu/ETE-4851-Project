@@ -34,6 +34,24 @@ class Track:
     def xy(self):return self.x,self.y
 
 
+# A track on a known cinder block is the block face, not a robot. Blocks never move, so a STILL track counts as the
+# block within block_still_margin_m of its footprint (grass 12-11: referee-style placement and the LiDAR seeing only
+# the near face put block tracks 0.3-0.6 m off the map spot, and the Hunter shot a block). A track that has really
+# moved (> move_speed for move_s) keeps the tight margin: a fleeing robot next to a block stays a robot.
+BLOCK_STILL_MARGIN_M=.6
+
+
+def on_block_track(t, blocks, margin=.1, still_margin=BLOCK_STILL_MARGIN_M, move_speed=.25, move_s=1.):
+    """True if track t sits on a block (x, y, yaw, length, width) footprint grown by margin, or by still_margin
+    while t is still (not faster than move_speed for move_s)."""
+    moving=math.hypot(t.vx,t.vy)>move_speed and t.moving_for>=move_s
+    m=margin if moving else max(margin,still_margin)
+    for bx,by,byaw,bl,bw in blocks:
+        dx,dy=t.x-bx,t.y-by;c,s=math.cos(byaw),math.sin(byaw)
+        if abs(c*dx+s*dy)<=bl/2+m and abs(-s*dx+c*dy)<=bw/2+m:return True
+    return False
+
+
 def rear_input(value):
     """Observation.rear_robot_m from the game inputs: a finite non-negative range, else None (no rear guard data)."""
     try:
