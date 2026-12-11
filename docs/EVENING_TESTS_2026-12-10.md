@@ -15,7 +15,7 @@ Competition is Friday 12-11 at 10:00. Daylight tests (race speed, turn tape, cam
 - **Never `pkill -f <script name>` over ssh.** It can match and kill your own ssh session. Kill by PID (`ps aux | grep ...`, then `kill <PID>`).
 - **Collisions:** hitting another robot is a DQ only if we are at fault. Braking or evading counts as not at fault. Tonight, keep a hand on Ctrl+C in the GO terminal (T5). Ctrl+C there = game reset + disarm.
 - **No people in the field during a real heat** (Johnny's rule for Friday). People and boxes are OK tonight as test props, as written per test.
-- **After each test, write the result in the sheet (section 8)** and save the logs (section 7). If anything fails, don't change code. Send the log to Johnny or the planner, and use the fallback written in that test.
+- **After each test, write the result in the sheet (section 11)** and save the logs (section 10). If anything fails, don't change code. Send the log to Johnny or the planner, and use the fallback written in that test.
 
 ## 1. Car state (what changed today)
 
@@ -133,7 +133,7 @@ T4: ros2 topic echo /perception/tracks
 ```
 60 s with **nobody** in the field. Then one person walks in from 12 m to 4 m on the centreline and stands still for 10 s.
 **Pass:** at most 1 false track after the first 5 s; the person shows up by >= 8 m and stays shown while standing still.
-Keep the bag (the folder ros2 bag creates; copy it into the log folder, section 7).
+Keep the bag (the folder ros2 bag creates; copy it into the log folder, section 10).
 Then J30. If (c) **fails**, the filter stays OFF on Friday. Still run J30 (below) WITH the filter set to false and record what happens: we need that data.
 
 ## 6. J30: Hunter chases and beeps (~10 min, ARMED)
