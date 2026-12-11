@@ -4222,3 +4222,27 @@ trader2d realcar `fri_real` with the card's env (TRADER_EXIT_BY=180 TRADER_BLOCK
 - Friday Trader line confirmed on 730cbf0 (SHARED_NOTES 21:00): 80/80 exit by 180 s, 0 timeouts, 0 block/post/wall contacts.
 - The stuck-post attempt is skipped in 6/20 cases only when that post is last and exit_by fires. Five of those 6 already had 3 trades by 119-128 s. **Decision: keep it as is** (robust play, no new levers tonight). A beep at a blocked post scores no trade, and leaving early is safer than gambling on the 3:00 clock.
 - Tonight's car heats: compare with the 21:00 table (1 rival: 3 trades, exit about 143 s; 2 rivals: about 2.6 trades, exit about 166 s). The car's cycle is about 26 s against the sim's 19.7 s, so expect car exits to come later. Still pass if every heat exits before 3:00.
+
+## 2026-12-10 21:50 - EVENT 4 BUG: a robot in a post is never `occupied` on the car (Claude laptop T1)
+- **Bug:** the occupied wait and `TRADER_BLOCKED_CLOSE` have never fired on the car.
+  - `tracking.Tracker` marks every track within 0.754 m of a post centre as `known_post` (0.5*hypot(0.812, 0.406) + 0.3).
+  - `game_core.occupied` skips `known_post` tracks. It looks within 0.45 m of the opening, which is 0.203 m from the centre, so the whole disc is inside the known_post circle.
+  - A robot docked in a pocket is a blob at its rear face, ~0.45 m from the centre, so it counts as part of the post.
+  - trader2d hands the Trader oracle tracks with `known_post=False`, so no bench saw this.
+- **Bench, the 21:00 Friday-line regression with the car's rule:**
+  - Robot parked in a post: **8/20 exit, 12 never exit** (stalls of 250-400 s in GO_TO_POST at the post or in EXIT), 1.50 trades, 0 attempts. The 21:00 table (occupancy working) had 20/20 and 2.25.
+  - 2 rivals: 2.75 trades, routed (at-fault) contacts in 12 runs vs 2.62 trades and 9 runs.
+  - 1 rival: unchanged.
+- **Fix fe4fa5e, default OFF:** game_car `post_occupied_outward_m:=0.10` also counts a known_post track that is >= 0.30 m out from the centre along `outward` (past the opening line, where no wall of the U is).
+  - New test `robot_bringup/test/test_game_occupied_scan.py` (scan -> cluster -> Tracker -> GameCore): docked robot old `[]`, fix `[post_1]`; empty post never occupied (15 poses); 4/4 pass, test_game 14/14.
+  - The Pi needs `colcon build --packages-select robot_bringup`.
+- **Car check: J48** (DISARMED, 5 min, before EVENING_TESTS 3c).
+- **Decision row for the master planner (TASKS Open):** recommend ON for Friday if J48 (b) passes. My estimate: ON even without J48, since with occupancy working the line is the one every Event 4 bench tested.
+- **Risk:** grass clutter or a passing robot within 0.45 m of an opening now makes the post occupied. That costs a wait or reorder, not a contact.
+- Files: johnny/event4/test_logs/2026-12-10_known_post_occupancy/.
+- Claude (laptop T1) checkpoint 2026-12-10 21:50 (headless resume run; T2 was checkpointed 20:50, < 30 min at start).
+  - **Done:** merged origin/sim/event3 + origin/johnny/dev (746324b); checked the EVENING_TESTS Event 4 commands against the code (all flags and args exist, the T1 log line matches); the bug above + fix fe4fa5e + J48 + planner row.
+  - **Next:** planner decision; if ON, FRIDAY_CARD T2 + EVENING_TESTS 3c (owned by the card/doc owners, not edited by me).
+  - **Edited:** game_core.py / game_adapter.py / game_car.launch.py (robot_bringup, not hunter/evader/event_node/trader), so no cherry-pick is needed for sim/event3 unless the planner wants it.
+  - **Uncommitted:** none of mine.
+

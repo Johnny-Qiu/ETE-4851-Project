@@ -13,6 +13,8 @@ Event 4 sections of `docs/SHARED_NOTES.md`.
     Hunter) uses `simulation/match2d/parked_hunter.py`.
   - `2026-12-09_event4_localization/`: PostLocalizer turn guard 0.2 rad/s, PERCEPTION_WAIT_S, post_localize:=true.
   - `2026-12-09_e4n_timing/`: native CoppeliaSim 272 s vs trader2d ~172 s breakdown (legs.py, dock.py).
+  - `2026-12-10_known_post_occupancy/`: occupied_posts never set on the car (tracker known_post circle); fix
+    `post_occupied_outward_m` (fe4fa5e, default off) + Friday-line bench with the car's rule (parked: 12/20 never exit).
 
 ## Elsewhere (code jobs import: not moved, keep the paths)
 - Trader: `ros2_ws/src/robot_navigation/robot_navigation/trader.py`, `trader_departure.py`, tests `test_trader_*.py`,
