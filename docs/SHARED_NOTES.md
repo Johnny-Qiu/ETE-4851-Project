@@ -4381,3 +4381,10 @@ Paired off vs 2.0 (sign test):
   **The fit stays good to ~5 cm from the wall** (1-2 bad scans per push), so pushed slowly the fit does not drop out. Run 5's DOCK_WAIT_PERCEPTION has another cause (open).
 - The fit reads 0.5-1.5 cm long straight, and up to ~5 cm long at the corner when angled > 10 deg. Keep the beep window's lower end >= 0.04 m (fit), so the real gap stays >= ~1 cm when angled.
 - IMU heading follows the fit yaw (push 2: IMU -17.4 deg, fit -15.5 deg). E1 read 7-8 % less than the fit's travel on two pushes (1.034 vs 1.117 m; 0.878 vs 0.957 m), but 0.98 m per 1.00 m on the 03:45 push: probably hand-push skid. Calibration left as is.
+
+## 2026-12-11 04:25 - J45 04:06: no dock because the EKF heading was 13 deg off; EKF heading now IMU-only (8ec861a) (laptop planner)
+- Run from 4 m (dock creep 0.14, creep reflex 0.15, E1 odometry): reached staging at 12 s, then DOCK_WAIT_PERCEPTION for 12 s and a perception timeout. Because this run had no 45 s cap, the Trader then drove ~18 m toward post_2.
+- My parallel LiDAR fit (/tmp/dockpush_ros.py, log dockassist_0406.csv) saw the post the whole wait: nose->wall 0.85 m, lateral 0.00, **car 17 deg crooked**. The Trader's map pose said 3.8 deg. PostLocalizer searches +-12 deg around the map pose, so it never fit and no tags came.
+  The yaw change from start to staging: raw IMU ~18 deg, LiDAR fit ~8 deg, EKF ~3 deg.
+- Fix (Johnny: trust the IMU): ekf.yaml odom0 vyaw off, so heading comes from imu0 alone and the wheels give vx/vy. Bringup tests pass; Pi built. The drill now has a 45 s cap (--max-s 45).
+- Correction: the "FW=9" the board reports is the old label. FW11 was flashed on 12-09 and still reports 9 (SHARED_NOTES 2026-12-09). E2 = bad encoder or cable, not firmware.
