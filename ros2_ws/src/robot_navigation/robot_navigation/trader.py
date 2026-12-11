@@ -83,6 +83,9 @@ INCOMING_S=3.                # a moving robot predicted (constant velocity) to r
 SELF_IGNORE_M=1.3            # tracks this close to OUR car never make a post busy: nose dip under throttle puts the tilted LiDAR
                              # plane into the grass ~1 m ahead (J45 03:25 12-11). The base reflex (raw /scan) still stops for real ones
 MAX_ROBOT_MPS=2.             # tracks faster than any robot (grass clutter swapping blobs: 3.4 m/s on the car 12-11) never block a post
+DOCK_START_M=.20             # start DOCK within this of staging (was .12) and...
+DOCK_START_YAW_RAD=.20       # ...this heading error (was .06 = 3.4 deg; Johnny 12-11: 15.8 deg lock steers the rest out in the
+                             # dock creep; at .06 the car shunted at staging for 17 s, J45 03:45)
 BEEP_MAX_M=.12               # beep window 0.03-0.12 m nose to back wall (was 0.07): the rule is two wheels inside the 0.203 m
                              # pocket; nose 0.17 m / front axle 0.1125 m ahead of centre -> front wheels inside below ~0.146 m.
                              # The base reflex (creep) stops ~0.10 m out, which now beeps (J45 12-11)
@@ -835,7 +838,7 @@ class TradingPost:
                 self.state='DOCK'
             elif self.state=='STAGE_STOP' and not tag_ready and not occupied:
                 return self.perception_timeout(o,pid,tag_ready) or Decision('STAGE_STOP',velocity=(0.,0.))
-            elif not occupied and self.force_prestage!=pid and at_stage<.12 and abs(wrap(o.pose[2]-post['yaw']))<.06 and stopped:
+            elif not occupied and self.force_prestage!=pid and at_stage<DOCK_START_M and abs(wrap(o.pose[2]-post['yaw']))<DOCK_START_YAW_RAD and stopped:
                 self.state='DOCK'
             else:
                 self.state='GO_TO_POST';self.perception_wait_since=None
