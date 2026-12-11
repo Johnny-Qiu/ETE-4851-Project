@@ -4388,3 +4388,35 @@ Paired off vs 2.0 (sign test):
   The yaw change from start to staging: raw IMU ~18 deg, LiDAR fit ~8 deg, EKF ~3 deg.
 - Fix (Johnny: trust the IMU): ekf.yaml odom0 vyaw off, so heading comes from imu0 alone and the wheels give vx/vy. Bringup tests pass; Pi built. The drill now has a 45 s cap (--max-s 45).
 - Correction: the "FW=9" the board reports is the old label. FW11 was flashed on 12-09 and still reports 9 (SHARED_NOTES 2026-12-09). E2 = bad encoder or cable, not firmware.
+
+## 2026-12-11 04:45 - Night close-out (laptop planner): what changed, what is open, desktop sims from tonight's data
+**State on the car (Pi = origin johnny/dev, built):**
+- Odometry **E1 only** (E2 counts half: bad encoder/cable). EKF heading **from the IMU only**.
+- Grass throttle floor **0.26 straight -> 0.38 at full lock**.
+- LiDAR yaw pi confirmed (box test). LiDAR cone ~1-1.3 deg down + nose down: blind beyond ~4.5-5 m straight ahead on grass. A physical shim (front up ~1.5 deg) is still open.
+- Trader (Event 4), all landed tonight:
+  - prestage OFF; dock creep 0.14 m/s (Friday T1 needs `safety_creep_mps:=0.15`);
+  - DOCK starts within 0.20 m / 0.20 rad; no REALIGN inside 0.35 m; beep when the LiDAR fit says the front wheels are inside (<= 0.12 m);
+  - tracks > 2 m/s or within 1.3 m of us never block; INCOMING 3 s; 1 s busy debounce.
+  - Drill only: tracker_post_margin 0.6, post_localize:=false.
+- Tracker: tracker_ground_cut (default off). /scan_filtered (T1 session's scan filter) used by the drill.
+
+**J45 tonight:** 11 dock runs, 0 beeps. The best run (04:18) docked from 4 m to the pocket entrance in 11 s, then left DOCK (fixed since). Root causes found and fixed, in order: throttle floor 0.35 overshoot; E2 half-count odometry; EKF heading 13 deg off (wheel yaw); post arms as robots; nose-dip grass blips; REALIGN into the wall; grass flicker. The run after the last two fixes is **not done** (Johnny moved on).
+**Hand-push calibration:** LiDAR post fit accurate to ~1.5 cm all the way in; reads up to ~5 cm long at the nose corner when angled.
+**Event 3:** J36(c) with ground cut: near field clean; ahead blind past ~4.7 m. J30, J44, J29 not run tonight.
+**Open:** E2 encoder; LiDAR shim; heading-jump proof with post_localize on (yawcmp.py ready); Friday card T1/T2/T3 lines (creep 0.15, post_localize false?, tracker_post_margin) need the planner's update after the morning dock check.
+
+**Desktop sims from tonight's data (Johnny brings them home):**
+- Data: logs in git `johnny/event4/test_logs/2026-12-11_j45/` (11 runs: game_go jsonl, T1-T3 logs, tracks; dockpush_0354.csv = 4 hand pushes; dockassist_*.csv = per-scan LiDAR fit vs odometry vs IMU during runs).
+  Bags (127 MB, not in git): Pi `~/test_logs/{j36c_20261210_225435, j36c_groundcut_live, j45_nolocalize_*}` = laptop `data/2026-12-11_grass_bags/`.
+- **S1 (first): trader2d car model from tonight.**
+  - Dock speed 0.14 m/s requested, 0.14-0.30 m/s actual (floor rises with steering).
+  - Post fit noise from dockpush/dockassist: distance +-1.5 cm (+5 cm at the corner when angled), yaw noise near the entrance.
+  - Grass blips: 0.05-0.6 m blobs, 0.1-1.2 s life, 1-4 m from the car, 0.1-2 m/s.
+  - Bench johnny/dev (>= 5af8d97) Friday line, prestage OFF vs 2.0, 1 post then 4 posts, plus traffic seeds 0-39 (2 rivals).
+  - Report: beeps per dock, arm/wall contacts, dock time, false waits, and whether the debounce / 1.3 m / 2 m/s rules add contacts with real rivals.
+- **S2: replay the bags through tracker_node** (raw /scan vs /scan_filtered vs tracker_ground_cut vs clutter filter):
+  - false tracks per scan with the field empty; person first-seen range;
+  - for J45: which tracks made the lane busy;
+  - recommend the Event 3 Hunter tracker line and the Event 4 line.
+- **S3: Event 3 with the real LiDAR reach** (~4.5 m ahead, 7-10 m to the sides), Hunter 1.6 vs 1.2 and Evader 1.2 vs 1.5 (sent to the R1 desktop session at 03:00; check it ran).
