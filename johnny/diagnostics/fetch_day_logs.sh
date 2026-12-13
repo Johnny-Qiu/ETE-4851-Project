@@ -2,7 +2,7 @@
 # Copy every log of one day from the Pi to the laptop (run on the laptop, Git Bash, repo root):
 #   bash johnny/diagnostics/fetch_day_logs.sh 2026-12-11
 # Small logs (game runs, race, tug, run folders, event logs) go into the repo under
-#   johnny/test_logs/<day>_competition_day/pi/ ; LiDAR bags (mcap, large) go OUTSIDE the repo to ../data/<day>_competition_bags/.
+#   johnny/test_logs/<day>_competition_day/pi/ ; LiDAR bags (mcap, large) go OUTSIDE the repo to ../data/<day>_competition_archive/bags/ (+ a Pi system snapshot in pi_system/).
 # Then it rebuilds the run index: johnny/test_logs/<day>_competition_day/RUNS.md (johnny/diagnostics/day_runs_index.py).
 set -u
 DAY=${1:?usage: fetch_day_logs.sh YYYY-MM-DD}
