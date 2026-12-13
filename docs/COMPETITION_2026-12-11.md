@@ -64,3 +64,49 @@ Event 3 field (both roles): 4 single cinder blocks in a pinwheel, 6.10 m out, 0.
 - Earlier test logs: `johnny/test_logs/2026-12-*`, `johnny/event4/test_logs/2026-12-*`; best-run settings: `docs/BEST_RUNS.md`;
   launch card: `docs/FRIDAY_CARD.md`; strategy: `docs/STRATEGY.md`; rules proposal: `docs/RULES_CHANGES.md`.
 - Videos: Johnny's own (match them to RUNS.md by the start times).
+
+## 6. Competition-time runs (11:50-14:40), heat by heat
+
+Times = Pi clock at GO (match them to the videos). Start pose in field metres/degrees (+x east, +y north, centre = origin).
+"Code" = the johnny/dev commit the Pi was running (built from the commits pushed just before). Game log =
+`johnny/test_logs/2026-12-11_competition_day/pi/game_runs/game_go_20261211_<HHMMSS>.jsonl`; race logs in `pi/race/`.
+Bags (LiDAR + TF + odometry + tracks, mcap) = private archive `data/2026-12-11_competition_archive/bags/<name>/`.
+
+| GO | Event / role | Start pose | Code | Result (from the log) | What went wrong / notes | Bag |
+|---|---|---|---|---|---|---|
+| 12:10:11 | 2 race | start line, lane centre | fc59e5f run files (course 27.9, 0.8, single axle) | **DONE 43.0 s** | Slower than the 35.4 s morning run; front camera had dropped off USB at 11:59 and was re-plugged | none (no LiDAR in Event 2) |
+| 12:33:53 | 3 Evader | (0, 0), 0 deg, blocks ccw | c8172f5 (profile typical) | extracted 48 s | Fled 1 s after parking (31 s): a person beside it counted as the Hunter before 1:00 -> f8e7bbb | e3_evader_1229 |
+| 13:27:51 | 3 Hunter | (0, 0), 0 deg, ccw | f1be762 (GO = 0:00, holds 63 s) | 1 shot, then evader_extracted at 64 s | Ended itself: its target was already in the Evader's safe zone at release | e3_hunter_1327 |
+| 13:35:42 | 3 Evader | (0, 0), 0 deg, ccw | aa51c50 (profile johnny) | hid in zone III 22 s, still to 60 s, fled at release, extracted 76 s | Stopped 7-13 cm past the corner by odometry: short of the zone for the referee -> 385d3be (2 m margin) | e3_evader_1334 |
+| 13:43:46 | 3 Evader | (0, 0), 0 deg, ccw | aa51c50 | hid zone III, fled at 60 s, extracted 84 s | Same shallow finish (4 cm) | e3_evader_1342 |
+| 13:57:54 | 3 Hunter | (0, 0), 0 deg, ccw | e6e51c5 (GO = 1:00 release) | **3 shots** (3.6 s, 9.4 s, 46.1 s), DONE 46.7 s | y sent through the FIFO set-up; searched from 3 s as asked | e3_hunter_final_1351 |
+| 14:32:58 | 4 Trader | (9.32, 9.32), -135 deg (practice post) | 2ae23bd, camera on | no post fit -> blind dock at post_2 aborted, 107 s, 0 trades | Map/post fit trouble; led to the near-beep request | e4_dock2m_1431 |
+| 14:38:42 | 4 Trader | (9.32, 9.32), -135 deg | 599151a, near beep 1.5 m | **beeped post_1 (1.2 s), post_2 (21.9 s), post_4 (43.5 s), EXIT at 134.7 s** | 3 of 4 posts by near beep; then near beep set to 1.0 m (2b1128d) | e4_dock2m_1437 |
+
+Later the same afternoon (14:41-15:05) the Trader was started from the origin (`e4_start.sh 0 0 90`) several times
+(bags e4_trader_14xx/15xx) but never reached GO: `0` was passed as an integer and crashed the game adapter (fixed
+6dd7bd4). Every run of the day, practice included: `johnny/test_logs/2026-12-11_competition_day/RUNS.md`.
+
+## 7. How to replay a heat
+
+**A. The recorded data (exact, what the car saw).** The bag has `/scan`, `/scan_filtered`, `/tf`, `/odometry/filtered`,
+`/perception/tracks` (+ `/cmd_vel`, `/beep` in Event 3):
+```
+ros2 bag play data/2026-12-11_competition_archive/bags/e3_hunter_final_1351
+ros2 bag info data/2026-12-11_competition_archive/bags/e3_hunter_final_1351      # topics, duration
+```
+View in RViz/Foxglove, or re-run perception on it (e.g. `ros2 run robot_perception tracker_node --ros-args -r scan:=/scan_filtered`)
+to test a tracker or filter change against the real grass. The game log (`game_go_*.jsonl`, 10 Hz) has the car's map
+pose, the strategy state and every beep: plot it next to the video.
+
+**B. The strategy in simulation (same code, simulated car + opponent).**
+- Event 3 Evader, as run in competition (profile johnny, ccw):
+  `python simulation/match2d/match2d.py --seed 0` with the Evader built from `EVADER_PROFILES['johnny']`
+  (see `simulation/match2d/README.md`; `scorecard.py --compare` for A/B over many seeds).
+- Event 3 Hunter: same simulator, Hunter side (`hunter_bench.py`); GO = 1:00 release = the Hunter's clock starting at 60 s.
+- Event 4 Trader from the competition start, with the competition switches (the simulator reads the same env vars):
+  `TRADER_EXIT_BY=180 TRADER_BLOCKED_CLOSE=0.1 TRADER_BLIND_DOCK=1 TRADER_NEAR_BEEP_M=1.0 python simulation/trader2d/trader2d.py --start 0,0,1.5708 --blocks none -v`
+  (`--start 9.32,9.32,-2.3562` for the 14:38 practice-post start).
+
+**C. The full ROS stack in CoppeliaSim** (`simulation/coppeliasim/`, `docs/SHARED_NOTES.md` sim entries) for a
+3D re-run with Nav2; the competition launch lines are in section 1 and in each run folder's `e4_lines.txt`.
