@@ -785,3 +785,14 @@ Caveats / follow-ups:
 - Be less conservative about busy posts (few robots dock): 2 m/s / 1.3 m self / 1 s debounce / INCOMING 3 s.
 - J45 0/11 beeps tonight; Johnny paused docking to do Event 3 next. Close-out + desktop sims S1-S3: SHARED_NOTES 04:45 (962b197).
 - Never pkill -f over ssh: twice tonight a pattern matched my own ssh command. Use PID files and scripts.
+
+## 2026-12-11 competition day -> 2026-12-13 wrap-up
+- **Result: 2nd place overall.** Robot taken apart after the event; the project is complete as Johnny's senior project.
+- Record for reports/interviews: `ETE-4851-Project/docs/COMPETITION_2026-12-11.md` (final setup per event, best runs,
+  problems found + fixes with commits, unfinished items, where every log is).
+- Run index (match to Johnny's videos by start time): `johnny/test_logs/2026-12-11_competition_day/RUNS.md`.
+- Afternoon competition runs, tug logs and LiDAR bags are still on the Pi (off on 12-13): power it on and run
+  `bash johnny/diagnostics/fetch_day_logs.sh 2026-12-11` from the repo root (small logs into the repo, bags to data/).
+- Final changes of the day: Evader 'johnny' timeline + 2 m extraction, Hunter GO = 1:00 release, Trader near beep 1.0 m,
+  y/n GO prompts, GO guard, Nav2 self-fix, decimal start pose. Known bug: trader.sh single-run guard false-positive
+  (matches its own subshell) - use e4_start.sh + e4_go.sh.
