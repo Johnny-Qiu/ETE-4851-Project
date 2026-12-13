@@ -26,3 +26,10 @@ seen/lost) with the **wall clock** (Pi clock, PST) to line up with the videos, t
 | [0521_hunter_box_test](0521_hunter_box_test.md) | 05:21:05 | First Hunter shots on grass: parked box, 3/3 within 0.42 m. |
 | [0657_hunter_followed_person](0657_hunter_followed_person.md) | 06:57:53 | Hunter locked on a person walking the field and fired; also shows the target switching on grass. |
 | [1055_trader_blind_dock_beep](1055_trader_blind_dock_beep.md) | 10:55:48 | The only real dock + beep: blind dock from 2 m, beep at 10.5 s, then the full-lock turn stall. |
+
+## Field figures
+
+Top-down picture of each run (path coloured by what the strategy was doing, beeps/shots numbered, grey = the other
+robot as the car saw it): `../figures/<same name>.png`, made by `johnny/diagnostics/heat_plot.py <log> <out.png>`.
+Note in 1335_evader.png / 1343_evader.png: the grey "other robot" track follows the car's own path out and back, so the
+"Hunter within 2 m" that triggered the flee at the 1:00 release was most likely a person walking with the car.
