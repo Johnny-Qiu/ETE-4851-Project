@@ -1,0 +1,32 @@
+{
+ "file": "/home/swerve/test_logs/race_20261211_084223.csv",
+ "result": "FAULT",
+ "finish_s": null,
+ "turn_crossed": true,
+ "rejected_tapes": 0,
+ "max_lane_offset_m": 0.805,
+ "max_speed_mps": 1.56,
+ "odom_end_m": 1.75,
+ "states": [
+  [
+   0.0,
+   "UPHILL",
+   "lane centre (coasting)"
+  ],
+  [
+   23.28,
+   "TURN",
+   "release throttle and coast"
+  ],
+  [
+   24.366,
+   "RETURN",
+   "turn crossed and stopped"
+  ],
+  [
+   43.442,
+   "FAULT",
+   "wheel or IMU feedback lost"
+  ]
+ ]
+}

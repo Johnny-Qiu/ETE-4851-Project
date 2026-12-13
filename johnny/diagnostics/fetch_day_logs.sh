@@ -17,10 +17,6 @@ echo "race";        scp -q $SSH "swerve:test_logs/race_${D8}_*" "$OUT/race/" 2>/
 echo "tug";         scp -q $SSH "swerve:test_logs/tug_${D8}_*" "$OUT/tug/" 2>/dev/null
 echo "run folders"; scp -q -r $SSH "swerve:ETE-4851-Project/johnny/test_logs/${DAY}_*" "$OUT/run_folders/" 2>/dev/null
 echo "event logs";  scp -q $SSH "swerve:logs/event_*.log" "swerve:logs/*launch*.log" "$OUT/event_logs/" 2>/dev/null
-echo "bags (large, outside the repo)"
-for b in $(ssh $SSH swerve "ls -d test_logs/e3_* test_logs/e4_* 2>/dev/null"); do
-  scp -q -r $SSH "swerve:$b" "$BAGS/" 2>/dev/null && echo "  $b"
-done
 # Pi system snapshot (private archive, never the repo): calibration, driver source, start-up setup, package lists,
 # unpushed Pi commits. No Wi-Fi passwords, SSH keys or Tailscale state are copied.
 SYS=$ROOT/../data/${DAY}_competition_archive/pi_system
@@ -40,4 +36,12 @@ scp -q $SSH swerve:/tmp/pi_home_extras.tgz swerve:/tmp/pi_system.txt swerve:/tmp
 scp -q $SSH swerve:/tmp/pi_unpushed.bundle "$SYS/" 2>/dev/null && echo "  unpushed Pi commits: $SYS/pi_unpushed.bundle"
 python "$ROOT/johnny/diagnostics/day_runs_index.py" "$ROOT" "$DAY" > "$ROOT/johnny/test_logs/${DAY}_competition_day/RUNS.md"
 echo "index: johnny/test_logs/${DAY}_competition_day/RUNS.md"
+# Bags last (GBs over the school link): NO_BAGS=1 skips them; already-copied folders are skipped on a re-run.
+if [ "${NO_BAGS:-0}" != 1 ]; then
+  echo "bags (large, outside the repo) -> $BAGS"
+  for b in $(ssh $SSH swerve "cd test_logs && ls -d e3_* e4_* j3* j4* 2>/dev/null"); do
+    [ -d "$BAGS/$b" ] && continue
+    ssh $SSH swerve "tar cf - -C test_logs $b" | tar xf - -C "$BAGS" && echo "  $b"
+  done
+fi
 du -sh "$OUT" "$BAGS"

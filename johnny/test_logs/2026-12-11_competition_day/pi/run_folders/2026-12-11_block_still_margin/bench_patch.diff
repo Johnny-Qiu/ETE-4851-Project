@@ -1,0 +1,72 @@
+--- simulation/match2d/hunter_bench.py	2026-12-08 20:58:51.555702600 -0800
++++ simulation/match2d/hunter_bench.py	2026-12-11 05:55:57.777450400 -0800
+@@ -66,6 +66,8 @@
+     cam_opts = cam.split(':')
+     kw = hunter_kwargs(base)
+     sets = {k: float(v) for k, v in (p.split('=') for p in attrs.split(',') if p)}
++    map_blocks = sets.pop('map_blocks', 0)   # scratch: give the Hunter the block map (as event_node does)
++    block_err = sets.pop('block_err', 0.)    # scratch: map spot off the true block by this much (random direction)
+ 
+     def factory(car):
+         h = H.Hunter(**kw, length=car.length, width=car.width)
+@@ -87,6 +89,13 @@
+                       overblock_behind_m=float(dict(o.split('=') for o in cam_opts if '=' in o).get('beh', .55)))
+     cfg.hunter.max_speed = hspeed
+     m = Match(cfg, hunter_factory=factory)
++    if map_blocks:
++        import math as _m
++        rr = random.Random(seed * 31 + 7)
++        def _off(b):
++            a = rr.uniform(-_m.pi, _m.pi)
++            return (b[0] + block_err * _m.cos(a), b[1] + block_err * _m.sin(a)) + tuple(b[2:5])
++        m.hunter_sm.blocks = [_off(b) for b in m.blocks]
+     result = m.run()
+     return name, lidar, blocks, result, m.discovered, opponent, seed, m.cam.first if m.cam else None
+ 
+--- simulation/match2d/hybrid_bench.py	2026-12-10 03:23:44.560173400 -0800
++++ simulation/match2d/hybrid_bench.py	2026-12-11 05:57:44.831971100 -0800
+@@ -70,10 +70,16 @@
+     kw = dict(EVADER_PROFILES[prof])
+     over = dict(over)
+     min_r = over.pop('min_hide_r', 0.)
++    map_blocks = over.pop('map_blocks', 0)        # scratch: give the Evader the block map (event_node does)
++    still_m = over.pop('still_margin', None)      # scratch: Evader.block_still_margin_m
++    if map_blocks:
++        kw_blocks = [tuple(b) for b in blocks]
+     if 'max_escape' in over:
+         over['max_escape'] = float(over['max_escape'])
+     kw.update(over)
+     kw['hide_seed'] = seed * 7919
++    if map_blocks:
++        kw['blocks'] = kw_blocks
+     evader_mod.Evader._pose_ok = _pose_ok_min_r
+     evader_mod.Evader.bench_min_hide_r = float(min_r)
+     car.setdefault('max_speed', 1.5)
+@@ -87,6 +93,8 @@
+     if h_speed:
+         cfg.hunter.max_speed = h_speed
+     m = Match(cfg)
++    if still_m is not None:
++        m.evader_sm.block_still_margin_m = float(still_m)
+     hx, hy = m.evader_sm.hide
+     m.evader.pose = (*m.evader.pose[:2], wrap(math.atan2(hy, hx) + math.pi))
+     m.run()
+--- simulation/match2d/match2d.py	2026-12-09 23:31:20.277150100 -0800
++++ simulation/match2d/match2d.py	2026-12-11 06:10:07.989633800 -0800
+@@ -29,6 +29,7 @@
+ import argparse
+ import json
+ import math
++import os
+ import random
+ import sys
+ from dataclasses import dataclass, field, replace
+@@ -682,7 +683,7 @@
+             for i, b in enumerate(blocks):
+                 if self.visible(me.pose[:2], b[:2], posts + [o for o in blocks if o is not b]):
+                     tracks.append(Track(f'block{i}', b[0], b[1], seen=now, yaw=b[2], length=b[3], width=b[4],
+-                                        grey_block=True))
++                                        grey_block=os.environ.get('BLOCK_AS_ROBOT') != '1'))
+         return tracks
+ 
+ 
