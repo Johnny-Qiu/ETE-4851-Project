@@ -9,7 +9,7 @@ DAY=${1:?usage: fetch_day_logs.sh YYYY-MM-DD}
 D8=${DAY//-/}
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=$ROOT/johnny/test_logs/${DAY}_competition_day/pi
-BAGS=$ROOT/../data/${DAY}_competition_bags
+BAGS=$ROOT/../data/${DAY}_competition_archive/bags
 mkdir -p "$OUT/game_runs" "$OUT/race" "$OUT/tug" "$OUT/run_folders" "$OUT/event_logs" "$BAGS"
 SSH="-o ConnectTimeout=40"
 echo "game runs";   scp -q $SSH "swerve:logs/game_go_${D8}_*.jsonl" "$OUT/game_runs/" 2>/dev/null
@@ -21,6 +21,23 @@ echo "bags (large, outside the repo)"
 for b in $(ssh $SSH swerve "ls -d test_logs/e3_* test_logs/e4_* 2>/dev/null"); do
   scp -q -r $SSH "swerve:$b" "$BAGS/" 2>/dev/null && echo "  $b"
 done
+# Pi system snapshot (private archive, never the repo): calibration, driver source, start-up setup, package lists,
+# unpushed Pi commits. No Wi-Fi passwords, SSH keys or Tailscale state are copied.
+SYS=$ROOT/../data/${DAY}_competition_archive/pi_system
+mkdir -p "$SYS"
+echo "pi system snapshot -> $SYS"
+ssh $SSH swerve 'cd ~; tar czf /tmp/pi_home_extras.tgz --exclude="lidar_ws/build" --exclude="lidar_ws/install" --exclude="lidar_ws/log" \
+  robot_nav_calibration.json start_race.sh imu_logs imu_mag_log.py lidar_ws .bashrc .profile ETE-4851-Project/servo_grass.csv 2>/dev/null;
+  { echo "== uname"; uname -a; echo "== os"; cat /etc/os-release; echo "== ros"; echo $ROS_DISTRO; ls /opt/ros;
+    echo "== crontab"; crontab -l 2>&1; echo "== user services"; systemctl --user list-unit-files --state=enabled 2>&1;
+    echo "== system services (enabled)"; systemctl list-unit-files --state=enabled 2>&1 | head -80;
+    echo "== udev rules"; ls -l /etc/udev/rules.d; for f in /etc/udev/rules.d/*.rules; do echo "-- $f"; cat "$f"; done;
+    echo "== serial by-id"; ls -l /dev/serial/by-id /dev/v4l/by-id 2>&1; echo "== groups"; id;
+    echo "== git"; cd ~/ETE-4851-Project && git status -sb && git log --oneline -5 && git log origin/johnny/dev..HEAD --oneline; } > /tmp/pi_system.txt 2>&1;
+  dpkg -l > /tmp/pi_dpkg.txt 2>/dev/null; pip3 list --format=freeze > /tmp/pi_pip.txt 2>/dev/null;
+  cd ~/ETE-4851-Project && git bundle create /tmp/pi_unpushed.bundle origin/johnny/dev..HEAD 2>/dev/null; true'
+scp -q $SSH swerve:/tmp/pi_home_extras.tgz swerve:/tmp/pi_system.txt swerve:/tmp/pi_dpkg.txt swerve:/tmp/pi_pip.txt "$SYS/" 2>/dev/null
+scp -q $SSH swerve:/tmp/pi_unpushed.bundle "$SYS/" 2>/dev/null && echo "  unpushed Pi commits: $SYS/pi_unpushed.bundle"
 python "$ROOT/johnny/diagnostics/day_runs_index.py" "$ROOT" "$DAY" > "$ROOT/johnny/test_logs/${DAY}_competition_day/RUNS.md"
 echo "index: johnny/test_logs/${DAY}_competition_day/RUNS.md"
 du -sh "$OUT" "$BAGS"
