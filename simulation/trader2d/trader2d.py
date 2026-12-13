@@ -302,6 +302,9 @@ class TraderRun:
         # referee: a trade needs two wheels inside for the whole beep
         pid = self.core.order[0] if getattr(self.core, 'order', None) else None
         if d.beep_s and d.state == 'BEEP':
+            # near beep (TRADER_NEAR_BEEP_M, 12-11): the post already left the order; its id is in the result
+            if (d.result or '').startswith('near beep '):
+                pid = d.result.split()[-1]
             self.beep = [pid, self.t, True]
         if self.beep is not None:
             self.beep[2] = self.beep[2] and self.core.wheels_inside(pose, self.core.posts[self.beep[0]])
