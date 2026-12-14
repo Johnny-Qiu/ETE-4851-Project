@@ -129,7 +129,7 @@ Per-heat timelines (every decision + reason, safety stops, stalls, pose jumps, w
 
 - **All 45 bags, compressed (zstd, 975 MB, 17x smaller; SHA-256 list `SHA256SUMS`):** laptop
   `data/2026-12-11_competition_archive/bags_zst/` (verified) and the Pi `~/test_logs_zst/` (in the teammate's SD image).
-  USB stick: being copied by the desktop (verify with `sha256sum -c SHA256SUMS`).
+  USB stick: not yet. The first stick failed a capacity test (fake size); waiting for a SanDisk stick, see docs/COMPETITION_ARCHIVE_TODO.md.
 - 11 bags (the 14:31-15:05 Trader runs, the morning Hunter tests) were never closed by the recorder: re-indexed on the
   Pi before compressing (`ros2 bag reindex`), so all 45 play.
 - No camera topics were recorded in any bag (LiDAR, TF, odometry, tracks, cmd_vel, beep only).
