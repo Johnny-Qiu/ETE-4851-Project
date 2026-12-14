@@ -27,7 +27,7 @@ The desktop watchdog and the simq queue were removed 12-12. Laptop checked 12-13
    and only then delete laptop copies, if space is needed. Ideally keep the laptop copy as a second copy.
 4. **Last step: pull request `johnny/dev` -> `main`** (Johnny reviews and merges), so the repo front page shows the final
    competition version. Leave the experiment branches unmerged. Desktop-only scratch work (unpushed Trader MPPI/traffic
-   commits, opponent-camera experiment, e4n scratch) was pushed 12-14 to branch `archive/scratch-work`: reference only, don't merge.
+   commits, opponent-camera experiment, e4n scratch) was folded into johnny/dev 12-14 (opponent-camera experiment in simulation/coppeliasim, the one unlanded Trader idea in simulation/trader2d/unlanded/); scratch copies pruned.
    Agreed with Johnny 12-13: after the stick verifies, delete only the laptop's UNCOMPRESSED `data/2026-12-11_competition_archive/bags/`
    (1.1 GB, partial) and `data/2026-12-11_grass_bags/` (127 MB); keep `bags_zst/`.
 
