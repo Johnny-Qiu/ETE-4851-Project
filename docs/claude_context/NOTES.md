@@ -796,3 +796,11 @@ Caveats / follow-ups:
 - Final changes of the day: Evader 'johnny' timeline + 2 m extraction, Hunter GO = 1:00 release, Trader near beep 1.0 m,
   y/n GO prompts, GO guard, Nav2 self-fix, decimal start pose. Known bug: trader.sh single-run guard false-positive
   (matches its own subshell) - use e4_start.sh + e4_go.sh.
+- 2026-12-13 archive + analysis: Pi logs pushed (421331d); 45 bags reindexed + zstd-compressed on the Pi (975 MB, 17x),
+  copied + checksum-verified to data/2026-12-11_competition_archive/bags_zst/ (USB copy by the desktop pending);
+  per-heat timelines + field figures (johnny/test_logs/2026-12-11_competition_day/timelines, figures), grass-filter
+  side-by-side video (media/, raw 36 -> filtered 3.5 fake robots), RUNS.md heats, docs/REPORT_OUTLINE.md (dcf75f4).
+  Findings: Hunter 13:27 ended itself (evader_extracted at the origin); Hunter 13:57 started at -42 deg; Trader 14:38
+  held 70 s by the safety stop near post 3; Evader flee at 1:00 triggered by a person-like track following the car.
+  Pending: delete laptop list A (bags/ 1.1 GB raw, grass_bags 127 MB) once the USB checksums match; _scratch/grass_video
+  (extracted bags, ~370 MB) to clean up.
