@@ -110,3 +110,27 @@ pose, the strategy state and every beep: plot it next to the video.
 
 **C. The full ROS stack in CoppeliaSim** (`simulation/coppeliasim/`, `docs/SHARED_NOTES.md` sim entries) for a
 3D re-run with Nav2; the competition launch lines are in section 1 and in each run folder's `e4_lines.txt`.
+
+## 8. What the logs say about each heat (analysis, 2026-12-13)
+
+Per-heat timelines (every decision + reason, safety stops, stalls, pose jumps, wall clock for the videos):
+`johnny/test_logs/2026-12-11_competition_day/timelines/` (README = one-paragraph summary per heat). Field figures:
+`.../figures/<heat>.png`. Heats are marked **HEAT** in `RUNS.md` (`heats.json`).
+
+| Heat | Finding | Root cause / lesson |
+|---|---|---|
+| Hunter 13:27 | Shot once at release, then **ended its own game at 64 s ("evader_extracted")** | The track it locked at the origin already counted as "in the Evader's safe zone": the extraction test is ambiguous on the centre lines. Fix idea: require the target to be >= 0.5 m into the safe zone and to have been tracked moving, before giving up. |
+| Hunter 13:57 | **Started believing it faced -42 deg** (0 at the 13:51 setup); shots at 3.6, 9.4 and 46 s | The car was most likely turned between the stack start and GO: everything (block map, field edges) rotated 42 deg. The GO guard only checks the pose at GO-script start; re-check at "y". |
+| Evader 13:35 / 13:43 | Held the stationary minute, fled at 1:00, extracted 4-13 cm past the corner | The "Hunter within 2 m" at the release was a track that had followed the car out and back (a person with it, see the figure). The shallow finish led to the 2 m extraction margin (385d3be). |
+| Trader 14:38 | Near beeps at 3 posts, then **held by the LiDAR safety stop 70 s** near post 3 until the 3:00 exit | Something 2-9 cm in front (a person, the post arm or the rope) and map heading corrections of 37-52 deg per step from post localization; the near beep itself counts 0 trades under the written rules (wheels never inside). |
+| Race 12:10 | DONE 43.0 s (best of the day 35.4 s at 08:54) | Front camera had dropped off USB at 11:59 (re-plugged); secure camera cables. |
+
+## 9. Where the bags ended up (2026-12-13)
+
+- **All 45 bags, compressed (zstd, 975 MB, 17x smaller; SHA-256 list `SHA256SUMS`):** laptop
+  `data/2026-12-11_competition_archive/bags_zst/` (verified) and the Pi `~/test_logs_zst/` (in the teammate's SD image).
+  USB stick: being copied by the desktop (verify with `sha256sum -c SHA256SUMS`).
+- 11 bags (the 14:31-15:05 Trader runs, the morning Hunter tests) were never closed by the recorder: re-indexed on the
+  Pi before compressing (`ros2 bag reindex`), so all 45 play.
+- No camera topics were recorded in any bag (LiDAR, TF, odometry, tracks, cmd_vel, beep only).
+- Presentation video of the grass filter (from bag j30, 12-10 23:20): `johnny/test_logs/2026-12-11_competition_day/media/`.
